@@ -19,6 +19,7 @@ import {
   type InviteResultDto,
   type InviteUserInput,
   type LinkedVehicleDto,
+  type LinkedVehicleRef,
   type SetLinkedVehicleInput,
   setLinkedVehicleSchema,
   inviteUserSchema,
@@ -132,6 +133,16 @@ export class UsersController {
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<LinkedVehicleDto> {
     return this.users.setLinkedVehicle(id, body, user);
+  }
+
+  /** The trucks the caller may give this pré-vendeur: what the save above accepts. */
+  @Get(':id/linkable-vehicles')
+  @Roles(Role.OWNER, Role.MANAGER, ...TEAM_LEAD_ROLES)
+  linkableVehicles(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<LinkedVehicleRef[]> {
+    return this.users.linkableVehicles(id, user);
   }
 
   @Put(':id/permissions')

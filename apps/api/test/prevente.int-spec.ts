@@ -11,6 +11,7 @@ import {
   ErrorCode,
   type InviteResultDto,
   type LinkedVehicleDto,
+  type LinkedVehicleRef,
   type MeDeliveriesDto,
   type OrderDto,
   type OrderPage,
@@ -729,6 +730,62 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
       const foreign = await sellersOf(other);
       expect(foreign.map((u) => u.id)).not.toContain(preA.id);
       expect(JSON.stringify(foreign)).not.toContain(truckA.id);
+    });
+  });
+
+  describe('GET /users/:id/linkable-vehicles', () => {
+    const linkable = (by: Who, userId: string) => as(by).get(`/users/${userId}/linkable-vehicles`);
+
+    it('lists exactly the trucks PUT accepts from this caller, with the driver of now', async () => {
+      const pre = await member(d, 'PREVENDEUR', supA.id);
+      const spare = await truck();
+      const off = await truck();
+      await tamper(t)`UPDATE warehouses SET active = false WHERE id = ${off.id}::uuid`;
+      const foreign = await truck(undefined, other);
+      const all = ((await as(d).get('/warehouses').expect(200)).body as WarehouseDto[]).map(
+        (w) => w.id,
+      );
+      const listed: Record<string, string[]> = {};
+      for (const [name, who] of Object.entries({ owner: d, manager, supA, chef })) {
+        const list = (await linkable(who, pre.id).expect(200)).body as LinkedVehicleRef[];
+        const accepted: string[] = [];
+        for (const id of [...all, foreign.id]) {
+          const res = await link(who, pre.id, id);
+          if (res.status === 200) {
+            accepted.push(id);
+            // The line of the list is what the link then shows.
+            expect(list.find((v) => v.id === id)).toEqual(
+              (res.body as LinkedVehicleDto).linkedVehicle,
+            );
+            await link(who, pre.id, null).expect(200);
+          } else expect([403, 404, 422]).toContain(res.status);
+        }
+        listed[name] = list.map((v) => v.id);
+        expect([name, [...listed[name]].sort()]).toEqual([name, accepted.sort()]);
+      }
+      expect(listed['owner']).toEqual(expect.arrayContaining([truckA.id, truckB.id, spare.id]));
+      expect(listed['owner']).not.toContain(off.id);
+      expect(listed['owner']).not.toContain(foreign.id);
+      // The truck of another team is not offered, and PUT refuses it.
+      for (const name of ['supA', 'chef']) {
+        expect(listed[name]).toContain(truckA.id);
+        expect(listed[name]).not.toContain(truckB.id);
+      }
+      await link(supA, pre.id, truckB.id).expect(403);
+    });
+
+    it('refuses whom PUT refuses', async () => {
+      for (const who of [supB, chefB, sellerA, preA, livA, storekeeper]) {
+        const res = await linkable(who, preA.id).expect(403);
+        expect(errorOf(res).code).toBe(ErrorCode.FORBIDDEN);
+      }
+      const notPre = await linkable(d, sellerA.id).expect(422);
+      expect(errorOf(notPre).code).toBe(ErrorCode.NOT_A_PREVENDEUR);
+      const gone = await member(d, 'PREVENDEUR', supA.id);
+      await as(d).post(`/users/${gone.id}/deactivate`).expect(200);
+      expect(errorOf(await linkable(d, gone.id)).code).toBe(ErrorCode.USER_DEACTIVATED);
+      await linkable(other, preA.id).expect(404);
+      await linkable(d, randomUUID()).expect(404);
     });
   });
 

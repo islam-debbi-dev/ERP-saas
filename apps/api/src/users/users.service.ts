@@ -63,6 +63,13 @@ function linkedTruck(w: LinkedTruckRow | null): LinkedVehicleRef | null {
   return { id: w.id, name: w.name, driver: w.assignedUser };
 }
 
+/** What `assertLinkableTruck` answers for a truck the caller may not pick. */
+const NOT_LINKABLE = new Set<string>([
+  ErrorCode.FORBIDDEN,
+  ErrorCode.WAREHOUSE_NOT_FOUND,
+  ErrorCode.WAREHOUSE_INVALID,
+]);
+
 /** Who can have a team under him (phase 14). */
 const MANAGER_ROLES = new Set<string>([Role.OWNER, Role.MANAGER, ...TEAM_LEAD_ROLES]);
 /** Whom a chef de zone may report to (phase 40b): the office, or nobody. */
@@ -272,6 +279,42 @@ export class UsersService {
       select: { linkedVehicle: { select: linkedTruckSelect } },
     });
     return { userId: id, linkedVehicle: linkedTruck(user.linkedVehicle) };
+  }
+
+  /**
+   * The trucks this caller may link to this pré-vendeur (phase 40d), each with its driver
+   * of now. It refuses whom `setLinkedVehicle` refuses, and every truck goes through the
+   * check of that save (`assertLinkableTruck`), so the two can never disagree.
+   */
+  async linkableVehicles(id: string, actor: CurrentUserInfo): Promise<LinkedVehicleRef[]> {
+    return this.prisma.db.$transaction(async (tx) => {
+      const target = await tx.user.findFirst({
+        where: { id },
+        select: { role: true, deletedAt: true },
+      });
+      if (!target) throw new AppException(ErrorCode.NOT_FOUND, 'User not found');
+      await assertMayLinkSeller(this.scope, actor, id, tx);
+      if (target.deletedAt) {
+        throw new AppException(ErrorCode.USER_DEACTIVATED, 'Reactivate this user first');
+      }
+      assertPreSeller(target.role);
+      const trucks = await tx.warehouse.findMany({
+        where: { type: WarehouseType.VEHICLE, active: true, deletedAt: null },
+        select: linkedTruckSelect,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      });
+      const list: LinkedVehicleRef[] = [];
+      for (const truck of trucks) {
+        try {
+          await assertLinkableTruck(this.scope, this.vehicles, actor, truck.id, tx);
+        } catch (err) {
+          if (err instanceof AppException && NOT_LINKABLE.has(err.code)) continue;
+          throw err;
+        }
+        list.push(linkedTruck(truck)!);
+      }
+      return list;
+    });
   }
 
   async setPermissions(
