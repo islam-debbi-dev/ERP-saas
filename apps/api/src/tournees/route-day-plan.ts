@@ -15,6 +15,7 @@ import {
   type StopResult,
   stopResult,
   type VisitOutcome,
+  weekdayOf,
 } from '@erp/shared';
 
 export interface DayRoute {
@@ -68,7 +69,7 @@ export function runsOnDay(route: DayRoute, day: string): boolean {
     route.active &&
     route.createdAt < end &&
     liveOn(route.deletedAt, end) &&
-    route.weekdays.includes(new Date(`${day}T00:00:00.000Z`).getUTCDay())
+    route.weekdays.includes(weekdayOf(day))
   );
 }
 
