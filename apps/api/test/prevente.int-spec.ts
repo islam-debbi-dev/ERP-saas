@@ -18,6 +18,7 @@ import {
   type ProductDto,
   type Role,
   type RouteDto,
+  type SellerOptionDto,
   type UserDto,
   type WarehouseDto,
   weekdayOf,
@@ -696,6 +697,40 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
   });
 
   // ------------------------------------------------------------------ the livreur's day
+
+  describe('the team-scoped read of a pré-vendeur (his truck)', () => {
+    const sellersOf = async (by: Who) =>
+      (await as(by).get('/users/sellers?orderTakers=true').expect(200)).body as SellerOptionDto[];
+
+    it('gives a lead the truck of his own people only, in his own company', async () => {
+      await link(d, preA.id, truckA.id).expect(200);
+      await link(d, preB.id, truckB.id).expect(200);
+      const ref = (v: WarehouseDto, driver: Member) => ({
+        id: v.id,
+        name: v.name,
+        driver: { id: driver.id, fullName: driver.fullName },
+      });
+      for (const who of [supA, chef]) {
+        // They have no USERS_VIEW: this list is how their member page knows the truck.
+        await as(who).get(`/users/${preA.id}`).expect(403);
+        const list = await sellersOf(who);
+        expect(list.find((u) => u.id === preA.id)).toEqual({
+          id: preA.id,
+          fullName: preA.fullName,
+          role: 'PREVENDEUR',
+          linkedVehicle: ref(truckA, livA),
+        });
+        expect(list.find((u) => u.id === sellerA.id)).toMatchObject({ linkedVehicle: null });
+        expect(list.map((u) => u.id)).not.toContain(preB.id);
+      }
+      expect((await sellersOf(supB)).find((u) => u.id === preB.id)?.linkedVehicle).toEqual(
+        ref(truckB, livB),
+      );
+      const foreign = await sellersOf(other);
+      expect(foreign.map((u) => u.id)).not.toContain(preA.id);
+      expect(JSON.stringify(foreign)).not.toContain(truckA.id);
+    });
+  });
 
   describe('GET /me/deliveries', () => {
     let driver: Member;

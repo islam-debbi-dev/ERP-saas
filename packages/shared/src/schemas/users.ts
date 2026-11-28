@@ -96,6 +96,15 @@ export const sellersQuerySchema = z.object({
 });
 export type SellersQuery = z.infer<typeof sellersQuerySchema>;
 
+/** One line of `GET /users/sellers` (a team lead gets his team only). */
+export interface SellerOptionDto {
+  id: string;
+  fullName: string;
+  role: Role;
+  /** As `UserDto.linkedVehicle`: a lead reads it here, without USERS_VIEW (phase 40d). */
+  linkedVehicle: LinkedVehicleRef | null;
+}
+
 const permissionList = z
   .array(z.enum(PERMISSIONS as [Permission, ...Permission[]]))
   .max(PERMISSIONS.length)

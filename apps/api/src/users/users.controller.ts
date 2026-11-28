@@ -38,6 +38,7 @@ import {
   TEAM_LEAD_ROLES,
   sellersQuerySchema,
   type SellersQuery,
+  type SellerOptionDto,
 } from '@erp/shared';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, RequireFeature, RequirePermission, Roles } from '../auth/decorators';
@@ -77,7 +78,7 @@ export class UsersController {
   sellers(
     @Query(new ZodValidationPipe(sellersQuerySchema)) query: SellersQuery,
     @CurrentUser() user: CurrentUserInfo,
-  ): Promise<{ id: string; fullName: string; role: Role }[]> {
+  ): Promise<SellerOptionDto[]> {
     return this.users.sellers(user, query.orderTakers);
   }
 

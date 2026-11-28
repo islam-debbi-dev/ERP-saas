@@ -16,6 +16,7 @@ import {
   type Permission,
   type ResetPasswordInput,
   Role,
+  type SellerOptionDto,
   SELLING_ROLES,
   type TeamNodeDto,
   type UpdateUserInput,
@@ -519,17 +520,23 @@ export class UsersService {
   async sellers(
     actor: CurrentUserInfo,
     orderTakers = false,
-  ): Promise<{ id: string; fullName: string; role: Role }[]> {
+  ): Promise<SellerOptionDto[]> {
     const team = isTeamLead(actor.role) ? await this.scope.teamIds(actor.id) : null;
-    return this.prisma.db.user.findMany({
+    const rows = await this.prisma.db.user.findMany({
       where: {
         deletedAt: null,
         role: { in: [...(orderTakers ? ORDERING_ROLES : SELLING_ROLES)] },
         ...(team ? { id: { in: team } } : {}),
       },
       orderBy: { fullName: 'asc' },
-      select: { id: true, fullName: true, role: true },
+      select: {
+        id: true,
+        fullName: true,
+        role: true,
+        linkedVehicle: { select: linkedTruckSelect },
+      },
     });
+    return rows.map((u) => ({ ...u, linkedVehicle: linkedTruck(u.linkedVehicle) }));
   }
 
   /**
