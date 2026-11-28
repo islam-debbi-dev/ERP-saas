@@ -161,6 +161,21 @@ The official list is `packages/shared/src/communes.ts`: 69 wilayas, their commun
 
 **Known limit.** Routes are not versioned. A stop deleted from a route leaves its past days too (the same limit as "Visites planifiées"), and so does a route that is switched off, archived, or whose weekdays or truck change. The changes saved for past days stay as they were.
 
+### Pré-vente to the delivery truck (phase 40d, module TOURNEES)
+The company works by **truck and place**, not by person (owner's decision, 2026-11-28; it replaces the "linked livreur" of the phase 40 prompt).
+
+**Linked truck** (`users.linkedVehicleId`). A pré-vendeur has at most one delivery truck; one truck may serve several. Only a live truck that is switched on can be linked (`WAREHOUSE_INVALID`: `not_a_vehicle`, `inactive`), only to an active pré-vendeur (`NOT_A_PREVENDEUR`, `USER_DEACTIVATED`). Who changes it: the owner and managers; the pré-vendeur's superviseur or chef de zone, who need no other right but may only pick a truck they could put an order on (in their dépôts, driven by one of their team, or without a driver and in their reach). Anybody else is refused. The same checks apply when it is set in the user form (invite and edit). A pré-vendeur who gets another role loses it. A truck archived or switched off afterwards counts as no truck (the screens show none) and counts again if it comes back. Every change is journalled with before and after (`USER_LINKED_VEHICLE_CHANGED`).
+
+**Confirming his commande** (whoever presses "Confirmer": the rule follows the order's seller), in the same transaction:
+- the order gets his truck (`deliveryVehicleId`) and its driver of now (`livreurId`; none when the truck has no driver);
+- its delivery date is the **next working day** after today (Africa/Algiers). Until the company calendar (phase 40e), Friday is the only day off: Thursday and Friday give Saturday. A date typed on the draft that is later is kept; an earlier one, or none, is replaced.
+
+The truck is **frozen on the order**: changing the pré-vendeur's truck later moves no confirmed commande. As for every order on a truck (phase 36), it goes to **whoever drives that truck** until it is delivered. A replay of the confirmation with the same key returns the first answer and changes nothing. The commandes of other sellers are confirmed as before.
+
+**À assigner.** A confirmed commande with neither a truck nor a person (`GET /orders?toAssign=true`). A pré-vendeur without a truck never blocks a confirmation: his commande waits there. The owner, managers, superviseurs and chefs de zone see one line for all of them in "À faire aujourd'hui" (`ORDER_TO_ASSIGN`, with the count and the oldest), each among the orders he sees; a planner puts each on a truck or a person as before (a superviseur only within his team). A commande on a truck without a driver is not "à assigner".
+
+**Livreur's day** (`GET /me/deliveries?date=`, today by default): for a livreur, or a vendeur who delivers; nobody else, and never a pré-vendeur. It holds the commandes with that delivery date, confirmed or delivered, that the caller delivers: those waiting on the truck he drives now, those put on him in person, and those he delivered. So a new driver has the truck's waiting commandes at once and the old one no longer does; a delivered one stays with who delivered it. A commande confirmed without a delivery date (another seller's) is on no day: it stays on the commandes list. Grouped by pré-vendeur (by name), the commandes of other sellers last. Inside a group: by the client's rank in the pré-vendeur's round of **the day the commande was confirmed** (his routes running that day, by name, with that day's changes, each client once), then the others by confirmation time. With Friday off, Saturday's deliveries follow Thursday's round. Stock and delivery rules do not change: the truck is loaded by chargement and the BL leaves from it.
+
 ### Dépôts et camions (phase 15, module WAREHOUSES)
 - Every company has one **dépôt principal** (MAIN, created at signup). Without the module it is the only one and nothing changes. With it: other dépôts (SECONDARY) and trucks (VEHICLE, at most one per seller, one seller per truck).
 - The stock of a product = the sum of its dépôts, always. The **CUMP is per product for the whole company**, never per dépôt: moving goods never changes it.
@@ -404,6 +419,7 @@ Figures per truck, truck type, activity, dépôt, wilaya, client daïra and comm
 - **Dépôt**: warehouse (MVP has one implicit dépôt; multi-dépôts and trucks come in phase 15).
 - **Timbre fiscal**: stamp duty on cash-paid invoices, rule set by the loi de finances.
 - **Vendeur / superviseur / livreur**: SELLER / SUPERVISOR / LIVREUR roles.
+- **À assigner**: a confirmed commande with no delivery truck and no person to deliver it (phase 40d).
 - **Chef de zone / pré-vendeur**: AREA_MANAGER / PREVENDEUR roles (phase 40b).
 - **Tournée**: sales route (`Route`). **Visite**: `Visit`. **Secteur**: `Sector`. **Marque**: `Brand`.
 - **Bon de commande (BC)**: pre-sale order, prefix `BC`, no stock or ledger effect until delivered.
