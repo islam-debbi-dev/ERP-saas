@@ -12,9 +12,9 @@ import {
   type PaymentDto,
   type ReassignCollectorInput,
   type ReassignSellerInput,
-  type Role,
   type SaleDto,
   type SectorDto,
+  type SellerOptionDto,
   type TeamNodeDto,
 } from '@erp/shared';
 import { api } from './api-client';
@@ -28,12 +28,6 @@ export const salesForceKeys = {
   sellers: ['users', 'sellers'] as const,
   team: ['users', 'team'] as const,
 };
-
-export interface SellerOption {
-  id: string;
-  fullName: string;
-  role: Role;
-}
 
 export function useBrands() {
   return useQuery({
@@ -68,7 +62,7 @@ export function useSellers({ orderTakers = false }: { orderTakers?: boolean } = 
   return useQuery({
     queryKey: [...salesForceKeys.sellers, { orderTakers }],
     queryFn: ({ signal }) =>
-      api.request<SellerOption[]>(`/users/sellers${orderTakers ? '?orderTakers=true' : ''}`, {
+      api.request<SellerOptionDto[]>(`/users/sellers${orderTakers ? '?orderTakers=true' : ''}`, {
         signal,
       }),
     enabled: office,

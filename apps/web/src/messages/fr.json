@@ -4546,5 +4546,27 @@
     "open": "Ouvrir le client",
     "openNamed": "Ouvrir le client {name}",
     "loadMore": "Charger plus"
+  },
+  "linkedTruck": {
+    "title": "Camion de livraison",
+    "help": "Ses commandes confirmées partent sur ce camion. C'est le chauffeur du jour qui livre.",
+    "none": "Aucun camion",
+    "noneOption": "Aucun",
+    "noneHelp": "Ses commandes resteront « À assigner ».",
+    "driverToday": "Chauffeur aujourd'hui : {name}",
+    "noDriverToday": "Pas de chauffeur aujourd'hui",
+    "noDriver": "sans chauffeur",
+    "option": "{truck} ({driver})",
+    "choose": "Choisir le camion",
+    "change": "Changer le camion",
+    "pickHelp": "Touchez un camion, puis Enregistrer.",
+    "noChoice": "Aucun camion que vous pouvez choisir. Demandez au bureau.",
+    "save": "Enregistrer",
+    "saved": "Camion de livraison enregistré",
+    "removed": "Camion de livraison retiré",
+    "refusedTruck": "Vous ne pouvez pas choisir ce camion. Demandez au bureau.",
+    "refusedPerson": "Ce pré-vendeur n'est pas dans votre équipe.",
+    "refusedInactive": "Ce camion n'est plus actif. Choisissez-en un autre.",
+    "refusedNotTruck": "Ce n'est pas un camion. Choisissez un camion."
   }
 }

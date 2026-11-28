@@ -4546,5 +4546,27 @@
     "open": "Open client",
     "openNamed": "Open client {name}",
     "loadMore": "Load more"
+  },
+  "linkedTruck": {
+    "title": "Delivery truck",
+    "help": "Confirmed orders from this person go on this truck. Its driver of the day delivers them.",
+    "none": "No truck",
+    "noneOption": "None",
+    "noneHelp": "Orders from this person will stay “To assign”.",
+    "driverToday": "Driver today: {name}",
+    "noDriverToday": "No driver today",
+    "noDriver": "no driver",
+    "option": "{truck} ({driver})",
+    "choose": "Choose the truck",
+    "change": "Change the truck",
+    "pickHelp": "Tap a truck, then Save.",
+    "noChoice": "There is no truck you can choose. Ask the office.",
+    "save": "Save",
+    "saved": "Delivery truck saved",
+    "removed": "Delivery truck removed",
+    "refusedTruck": "You cannot choose this truck. Ask the office.",
+    "refusedPerson": "This pre-seller is not in your team.",
+    "refusedInactive": "This truck is no longer active. Choose another one.",
+    "refusedNotTruck": "This is not a truck. Choose a truck."
   }
 }
