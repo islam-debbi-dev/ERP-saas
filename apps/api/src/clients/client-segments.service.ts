@@ -91,6 +91,11 @@ export class ClientSegmentsService {
     if (!row) throw this.notFound({ field: 'segmentId' });
   }
 
+  /** Whether this is a live segment of the company (the canal of a route, phase 40c). */
+  async isLive(tx: Tx, id: string): Promise<boolean> {
+    return (await tx.clientSegment.count({ where: { id, deletedAt: null } })) === 1;
+  }
+
   /** The live segments by lower-case code and by lower-case name (the Excel import). */
   async lookup(tx: Tx): Promise<Map<string, string>> {
     const rows = await tx.clientSegment.findMany({

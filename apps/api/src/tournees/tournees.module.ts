@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ClientsModule } from '../clients/clients.module';
 import { DocumentsModule } from '../documents/documents.module';
 import { SalesModule } from '../sales/sales.module';
 import { GeoModule } from '../geo/geo.module';
@@ -26,6 +27,7 @@ import { VisitsService } from './visits.service';
  */
 @Module({
   imports: [
+    ClientsModule,
     SalesModule,
     StockModule,
     DocumentsModule,

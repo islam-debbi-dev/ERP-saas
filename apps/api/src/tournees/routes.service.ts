@@ -22,6 +22,7 @@ import {
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
 import { type CurrentUserInfo } from '../auth/auth.types';
+import { ClientSegmentsService } from '../clients/client-segments.service';
 import { ClockService } from '../clock/clock.service';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
@@ -33,6 +34,7 @@ import { resolveTourneeSeller, routeVisible, routeWhere, tourneeRouteReach } fro
 
 const routeInclude = {
   seller: { select: { id: true, fullName: true } },
+  segment: { select: { id: true, code: true, name: true } },
   vehicle: {
     select: {
       id: true,
@@ -56,6 +58,7 @@ function toDto(
   return {
     id: r.id,
     name: r.name,
+    segment: r.segment,
     seller: r.seller,
     vehicle: r.vehicle
       ? {
@@ -89,6 +92,7 @@ export class RoutesService {
     private readonly audit: AuditService,
     private readonly clock: ClockService,
     private readonly vehicles: VehiclesService,
+    private readonly segments: ClientSegmentsService,
   ) {}
 
   async list(query: RouteListQuery, user: CurrentUserInfo): Promise<RouteDto[]> {
@@ -157,6 +161,7 @@ export class RoutesService {
   async create(input: CreateRouteInput, user: CurrentUserInfo): Promise<RouteDto> {
     const id = await this.prisma.db.$transaction(async (tx) => {
       const owner = await this.resolveOwner(tx, user, input.vehicleId, input.sellerId);
+      if (input.segmentId) await this.assertSegment(tx, input.segmentId);
       const r = await tx.route.create({
         data: {
           tenantId: tenantContext.requireTenantId(),
@@ -164,6 +169,7 @@ export class RoutesService {
           ...owner,
           weekdays: input.weekdays,
           active: input.active,
+          segmentId: input.segmentId ?? null,
         },
       });
       await this.audit.log(tx, {
@@ -191,9 +197,14 @@ export class RoutesService {
       const owner = ownerChanged
         ? await this.resolveOwner(tx, user, vehicleId ?? undefined, sellerId ?? undefined)
         : null;
+      // An archived canal already on the route may be sent back unchanged.
+      if (input.segmentId && input.segmentId !== before.segmentId) {
+        await this.assertSegment(tx, input.segmentId);
+      }
       await tx.route.update({
         where: { id },
         data: {
+          ...(input.segmentId !== undefined ? { segmentId: input.segmentId } : {}),
           ...(input.name !== undefined ? { name: input.name } : {}),
           ...(owner ?? {}),
           ...(input.weekdays !== undefined ? { weekdays: input.weekdays } : {}),
@@ -210,6 +221,7 @@ export class RoutesService {
           vehicleId: before.vehicleId,
           weekdays: before.weekdays,
           active: before.active,
+          segmentId: before.segmentId,
         },
         after: input,
       });
@@ -439,6 +451,7 @@ export class RoutesService {
       },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       include: {
+        segment: { select: { id: true, code: true, name: true } },
         stops: {
           orderBy: { position: 'asc' },
           include: {
@@ -502,11 +515,17 @@ export class RoutesService {
       day,
       weekday,
       vehicle,
-      routes: routes.map((r) => ({ id: r.id, name: r.name })),
+      routes: routes.map((r) => ({ id: r.id, name: r.name, segment: r.segment })),
       stops: out,
       planned: out.length,
       visited: out.filter((s) => s.visitedToday).length,
     };
+  }
+
+  private async assertSegment(tx: Tx, segmentId: string): Promise<void> {
+    if (!(await this.segments.isLive(tx, segmentId))) {
+      throw new AppException(ErrorCode.VALIDATION_FAILED, 'Unknown canal', { field: 'segmentId' });
+    }
   }
 
   private async live(tx: Tx, id: string, user: CurrentUserInfo) {

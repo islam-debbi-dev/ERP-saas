@@ -133,6 +133,7 @@ export interface RouteSegmentRef {
 export interface RouteDto {
   id: string;
   name: string;
+  segment: RouteSegmentRef | null;
   /** Null on a vehicle route (phase 36). */
   seller: UserRef | null;
   /** Null on an old seller route. */
@@ -185,7 +186,7 @@ export interface TodayDto {
   weekday: number;
   /** The truck the caller drives now (phase 36); its tournées are his today. */
   vehicle: (VehicleRef & { wilayaCode: number | null }) | null;
-  routes: { id: string; name: string }[];
+  routes: { id: string; name: string; segment: RouteSegmentRef | null }[];
   /** A client on two of today's routes appears once, at his first route. */
   stops: TodayStopDto[];
   planned: number;
