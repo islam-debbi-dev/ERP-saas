@@ -21,6 +21,7 @@ import {
   type RouteDto,
   type StatsVisitsDto,
   type TodayDto,
+  type TourneeReportDto,
   type VisitOutcome,
   type WarehouseDto,
   weekdayOf,
@@ -785,6 +786,10 @@ describe('dated routes (phase 40c)', () => {
   // ------------------------------------------------------------------ one count everywhere
 
   describe('one planned count everywhere', () => {
+    const reportOf = async (from: string, to: string, extra: string) =>
+      (await as(d).get(`/tournees/reports?from=${from}&to=${to}&${extra}`).expect(200))
+        .body as TourneeReportDto;
+
     it('gives the same figures in the statistics, /me/routes and planOfDay', async () => {
       const seller = await member(d, 'SELLER');
       const v = await truck(seller.id);
@@ -869,6 +874,16 @@ describe('dated routes (phase 40c)', () => {
           visited: phone.visited,
           productive: phone.productive,
         }).toEqual(want);
+        // The tournée reports, by seller and by truck.
+        const stopsOf = { plannedStops: want.planned, visitedStops: want.visited };
+        expect([date, (await reportOf(date, date, `sellerId=${seller.id}`)).rows]).toEqual([
+          date,
+          [expect.objectContaining(stopsOf)],
+        ]);
+        expect([
+          date,
+          (await reportOf(date, date, `by=vehicle&vehicleId=${v.id}`)).vehicleRows,
+        ]).toEqual([date, [expect.objectContaining(stopsOf)]]);
       }
       // Over the three days the statistics are the sum of the days.
       const all = (
@@ -878,6 +893,13 @@ describe('dated routes (phase 40c)', () => {
       ).body as StatsVisitsDto;
       expect(all.totals.find((cell) => cell.measure === 'visitsPlanned')!.value).toBe('16');
       expect((await todayOf(seller)).planned).toBe(expected[third]!.planned);
+      const overSpan = { plannedStops: 16, visitedStops: 5 };
+      expect((await reportOf(first, third, `sellerId=${seller.id}`)).rows).toEqual([
+        expect.objectContaining(overSpan),
+      ]);
+      expect((await reportOf(first, third, `by=vehicle&vehicleId=${v.id}`)).vehicleRows).toEqual([
+        expect.objectContaining(overSpan),
+      ]);
     });
   });
 

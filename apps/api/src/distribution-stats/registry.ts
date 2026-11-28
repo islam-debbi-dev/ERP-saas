@@ -1,6 +1,7 @@
 import { type StatDimension, type StatGroupBy, type StatMeasure } from '@erp/shared';
 import { Prisma } from '../generated/prisma/client';
 import { countedSale, within } from '../reports/reports-sql';
+import { plannedStopsSql } from '../tournees/planned-stops.sql';
 
 /**
  * The registry of the distribution statistics (phase 37): base facts, measures and
@@ -318,45 +319,24 @@ export const FACTS: Record<FactKey, FactDef> = {
 
   /**
    * One row per (truck, day, client) planned: the plan of each day, up to today, of the
-   * truck's active routes that run that weekday. The plan of a day is `planOfDay` in
-   * @erp/shared (phase 40c), written here in SQL: the route's stops, without those taken
-   * off for that date (REMOVE), plus those added to it (ADD); DISTINCT counts once an ADD
-   * of a client who is a stop. As in `route-day-plan.ts`, a route or a stop counts from
-   * the day it was created (routes are not versioned: what was planned before is not
-   * known), and a client archived before the day ended is not planned. A change to one of
-   * these rules goes to both; `dated-routes.int-spec.ts` holds them equal.
+   * trucks' routes. What "planned" means is `plannedStopsSql` (tournées, phase 40c);
+   * DISTINCT counts a client once per truck and day. Routes are not versioned: what was
+   * planned before a route or a stop was created is not known.
    */
   planned: {
     has: { client: true, product: false },
     rows: (ctx) => Prisma.sql`
-      SELECT DISTINCT (d.day::timestamp AT TIME ZONE ${ALGIERS}) AS at,
-             ${vehicleOfSql('planned', ctx)} AS wh, p."clientId", NULL::uuid AS "productId",
+      SELECT DISTINCT (r.day::timestamp AT TIME ZONE ${ALGIERS}) AS at,
+             ${vehicleOfSql('planned', ctx)} AS wh, r."clientId", NULL::uuid AS "productId",
              (vis."clientId" IS NOT NULL) AS visited, COALESCE(vis.success, FALSE) AS success
-      FROM (
-        SELECT g::date AS day,
-               ((g::date + 1)::timestamp AT TIME ZONE ${ALGIERS}) AS day_end
-        FROM generate_series(${ctx.from}::date, LEAST(${ctx.to}::date, ${ctx.today}::date),
-                             interval '1 day') g
-      ) d
-      JOIN routes r ON EXTRACT(DOW FROM d.day)::int = ANY(r.weekdays)
-        AND r."tenantId" = ${uuid(ctx.tenantId)} AND r."vehicleId" IS NOT NULL AND r.active
-        AND r."createdAt" < d.day_end AND (r."deletedAt" IS NULL OR r."deletedAt" >= d.day_end)
-      CROSS JOIN LATERAL (
-        SELECT rs."clientId" FROM route_stops rs
-        WHERE rs."routeId" = r.id AND rs."createdAt" < d.day_end
-          AND NOT EXISTS (
-            SELECT 1 FROM route_day_overrides x
-            WHERE x."tenantId" = r."tenantId" AND x."routeId" = r.id AND x.date = d.day
-              AND x."clientId" = rs."clientId" AND x.action = 'REMOVE')
-        UNION ALL
-        SELECT a."clientId" FROM route_day_overrides a
-        WHERE a."tenantId" = r."tenantId" AND a."routeId" = r.id AND a.date = d.day
-          AND a.action = 'ADD'
-      ) p
-      JOIN clients pc ON pc.id = p."clientId"
-        AND (pc."deletedAt" IS NULL OR pc."deletedAt" >= d.day_end)
+      FROM ${plannedStopsSql({
+        tenantId: ctx.tenantId,
+        from: ctx.from,
+        to: ctx.to < ctx.today ? ctx.to : ctx.today,
+      })} r
       LEFT JOIN (${visitedSql(ctx)}) vis
-        ON vis.wh = r."vehicleId" AND vis."clientId" = p."clientId" AND vis.vday = d.day`,
+        ON vis.wh = r."vehicleId" AND vis."clientId" = r."clientId" AND vis.vday = r.day
+      WHERE r."vehicleId" IS NOT NULL`,
   },
 
   /** Bons de commande confirmed in the period and not cancelled, by the truck that took them. */
