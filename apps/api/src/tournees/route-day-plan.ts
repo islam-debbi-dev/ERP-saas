@@ -1,7 +1,8 @@
 /**
  * The day view of a route (phase 40c), pure: what was planned on one day and what happened.
  * Every screen that shows a dated route goes through `buildDay`, and every plan through
- * `plannedOn`. The phase 37 statistics apply the same rules in SQL (`FACTS.planned`).
+ * `plannedOn`. The statistics and the tournée reports apply the same rules in SQL
+ * (`plannedStopsSql` in `planned-stops.sql.ts`).
  */
 import {
   algiersDay,
