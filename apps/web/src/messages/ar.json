@@ -557,6 +557,11 @@
     "WAREHOUSE_ACCESS_INVALID": "وصول غير صالح إلى المستودع.",
     "ROUTE_NOT_FOUND": "الجولة غير موجودة.",
     "ROUTE_STOPS_CHANGED": "عدّل شخص آخر هذه الجولة. أعد تحميل الصفحة ثم أعد تغييراتك.",
+    "CLIENT_OUT_OF_ZONE": "هذا الزبون خارج منطقة الشخص الذي يقوم بهذه الجولة.",
+    "ROUTE_DAY_PAST": "هذا اليوم مضى: لم يعد من الممكن تعديل جولته.",
+    "ROUTE_NOT_ON_DAY": "الجولة لا تمر في هذا اليوم.",
+    "ROUTE_DAY_NOT_PLANNED": "هذا الزبون غير مبرمج في هذا اليوم.",
+    "ROUTE_DAY_ALREADY_PLANNED": "هذا الزبون مبرمج بالفعل في هذا اليوم.",
     "VISIT_INVALID": "هذه الزيارة لا تخص هذا الزبون أو هذا البائع.",
     "ORDER_NOT_FOUND": "طلبية الشراء غير موجودة.",
     "ORDER_NOT_DRAFT": "يمكن تعديل أو تأكيد المسودة فقط.",
@@ -2517,7 +2522,55 @@
     "pickOnMapHint": "اختر الزبائن على الخريطة.",
     "viewLabel": "العرض",
     "viewList": "قائمة",
-    "viewMap": "خريطة"
+    "viewMap": "خريطة",
+    "viewRoute": "الجولة",
+    "viewDay": "اليوم",
+    "canal": "قناة التوزيع",
+    "noCanal": "بدون قناة",
+    "canalNamed": "القناة: {name}",
+    "routeDay": {
+      "date": "التاريخ المعروض",
+      "previous": "اليوم السابق",
+      "next": "اليوم التالي",
+      "today": "اليوم",
+      "backToToday": "العودة إلى اليوم",
+      "pastNote": "يوم مضى: للقراءة فقط.",
+      "notRunTitle": "الجولة لا تمر في هذا اليوم",
+      "notRunBody": "اختر يوما آخر بالأسهم.",
+      "count": {
+        "planned": "مبرمجون",
+        "visited": "تمت زيارتهم",
+        "productive": "بيع أو طلبية"
+      },
+      "stops": "الزبائن المبرمجون بالترتيب",
+      "emptyTitle": "لا يوجد زبون مبرمج في هذا اليوم",
+      "status": {
+        "VISITED_SALE": "بيع",
+        "VISITED_ORDER": "طلبية",
+        "VISITED_NO_SALE": "زيارة بدون بيع",
+        "NOT_VISITED": "لم تتم زيارته"
+      },
+      "statusReason": "{status}: {reason}",
+      "paymentOnly": "دفعة فقط",
+      "addedMark": "أضيف لهذا اليوم",
+      "removedMark": "أزيل من هذا اليوم",
+      "removedTitle": "الزبائن المزالون",
+      "offPlanTitle": "زيارات خارج البرنامج",
+      "addClient": "إضافة زبون",
+      "remove": "إزالة من هذا اليوم",
+      "removeNamed": "إزالة من هذا اليوم: {name}",
+      "restore": "إرجاع",
+      "restoreNamed": "إرجاع: {name}",
+      "pickHelp": "التغيير يخص هذا اليوم فقط. يتم حفظه بمجرد لمس اسم الزبون.",
+      "search": "ابحث بالاسم أو الرمز",
+      "noCandidates": "لا يوجد زبون يمكن إضافته لهذا البحث.",
+      "moreCandidates": "تظهر فقط أوائل الأسماء. اكتب اسما للبحث.",
+      "done": {
+        "add": "تمت إضافة {name} لهذا اليوم",
+        "remove": "تمت إزالة {name} من هذا اليوم",
+        "restore": "تم إرجاع {name}"
+      }
+    }
   },
   "orders": {
     "title": "طلبيات الشراء",

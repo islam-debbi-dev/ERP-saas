@@ -65,12 +65,24 @@ import {
   type VisitPage,
   FIELD_SELLER_ROLES,
   TEAM_LEAD_ROLES,
+  type MyRouteDayPage,
+  type MyRoutesQuery,
+  myRoutesQuerySchema,
+  type PutRouteDayOverridesInput,
+  putRouteDayOverridesSchema,
+  type RouteDayCandidatesDto,
+  type RouteDayCandidatesQuery,
+  routeDayCandidatesQuerySchema,
+  type RouteDayOverridesDto,
+  routeDaySchema,
+  type RouteDayViewDto,
 } from '@erp/shared';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, RequireFeature, Roles } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { Idempotent } from '../idempotency/idempotent.decorator';
 import { OrdersService } from './orders.service';
+import { RouteDaysService } from './route-days.service';
 import { RoutesService } from './routes.service';
 import { SellerSessionsService } from './seller-sessions.service';
 import { PLANNERS } from './tournee-scope';
@@ -85,7 +97,10 @@ const DELIVERERS = [...PLANNERS, Role.SELLER, Role.LIVREUR];
 @Controller('routes')
 @RequireFeature(Feature.TOURNEES)
 export class RoutesController {
-  constructor(private readonly routes: RoutesService) {}
+  constructor(
+    private readonly routes: RoutesService,
+    private readonly days: RouteDaysService,
+  ) {}
 
   @Get()
   list(
@@ -153,6 +168,50 @@ export class RoutesController {
     return this.routes.setStops(id, body, user);
   }
 
+  /** One day of the route (phase 40c): its plan, what happened, the off-plan visits. */
+  @Get(':id/days/:date')
+  @Roles(...PLANNERS)
+  day(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('date', new ZodValidationPipe(routeDaySchema)) date: string,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<RouteDayViewDto> {
+    return this.days.routeDay(id, date, user);
+  }
+
+  @Get(':id/days/:date/overrides')
+  @Roles(...PLANNERS)
+  overrides(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('date', new ZodValidationPipe(routeDaySchema)) date: string,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<RouteDayOverridesDto> {
+    return this.days.overrides(id, date, user);
+  }
+
+  @Put(':id/days/:date/overrides')
+  @Roles(...PLANNERS)
+  setOverrides(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('date', new ZodValidationPipe(routeDaySchema)) date: string,
+    @Body(new ZodValidationPipe(putRouteDayOverridesSchema)) body: PutRouteDayOverridesInput,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<RouteDayOverridesDto> {
+    return this.days.setOverrides(id, date, body, user);
+  }
+
+  /** The clients that may be added to this day: the planner's, in the zone, not planned. */
+  @Get(':id/days/:date/candidates')
+  @Roles(...PLANNERS)
+  candidates(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('date', new ZodValidationPipe(routeDaySchema)) date: string,
+    @Query(new ZodValidationPipe(routeDayCandidatesQuerySchema)) query: RouteDayCandidatesQuery,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<RouteDayCandidatesDto> {
+    return this.days.candidates(id, date, query, user);
+  }
+
   @Delete(':id')
   @Roles(...PLANNERS)
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -170,7 +229,28 @@ export class MeTodayController {
   constructor(
     private readonly routes: RoutesService,
     private readonly sessions: SellerSessionsService,
+    private readonly days: RouteDaysService,
   ) {}
+
+  /** The caller's dated routes (phase 40c), newest first. A team lead: his own. */
+  @Get('routes')
+  @Roles(...FIELD_SELLER_ROLES, ...TEAM_LEAD_ROLES)
+  myRoutes(
+    @Query(new ZodValidationPipe(myRoutesQuerySchema)) query: MyRoutesQuery,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<MyRouteDayPage> {
+    return this.days.myRoutes(query, user);
+  }
+
+  @Get('routes/:routeId/days/:date')
+  @Roles(...FIELD_SELLER_ROLES, ...TEAM_LEAD_ROLES)
+  myDay(
+    @Param('routeId', ParseUUIDPipe) routeId: string,
+    @Param('date', new ZodValidationPipe(routeDaySchema)) date: string,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<RouteDayViewDto> {
+    return this.days.myDay(routeId, date, user);
+  }
 
   /** The caller's tournée of today (Algiers weekday). */
   @Get('today')

@@ -557,6 +557,11 @@
     "WAREHOUSE_ACCESS_INVALID": "Invalid dépôt access.",
     "ROUTE_NOT_FOUND": "Route not found.",
     "ROUTE_STOPS_CHANGED": "Someone else changed this route. Reload the page and make your changes again.",
+    "CLIENT_OUT_OF_ZONE": "This client is outside the zone of the person doing this route.",
+    "ROUTE_DAY_PAST": "This day is over: its route can no longer be changed.",
+    "ROUTE_NOT_ON_DAY": "The route does not run on that day.",
+    "ROUTE_DAY_NOT_PLANNED": "This client is not planned on that day.",
+    "ROUTE_DAY_ALREADY_PLANNED": "This client is already planned on that day.",
     "VISIT_INVALID": "This visit does not match this client or seller.",
     "ORDER_NOT_FOUND": "Order not found.",
     "ORDER_NOT_DRAFT": "Only a draft can be edited or confirmed.",
@@ -2517,7 +2522,55 @@
     "pickOnMapHint": "Pick the clients on the map.",
     "viewLabel": "View",
     "viewList": "List",
-    "viewMap": "Map"
+    "viewMap": "Map",
+    "viewRoute": "Route",
+    "viewDay": "Day",
+    "canal": "Channel",
+    "noCanal": "No channel",
+    "canalNamed": "Channel: {name}",
+    "routeDay": {
+      "date": "Date shown",
+      "previous": "Previous day",
+      "next": "Next day",
+      "today": "Today",
+      "backToToday": "Back to today",
+      "pastNote": "Past day: read only.",
+      "notRunTitle": "The route does not run on this day",
+      "notRunBody": "Pick another day with the arrows.",
+      "count": {
+        "planned": "Planned",
+        "visited": "Visited",
+        "productive": "Sale or order"
+      },
+      "stops": "Planned clients, in order",
+      "emptyTitle": "No client planned on this day",
+      "status": {
+        "VISITED_SALE": "Sale",
+        "VISITED_ORDER": "Order",
+        "VISITED_NO_SALE": "Visited, no sale",
+        "NOT_VISITED": "Not visited"
+      },
+      "statusReason": "{status}: {reason}",
+      "paymentOnly": "Payment only",
+      "addedMark": "Added for this day",
+      "removedMark": "Removed for this day",
+      "removedTitle": "Removed clients",
+      "offPlanTitle": "Visited off plan",
+      "addClient": "Add a client",
+      "remove": "Remove for this day",
+      "removeNamed": "Remove for this day: {name}",
+      "restore": "Put back",
+      "restoreNamed": "Put back: {name}",
+      "pickHelp": "The change is for this day only. It is saved as soon as you tap a client.",
+      "search": "Search a name or a code",
+      "noCandidates": "No client to add for this search.",
+      "moreCandidates": "Only the first clients are shown. Type a name to search.",
+      "done": {
+        "add": "{name} is added for this day",
+        "remove": "{name} is removed for this day",
+        "restore": "{name} is back"
+      }
+    }
   },
   "orders": {
     "title": "Orders",

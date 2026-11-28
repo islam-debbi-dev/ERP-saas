@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ClientsModule } from '../clients/clients.module';
 import { DocumentsModule } from '../documents/documents.module';
 import { SalesModule } from '../sales/sales.module';
 import { GeoModule } from '../geo/geo.module';
@@ -6,6 +7,7 @@ import { PromotionsModule } from '../promotions/promotions.module';
 import { SalesForceModule } from '../sales-force/sales-force.module';
 import { StockModule } from '../stock/stock.module';
 import { OrdersService } from './orders.service';
+import { RouteDaysService } from './route-days.service';
 import { RoutesService } from './routes.service';
 import { SellerSessionsService } from './seller-sessions.service';
 import { TourneeReportsService } from './tournee-reports.service';
@@ -26,6 +28,7 @@ import { VisitsService } from './visits.service';
  */
 @Module({
   imports: [
+    ClientsModule,
     SalesModule,
     StockModule,
     DocumentsModule,
@@ -43,6 +46,7 @@ import { VisitsService } from './visits.service';
   ],
   providers: [
     RoutesService,
+    RouteDaysService,
     VisitsService,
     OrdersService,
     SellerSessionsService,

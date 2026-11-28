@@ -557,6 +557,11 @@
     "WAREHOUSE_ACCESS_INVALID": "Accès au dépôt invalide.",
     "ROUTE_NOT_FOUND": "Tournée introuvable.",
     "ROUTE_STOPS_CHANGED": "Cette tournée a été modifiée par quelqu'un d'autre. Rechargez la page puis refaites vos changements.",
+    "CLIENT_OUT_OF_ZONE": "Ce client est hors de la zone de la personne qui fait cette tournée.",
+    "ROUTE_DAY_PAST": "Ce jour est passé : sa tournée ne peut plus être modifiée.",
+    "ROUTE_NOT_ON_DAY": "La tournée ne passe pas ce jour-là.",
+    "ROUTE_DAY_NOT_PLANNED": "Ce client n'est pas prévu ce jour-là.",
+    "ROUTE_DAY_ALREADY_PLANNED": "Ce client est déjà prévu ce jour-là.",
     "VISIT_INVALID": "Cette visite ne correspond pas à ce client ou à ce vendeur.",
     "ORDER_NOT_FOUND": "Bon de commande introuvable.",
     "ORDER_NOT_DRAFT": "Seul un brouillon peut être modifié ou confirmé.",
@@ -2517,7 +2522,55 @@
     "pickOnMapHint": "Choisissez les clients sur la carte.",
     "viewLabel": "Affichage",
     "viewList": "Liste",
-    "viewMap": "Carte"
+    "viewMap": "Carte",
+    "viewRoute": "Tournée",
+    "viewDay": "Jour",
+    "canal": "Canal",
+    "noCanal": "Aucun canal",
+    "canalNamed": "Canal : {name}",
+    "routeDay": {
+      "date": "Date affichée",
+      "previous": "Jour précédent",
+      "next": "Jour suivant",
+      "today": "Aujourd'hui",
+      "backToToday": "Revenir à aujourd'hui",
+      "pastNote": "Jour passé : lecture seule.",
+      "notRunTitle": "La tournée ne passe pas ce jour-là",
+      "notRunBody": "Choisissez un autre jour avec les flèches.",
+      "count": {
+        "planned": "Prévus",
+        "visited": "Visités",
+        "productive": "Vente ou commande"
+      },
+      "stops": "Clients prévus, dans l’ordre",
+      "emptyTitle": "Aucun client prévu ce jour-là",
+      "status": {
+        "VISITED_SALE": "Vente",
+        "VISITED_ORDER": "Commande",
+        "VISITED_NO_SALE": "Visité sans vente",
+        "NOT_VISITED": "Pas visité"
+      },
+      "statusReason": "{status} : {reason}",
+      "paymentOnly": "Paiement seulement",
+      "addedMark": "Ajouté pour ce jour",
+      "removedMark": "Retiré pour ce jour",
+      "removedTitle": "Clients retirés",
+      "offPlanTitle": "Visités hors programme",
+      "addClient": "Ajouter un client",
+      "remove": "Retirer pour ce jour",
+      "removeNamed": "Retirer pour ce jour : {name}",
+      "restore": "Remettre",
+      "restoreNamed": "Remettre : {name}",
+      "pickHelp": "Le changement vaut seulement pour ce jour. Il est enregistré dès que vous touchez un client.",
+      "search": "Chercher un nom ou un code",
+      "noCandidates": "Aucun client à ajouter pour cette recherche.",
+      "moreCandidates": "Seuls les premiers clients sont affichés. Tapez un nom pour chercher.",
+      "done": {
+        "add": "{name} est ajouté pour ce jour",
+        "remove": "{name} est retiré pour ce jour",
+        "restore": "{name} est remis"
+      }
+    }
   },
   "orders": {
     "title": "Bons de commande",

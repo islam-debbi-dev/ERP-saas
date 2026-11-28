@@ -281,6 +281,7 @@ model Tenant {
   payrollManualLines       PayrollManualLine[]
   leaveRequests            LeaveRequest[]
   leaveEntries             LeaveEntry[]
+  routeDayOverrides        RouteDayOverride[]
 
   @@map("tenants")
 }
@@ -338,6 +339,7 @@ model User {
   responsibleZones       FieldZone[]             @relation("ZoneResponsible")
   zoneAssignments        SellerZoneAssignment[]  @relation("ZoneAssignee")
   zoneAssignmentsMade    SellerZoneAssignment[]  @relation("ZoneAssigner")
+  routeDayOverrides      RouteDayOverride[]      @relation("RouteDayCreator")
 
   @@index([tenantId, role])
   @@index([tenantId, managerId])
@@ -1115,23 +1117,24 @@ model Client {
   createdAt        DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime   @updatedAt @db.Timestamptz(3)
 
-  tenant         Tenant                   @relation(fields: [tenantId], references: [id])
-  priceLevel     PriceLevel?              @relation(fields: [priceLevelId], references: [id], onDelete: Restrict)
-  sector         Sector?                  @relation(fields: [sectorId], references: [id], onDelete: Restrict)
-  segment        ClientSegment?           @relation(fields: [segmentId], references: [id], onDelete: Restrict)
-  assignedSeller User?                    @relation("ClientSeller", fields: [assignedSellerId], references: [id], onDelete: Restrict)
-  ledger         ClientLedgerEntry[]
-  balance        ClientBalance?
-  sales          Sale[]
-  payments       Payment[]
-  routeStops     RouteStop[]
-  visits         Visit[]
-  orders         Order[]
-  geoChecks      GeoCheck[]
-  geoRequests    ClientGeoChangeRequest[]
-  promotions     PromotionClient[]
-  packaging      ClientPackagingEntry[]
-  packagingBals  ClientPackagingBalance[]
+  tenant            Tenant                   @relation(fields: [tenantId], references: [id])
+  priceLevel        PriceLevel?              @relation(fields: [priceLevelId], references: [id], onDelete: Restrict)
+  sector            Sector?                  @relation(fields: [sectorId], references: [id], onDelete: Restrict)
+  segment           ClientSegment?           @relation(fields: [segmentId], references: [id], onDelete: Restrict)
+  assignedSeller    User?                    @relation("ClientSeller", fields: [assignedSellerId], references: [id], onDelete: Restrict)
+  ledger            ClientLedgerEntry[]
+  balance           ClientBalance?
+  sales             Sale[]
+  payments          Payment[]
+  routeStops        RouteStop[]
+  visits            Visit[]
+  orders            Order[]
+  geoChecks         GeoCheck[]
+  geoRequests       ClientGeoChangeRequest[]
+  promotions        PromotionClient[]
+  packaging         ClientPackagingEntry[]
+  packagingBals     ClientPackagingBalance[]
+  routeDayOverrides RouteDayOverride[]
 
   @@unique([tenantId, code])
   @@index([tenantId, communeCode])
@@ -1778,6 +1781,7 @@ model ClientSegment {
 
   tenant  Tenant   @relation(fields: [tenantId], references: [id])
   clients Client[]
+  routes  Route[]
 
   @@index([tenantId, deletedAt])
   @@map("client_segments")
@@ -2124,19 +2128,24 @@ model Route {
   vehicleId String?   @db.Uuid
   /// 0 = Sunday … 6 = Saturday, Africa/Algiers.
   weekdays  Int[]     @db.SmallInt
+  /// The canal of the route (phase 40c): one of the company's client segments.
+  segmentId String?   @db.Uuid
   active    Boolean   @default(true)
   deletedAt DateTime? @db.Timestamptz(3)
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
 
-  tenant  Tenant      @relation(fields: [tenantId], references: [id])
-  seller  User?       @relation("RouteSeller", fields: [sellerId], references: [id], onDelete: Restrict)
-  vehicle Warehouse?  @relation("RouteVehicle", fields: [vehicleId], references: [id], onDelete: Restrict)
-  stops   RouteStop[]
-  visits  Visit[]
+  tenant       Tenant             @relation(fields: [tenantId], references: [id])
+  seller       User?              @relation("RouteSeller", fields: [sellerId], references: [id], onDelete: Restrict)
+  vehicle      Warehouse?         @relation("RouteVehicle", fields: [vehicleId], references: [id], onDelete: Restrict)
+  segment      ClientSegment?     @relation(fields: [segmentId], references: [id], onDelete: Restrict)
+  stops        RouteStop[]
+  dayOverrides RouteDayOverride[]
+  visits       Visit[]
 
   @@index([tenantId, sellerId])
   @@index([tenantId, vehicleId])
+  @@index([tenantId, segmentId])
   @@map("routes")
 }
 
@@ -2156,6 +2165,38 @@ model RouteStop {
   @@index([tenantId, routeId, position])
   @@index([tenantId, clientId])
   @@map("route_stops")
+}
+
+/// One change to the plan of one day of a route (phase 40c): the plan of a day is the
+/// route's stops for that weekday plus these rows (`planOfDay` in @erp/shared). Planning
+/// data like the stops: a past day is never written again, and reading writes nothing.
+model RouteDayOverride {
+  id        String         @id @default(uuid()) @db.Uuid
+  tenantId  String         @db.Uuid
+  routeId   String         @db.Uuid
+  /// An Africa/Algiers day.
+  date      DateTime       @db.Date
+  clientId  String         @db.Uuid
+  action    RouteDayAction
+  /// ADD only (CHECK in the migration): the stop position it goes before; null = at the end.
+  position  Int?           @db.SmallInt
+  createdBy String         @db.Uuid
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+
+  tenant  Tenant @relation(fields: [tenantId], references: [id])
+  route   Route  @relation(fields: [routeId], references: [id])
+  client  Client @relation(fields: [clientId], references: [id])
+  creator User   @relation("RouteDayCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, routeId, date, clientId])
+  @@index([tenantId, routeId, date])
+  @@index([tenantId, clientId])
+  @@map("route_day_overrides")
+}
+
+enum RouteDayAction {
+  ADD
+  REMOVE
 }
 
 /// One stop at a client. Append-only: a correction is a new row with `correctsVisitId`.
