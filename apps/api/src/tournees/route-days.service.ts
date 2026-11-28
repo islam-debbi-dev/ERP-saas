@@ -377,11 +377,19 @@ export class RouteDaysService {
       await tx.routeDayOverride.deleteMany({
         where: { id: { in: stored.filter((s) => !kept.has(same(s))).map((s) => s.id) } },
       });
-      // One millisecond apart, so ADDs without a position keep the order of the list.
+      // `createdAt` orders the ADDs without a position: one millisecond apart in the
+      // order of this list, for those that stay too.
       const at = this.clock.now().getTime();
+      const orderKey = new Map(input.overrides.map((o, i) => [same(o), new Date(at + i)]));
+      for (const s of stored) {
+        const createdAt = orderKey.get(same(s));
+        if (createdAt && s.action === RouteDayAction.ADD && s.position === null) {
+          await tx.routeDayOverride.update({ where: { id: s.id }, data: { createdAt } });
+        }
+      }
       const created = input.overrides
         .filter((o) => !kept.has(same(o)))
-        .map((o, i) => ({
+        .map((o) => ({
           tenantId,
           routeId,
           date: dateColumn(date),
@@ -389,7 +397,7 @@ export class RouteDaysService {
           action: o.action,
           position: o.position,
           createdBy: user.id,
-          createdAt: new Date(at + i),
+          createdAt: orderKey.get(same(o))!,
         }));
       if (created.length > 0) await tx.routeDayOverride.createMany({ data: created });
       const plain = (o: { clientId: string; action: string; position: number | null }) => ({

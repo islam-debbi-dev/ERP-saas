@@ -148,7 +148,7 @@ The official list is `packages/shared/src/communes.ts`: 69 wilayas, their commun
 **Canal.** A route may have one canal: one of the company's client segments (`routes.segmentId`: détail, horeca, self-service, demi-gros, gros…). Only a live segment can be chosen; a route keeps a segment archived later.
 
 **Route of the day** = the route's stops, if it runs on that weekday (Africa/Algiers), plus the changes made to **that one date** (`route_day_overrides`: `ADD` or `REMOVE`, one per client). The template is never touched. The rule is `planOfDay` in `packages/shared/src/route-days.ts`:
-- Order is by stop position. An ADD with a position goes before the stop at that position (several at the same one: by client id); an ADD without a position goes at the end, oldest first.
+- Order is by stop position. An ADD with a position goes before the stop at that position (several at the same one: by client id); an ADD without a position goes at the end, oldest first. Each save of a day puts these in the order of the saved list, those already there included (who added each one is kept).
 - Reading is tolerant of a template edited since: a REMOVE of a client who is no longer a stop is ignored, an ADD of a client who became a stop counts once, as the stop.
 - A route **runs** on a date when that weekday is one of its days, it is active, and it existed at the end of that day. On a day it does not run nothing is planned. A stop counts from the day it was put on the route; saving the stops again keeps that day for the stops that stay. A client archived before the day ended is not planned.
 - **Nothing is created by reading**: no row per day, no cron.

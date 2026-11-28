@@ -677,6 +677,23 @@ describe('dated routes (phase 40c)', () => {
       await putDay(supA, r.id, [], today(), [{ clientId: x.id, action: 'ADD' }]).expect(200);
     });
 
+    it('shows the ADDs without a position in the order of the last saved list', async () => {
+      const r = await route({ vehicleId: vehicle.id }, [a.id]);
+      await putDay(supA, r.id, [add(x)]).expect(200);
+      const res = await putDay(manager, r.id, [add(y), add(x)]).expect(200);
+      expect(idsOf((await dayOf(supA, r.id)).stops)).toEqual([a.id, y.id, x.id]);
+      // The one who stayed is still signed by who added him.
+      expect(
+        (res.body as RouteDayOverridesDto).overrides.map((o) => [o.client.id, o.createdBy?.id]),
+      ).toEqual([
+        [y.id, manager.id],
+        [x.id, supA.id],
+      ]);
+      // And the order changes again with no new client at all.
+      await putDay(supA, r.id, [add(x), add(y)]).expect(200);
+      expect(idsOf((await dayOf(supA, r.id)).stops)).toEqual([a.id, x.id, y.id]);
+    });
+
     it('is for planners with reach on the route', async () => {
       const sellerRoute = await route({ sellerId: sellerA.id }, [a.id]);
       for (const id of [truckRoute.id, sellerRoute.id]) {
