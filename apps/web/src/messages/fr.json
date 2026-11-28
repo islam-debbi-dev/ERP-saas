@@ -2522,7 +2522,10 @@
     "pickOnMapHint": "Choisissez les clients sur la carte.",
     "viewLabel": "Affichage",
     "viewList": "Liste",
-    "viewMap": "Carte"
+    "viewMap": "Carte",
+    "canal": "Canal",
+    "noCanal": "Aucun canal",
+    "canalNamed": "Canal : {name}"
   },
   "orders": {
     "title": "Bons de commande",

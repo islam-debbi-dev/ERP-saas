@@ -2522,7 +2522,10 @@
     "pickOnMapHint": "اختر الزبائن على الخريطة.",
     "viewLabel": "العرض",
     "viewList": "قائمة",
-    "viewMap": "خريطة"
+    "viewMap": "خريطة",
+    "canal": "قناة التوزيع",
+    "noCanal": "بدون قناة",
+    "canalNamed": "القناة: {name}"
   },
   "orders": {
     "title": "طلبيات الشراء",

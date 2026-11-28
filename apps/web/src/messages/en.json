@@ -2522,7 +2522,10 @@
     "pickOnMapHint": "Pick the clients on the map.",
     "viewLabel": "View",
     "viewList": "List",
-    "viewMap": "Map"
+    "viewMap": "Map",
+    "canal": "Channel",
+    "noCanal": "No channel",
+    "canalNamed": "Channel: {name}"
   },
   "orders": {
     "title": "Orders",

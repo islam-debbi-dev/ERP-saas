@@ -58,6 +58,7 @@ import { tourneeKeys, useRoute } from '@/lib/tournees';
 import { vehicleLabel } from '@/components/vehicles/vehicle-code';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { useVehicles } from '@/lib/vehicles';
+import { CanalSelect } from './canal-select';
 import { type Stop, RouteMapSheet } from './route-map-sheet';
 import { WeekdayPicker } from './weekdays';
 
@@ -108,6 +109,7 @@ function Loaded({ route }: { route: RouteDto }) {
   const tv = useTranslations('vehicles');
   const [weekdays, setWeekdays] = useState(route.weekdays);
   const [active, setActive] = useState(route.active);
+  const [segmentId, setSegmentId] = useState(route.segment?.id ?? '');
   const [stops, setStops] = useState<Stop[]>(route.stops.map((s) => s.client));
   const [picking, setPicking] = useState(false);
   // Phase 35: tap clients on a map (clients only have points with GEO_CHECK).
@@ -122,8 +124,10 @@ function Loaded({ route }: { route: RouteDto }) {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  const canalDirty = segmentId !== (route.segment?.id ?? '');
   const headerDirty =
     name !== route.name ||
+    canalDirty ||
     sellerId !== (route.seller?.id ?? '') ||
     vehicleId !== (route.vehicle?.id ?? '') ||
     active !== route.active ||
@@ -142,6 +146,7 @@ function Loaded({ route }: { route: RouteDto }) {
           ...(route.vehicle ? { vehicleId } : { sellerId }),
           weekdays,
           active,
+          ...(canalDirty ? { segmentId: segmentId || null } : {}),
         };
         next = await api.request<RouteDto>(`/routes/${route.id}`, { method: 'PATCH', body });
       }
@@ -195,7 +200,12 @@ function Loaded({ route }: { route: RouteDto }) {
     <>
       <PageHeader
         title={route.name}
-        description={t('stopCount', { count: stops.length })}
+        description={[
+          t('stopCount', { count: stops.length }),
+          route.segment ? t('canalNamed', { name: route.segment.name }) : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
         more={[
           {
             label: t('archive'),
@@ -259,6 +269,7 @@ function Loaded({ route }: { route: RouteDto }) {
               </NativeSelect>
             </div>
           )}
+          <CanalSelect value={segmentId} onChange={setSegmentId} current={route.segment} />
           <WeekdayPicker value={weekdays} onChange={setWeekdays} />
           <div className="flex min-h-11 items-center gap-3 self-end">
             <Switch id="route-active" checked={active} onCheckedChange={setActive} />

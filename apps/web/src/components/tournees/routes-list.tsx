@@ -52,6 +52,7 @@ import { tourneeKeys, useRoutes } from '@/lib/tournees';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { useIdempotencyKey } from '@/lib/use-idempotency-key';
 import { useConvertAllRoutes, useConvertRoute, useVehicles } from '@/lib/vehicles';
+import { CanalSelect } from './canal-select';
 import { WeekdayPicker, useWeekdayLabels } from './weekdays';
 
 /**
@@ -295,6 +296,11 @@ function RouteRow({ route: r }: { route: RouteDto }) {
             .filter(Boolean)
             .join(' · ')}
         </p>
+        {r.segment ? (
+          <p className="truncate text-sm" data-testid="route-canal">
+            {t('canalNamed', { name: r.segment.name })}
+          </p>
+        ) : null}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {!r.active ? <Badge variant="outline">{t('inactive')}</Badge> : null}
@@ -327,6 +333,7 @@ function NewRouteDialog({
   const [vehicleId, setVehicleId] = useState('');
   const [sellerId, setSellerId] = useState('');
   const [weekdays, setWeekdays] = useState<number[]>([]);
+  const [segmentId, setSegmentId] = useState('');
   const trucks = (vehicles.data ?? []).filter((v) => v.active);
   const bySeller = forSeller || !warehousesOn;
 
@@ -356,6 +363,7 @@ function NewRouteDialog({
               ...(bySeller ? { sellerId } : { vehicleId }),
               weekdays,
               active: true,
+              ...(segmentId ? { segmentId } : {}),
             });
           }}
         >
@@ -424,6 +432,7 @@ function NewRouteDialog({
               onChange={(e) => setName(e.target.value)}
             />
           </div>
+          <CanalSelect value={segmentId} onChange={setSegmentId} />
           <WeekdayPicker value={weekdays} onChange={setWeekdays} />
           <ResponsiveDialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
