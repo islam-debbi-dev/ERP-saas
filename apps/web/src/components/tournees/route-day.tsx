@@ -205,7 +205,11 @@ function DayContent({ route, day }: { route: RouteDto; day: RouteDayViewDto }) {
             position: o.position,
           })),
           // Refused (409) if someone else changed the day since it was read.
-          base: read.map((o) => ({ clientId: o.client.id, action: o.action })),
+          base: read.map((o) => ({
+            clientId: o.client.id,
+            action: o.action,
+            position: o.position,
+          })),
         },
       });
     },
