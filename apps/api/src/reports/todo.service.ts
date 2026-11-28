@@ -86,6 +86,7 @@ export class TodoService {
       seesClients ? this.late(tenantId, clients) : [],
       seesStock ? this.outOfStockSold(tenantId, today) : [],
       (await this.scopes.tourneesOn(tenantId)) ? this.ordersToConfirm(user, today) : [],
+      (await this.scopes.tourneesOn(tenantId)) ? this.ordersToAssign(user, today) : [],
       this.oldDrafts(user, now, today),
     ]);
     const all = parts.flat();
@@ -272,6 +273,20 @@ export class TodoService {
         days: daysBetween(date, today),
       });
     });
+  }
+
+  /** "À assigner" (phase 40d): one line for all of them, for those who can assign. */
+  private async ordersToAssign(user: CurrentUserInfo, today: string): Promise<TodoItem[]> {
+    const waiting = await this.orders.toAssign(user);
+    if (!waiting) return [];
+    const date = algiersDay(waiting.oldest);
+    return [
+      base('ORDER_TO_ASSIGN', 'all', {
+        count: waiting.count,
+        date,
+        days: daysBetween(date, today),
+      }),
+    ];
   }
 
   /** The user's own drafts (sales and purchases) left for more than a day. */

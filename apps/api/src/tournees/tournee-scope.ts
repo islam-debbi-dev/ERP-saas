@@ -71,6 +71,73 @@ export async function assertTeamMember(
   throw new AppException(ErrorCode.FORBIDDEN, 'This user is not in your team', { field });
 }
 
+/**
+ * A team lead puts an order, or links a pré-vendeur, only on a truck of his team(s)
+ * (phases 40b and 40d): one driven by one of his people, or one without a driver among
+ * the trucks he reaches.
+ */
+export async function assertTeamTruck(
+  scope: ScopeService,
+  vehicles: VehiclesService,
+  user: CurrentUserInfo,
+  vehicleId: string,
+  driverId: string | null,
+  field: string,
+  db?: Tx,
+): Promise<void> {
+  if (!isTeamLead(user.role)) return;
+  if (driverId) {
+    await assertTeamMember(scope, user, driverId, field, db);
+    return;
+  }
+  const reach = await tourneeVehicleIds(scope, vehicles, user, db);
+  if (reach && !reach.includes(vehicleId)) {
+    throw new AppException(ErrorCode.FORBIDDEN, 'This truck is not one of your team', { field });
+  }
+}
+
+/**
+ * Who may change the delivery truck of a pré-vendeur (phase 40d): owner and manager any
+ * one's; a supervisor or chef de zone only of the people of his team(s).
+ */
+export async function assertMayLinkSeller(
+  scope: ScopeService,
+  user: CurrentUserInfo,
+  sellerId: string,
+  db?: Tx,
+): Promise<void> {
+  if (user.role === Role.OWNER || user.role === Role.MANAGER) return;
+  if (isTeamLead(user.role) && sellerId !== user.id) {
+    await assertTeamMember(scope, user, sellerId, 'userId', db);
+    return;
+  }
+  throw new AppException(ErrorCode.FORBIDDEN, 'You cannot change this delivery truck', {
+    field: 'userId',
+  });
+}
+
+/**
+ * The truck a pré-vendeur may be linked to: a live truck, switched on, that the caller
+ * could put an order on (his dépôts, and for a team lead his team's trucks).
+ */
+export async function assertLinkableTruck(
+  scope: ScopeService,
+  vehicles: VehiclesService,
+  user: CurrentUserInfo,
+  vehicleId: string,
+  db: Tx,
+): Promise<void> {
+  const truck = await vehicles.assertVehicle(db, vehicleId);
+  await scope.assertWarehouse(db, user, vehicleId);
+  await assertTeamTruck(scope, vehicles, user, vehicleId, truck.assignedUserId, 'vehicleId', db);
+  if (!truck.active) {
+    throw new AppException(ErrorCode.WAREHOUSE_INVALID, 'This truck is switched off', {
+      rule: 'inactive',
+      field: 'vehicleId',
+    });
+  }
+}
+
 /** A row outside the user's reach answers "not found", like the phase 14 scope. */
 export function assertVisible(
   ids: string[] | null,

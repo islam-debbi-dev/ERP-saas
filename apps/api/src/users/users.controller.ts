@@ -18,6 +18,9 @@ import {
   Feature,
   type InviteResultDto,
   type InviteUserInput,
+  type LinkedVehicleDto,
+  type SetLinkedVehicleInput,
+  setLinkedVehicleSchema,
   inviteUserSchema,
   Permission,
   type ResetPasswordInput,
@@ -114,6 +117,20 @@ export class UsersController {
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<UserDto> {
     return this.users.update(id, body, user);
+  }
+
+  /**
+   * A pré-vendeur's delivery truck (phase 40d). The office, or his supervisor / chef de
+   * zone for a truck he reaches: no USERS_MANAGE needed.
+   */
+  @Put(':id/linked-vehicle')
+  @Roles(Role.OWNER, Role.MANAGER, ...TEAM_LEAD_ROLES)
+  linkedVehicle(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(setLinkedVehicleSchema)) body: SetLinkedVehicleInput,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<LinkedVehicleDto> {
+    return this.users.setLinkedVehicle(id, body, user);
   }
 
   @Put(':id/permissions')

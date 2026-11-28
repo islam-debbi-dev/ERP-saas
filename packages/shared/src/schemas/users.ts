@@ -3,6 +3,7 @@ import { Role, ROLES, WAREHOUSE_ACCESS_LEVELS, type WarehouseAccessLevel } from 
 import { type Permission, PERMISSIONS } from '../permissions';
 import { normalizePhone } from '../phone';
 import { emailField, passwordField } from './auth';
+import { type LinkedVehicleRef } from './tournees';
 
 const id = z.uuid();
 const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'invalid_date');
@@ -61,6 +62,8 @@ export const inviteUserSchema = z
     ]),
     /** The supervisor or manager this user reports to (phase 14). */
     managerId: id.nullable().default(null),
+    /** A pré-vendeur's delivery truck (phase 40d), with the rules of `PUT /users/:id/linked-vehicle`. */
+    linkedVehicleId: id.nullable().optional(),
     mode: z.enum(INVITE_MODES),
     password: passwordField.optional(),
   })
@@ -77,6 +80,8 @@ export const updateUserSchema = z
     role: z.enum(ROLES as [Role, ...Role[]]),
     /** Omitted = unchanged; null = no manager. A cycle is refused (MANAGER_CYCLE). */
     managerId: id.nullable().optional(),
+    /** Omitted = unchanged; null = none. A new role other than pré-vendeur clears it. */
+    linkedVehicleId: id.nullable().optional(),
   })
   .refine(hasLogin, { message: 'email_or_phone_required', path: ['email'] });
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
@@ -174,6 +179,11 @@ export interface UserDto {
   /** Who this user reports to (phase 14). */
   managerId: string | null;
   managerName: string | null;
+  /**
+   * A pré-vendeur's delivery truck and its driver now (phase 40d); null = none, or the
+   * truck linked before is archived or switched off.
+   */
+  linkedVehicle: LinkedVehicleRef | null;
   /** Effective permissions, and the exceptions to the role that produce them. */
   permissions: Permission[];
   grants: Permission[];
