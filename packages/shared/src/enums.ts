@@ -434,6 +434,24 @@ export const NoSaleReason = {
 export type NoSaleReason = (typeof NoSaleReason)[keyof typeof NoSaleReason];
 export const NO_SALE_REASONS = Object.values(NoSaleReason);
 
+/** What happened at one stop of a dated route (phase 40c): see `route-days.ts`. */
+export const DayStopStatus = {
+  NOT_VISITED: 'NOT_VISITED',
+  VISITED_SALE: 'VISITED_SALE',
+  VISITED_ORDER: 'VISITED_ORDER',
+  VISITED_NO_SALE: 'VISITED_NO_SALE',
+} as const;
+export type DayStopStatus = (typeof DayStopStatus)[keyof typeof DayStopStatus];
+export const DAY_STOP_STATUSES = Object.values(DayStopStatus);
+
+/** One change to the plan of one day of a route (phase 40c). */
+export const RouteDayAction = {
+  ADD: 'ADD',
+  REMOVE: 'REMOVE',
+} as const;
+export type RouteDayAction = (typeof RouteDayAction)[keyof typeof RouteDayAction];
+export const ROUTE_DAY_ACTIONS = Object.values(RouteDayAction);
+
 /** Bon de commande. Only DELIVERED has effects, through the BL it created. */
 export const OrderStatus = {
   DRAFT: 'DRAFT',

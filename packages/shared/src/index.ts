@@ -10,6 +10,7 @@ export * from './geo';
 export * from './money';
 export * from './payroll';
 export * from './periods';
+export * from './route-days';
 export * from './permissions';
 export * from './phone';
 export * from './position-privacy';

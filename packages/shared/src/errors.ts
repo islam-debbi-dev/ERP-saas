@@ -162,6 +162,17 @@ export const ErrorCode = {
   ROUTE_NOT_FOUND: 'ROUTE_NOT_FOUND',
   /** The stops changed since the list this save started from was read (phase 35). */
   ROUTE_STOPS_CHANGED: 'ROUTE_STOPS_CHANGED',
+  // Dated routes (phase 40c)
+  /** Under BY_ZONE, a client outside the zone of whoever does the route. */
+  CLIENT_OUT_OF_ZONE: 'CLIENT_OUT_OF_ZONE',
+  /** The plan of a past day is read-only. */
+  ROUTE_DAY_PAST: 'ROUTE_DAY_PAST',
+  /** The route does not run on that date, so the day cannot be edited. */
+  ROUTE_NOT_ON_DAY: 'ROUTE_NOT_ON_DAY',
+  /** A client cannot be taken off a day he is not planned on. */
+  ROUTE_DAY_NOT_PLANNED: 'ROUTE_DAY_NOT_PLANNED',
+  /** A client already planned that day cannot be added again. */
+  ROUTE_DAY_ALREADY_PLANNED: 'ROUTE_DAY_ALREADY_PLANNED',
   VISIT_INVALID: 'VISIT_INVALID',
   ORDER_NOT_FOUND: 'ORDER_NOT_FOUND',
   ORDER_NOT_DRAFT: 'ORDER_NOT_DRAFT',

@@ -3,14 +3,18 @@ import {
   NO_SALE_REASONS,
   NoSaleReason,
   ORDER_STATUSES,
+  ROUTE_DAY_ACTIONS,
+  RouteDayAction,
   PAYMENT_MODES,
   VISIT_OUTCOMES,
   VisitOutcome,
+  type DayStopStatus,
   type NoSaleReason as NoSaleReasonValue,
   type OrderStatus,
   type SellerSessionStatus,
   type VisitOutcome as VisitOutcomeValue,
 } from '../enums';
+import { rangeLength } from '../periods';
 import { amountString, normalizeDecimal, quantityString } from './common';
 import { type GeoCheckResultDto, geoInputSchema } from './geo';
 import { packagingReturnedSchema, saleLineInputSchema, type SaleWarning } from './sales';
@@ -53,6 +57,8 @@ export const createRouteSchema = z.object({
   vehicleId: id.optional(),
   weekdays,
   active: z.boolean().default(true),
+  /** The route's canal (phase 40c): a live client segment of the company; null = none. */
+  segmentId: id.nullable().optional(),
 });
 export type CreateRouteInput = z.infer<typeof createRouteSchema>;
 
@@ -64,6 +70,8 @@ export const updateRouteSchema = z
     vehicleId: id.nullable(),
     weekdays,
     active: z.boolean(),
+    /** The canal; null removes it. */
+    segmentId: id.nullable(),
   })
   .partial()
   .strict();
@@ -113,6 +121,13 @@ export interface RouteVehicleDto extends VehicleRef {
   wilayaCode: number | null;
   type: VehicleTypeRef | null;
   driver: UserRef | null;
+}
+
+/** The canal of a route (phase 40c, decision 17): one of the company's client segments. */
+export interface RouteSegmentRef {
+  id: string;
+  code: string;
+  name: string;
 }
 
 export interface RouteDto {
@@ -175,6 +190,165 @@ export interface TodayDto {
   stops: TodayStopDto[];
   planned: number;
   visited: number;
+}
+
+// ---------------------------------------------------------------- dated routes (phase 40c)
+
+/** A real calendar day, `YYYY-MM-DD`. */
+export const routeDaySchema = z.iso.date();
+
+/** The longest span of one `GET /me/routes`. */
+export const MY_ROUTES_MAX_DAYS = 92;
+
+export const myRoutesQuerySchema = z
+  .object({
+    from: routeDaySchema,
+    to: routeDaySchema,
+    /** The last date of the previous page: this page holds the dates before it. */
+    cursor: routeDaySchema.optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(31),
+  })
+  .superRefine((q, ctx) => {
+    if (q.from > q.to) {
+      ctx.addIssue({ code: 'custom', message: 'from_after_to', path: ['to'] });
+    } else if (rangeLength(q) > MY_ROUTES_MAX_DAYS) {
+      ctx.addIssue({ code: 'custom', message: 'span_too_long', path: ['to'] });
+    }
+  });
+export type MyRoutesQuery = z.infer<typeof myRoutesQuerySchema>;
+
+const dayOverrideItem = z.object({
+  clientId: id,
+  action: z.enum(ROUTE_DAY_ACTIONS),
+  /** ADD only: the template position it goes before; null = at the end of the day. */
+  position: z.number().int().min(1).max(32767).nullable().default(null),
+});
+
+const uniqueClients = (list: { clientId: string }[]) =>
+  new Set(list.map((o) => o.clientId)).size === list.length;
+
+/**
+ * The whole list of changes of one day; replaces the previous one. The order of the list
+ * is the order new ADDs without a position are shown in.
+ *
+ * `base` is the list the caller read before changing it. When given, the save is refused
+ * with `ROUTE_STOPS_CHANGED` if the day no longer holds exactly those changes.
+ */
+export const putRouteDayOverridesSchema = z.object({
+  overrides: z
+    .array(
+      dayOverrideItem.refine((o) => o.position === null || o.action === RouteDayAction.ADD, {
+        message: 'position_add_only',
+        path: ['position'],
+      }),
+    )
+    .max(600)
+    .refine(uniqueClients, { message: 'duplicate_client' }),
+  base: z
+    .array(z.object({ clientId: id, action: z.enum(ROUTE_DAY_ACTIONS) }))
+    .max(600)
+    .optional(),
+});
+export type PutRouteDayOverridesInput = z.infer<typeof putRouteDayOverridesSchema>;
+
+export const routeDayCandidatesQuerySchema = z.object({
+  search: z.string().trim().max(80).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type RouteDayCandidatesQuery = z.infer<typeof routeDayCandidatesQuerySchema>;
+
+export interface RouteDayClientRef {
+  id: string;
+  code: string;
+  name: string;
+  commune: string | null;
+  communeCode: number | null;
+}
+
+/** Stops of a day: planned, of those visited, of those with a sale or a commande. */
+export interface DayCountsDto {
+  planned: number;
+  visited: number;
+  productive: number;
+}
+
+export interface MyRouteDayRouteDto extends DayCountsDto {
+  id: string;
+  name: string;
+  segment: RouteSegmentRef | null;
+}
+
+/**
+ * One date of `GET /me/routes`. The day's totals count a client once per truck (or per
+ * seller on an old route), like the phase 37 statistics, so they can be less than the sum
+ * of the routes when a client is on two of them.
+ */
+export interface MyRouteDayDto extends DayCountsDto {
+  date: string;
+  weekday: number;
+  routes: MyRouteDayRouteDto[];
+}
+
+export interface MyRouteDayPage {
+  /** Newest first. Only the dates with at least one route. */
+  items: MyRouteDayDto[];
+  nextCursor: string | null;
+}
+
+export interface RouteDayStopDto {
+  /** 1-based rank in the day's plan; null off plan. */
+  position: number | null;
+  client: RouteDayClientRef;
+  status: DayStopStatus;
+  /** NO_SALE only. */
+  reason: NoSaleReasonValue | null;
+  /** Visited without a sale or a commande, but a versement was taken. */
+  paymentOnly: boolean;
+  /** Added for this day only. */
+  added: boolean;
+  /** Visited that day without being planned. */
+  offPlan: boolean;
+}
+
+/** One day of one route. The counts are those of `stops`; off-plan visits are apart. */
+export interface RouteDayViewDto extends DayCountsDto {
+  date: string;
+  weekday: number;
+  route: {
+    id: string;
+    name: string;
+    segment: RouteSegmentRef | null;
+    vehicle: VehicleRef | null;
+    seller: UserRef | null;
+  };
+  /** The route runs that day: its weekday, active, and live then. */
+  runs: boolean;
+  /** The caller may change this day now (a planner, today or later, a day it runs). */
+  editable: boolean;
+  stops: RouteDayStopDto[];
+  /** Template stops taken off for this day; `position` is the template's. */
+  removed: { position: number; client: RouteDayClientRef }[];
+  offPlan: RouteDayStopDto[];
+}
+
+export interface RouteDayOverrideDto {
+  client: RouteDayClientRef;
+  action: RouteDayAction;
+  position: number | null;
+  createdBy: UserRef | null;
+  createdAt: string;
+}
+
+export interface RouteDayOverridesDto {
+  date: string;
+  runs: boolean;
+  editable: boolean;
+  overrides: RouteDayOverrideDto[];
+}
+
+/** The clients a planner may add to this day (his scope, the zone, not already planned). */
+export interface RouteDayCandidatesDto {
+  items: RouteDayClientRef[];
 }
 
 // ---------------------------------------------------------------- visits
