@@ -40,7 +40,7 @@ import { PricingService } from '../promotions/pricing.service';
 import { type PromotionFields, resolvePriceLevel } from '../sales/sale-lines';
 import { SaleWorkflowService } from '../sales/sale-workflow.service';
 import { SalesService } from '../sales/sales.service';
-import { ScopeService } from '../sales-force/scope.service';
+import { deliveredByOrders, ScopeService } from '../sales-force/scope.service';
 import { StockService } from '../stock/stock.service';
 import { VehiclesService } from '../stock/vehicles.service';
 import { WarehousesService } from '../stock/warehouses.service';
@@ -780,22 +780,10 @@ export class OrdersService {
     }
   }
 
-  /**
-   * The orders a user delivers: those put on him, and (phase 36) the confirmed orders put
-   * on the truck he drives now. An order on a truck follows the truck: once its driver
-   * changes, the previous one no longer has it; a delivered one stays with who delivered.
-   */
+  /** The orders a user delivers (`deliveredByOrders`), with the truck he drives now. */
   private async deliveredBy(userId: string, db?: Tx): Promise<Prisma.OrderWhereInput[]> {
     const truck = await this.vehicles.currentVehicleOf(userId, db);
-    return [
-      { livreurId: userId, deliveryVehicleId: null },
-      {
-        livreurId: userId,
-        deliveryVehicleId: { not: null },
-        status: { not: OrderStatus.CONFIRMED },
-      },
-      ...(truck ? [{ deliveryVehicleId: truck.id, status: OrderStatus.CONFIRMED }] : []),
-    ];
+    return deliveredByOrders(userId, truck?.id ?? null);
   }
 
   /** Today's drivers of the delivery trucks of confirmed orders. */

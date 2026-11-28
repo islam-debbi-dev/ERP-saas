@@ -699,6 +699,62 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
 
   // ------------------------------------------------------------------ the livreur's day
 
+  describe('the clients a livreur sees under OWN_DELIVERIES', () => {
+    const scopeSetting = (livreurScope: string) =>
+      as(d).patch('/tenant/settings', { livreurScope }).expect(200);
+    afterAll(() => scopeSetting('ALL_CLIENTS'));
+
+    it('follows who delivers, so a new driver of the truck has his clients at once', async () => {
+      const old = await member(d, 'LIVREUR', supA.id);
+      const fresh = await member(d, 'LIVREUR', supA.id);
+      const lorry = await truck(old.id);
+      const [waiting, both, done] = [await client(), await client(), await client()];
+      const assign = async (clientId: string, body: object) => {
+        const order = await confirmed(sellerA, clientId);
+        await as(d).patch(`/orders/${order.id}/livreur`, body).expect(200);
+        return order;
+      };
+      const onTruck = { deliveryVehicleId: lorry.id };
+      await assign(waiting.id, onTruck);
+      // This one also has a commande for the old driver in person.
+      await assign(both.id, onTruck);
+      await assign(both.id, { livreurId: old.id });
+      const delivered = await assign(done.id, onTruck);
+      await as(old)
+        .post(`/orders/${delivered.id}/deliver`, {
+          lines: [{ orderLineId: delivered.lines[0]!.id, qty: '1' }],
+        })
+        .expect(200);
+      await scopeSetting('OWN_DELIVERIES');
+
+      const seenBy = async (who: Member) => {
+        // The list and the map read through the SQL filter, the fiche through Prisma's.
+        const list = (await as(who).get('/clients?limit=100').expect(200)).body as {
+          items: { id: string }[];
+        };
+        const ids = list.items.map((c) => c.id).sort();
+        for (const c of [waiting, both, done]) {
+          await as(who)
+            .get(`/clients/${c.id}`)
+            .expect(ids.includes(c.id) ? 200 : 404);
+        }
+        const map = (await as(who).get('/clients/map').expect(200)).body as {
+          points: unknown[];
+          withoutLocation: number;
+        };
+        expect(map.points.length + map.withoutLocation).toBe(ids.length);
+        return ids;
+      };
+      const all = [waiting.id, both.id, done.id].sort();
+      expect(await seenBy(old)).toEqual(all);
+      expect(await seenBy(fresh)).toEqual([]);
+
+      await drive(lorry.id, fresh.id);
+      expect(await seenBy(fresh)).toEqual([waiting.id, both.id].sort());
+      expect(await seenBy(old)).toEqual([both.id, done.id].sort());
+    });
+  });
+
   describe('the team-scoped read of a pré-vendeur (his truck)', () => {
     const sellersOf = async (by: Who) =>
       (await as(by).get('/users/sellers?orderTakers=true').expect(200)).body as SellerOptionDto[];

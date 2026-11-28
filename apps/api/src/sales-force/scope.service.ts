@@ -3,6 +3,7 @@ import {
   algiersDay,
   ErrorCode,
   Feature,
+  OrderStatus,
   Permission,
   FIELD_SELLER_ROLES,
   isFieldSeller,
@@ -32,8 +33,9 @@ import { currentAssignmentCommunes, responsibleCommunes } from './zone-cover';
  *   commune that are assigned to those users.
  * - `clientNoCommuneUserIds` (phase 40b, team leads): added to either restriction, the
  *   clients without a commune assigned to or created by these users, to be fixed.
- * - `clientLivreurId`: only clients with a commande given to this livreur to deliver
- *   (the company's `livreurScope` setting).
+ * - `clientLivreurId`: only clients with a commande this livreur delivers
+ *   (`deliveredByOrders`; the company's `livreurScope` setting), `clientLivreurTruckId`
+ *   being the truck he drives now.
  * - `documentUserIds`: only sales / versements made by one of these users (phase 14).
  * - `warehouseIds`: only documents and stock of these dépôts, where he works (OPERATE,
  *   their trucks and his own truck; phase 24, MULTI_UNIT).
@@ -46,6 +48,7 @@ export interface DataScope {
   clientCommuneCodes?: number[] | null;
   clientNoCommuneUserIds?: string[] | null;
   clientLivreurId?: string | null;
+  clientLivreurTruckId?: string | null;
   documentUserIds: string[] | null;
   warehouseIds: string[] | null;
   statsWarehouseIds: string[] | null;
@@ -67,6 +70,38 @@ const ALL_WAREHOUSES: WarehouseScope = {
 };
 
 type Db = PrismaService['db'] | Tx;
+
+/**
+ * "Delivered by" (phase 36), the one statement of it for the orders a user delivers and
+ * for the clients a livreur sees: those put on him, the confirmed ones on the truck he
+ * drives now (`truckId`), and those on a truck that no longer wait and name him. An order
+ * on a truck follows the truck: once its driver changes, the previous one no longer has
+ * it; a delivered one stays with who delivered. `deliveredBySql` is the same in SQL.
+ */
+export function deliveredByOrders(
+  userId: string,
+  truckId: string | null,
+): Prisma.OrderWhereInput[] {
+  return [
+    { livreurId: userId, deliveryVehicleId: null },
+    {
+      livreurId: userId,
+      deliveryVehicleId: { not: null },
+      status: { not: OrderStatus.CONFIRMED },
+    },
+    ...(truckId ? [{ deliveryVehicleId: truckId, status: OrderStatus.CONFIRMED }] : []),
+  ];
+}
+
+/** `deliveredByOrders` on an orders alias. */
+function deliveredBySql(alias: string, userId: string, truckId: string | null): Prisma.Sql {
+  const o = Prisma.raw(alias);
+  const own = Prisma.sql`(${o}."livreurId" = ${userId}::uuid
+    AND (${o}."deliveryVehicleId" IS NULL OR ${o}.status <> 'CONFIRMED'))`;
+  if (!truckId) return own;
+  return Prisma.sql`(${own} OR (${o}."deliveryVehicleId" = ${truckId}::uuid
+    AND ${o}.status = 'CONFIRMED'))`;
+}
 
 /**
  * The one place that decides which clients, sales and versements a user sees.
@@ -112,9 +147,24 @@ export class ScopeService {
       select: { sellerScope: true, livreurScope: true, zoneIncludesAssigned: true },
     });
     if (user.role === Role.LIVREUR) {
+      const own = tenant.livreurScope === LivreurScope.OWN_DELIVERIES;
+      // The truck he drives now, as `VehiclesService.currentVehicleOf` reads it (that
+      // service depends on this one).
+      const truck = own
+        ? await db.warehouse.findFirst({
+            where: {
+              assignedUserId: user.id,
+              type: WarehouseType.VEHICLE,
+              active: true,
+              deletedAt: null,
+            },
+            select: { id: true },
+          })
+        : null;
       return {
         clientSellerIds: null,
-        clientLivreurId: tenant.livreurScope === LivreurScope.OWN_DELIVERIES ? user.id : null,
+        clientLivreurId: own ? user.id : null,
+        clientLivreurTruckId: truck?.id ?? null,
         documentUserIds: null,
         ...units,
       };
@@ -394,7 +444,10 @@ export class ScopeService {
   }
 
   clientWhere(scope: DataScope): Prisma.ClientWhereInput {
-    if (scope.clientLivreurId) return { orders: { some: { livreurId: scope.clientLivreurId } } };
+    if (scope.clientLivreurId) {
+      const mine = deliveredByOrders(scope.clientLivreurId, scope.clientLivreurTruckId ?? null);
+      return { orders: { some: { OR: mine } } };
+    }
     if (!this.restrictsClients(scope)) return {};
     const { clientSellerIds: sellers, clientCommuneCodes: communes } = scope;
     const any: Prisma.ClientWhereInput[] = [];
@@ -487,10 +540,10 @@ export class ScopeService {
   clientSql(scope: DataScope, alias: string): Prisma.Sql {
     if (scope.clientLivreurId) {
       const a = Prisma.raw(alias);
+      const mine = deliveredBySql('lo', scope.clientLivreurId, scope.clientLivreurTruckId ?? null);
       return Prisma.sql`EXISTS (
         SELECT 1 FROM orders lo
-        WHERE lo."clientId" = ${a}.id AND lo."tenantId" = ${a}."tenantId"
-          AND lo."livreurId" = ${scope.clientLivreurId}::uuid)`;
+        WHERE lo."clientId" = ${a}.id AND lo."tenantId" = ${a}."tenantId" AND ${mine})`;
     }
     if (!this.restrictsClients(scope)) return Prisma.sql`TRUE`;
     const { clientSellerIds: sellers, clientCommuneCodes: communes } = scope;
