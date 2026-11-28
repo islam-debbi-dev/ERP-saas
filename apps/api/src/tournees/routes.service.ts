@@ -8,6 +8,7 @@ import {
   type NoSaleReason,
   OrderStatus,
   PaymentStatus,
+  RouteDayAction,
   type RouteDto,
   SaleStatus,
   type RouteListQuery,
@@ -29,7 +30,7 @@ import { Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
 import { VehiclesService } from '../stock/vehicles.service';
-import { dateColumn, plannedOn, runsOnDay } from './route-day-plan';
+import { dateColumn, dayOfColumn, plannedOn, runsOnDay } from './route-day-plan';
 import { resolveTourneeSeller, routeVisible, routeWhere, tourneeRouteReach } from './tournee-scope';
 
 const routeInclude = {
@@ -418,6 +419,7 @@ export class RoutesService {
           })),
         });
       }
+      await this.dropVoidDayChanges(tx, id, input.clientIds);
       await this.audit.log(tx, {
         action: 'ROUTE_STOPS_SET',
         entity: 'Route',
@@ -427,6 +429,45 @@ export class RoutesService {
       });
     });
     return this.get(id, user);
+  }
+
+  /**
+   * The changes of today and later that the new stops make empty (a REMOVE of a client
+   * who is no longer a stop, an ADD of one who now is) are deleted, so that none comes
+   * back to life at a later change of the stops. Past days keep what was saved. One
+   * journal line per day touched, as when the day itself is saved.
+   */
+  private async dropVoidDayChanges(tx: Tx, routeId: string, stops: string[]): Promise<void> {
+    const rows = await tx.routeDayOverride.findMany({
+      where: { routeId, date: { gte: dateColumn(algiersDay(this.clock.now())) } },
+      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }, { clientId: 'asc' }],
+      select: { id: true, date: true, clientId: true, action: true, position: true },
+    });
+    const isStop = new Set(stops);
+    // A change means something when it takes off a stop or adds a client who is not one.
+    const empty = new Set(
+      rows
+        .filter((r) => (r.action === RouteDayAction.REMOVE) !== isStop.has(r.clientId))
+        .map((r) => r.id),
+    );
+    if (empty.size === 0) return;
+    await tx.routeDayOverride.deleteMany({ where: { id: { in: [...empty] } } });
+    for (const date of new Set(
+      rows.filter((r) => empty.has(r.id)).map((r) => dayOfColumn(r.date)),
+    )) {
+      const ofDay = rows.filter((r) => dayOfColumn(r.date) === date);
+      const plain = (list: typeof rows) => ({
+        date,
+        overrides: list.map(({ clientId, action, position }) => ({ clientId, action, position })),
+      });
+      await this.audit.log(tx, {
+        action: 'ROUTE_DAY_SET',
+        entity: 'Route',
+        entityId: routeId,
+        before: plain(ofDay),
+        after: plain(ofDay.filter((r) => !empty.has(r.id))),
+      });
+    }
   }
 
   /**
