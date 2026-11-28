@@ -309,6 +309,9 @@ model User {
   createdBy          String?   @db.Uuid
   /// The supervisor or manager this user reports to (phase 14). Never a cycle.
   managerId          String?   @db.Uuid
+  /// Phase 40d: a pré-vendeur's delivery truck (a VEHICLE). His commandes get it when they
+  /// are confirmed, and go to whoever drives it. One truck may serve several.
+  linkedVehicleId    String?   @db.Uuid
   /// Phase 33.5: his dashboard cards, order and hidden ones; null = his role's default.
   dashboardLayout    Json?
   /// Deactivated: sessions revoked, cannot log in. Never deleted (history keeps the name).
@@ -325,6 +328,7 @@ model User {
   sales                  Sale[]                  @relation("SaleSeller")
   collected              Payment[]               @relation("PaymentCollector")
   vehicles               Warehouse[]             @relation("WarehouseDriver")
+  linkedVehicle          Warehouse?              @relation("UserLinkedVehicle", fields: [linkedVehicleId], references: [id], onDelete: Restrict)
   vehicleAssignments     VehicleAssignment[]     @relation("VehicleAssignmentUser")
   vehicleAssignmentsSet  VehicleAssignment[]     @relation("VehicleAssignmentSetter")
   routes                 Route[]                 @relation("RouteSeller")
@@ -343,6 +347,7 @@ model User {
 
   @@index([tenantId, role])
   @@index([tenantId, managerId])
+  @@index([tenantId, linkedVehicleId])
   @@map("users")
 }
 
@@ -1918,6 +1923,7 @@ model Warehouse {
   ordersTaken      Order[]               @relation("OrderVehicle")
   ordersDelivered  Order[]               @relation("OrderDeliveryVehicle")
   employees        Employee[]
+  linkedSellers    User[]                @relation("UserLinkedVehicle")
   assignedUser     User?                 @relation("WarehouseDriver", fields: [assignedUserId], references: [id], onDelete: Restrict)
   manager          User?                 @relation("WarehouseManager", fields: [managerUserId], references: [id], onDelete: Restrict)
   parent           Warehouse?            @relation("WarehouseTrucks", fields: [parentWarehouseId], references: [id], onDelete: Restrict)
