@@ -24,7 +24,9 @@ import {
   ArrowLeft,
   ArrowUp,
   Archive,
+  CalendarDays,
   GripVertical,
+  List,
   Loader2,
   Map as MapIcon,
   Plus,
@@ -58,7 +60,10 @@ import { tourneeKeys, useRoute } from '@/lib/tournees';
 import { vehicleLabel } from '@/components/vehicles/vehicle-code';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { useVehicles } from '@/lib/vehicles';
+import { cn } from '@/lib/utils';
+import { todayInAlgiers } from '@/lib/purchases';
 import { CanalSelect } from './canal-select';
+import { RouteDay } from './route-day';
 import { type Stop, RouteMapSheet } from './route-map-sheet';
 import { WeekdayPicker } from './weekdays';
 
@@ -75,6 +80,9 @@ function Editor({ id }: { id: string }) {
   const t = useTranslations('tournees');
   const errorMessage = useErrorMessage();
   const route = useRoute(id);
+  // Kept here: saving the stops remounts the editor below, not the view or the date.
+  const [view, setView] = useState<RouteView>('stops');
+  const [date, setDate] = useState(todayInAlgiers);
   if (route.isError) {
     return (
       <Alert variant="destructive">
@@ -91,10 +99,64 @@ function Editor({ id }: { id: string }) {
     );
   }
   // Remount on a new version from the server so the local copy starts from it.
-  return <Loaded key={`${route.data.id}:${route.data.stops.length}`} route={route.data} />;
+  return (
+    <Loaded
+      key={`${route.data.id}:${route.data.stops.length}`}
+      route={route.data}
+      view={view}
+      onView={setView}
+      date={date}
+      onDate={setDate}
+    />
+  );
 }
 
-function Loaded({ route }: { route: RouteDto }) {
+type RouteView = 'stops' | 'day';
+
+/** The two views of a route: the weekly list of clients, and what happens on one date. */
+function ViewSwitch({ view, onView }: { view: RouteView; onView: (v: RouteView) => void }) {
+  const t = useTranslations('tournees');
+  return (
+    <div
+      role="group"
+      aria-label={t('viewLabel')}
+      className="grid grid-cols-2 gap-1 rounded-lg border bg-card p-1 md:w-96"
+    >
+      {(['stops', 'day'] as const).map((v) => {
+        const Icon = v === 'stops' ? List : CalendarDays;
+        return (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={view === v}
+            onClick={() => onView(v)}
+            className={cn(
+              'inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+              view === v ? 'bg-primary text-primary-foreground' : 'hover:bg-muted',
+            )}
+          >
+            <Icon className="size-5 shrink-0" aria-hidden />
+            {v === 'stops' ? t('viewRoute') : t('viewDay')}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Loaded({
+  route,
+  view,
+  onView,
+  date,
+  onDate,
+}: {
+  route: RouteDto;
+  view: RouteView;
+  onView: (v: RouteView) => void;
+  date: string;
+  onDate: (date: string) => void;
+}) {
   const t = useTranslations('tournees');
   const tc = useTranslations('common');
   const errorMessage = useErrorMessage();
@@ -220,140 +282,158 @@ function Loaded({ route }: { route: RouteDto }) {
         ]}
       />
 
-      <Card className="py-4">
-        <CardContent className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="route-name">{t('routeName')}</Label>
-            <Input
-              id="route-name"
-              value={name}
-              maxLength={80}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          {route.vehicle ? (
-            <div className="space-y-2">
-              <Label htmlFor="route-vehicle">{tv('routeVehicle')}</Label>
-              <NativeSelect
-                id="route-vehicle"
-                value={vehicleId}
-                onChange={(e) => setVehicleId(e.target.value)}
-              >
-                {(
-                  vehicles.data?.filter((v) => v.active || v.id === route.vehicle?.id) ?? [
-                    route.vehicle,
-                  ]
-                ).map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {vehicleLabel(v)}
-                  </option>
-                ))}
-              </NativeSelect>
-              <p className="text-xs text-muted-foreground">
-                {tv('driver')} : {route.vehicle.driver?.fullName ?? tv('noDriver')}
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <Label htmlFor="route-seller">{t('seller')}</Label>
-              <NativeSelect
-                id="route-seller"
-                value={sellerId}
-                onChange={(e) => setSellerId(e.target.value)}
-              >
-                {(sellers.data ?? (route.seller ? [route.seller] : [])).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.fullName}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-          )}
-          <CanalSelect value={segmentId} onChange={setSegmentId} current={route.segment} />
-          <WeekdayPicker value={weekdays} onChange={setWeekdays} />
-          <div className="flex min-h-11 items-center gap-3 self-end">
-            <Switch id="route-active" checked={active} onCheckedChange={setActive} />
-            <Label htmlFor="route-active">{t('activeRoute')}</Label>
-          </div>
-        </CardContent>
-      </Card>
+      <ViewSwitch view={view} onView={onView} />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">{t('stops')}</h2>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setPicking(true)}>
-            <Plus aria-hidden />
-            {t('addStop')}
-          </Button>
-          {geo ? (
-            <Button variant="outline" onClick={() => setMapOpen(true)}>
-              <MapIcon aria-hidden />
-              {t('pickOnMap')}
+      {view === 'day' ? <RouteDay route={route} date={date} onDate={onDate} /> : null}
+
+      {/* Hidden, not removed: unsaved changes survive a look at one day. */}
+      <div className={view === 'stops' ? 'contents' : 'hidden'}>
+        <Card className="py-4">
+          <CardContent className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="route-name">{t('routeName')}</Label>
+              <Input
+                id="route-name"
+                value={name}
+                maxLength={80}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            {route.vehicle ? (
+              <div className="space-y-2">
+                <Label htmlFor="route-vehicle">{tv('routeVehicle')}</Label>
+                <NativeSelect
+                  id="route-vehicle"
+                  value={vehicleId}
+                  onChange={(e) => setVehicleId(e.target.value)}
+                >
+                  {(
+                    vehicles.data?.filter((v) => v.active || v.id === route.vehicle?.id) ?? [
+                      route.vehicle,
+                    ]
+                  ).map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {vehicleLabel(v)}
+                    </option>
+                  ))}
+                </NativeSelect>
+                <p className="text-xs text-muted-foreground">
+                  {tv('driver')} : {route.vehicle.driver?.fullName ?? tv('noDriver')}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label htmlFor="route-seller">{t('seller')}</Label>
+                <NativeSelect
+                  id="route-seller"
+                  value={sellerId}
+                  onChange={(e) => setSellerId(e.target.value)}
+                >
+                  {(sellers.data ?? (route.seller ? [route.seller] : [])).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.fullName}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+            )}
+            <CanalSelect value={segmentId} onChange={setSegmentId} current={route.segment} />
+            <WeekdayPicker value={weekdays} onChange={setWeekdays} />
+            <div className="flex min-h-11 items-center gap-3 self-end">
+              <Switch id="route-active" checked={active} onCheckedChange={setActive} />
+              <Label htmlFor="route-active">{t('activeRoute')}</Label>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">{t('stops')}</h2>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setPicking(true)}>
+              <Plus aria-hidden />
+              {t('addStop')}
             </Button>
-          ) : null}
-          {geo && stops.length > 1 ? (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                if (!window.confirm(t('orderByNearestConfirm'))) return;
-                setStops(orderByNearest(route.start, stops));
-                setAnnounce(t('orderedByNearest'));
-              }}
-            >
-              <Shuffle aria-hidden />
-              {t('orderByNearest')}
-            </Button>
-          ) : null}
+            {geo ? (
+              <Button variant="outline" onClick={() => setMapOpen(true)}>
+                <MapIcon aria-hidden />
+                {t('pickOnMap')}
+              </Button>
+            ) : null}
+            {geo && stops.length > 1 ? (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  if (!window.confirm(t('orderByNearestConfirm'))) return;
+                  setStops(orderByNearest(route.start, stops));
+                  setAnnounce(t('orderedByNearest'));
+                }}
+              >
+                <Shuffle aria-hidden />
+                {t('orderByNearest')}
+              </Button>
+            ) : null}
+          </div>
         </div>
+        {geo && stops.length === 0 ? (
+          <Alert>
+            <MapIcon aria-hidden />
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+              {t('pickOnMapHint')}
+              <Button size="sm" onClick={() => setMapOpen(true)}>
+                {t('pickOnMap')}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        <p className="text-sm text-muted-foreground">{t('reorderHelp')}</p>
+        <p className="sr-only" role="status" aria-live="polite">
+          {announce}
+        </p>
+
+        <Card className="p-0">
+          {stops.length === 0 ? (
+            <EmptyState
+              icon={Plus}
+              title={t('noStopsTitle')}
+              description={t('noStopsDescription')}
+            />
+          ) : (
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+              <SortableContext
+                items={stops.map((s) => s.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                <ol className="divide-y">
+                  {stops.map((s, i) => (
+                    <SortableStop
+                      key={s.id}
+                      stop={s}
+                      index={i}
+                      last={i === stops.length - 1}
+                      onMove={move}
+                      onRemove={() => setStops(stops.filter((x) => x.id !== s.id))}
+                    />
+                  ))}
+                </ol>
+              </SortableContext>
+            </DndContext>
+          )}
+        </Card>
+
+        <StickyActions>
+          <Button
+            disabled={!valid || (!headerDirty && !stopsDirty) || save.isPending}
+            onClick={() => save.mutate()}
+          >
+            {save.isPending ? (
+              <Loader2 className="animate-spin" aria-hidden />
+            ) : (
+              <Save aria-hidden />
+            )}
+            {t('saveRoute')}
+          </Button>
+        </StickyActions>
       </div>
-      {geo && stops.length === 0 ? (
-        <Alert>
-          <MapIcon aria-hidden />
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-            {t('pickOnMapHint')}
-            <Button size="sm" onClick={() => setMapOpen(true)}>
-              {t('pickOnMap')}
-            </Button>
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      <p className="text-sm text-muted-foreground">{t('reorderHelp')}</p>
-      <p className="sr-only" role="status" aria-live="polite">
-        {announce}
-      </p>
-
-      <Card className="p-0">
-        {stops.length === 0 ? (
-          <EmptyState icon={Plus} title={t('noStopsTitle')} description={t('noStopsDescription')} />
-        ) : (
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-            <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-              <ol className="divide-y">
-                {stops.map((s, i) => (
-                  <SortableStop
-                    key={s.id}
-                    stop={s}
-                    index={i}
-                    last={i === stops.length - 1}
-                    onMove={move}
-                    onRemove={() => setStops(stops.filter((x) => x.id !== s.id))}
-                  />
-                ))}
-              </ol>
-            </SortableContext>
-          </DndContext>
-        )}
-      </Card>
-
-      <StickyActions>
-        <Button
-          disabled={!valid || (!headerDirty && !stopsDirty) || save.isPending}
-          onClick={() => save.mutate()}
-        >
-          {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
-          {t('saveRoute')}
-        </Button>
-      </StickyActions>
 
       <ClientPicker
         open={picking}

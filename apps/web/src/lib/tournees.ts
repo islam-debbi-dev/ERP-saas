@@ -7,6 +7,9 @@ import {
   type OrderDto,
   type OrderPage,
   type OrderStatus,
+  type RouteDayCandidatesDto,
+  type RouteDayOverridesDto,
+  type RouteDayViewDto,
   type RouteDto,
   type SellerDayDto,
   type TodayDto,
@@ -20,6 +23,12 @@ import { useFeature } from './auth';
 export const tourneeKeys = {
   routes: ['routes'] as const,
   route: (id: string) => ['routes', id] as const,
+  /** Under the route's key: saving the route also refreshes its days. */
+  day: (id: string, date: string) => ['routes', id, 'days', date] as const,
+  dayView: (id: string, date: string) => ['routes', id, 'days', date, 'view'] as const,
+  dayOverrides: (id: string, date: string) => ['routes', id, 'days', date, 'overrides'] as const,
+  dayCandidates: (id: string, date: string, search: string) =>
+    ['routes', id, 'days', date, 'candidates', search] as const,
   today: ['me', 'today'] as const,
   orders: ['orders'] as const,
   orderList: (filters: OrderFilters) => ['orders', 'list', filters] as const,
@@ -51,6 +60,43 @@ export function useRoute(id: string) {
   return useQuery({
     queryKey: tourneeKeys.route(id),
     queryFn: ({ signal }) => api.request<RouteDto>(`/routes/${id}`, { signal }),
+  });
+}
+
+/** The longest list of `GET .../candidates`. */
+export const DAY_CANDIDATES_LIMIT = 50;
+
+/** One day of a route, for a planner (phase 40c). */
+export function useRouteDay(id: string, date: string) {
+  return useQuery({
+    queryKey: tourneeKeys.dayView(id, date),
+    queryFn: ({ signal }) => api.request<RouteDayViewDto>(`/routes/${id}/days/${date}`, { signal }),
+  });
+}
+
+export function useRouteDayOverrides(id: string, date: string, enabled: boolean) {
+  return useQuery({
+    queryKey: tourneeKeys.dayOverrides(id, date),
+    queryFn: ({ signal }) =>
+      api.request<RouteDayOverridesDto>(`/routes/${id}/days/${date}/overrides`, { signal }),
+    enabled,
+  });
+}
+
+/** The clients that may be added to a day: the API applies the scope and the zone. */
+export function useRouteDayCandidates(id: string, date: string, search: string) {
+  return useQuery({
+    queryKey: tourneeKeys.dayCandidates(id, date, search),
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ limit: String(DAY_CANDIDATES_LIMIT) });
+      if (search) params.set('search', search);
+      return api.request<RouteDayCandidatesDto>(
+        `/routes/${id}/days/${date}/candidates?${params.toString()}`,
+        { signal },
+      );
+    },
+    // Who may be added changes with the day and with a seller's zone.
+    staleTime: 0,
   });
 }
 

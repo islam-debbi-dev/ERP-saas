@@ -2523,9 +2523,54 @@
     "viewLabel": "العرض",
     "viewList": "قائمة",
     "viewMap": "خريطة",
+    "viewRoute": "الجولة",
+    "viewDay": "اليوم",
     "canal": "قناة التوزيع",
     "noCanal": "بدون قناة",
-    "canalNamed": "القناة: {name}"
+    "canalNamed": "القناة: {name}",
+    "routeDay": {
+      "date": "التاريخ المعروض",
+      "previous": "اليوم السابق",
+      "next": "اليوم التالي",
+      "today": "اليوم",
+      "backToToday": "العودة إلى اليوم",
+      "pastNote": "يوم مضى: للقراءة فقط.",
+      "notRunTitle": "الجولة لا تمر في هذا اليوم",
+      "notRunBody": "اختر يوما آخر بالأسهم.",
+      "count": {
+        "planned": "مبرمجون",
+        "visited": "تمت زيارتهم",
+        "productive": "بيع أو طلبية"
+      },
+      "stops": "الزبائن المبرمجون بالترتيب",
+      "emptyTitle": "لا يوجد زبون مبرمج في هذا اليوم",
+      "status": {
+        "VISITED_SALE": "بيع",
+        "VISITED_ORDER": "طلبية",
+        "VISITED_NO_SALE": "زيارة بدون بيع",
+        "NOT_VISITED": "لم تتم زيارته"
+      },
+      "statusReason": "{status}: {reason}",
+      "paymentOnly": "دفعة فقط",
+      "addedMark": "أضيف لهذا اليوم",
+      "removedMark": "أزيل من هذا اليوم",
+      "removedTitle": "الزبائن المزالون",
+      "offPlanTitle": "زيارات خارج البرنامج",
+      "addClient": "إضافة زبون",
+      "remove": "إزالة من هذا اليوم",
+      "removeNamed": "إزالة من هذا اليوم: {name}",
+      "restore": "إرجاع",
+      "restoreNamed": "إرجاع: {name}",
+      "pickHelp": "التغيير يخص هذا اليوم فقط. يتم حفظه بمجرد لمس اسم الزبون.",
+      "search": "ابحث بالاسم أو الرمز",
+      "noCandidates": "لا يوجد زبون يمكن إضافته لهذا البحث.",
+      "moreCandidates": "تظهر فقط أوائل الأسماء. اكتب اسما للبحث.",
+      "done": {
+        "add": "تمت إضافة {name} لهذا اليوم",
+        "remove": "تمت إزالة {name} من هذا اليوم",
+        "restore": "تم إرجاع {name}"
+      }
+    }
   },
   "orders": {
     "title": "طلبيات الشراء",

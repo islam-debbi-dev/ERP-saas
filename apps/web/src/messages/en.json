@@ -2523,9 +2523,54 @@
     "viewLabel": "View",
     "viewList": "List",
     "viewMap": "Map",
+    "viewRoute": "Route",
+    "viewDay": "Day",
     "canal": "Channel",
     "noCanal": "No channel",
-    "canalNamed": "Channel: {name}"
+    "canalNamed": "Channel: {name}",
+    "routeDay": {
+      "date": "Date shown",
+      "previous": "Previous day",
+      "next": "Next day",
+      "today": "Today",
+      "backToToday": "Back to today",
+      "pastNote": "Past day: read only.",
+      "notRunTitle": "The route does not run on this day",
+      "notRunBody": "Pick another day with the arrows.",
+      "count": {
+        "planned": "Planned",
+        "visited": "Visited",
+        "productive": "Sale or order"
+      },
+      "stops": "Planned clients, in order",
+      "emptyTitle": "No client planned on this day",
+      "status": {
+        "VISITED_SALE": "Sale",
+        "VISITED_ORDER": "Order",
+        "VISITED_NO_SALE": "Visited, no sale",
+        "NOT_VISITED": "Not visited"
+      },
+      "statusReason": "{status}: {reason}",
+      "paymentOnly": "Payment only",
+      "addedMark": "Added for this day",
+      "removedMark": "Removed for this day",
+      "removedTitle": "Removed clients",
+      "offPlanTitle": "Visited off plan",
+      "addClient": "Add a client",
+      "remove": "Remove for this day",
+      "removeNamed": "Remove for this day: {name}",
+      "restore": "Put back",
+      "restoreNamed": "Put back: {name}",
+      "pickHelp": "The change is for this day only. It is saved as soon as you tap a client.",
+      "search": "Search a name or a code",
+      "noCandidates": "No client to add for this search.",
+      "moreCandidates": "Only the first clients are shown. Type a name to search.",
+      "done": {
+        "add": "{name} is added for this day",
+        "remove": "{name} is removed for this day",
+        "restore": "{name} is back"
+      }
+    }
   },
   "orders": {
     "title": "Orders",

@@ -2523,9 +2523,54 @@
     "viewLabel": "Affichage",
     "viewList": "Liste",
     "viewMap": "Carte",
+    "viewRoute": "Tournée",
+    "viewDay": "Jour",
     "canal": "Canal",
     "noCanal": "Aucun canal",
-    "canalNamed": "Canal : {name}"
+    "canalNamed": "Canal : {name}",
+    "routeDay": {
+      "date": "Date affichée",
+      "previous": "Jour précédent",
+      "next": "Jour suivant",
+      "today": "Aujourd'hui",
+      "backToToday": "Revenir à aujourd'hui",
+      "pastNote": "Jour passé : lecture seule.",
+      "notRunTitle": "La tournée ne passe pas ce jour-là",
+      "notRunBody": "Choisissez un autre jour avec les flèches.",
+      "count": {
+        "planned": "Prévus",
+        "visited": "Visités",
+        "productive": "Vente ou commande"
+      },
+      "stops": "Clients prévus, dans l’ordre",
+      "emptyTitle": "Aucun client prévu ce jour-là",
+      "status": {
+        "VISITED_SALE": "Vente",
+        "VISITED_ORDER": "Commande",
+        "VISITED_NO_SALE": "Visité sans vente",
+        "NOT_VISITED": "Pas visité"
+      },
+      "statusReason": "{status} : {reason}",
+      "paymentOnly": "Paiement seulement",
+      "addedMark": "Ajouté pour ce jour",
+      "removedMark": "Retiré pour ce jour",
+      "removedTitle": "Clients retirés",
+      "offPlanTitle": "Visités hors programme",
+      "addClient": "Ajouter un client",
+      "remove": "Retirer pour ce jour",
+      "removeNamed": "Retirer pour ce jour : {name}",
+      "restore": "Remettre",
+      "restoreNamed": "Remettre : {name}",
+      "pickHelp": "Le changement vaut seulement pour ce jour. Il est enregistré dès que vous touchez un client.",
+      "search": "Chercher un nom ou un code",
+      "noCandidates": "Aucun client à ajouter pour cette recherche.",
+      "moreCandidates": "Seuls les premiers clients sont affichés. Tapez un nom pour chercher.",
+      "done": {
+        "add": "{name} est ajouté pour ce jour",
+        "remove": "{name} est retiré pour ce jour",
+        "restore": "{name} est remis"
+      }
+    }
   },
   "orders": {
     "title": "Bons de commande",
