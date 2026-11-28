@@ -257,6 +257,20 @@ export class VehiclesService {
       WHERE i."userId" IS NOT NULL`;
   }
 
+  /** The trucks a user drove at some moment of `[start, end)`, with when (phase 40c). */
+  drivingIntervals(
+    userId: string,
+    start: Date,
+    end: Date,
+    db: Db = this.prisma.db,
+  ): Promise<{ vehicleId: string; fromAt: Date; toAt: Date | null }[]> {
+    return db.$queryRaw`
+      SELECT d."vehicleId", d."fromAt", d."toAt"
+      FROM (${this.driverIntervalsSql()}) d
+      WHERE d."userId" = ${userId}::uuid AND d."fromAt" < ${end}
+        AND (d."toAt" IS NULL OR d."toAt" > ${start})`;
+  }
+
   /**
    * SQL: the truck (or dépôt) a versement belongs to, on a `payments` alias: its own truck,
    * else the truck its collector drove when it was recorded (driver history), else its

@@ -18,7 +18,6 @@ import {
   type UpdateRouteInput,
   type VisitOutcome,
   weekdayOf,
-  isFieldSeller,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
 import { type CurrentUserInfo } from '../auth/auth.types';
@@ -30,6 +29,7 @@ import { Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
 import { VehiclesService } from '../stock/vehicles.service';
+import { dateColumn, plannedOn, runsOnDay } from './route-day-plan';
 import { resolveTourneeSeller, routeVisible, routeWhere, tourneeRouteReach } from './tournee-scope';
 
 const routeInclude = {
@@ -77,6 +77,19 @@ function toDto(
     start,
   };
 }
+
+/** What "ma tournée du jour" shows of a client. */
+const todayClient = {
+  id: true,
+  code: true,
+  name: true,
+  phone: true,
+  address: true,
+  commune: true,
+  lat: true,
+  lng: true,
+  deletedAt: true,
+} satisfies Prisma.ClientSelect;
 
 /**
  * Tournées (phase 16): master data, soft-deleted. The stops are an ordered list replaced
@@ -375,7 +388,7 @@ export class RoutesService {
       const before = await tx.routeStop.findMany({
         where: { routeId: id },
         orderBy: { position: 'asc' },
-        select: { clientId: true },
+        select: { clientId: true, createdAt: true },
       });
       // Under the row lock: the list the caller started from must still be the list.
       const base = input.baseClientIds;
@@ -392,12 +405,16 @@ export class RoutesService {
       await tx.routeStop.deleteMany({ where: { routeId: id } });
       if (input.clientIds.length > 0) {
         const tenantId = tenantContext.requireTenantId();
+        // A stop that stays keeps the day it was put on the route: a past day still shows
+        // it, in the route's history and in the planned visits.
+        const since = new Map(before.map((s) => [s.clientId, s.createdAt]));
         await tx.routeStop.createMany({
           data: input.clientIds.map((clientId, i) => ({
             tenantId,
             routeId: id,
             clientId,
             position: i + 1,
+            createdAt: since.get(clientId),
           })),
         });
       }
@@ -420,11 +437,10 @@ export class RoutesService {
     user: CurrentUserInfo,
     clientIds: string[],
   ): Promise<Set<string> | null> {
-    if (!isFieldSeller(user.role)) return null;
-    const scope = await this.scope.of(user);
-    if (!scope.clientCommuneCodes) return null;
+    const zone = await this.scope.zoneClientWhere(user.id, user.role);
+    if (!zone) return null;
     const rows = await this.prisma.db.client.findMany({
-      where: { id: { in: clientIds }, ...this.scope.clientWhere(scope) },
+      where: { AND: [{ id: { in: clientIds } }, zone] },
       select: { id: true },
     });
     return new Set(rows.map((c) => c.id));
@@ -432,14 +448,14 @@ export class RoutesService {
 
   /**
    * The caller's tournée of today (Algiers): the active routes of this weekday planned for
-   * the truck he drives now, plus his old seller routes; stops in route then stop order,
-   * each client once. A new driver sees the truck's tournée at once, with no route edit.
+   * the truck he drives now, plus his old seller routes, with today's changes
+   * (`planOfDay`, phase 40c); stops in route then plan order, each client once. A new driver sees the truck's tournée at once, with no route edit.
    */
   async today(user: CurrentUserInfo): Promise<TodayDto> {
     const day = algiersDay(this.clock.now());
     const weekday = weekdayOf(day);
     const vehicle = await this.vehicles.currentVehicleOf(user.id);
-    const routes = await this.prisma.db.route.findMany({
+    const found = await this.prisma.db.route.findMany({
       where: {
         active: true,
         deletedAt: null,
@@ -452,45 +468,35 @@ export class RoutesService {
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       include: {
         segment: { select: { id: true, code: true, name: true } },
-        stops: {
-          orderBy: { position: 'asc' },
-          include: {
-            client: {
-              select: {
-                id: true,
-                code: true,
-                name: true,
-                phone: true,
-                address: true,
-                commune: true,
-                lat: true,
-                lng: true,
-                deletedAt: true,
-              },
-            },
-          },
-        },
+        stops: { orderBy: { position: 'asc' }, include: { client: { select: todayClient } } },
       },
     });
+    const routes = found.filter((r) => runsOnDay(r, day));
+    const changes = await this.prisma.db.routeDayOverride.findMany({
+      where: { routeId: { in: routes.map((r) => r.id) }, date: dateColumn(day) },
+      include: { client: { select: todayClient } },
+    });
+    const cards = new Map(
+      [...routes.flatMap((r) => r.stops), ...changes].map((s) => [s.clientId, s.client]),
+    );
+    const plans = routes.map((route) => ({ route, plan: plannedOn(route, day, changes) }));
     const zone = await this.zoneClients(
       user,
-      routes.flatMap((r) => r.stops.map((s) => s.clientId)),
+      plans.flatMap((p) => p.plan.map((s) => s.clientId)),
     );
     const seen = new Set<string>();
     const stops: Omit<
       TodayStopDto,
       'balance' | 'lastVisit' | 'lastSale' | 'visitedToday' | 'today'
     >[] = [];
-    for (const r of routes) {
-      for (const s of r.stops) {
-        if (s.client.deletedAt || seen.has(s.clientId) || (zone && !zone.has(s.clientId))) {
-          continue;
-        }
+    for (const { route, plan } of plans) {
+      for (const [i, s] of plan.entries()) {
+        if (seen.has(s.clientId) || (zone && !zone.has(s.clientId))) continue;
         seen.add(s.clientId);
-        const { deletedAt: _archived, lat, lng, ...client } = s.client;
+        const { deletedAt: _archived, lat, lng, ...client } = cards.get(s.clientId)!;
         stops.push({
-          routeId: r.id,
-          position: s.position,
+          routeId: route.id,
+          position: i + 1,
           client: { ...client, lat: lat?.toNumber() ?? null, lng: lng?.toNumber() ?? null },
         });
       }

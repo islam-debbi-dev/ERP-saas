@@ -7,6 +7,7 @@ import { PromotionsModule } from '../promotions/promotions.module';
 import { SalesForceModule } from '../sales-force/sales-force.module';
 import { StockModule } from '../stock/stock.module';
 import { OrdersService } from './orders.service';
+import { RouteDaysService } from './route-days.service';
 import { RoutesService } from './routes.service';
 import { SellerSessionsService } from './seller-sessions.service';
 import { TourneeReportsService } from './tournee-reports.service';
@@ -45,6 +46,7 @@ import { VisitsService } from './visits.service';
   ],
   providers: [
     RoutesService,
+    RouteDaysService,
     VisitsService,
     OrdersService,
     SellerSessionsService,

@@ -344,6 +344,36 @@ export class ScopeService {
     return (await this.features.of(tenantId)).features.includes(Feature.SALES_FORCE);
   }
 
+  /**
+   * The clients a seller or pré-vendeur may be sent to now, as a filter (phases 40b and
+   * 40c): those of his current assignment, plus his assigned clients when the company
+   * says so. null = no zone rule applies to him (the company is not BY_ZONE, SALES_FORCE
+   * is off, or he is not a seller or pré-vendeur). It decides what a dated route shows
+   * him and which clients a planner may add to a day he does.
+   */
+  async zoneClientWhere(
+    userId: string,
+    role?: Role,
+    db: Db = this.prisma.db,
+  ): Promise<Prisma.ClientWhereInput | null> {
+    const tenantId = tenantContext.requireTenantId();
+    const known =
+      role ?? (await db.user.findFirst({ where: { id: userId }, select: { role: true } }))?.role;
+    if (!known || !isFieldSeller(known) || !(await this.salesForceOn(tenantId))) return null;
+    const tenant = await db.tenant.findUniqueOrThrow({
+      where: { id: tenantId },
+      select: { sellerScope: true, zoneIncludesAssigned: true },
+    });
+    if (tenant.sellerScope !== SellerScope.BY_ZONE) return null;
+    return this.clientWhere({
+      clientSellerIds: tenant.zoneIncludesAssigned ? [userId] : null,
+      clientCommuneCodes: await currentAssignmentCommunes(db, [userId]),
+      documentUserIds: null,
+      warehouseIds: null,
+      statsWarehouseIds: null,
+    });
+  }
+
   /** The user and everyone under him, any depth (live or not: history stays visible). */
   async teamIds(userId: string, db: Db = this.prisma.db): Promise<string[]> {
     const tenantId = tenantContext.requireTenantId();
