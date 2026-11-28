@@ -2641,7 +2641,18 @@
     "deliveriesTitle": "تسليماتي",
     "deliveriesSubtitle": "الطلبيات المؤكدة المخصصة لك.",
     "deliveriesEmptyTitle": "لا شيء للتسليم",
-    "deliveriesEmptyDescription": "ستظهر هنا الطلبيات المخصصة لك."
+    "deliveriesEmptyDescription": "ستظهر هنا الطلبيات المخصصة لك.",
+    "delivery": {
+      "byTruck": "ستُسلَّم يوم {date} بالمركبة {truck} (السائق: {driver})",
+      "byTruckUndated": "ستُسلَّم بالمركبة {truck} (السائق: {driver}). التاريخ غير محدد.",
+      "byTruckNoDriver": "ستُسلَّم يوم {date} بالمركبة {truck} (لا يوجد سائق اليوم)",
+      "byTruckNoDriverUndated": "ستُسلَّم بالمركبة {truck} (لا يوجد سائق اليوم). التاريخ غير محدد.",
+      "byPerson": "سيسلّمها {driver} يوم {date}",
+      "byPersonUndated": "سيسلّمها {driver}. التاريخ غير محدد.",
+      "toAssign": "بانتظار التعيين",
+      "toAssignHelp": "لا يوجد موزع ولا مركبة لهذه الطلبية.",
+      "assign": "تعيين"
+    }
   },
   "geo": {
     "title": "العمليات المُبلَّغ عنها",

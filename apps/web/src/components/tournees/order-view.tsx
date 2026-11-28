@@ -54,11 +54,13 @@ import { api } from '@/lib/api-client';
 import { useAuth, useFeature } from '@/lib/auth';
 import { findProductByCode, useUnitLabel } from '@/lib/catalog';
 import { formatQty } from '@/lib/stock';
+import { todoKeys } from '@/lib/todo';
 import { saveOrder, tourneeKeys, useDeliverers, useOrder } from '@/lib/tournees';
 import { VehicleName, vehicleLabel } from '@/components/vehicles/vehicle-code';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { useVehicles } from '@/lib/vehicles';
 import { DeliverDialog } from './deliver-dialog';
+import { DeliveryNotice } from './delivery-notice';
 import { OrderStatusBadge } from './order-status-badge';
 
 interface Entry {
@@ -120,6 +122,15 @@ function View({ id, backHref }: { id: string; backHref: string }) {
   const store = (next: OrderDto) => {
     queryClient.setQueryData(tourneeKeys.order(id), next);
     void queryClient.invalidateQueries({ queryKey: tourneeKeys.orders });
+    // "À assigner" on the dashboard counts confirmed commandes.
+    void queryClient.invalidateQueries({ queryKey: todoKeys.all });
+  };
+
+  /** To the assign fields of this page, whichever is open to a change. */
+  const goToAssign = () => {
+    const field = document.getElementById('order-livreur');
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus();
   };
 
   // Free lines (UG) and a promotion's remise are given again by the API (phase 20).
@@ -288,6 +299,10 @@ function View({ id, backHref }: { id: string; backHref: string }) {
             )}
           </AlertDescription>
         </Alert>
+      ) : null}
+
+      {o.status === 'CONFIRMED' ? (
+        <DeliveryNotice order={o} onAssign={planner ? goToAssign : undefined} />
       ) : null}
 
       <Card className="py-4">

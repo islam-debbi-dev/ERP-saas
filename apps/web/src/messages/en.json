@@ -2641,7 +2641,18 @@
     "deliveriesTitle": "My deliveries",
     "deliveriesSubtitle": "Confirmed orders assigned to you.",
     "deliveriesEmptyTitle": "Nothing to deliver",
-    "deliveriesEmptyDescription": "Orders assigned to you will show up here."
+    "deliveriesEmptyDescription": "Orders assigned to you will show up here.",
+    "delivery": {
+      "byTruck": "Will be delivered on {date} by truck {truck} ({driver})",
+      "byTruckUndated": "Will be delivered by truck {truck} ({driver}). No date set.",
+      "byTruckNoDriver": "Will be delivered on {date} by truck {truck} (no driver today)",
+      "byTruckNoDriverUndated": "Will be delivered by truck {truck} (no driver today). No date set.",
+      "byPerson": "Will be delivered on {date} by {driver}",
+      "byPersonUndated": "Will be delivered by {driver}. No date set.",
+      "toAssign": "To assign",
+      "toAssignHelp": "This order has no delivery driver and no truck.",
+      "assign": "Assign"
+    }
   },
   "geo": {
     "title": "Flagged operations",

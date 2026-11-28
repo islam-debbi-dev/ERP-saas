@@ -2641,7 +2641,18 @@
     "deliveriesTitle": "Mes livraisons",
     "deliveriesSubtitle": "Les commandes confirmées qui vous sont attribuées.",
     "deliveriesEmptyTitle": "Rien à livrer",
-    "deliveriesEmptyDescription": "Les commandes qu'on vous attribue apparaîtront ici."
+    "deliveriesEmptyDescription": "Les commandes qu'on vous attribue apparaîtront ici.",
+    "delivery": {
+      "byTruck": "Sera livrée le {date} par le camion {truck} ({driver})",
+      "byTruckUndated": "Sera livrée par le camion {truck} ({driver}). Date non fixée.",
+      "byTruckNoDriver": "Sera livrée le {date} par le camion {truck} (pas de chauffeur aujourd'hui)",
+      "byTruckNoDriverUndated": "Sera livrée par le camion {truck} (pas de chauffeur aujourd'hui). Date non fixée.",
+      "byPerson": "Sera livrée le {date} par {driver}",
+      "byPersonUndated": "Sera livrée par {driver}. Date non fixée.",
+      "toAssign": "À assigner",
+      "toAssignHelp": "Aucun livreur ni camion pour cette commande.",
+      "assign": "Assigner"
+    }
   },
   "geo": {
     "title": "Opérations signalées",
