@@ -62,6 +62,7 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'StockTransferLine',
   'Route',
   'RouteStop',
+  'RouteDayOverride',
   'Visit',
   'Order',
   'OrderLine',
