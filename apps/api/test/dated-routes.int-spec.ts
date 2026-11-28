@@ -661,6 +661,22 @@ describe('dated routes (phase 40c)', () => {
       expect((await changesOf(supA, r.id)).overrides).toHaveLength(1);
     });
 
+    it('refuses a save from a day where another planner has moved a client', async () => {
+      const r = await route({ vehicleId: vehicle.id }, [a.id, b.id]);
+      await putDay(supA, r.id, [add(x, 1)]).expect(200);
+      const read = [{ clientId: x.id, action: 'ADD', position: 1 }];
+      // The other planner moves him: same client, same action, another place.
+      await putDay(manager, r.id, [add(x, 2)], today(), read).expect(200);
+      const late = await putDay(supA, r.id, [add(x, 1), remove(a)], today(), read).expect(409);
+      expect(errorOf(late).code).toBe(ErrorCode.ROUTE_STOPS_CHANGED);
+      expect(idsOf((await dayOf(supA, r.id)).stops)).toEqual([a.id, x.id, b.id]);
+      // From what is there now it saves; no position means "at the end", also in a base.
+      await putDay(supA, r.id, [add(x)], today(), [
+        { clientId: x.id, action: 'ADD', position: 2 },
+      ]).expect(200);
+      await putDay(supA, r.id, [], today(), [{ clientId: x.id, action: 'ADD' }]).expect(200);
+    });
+
     it('is for planners with reach on the route', async () => {
       const sellerRoute = await route({ sellerId: sellerA.id }, [a.id]);
       for (const id of [truckRoute.id, sellerRoute.id]) {

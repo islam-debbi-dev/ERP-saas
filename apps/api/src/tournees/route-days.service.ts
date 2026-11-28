@@ -336,11 +336,13 @@ export class RouteDaysService {
         orderBy: [{ createdAt: 'asc' }, { clientId: 'asc' }],
       });
       const template = templateOfDay(route, date);
+      // A change as a whole: another place is another change.
+      const same = (o: { clientId: string; action: string; position: number | null }) =>
+        `${o.clientId}:${o.action}:${o.position ?? ''}`;
       if (input.base) {
         // What the caller read is the effective list, as `GET` gives it.
-        const key = (o: { clientId: string; action: string }) => `${o.clientId}:${o.action}`;
-        const now = this.effective(route, date, stored).map(key).sort();
-        const base = input.base.map(key).sort();
+        const now = this.effective(route, date, stored).map(same).sort();
+        const base = input.base.map(same).sort();
         if (base.join() !== now.join()) {
           throw new AppException(
             ErrorCode.ROUTE_STOPS_CHANGED,
@@ -359,8 +361,6 @@ export class RouteDaysService {
         }
         list = next.overrides;
       }
-      const same = (a: { clientId: string; action: string; position: number | null }) =>
-        `${a.clientId}:${a.action}:${a.position ?? ''}`;
       const wanted = new Set(input.overrides.map(same));
       const kept = new Set(stored.filter((s) => wanted.has(same(s))).map(same));
       const alreadyAdded = new Set(

@@ -245,10 +245,7 @@ export const putRouteDayOverridesSchema = z.object({
     )
     .max(600)
     .refine(uniqueClients, { message: 'duplicate_client' }),
-  base: z
-    .array(z.object({ clientId: id, action: z.enum(ROUTE_DAY_ACTIONS) }))
-    .max(600)
-    .optional(),
+  base: z.array(dayOverrideItem).max(600).optional(),
 });
 export type PutRouteDayOverridesInput = z.infer<typeof putRouteDayOverridesSchema>;
 

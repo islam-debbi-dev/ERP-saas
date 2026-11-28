@@ -2,9 +2,9 @@
  * Dated routes (phase 40c): the plan of one day of a route, and what happened at a stop.
  * Pure: the API and the web use the same rules. Nothing here is stored per day: the plan
  * is the route's weekday template plus the changes made to that one date. The phase 37
- * "visites planifiées" apply the same rules in SQL (a query cannot call TypeScript):
- * `FACTS.planned` in `apps/api/src/distribution-stats/registry.ts`; an integration test
- * locks the two together.
+ * "visites planifiées" and the tournée reports apply the same rules in SQL (a query cannot
+ * call TypeScript): `plannedStopsSql` in `apps/api/src/tournees/planned-stops.sql.ts`; an
+ * integration test locks the two together.
  */
 import { DayStopStatus, type NoSaleReason, RouteDayAction, VisitOutcome } from './enums';
 import { ErrorCode } from './errors';
