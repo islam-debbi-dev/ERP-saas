@@ -66,6 +66,7 @@ const total = (orders: { totalTtc: string }[]): string =>
 
 /**
  * The livreur's day (phase 40d): what the caller delivers on one date, by pré-vendeur.
+ * Today also holds, apart and last, what waits for him with no date at all.
  * Inside a group the order is the pré-vendeur's round of the day he took the commande:
  * his routes of that day by name (as on "Ma tournée du jour"), with that day's changes,
  * each client once. The clients that were not on it come after, by confirmation time.
@@ -79,15 +80,22 @@ export class DeliveriesService {
   ) {}
 
   async myDeliveries(query: MeDeliveriesQuery, user: CurrentUserInfo): Promise<MeDeliveriesDto> {
-    const date = query.date ?? algiersDay(this.clock.now());
+    const today = algiersDay(this.clock.now());
+    const date = query.date ?? today;
+    const ofDate: Prisma.OrderWhereInput = {
+      requestedDate: fromIsoDate(date),
+      status: { in: [OrderStatus.CONFIRMED, OrderStatus.DELIVERED] },
+    };
+    // A commande without a date is on no day of its own: today shows it while it waits.
+    const waitingUndated: Prisma.OrderWhereInput = {
+      requestedDate: null,
+      status: OrderStatus.CONFIRMED,
+    };
     const rows = await this.prisma.db.order.findMany({
       where: {
         AND: [
           await this.orders.deliveredByWhere(user),
-          {
-            requestedDate: fromIsoDate(date),
-            status: { in: [OrderStatus.CONFIRMED, OrderStatus.DELIVERED] },
-          },
+          date === today ? { OR: [ofDate, waitingUndated] } : ofDate,
         ],
       },
       include: deliveryInclude,
@@ -95,17 +103,22 @@ export class DeliveriesService {
     });
     const rankOf = await this.roundRanks(rows);
 
-    const byGroup = new Map<string, { preVendeur: DeliveryRow['seller']; rows: DeliveryRow[] }>();
+    const byGroup = new Map<
+      string,
+      { preVendeur: DeliveryRow['seller']; undated: boolean; rows: DeliveryRow[] }
+    >();
     for (const o of rows) {
-      const preVendeur = preSellerOf(o);
-      const key = preVendeur?.id ?? '';
-      const group = byGroup.get(key) ?? { preVendeur, rows: [] };
+      const undated = o.requestedDate === null;
+      const preVendeur = undated ? null : preSellerOf(o);
+      const key = undated ? 'undated' : (preVendeur?.id ?? '');
+      const group = byGroup.get(key) ?? { preVendeur, undated, rows: [] };
       group.rows.push(o);
       byGroup.set(key, group);
     }
     const groups = [...byGroup.values()]
-      // By name; the group of the other sellers is always the last.
+      // By name, then the group of the other sellers; the undated ones after all.
       .sort((a, b) => {
+        if (a.undated || b.undated) return Number(a.undated) - Number(b.undated);
         if (!a.preVendeur || !b.preVendeur) return a.preVendeur ? -1 : b.preVendeur ? 1 : 0;
         return (
           a.preVendeur.fullName.localeCompare(b.preVendeur.fullName) ||
@@ -114,13 +127,14 @@ export class DeliveriesService {
       })
       .map((g): MeDeliveriesGroupDto => {
         const orders = g.rows
-          .map((o) => toDto(o, rankOf(o)))
+          .map((o) => toDto(o, g.undated ? null : rankOf(o)))
           // Stable: orders without a place keep the confirmation order of the query.
           .sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity) || 0);
         return {
           preVendeur: g.preVendeur
             ? { id: g.preVendeur.id, fullName: g.preVendeur.fullName }
             : null,
+          undated: g.undated,
           orderCount: orders.length,
           totalTtc: total(orders),
           orders,

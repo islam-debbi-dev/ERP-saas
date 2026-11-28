@@ -876,6 +876,7 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
         deliveredCount: 0,
         totalTtc: '22848.00',
       });
+      expect(day.groups.every((g) => !g.undated)).toBe(true);
       expect(day.groups.map((g) => [g.preVendeur, g.orderCount, g.totalTtc])).toEqual([
         [{ id: first.id, fullName: 'Ali Un' }, 6, '17136.00'],
         [{ id: second.id, fullName: 'Zoubir Deux' }, 1, '2856.00'],
@@ -939,6 +940,59 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
       );
       await drive(van.id, driver.id);
       expect((await deliveries(next, dueDay)).orderCount).toBe(0);
+    });
+
+    it('adds today, apart and last, the commandes without a date he delivers', async () => {
+      const man = await member(d, 'LIVREUR', supA.id);
+      const hisTruck = await truck(man.id);
+      const today = addDays(THURSDAY, 21);
+      clock.set(today, 1);
+      const dated = await confirmed(sellerA, undefined, { requestedDate: today });
+      clock.set(today, 2);
+      const onHim = await confirmed(sellerA);
+      clock.set(today, 3);
+      const onTruck = await confirmed(sellerA);
+      clock.set(today, 4);
+      const done = await confirmed(sellerA);
+      const draftOnly = await draft(sellerA, (await client()).id);
+      const assign = (id: string, body: object) =>
+        as(d).patch(`/orders/${id}/livreur`, body).expect(200);
+      await assign(dated.id, { livreurId: man.id });
+      await assign(onHim.id, { livreurId: man.id });
+      await assign(onTruck.id, { deliveryVehicleId: hisTruck.id });
+      await assign(done.id, { livreurId: man.id });
+      expect(onHim.requestedDate).toBeNull();
+
+      const day = await deliveries(man);
+      expect(day).toEqual(await deliveries(man, today));
+      expect(day).toMatchObject({ orderCount: 4, totalTtc: '11424.00' });
+      expect(day.groups.map((g) => [g.preVendeur, g.undated, g.orderCount, g.totalTtc])).toEqual([
+        [null, false, 1, '2856.00'],
+        [null, true, 3, '8568.00'],
+      ]);
+      expect(day.groups[1]!.orders.map((o) => [o.id, o.position])).toEqual([
+        [onHim.id, null],
+        [onTruck.id, null],
+        [done.id, null],
+      ]);
+      expect(orderIds(day)).not.toContain(draftOnly.id);
+      // Another day has its own commandes only; another livreur has none of these.
+      for (const date of [addDays(today, -1), addDays(today, 1)]) {
+        expect((await deliveries(man, date)).orderCount).toBe(0);
+      }
+      expect(orderIds(await deliveries(livB))).not.toContain(onHim.id);
+      // Still there the next day until it is delivered; delivered, it is on no day.
+      const order = await orderOf(done.id);
+      await as(man)
+        .post(`/orders/${order.id}/deliver`, {
+          lines: [{ orderLineId: order.lines[0]!.id, qty: '1' }],
+        })
+        .expect(200);
+      clock.set(addDays(today, 1), 1);
+      const nextDay = await deliveries(man);
+      expect(nextDay.groups.map((g) => [g.undated, g.orders.map((o) => o.id)])).toEqual([
+        [true, [onHim.id, onTruck.id]],
+      ]);
     });
 
     it('is for those who deliver, and only their own', async () => {

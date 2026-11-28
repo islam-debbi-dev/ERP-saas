@@ -671,14 +671,22 @@ export interface MeDeliveryOrderDto {
 }
 
 export interface MeDeliveriesGroupDto {
-  /** null = the orders of every other seller (and without one): always the last group. */
+  /**
+   * null = the orders of every other seller (and without one), after the pré-vendeurs;
+   * also on the undated group, which mixes them all.
+   */
   preVendeur: UserRef | null;
+  /** The confirmed orders without a delivery date: today only, always the last group. */
+  undated: boolean;
   orderCount: number;
   totalTtc: string;
   orders: MeDeliveryOrderDto[];
 }
 
-/** `GET /me/deliveries`: what the caller delivers on one date, per pré-vendeur. */
+/**
+ * `GET /me/deliveries`: what the caller delivers on one date, per pré-vendeur. The counts
+ * and the total cover every group, the undated one too.
+ */
 export interface MeDeliveriesDto {
   date: string;
   orderCount: number;
