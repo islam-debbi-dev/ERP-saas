@@ -137,8 +137,11 @@ export const STAT_MEASURES = {
    */
   cashEcart: { unit: StatUnit.DA, additivity: 'sum' },
   /**
-   * Visites planifiées: for each day and each active vehicle route of that weekday, its
-   * stops. A route counts from the day it was created.
+   * Visites planifiées: for each day and each active vehicle route of that weekday, the
+   * clients of the route of that day (`planOfDay` in `route-days.ts`: its stops with the
+   * changes made to that date), a client on two routes of one truck counted once. A route
+   * or a stop counts from the day it was created; a client archived before the day ended
+   * is not planned.
    */
   visitsPlanned: { unit: StatUnit.COUNT, additivity: 'sum' },
   /** Planned stops that were visited that day by the truck. */

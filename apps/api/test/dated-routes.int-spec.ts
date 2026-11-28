@@ -13,11 +13,13 @@ import {
   ErrorCode,
   type MyRouteDayPage,
   type NoSaleReason,
+  planOfDay,
   type Role,
   type RouteDayCandidatesDto,
   type RouteDayOverridesDto,
   type RouteDayViewDto,
   type RouteDto,
+  type StatsVisitsDto,
   type TodayDto,
   type VisitOutcome,
   type WarehouseDto,
@@ -76,6 +78,11 @@ describe('dated routes (phase 40c)', () => {
         .patch(url)
         .set(...bearer(who.auth.accessToken))
         .send(body),
+    del: (url: string) =>
+      t
+        .http()
+        .delete(url)
+        .set(...bearer(who.auth.accessToken)),
     put: (url: string, body: object) =>
       t
         .http()
@@ -772,6 +779,105 @@ describe('dated routes (phase 40c)', () => {
       await expect(
         asTenant(other.tenantId, () => t.prisma.db.routeDayOverride.findMany()),
       ).resolves.toEqual([]);
+    });
+  });
+
+  // ------------------------------------------------------------------ one count everywhere
+
+  describe('one planned count everywhere', () => {
+    it('gives the same figures in the statistics, /me/routes and planOfDay', async () => {
+      const seller = await member(d, 'SELLER');
+      const v = await truck(seller.id);
+      const cs: ClientDto[] = [];
+      for (let i = 0; i < 8; i++) cs.push(await client());
+      const [a, b, c, shared, gone, x, y, later] = cs as [
+        ClientDto,
+        ClientDto,
+        ClientDto,
+        ClientDto,
+        ClientDto,
+        ClientDto,
+        ClientDto,
+        ClientDto,
+      ];
+      const first = today();
+      const [second, third] = [addDays(first, 1), addDays(first, 2)];
+      const main = await route({ vehicleId: v.id }, [a.id, b.id, c.id, shared.id, gone.id]);
+      // A second route of the truck with a client of the first, on the first day only.
+      const side = await route({ vehicleId: v.id }, [shared.id], {
+        weekdays: [weekdayOf(first)],
+      });
+      // Day 1: one ADD, one REMOVE. Day 2: ADDs, one of a client who becomes a stop.
+      // Day 3: no change. A client archived today is planned on none of them.
+      await putDay(d, main.id, [remove(b), add(x)], first).expect(200);
+      await putDay(d, main.id, [add(y, 2), add(later)], second).expect(200);
+      await setStops(main.id, [a.id, b.id, c.id, shared.id, gone.id, later.id]);
+      await as(d).del(`/clients/${gone.id}`).expect(204);
+      const by = { seller, vehicleId: v.id };
+      await visit({ ...by, client: a, outcome: 'SALE', day: first });
+      await visit({ ...by, client: x, outcome: 'NO_SALE', day: first });
+      await visit({ ...by, client: b, outcome: 'SALE', day: first });
+      await visit({ ...by, client: shared, outcome: 'ORDER', day: first });
+      await visit({ ...by, client: y, outcome: 'ORDER', day: second });
+      await visit({ ...by, client: c, outcome: 'PAYMENT_ONLY', day: third });
+      clock.advanceDays(2);
+
+      const expected = {
+        [first]: { planned: 5, visited: 3, productive: 2 },
+        [second]: { planned: 6, visited: 1, productive: 1 },
+        [third]: { planned: 5, visited: 1, productive: 0 },
+      };
+      for (const date of [first, second, third]) {
+        const dto = (
+          await as(d)
+            .get(`/stats/distribution/visits?from=${date}&to=${date}&vehicleIds=${v.id}`)
+            .expect(200)
+        ).body as StatsVisitsDto;
+        const stat = (measure: string) =>
+          Number(dto.totals.find((cell) => cell.measure === measure)!.value);
+        const phone = (await myRoutes(seller, date, date)).items[0]!;
+        // planOfDay itself, from what the API serves: the stops and the day's changes.
+        const union = new Set<string>();
+        for (const r of date === first ? [main, side] : [main]) {
+          const detail = (await as(d).get(`/routes/${r.id}`).expect(200)).body as RouteDto;
+          const changes = (await changesOf(d, r.id, date)).overrides;
+          const plan = planOfDay(
+            {
+              weekdays: detail.weekdays,
+              // The archived client stays a stop of the route; he is not planned.
+              stops: detail.stops
+                .filter((s) => s.client.id !== gone.id)
+                .map((s) => ({ clientId: s.client.id, position: s.position })),
+            },
+            changes.map((o) => ({ ...o, date, clientId: o.client.id })),
+            date,
+          );
+          expect(plan.map((s) => s.clientId)).toEqual(
+            idsOf((await myDay(seller, r.id, date)).stops),
+          );
+          for (const s of plan) union.add(s.clientId);
+        }
+        const want = expected[date]!;
+        expect([date, union.size]).toEqual([date, want.planned]);
+        expect({
+          planned: stat('visitsPlanned'),
+          visited: stat('plannedVisited'),
+          productive: stat('plannedSuccess'),
+        }).toEqual(want);
+        expect({
+          planned: phone.planned,
+          visited: phone.visited,
+          productive: phone.productive,
+        }).toEqual(want);
+      }
+      // Over the three days the statistics are the sum of the days.
+      const all = (
+        await as(d)
+          .get(`/stats/distribution/visits?from=${first}&to=${third}&vehicleIds=${v.id}`)
+          .expect(200)
+      ).body as StatsVisitsDto;
+      expect(all.totals.find((cell) => cell.measure === 'visitsPlanned')!.value).toBe('16');
+      expect((await todayOf(seller)).planned).toBe(expected[third]!.planned);
     });
   });
 
