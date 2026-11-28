@@ -23,7 +23,7 @@ export function useTodo(enabled = true) {
 
 /** The one action of an item: a page (prefilled by its URL) or a phone call. */
 export interface TodoAction {
-  kind: 'cheque' | 'supplier' | 'call' | 'client' | 'versement' | 'order' | 'confirm' | 'resume';
+  kind: 'cheque' | 'supplier' | 'call' | 'client' | 'versement' | 'order' | 'assign' | 'confirm' | 'resume';
   href: string;
 }
 
@@ -46,6 +46,8 @@ export function todoAction(i: TodoItem): TodoAction | null {
       if (i.supplierId) qs.set('supplierId', i.supplierId);
       return { kind: 'order', href: `/achats/nouveau?${qs.toString()}` };
     }
+    case 'ORDER_TO_ASSIGN':
+      return { kind: 'assign', href: '/commandes' };
     case 'ORDER_TO_CONFIRM':
       return { kind: 'confirm', href: `/commandes/${i.id}` };
     case 'DRAFT_OLD':

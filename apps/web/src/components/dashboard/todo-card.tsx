@@ -10,6 +10,7 @@ import {
   type LucideIcon,
   PackageX,
   ShieldAlert,
+  Truck,
   Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -38,6 +39,7 @@ const ICONS: Record<TodoType, LucideIcon> = {
   SUPPLIER_CHEQUE_DUE: Wallet,
   CLIENT_LATE: Hourglass,
   OUT_OF_STOCK_SOLD: PackageX,
+  ORDER_TO_ASSIGN: Truck,
   ORDER_TO_CONFIRM: ClipboardCheck,
   DRAFT_OLD: FileClock,
 };
@@ -215,6 +217,8 @@ function TodoSentence({ item }: { item: TodoItem }) {
   switch (item.type) {
     case 'OUT_OF_STOCK_SOLD':
       return t('todo_OUT_OF_STOCK_SOLD', { name, count: item.count ?? 0 });
+    case 'ORDER_TO_ASSIGN':
+      return t('todo_ORDER_TO_ASSIGN', { count: item.count ?? 0 });
     case 'DRAFT_OLD':
       return t(item.document === 'PURCHASE' ? 'todo_DRAFT_OLD_PURCHASE' : 'todo_DRAFT_OLD_SALE', {
         name,
