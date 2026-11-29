@@ -2665,6 +2665,7 @@
       "late": "En retard ({count})",
       "lateHelp": "Date de livraison dépassée, pas encore livrées.",
       "plannedOn": "Prévue le {date}",
+      "takenBy": "Prise par {name}",
       "undated": "Sans date",
       "undatedHelp": "Commandes confirmées sans date de livraison.",
       "toDeliver": "À livrer",

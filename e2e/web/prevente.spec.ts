@@ -107,6 +107,8 @@ const day: {
   undated: Named;
   /** Not delivered on their date: the oldest first. */
   late: { client: Named; date: string }[];
+  /** Who took the late ones. */
+  lateTaker: string;
 } = {} as never;
 
 const request = async <T>(token: string, path: string, method = 'GET', body?: unknown) =>
@@ -297,6 +299,7 @@ async function buildDay(): Promise<void> {
 
   // Confirmed the newer date first. Yesterday stays empty, for the day bar check.
   day.late = [];
+  day.lateTaker = seller.name;
   for (const [name, ago] of [
     ['Client en retard recent', 2],
     ['Client en retard ancien', 3],
@@ -591,11 +594,16 @@ for (const locale of ['ar', 'fr'] as const) {
       expect(await plain(names(late).nth(i).getByTestId('delivery-planned'))).toBe(
         fill(d['plannedOn']!, { date: await inWords(page, locale, l.date) }),
       );
+      expect(await plain(names(late).nth(i).getByTestId('delivery-taken-by'))).toBe(
+        fill(d['takenBy']!, { name: day.lateTaker }),
+      );
     }
     await expectTapTarget(page, names(late).first().getByRole('link'));
     await expect(groups.nth(1).getByRole('heading')).toHaveText(d['undated']!);
     await expectClients(groups.nth(1), [day.undated]);
     await expect(page.getByTestId('day-summary-orders')).toHaveText('3');
+    // Said on the late cards only.
+    await expect(page.getByTestId('delivery-taken-by')).toHaveCount(day.late.length);
     await check(page, 'livreur-today', locale);
 
     const previous = page.getByRole('button', { name: rd['previous']!, exact: true });
@@ -639,6 +647,7 @@ for (const locale of ['ar', 'fr'] as const) {
     await expect(page.getByTestId('day-summary-orders')).toHaveText('7');
     await expect(page.getByTestId('day-summary-delivered')).toHaveText('1');
     await expect(page.getByTestId('delivery-planned')).toHaveCount(0);
+    await expect(page.getByTestId('delivery-taken-by')).toHaveCount(0);
     const first = names(groups.nth(0)).first().getByRole('link');
     await expectTapTarget(page, first);
     await check(page, 'livreur-day', locale);

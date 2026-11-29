@@ -25,7 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { todayInAlgiers } from '@/lib/purchases';
 import { useMyDeliveries } from '@/lib/tournees';
 import { useErrorMessage } from '@/lib/use-error-message';
-import { cn } from '@/lib/utils';
+import { cn, isolateAuto } from '@/lib/utils';
 
 /**
  * The livreur's day (phase 40d): what he delivers on one date, per pré-vendeur, in the
@@ -199,6 +199,12 @@ function Order({ order, rank, late }: { order: MeDeliveryOrderDto; rank: number;
                 month: 'long',
               }),
             })}
+          </p>
+        ) : null}
+        {late && order.seller ? (
+          // The late group mixes every seller, so each card names its own.
+          <p className="text-base break-words" data-testid="delivery-taken-by">
+            {t('takenBy', { name: isolateAuto(order.seller.fullName) })}
           </p>
         ) : null}
         {place.map((line) => (

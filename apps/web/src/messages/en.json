@@ -2665,6 +2665,7 @@
       "late": "Late ({count})",
       "lateHelp": "Past their delivery date and not delivered yet.",
       "plannedOn": "Planned for {date}",
+      "takenBy": "Taken by {name}",
       "undated": "No date",
       "undatedHelp": "Confirmed orders without a delivery date.",
       "toDeliver": "To deliver",
