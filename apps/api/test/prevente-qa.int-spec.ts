@@ -718,6 +718,57 @@ describe('pré-vente QA (phase 40d, independent)', () => {
     });
   });
 
+  // ------------------------------------------------------------------ "never lost"
+
+  describe('a confirmed commande is never lost', () => {
+    /** Either someone who delivers sees it today (late or not), or it is à assigner. */
+    const isSomewhere = async (id: string, livreurs: Member[]) => {
+      if ((await toAssignIds(d)).includes(id)) return true;
+      for (const who of livreurs) {
+        const res = await as(who).get('/me/deliveries');
+        if (res.status === 200 && orderIds(res.body as MeDeliveriesDto).includes(id)) return true;
+      }
+      return false;
+    };
+
+    it('when the livreur it was put on in person is deactivated', async () => {
+      const man = await member(d, 'LIVREUR', supA.id);
+      const order = await confirmed(sellerA);
+      await assign(order.id, { livreurId: man.id }).expect(200);
+      expect(await isSomewhere(order.id, [man])).toBe(true);
+      await as(d).post(`/users/${man.id}/deactivate`).expect(200);
+      expect(await isSomewhere(order.id, [])).toBe(true);
+    });
+
+    it('when the livreur it was put on in person gets a role that does not deliver', async () => {
+      const man = await member(d, 'LIVREUR', supA.id);
+      const order = await confirmed(sellerA);
+      await assign(order.id, { livreurId: man.id }).expect(200);
+      const before = await todoCount(d);
+      const become = (role: Role) =>
+        as(d)
+          .put(`/users/${man.id}`, { fullName: man.fullName, email: man.auth.user.email, role })
+          .expect(200);
+      const expectWaiting = async (waiting: boolean) => {
+        expect((await toAssignIds(d)).includes(order.id)).toBe(waiting);
+        expect((await orderOf(order.id)).toAssign).toBe(waiting);
+        expect(await todoCount(d)).toBe(before + (waiting ? 1 : 0));
+      };
+      // A vendeur delivers too: nothing to assign.
+      await become('SELLER');
+      await expectWaiting(false);
+      await become('STOREKEEPER');
+      await expectWaiting(true);
+      await become('LIVREUR');
+      await expectWaiting(false);
+      // Deactivated, then back: the list, the count and the page follow.
+      await as(d).post(`/users/${man.id}/deactivate`).expect(200);
+      await expectWaiting(true);
+      await as(d).post(`/users/${man.id}/reactivate`).expect(200);
+      await expectWaiting(false);
+    });
+  });
+
   // ------------------------------------------------------------------ 6, 8, 11
 
   describe('6. and 8. the round of the day the commande was taken', () => {

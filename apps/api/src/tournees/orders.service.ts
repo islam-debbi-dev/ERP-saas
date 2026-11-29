@@ -59,21 +59,28 @@ const orderInclude = {
 
 type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
 
+/** Who may hand over the goods of an order. */
+const DELIVERING_ROLES: readonly Role[] = [Role.LIVREUR, Role.SELLER];
+
 /**
- * "À assigner" (phase 40d): confirmed and no livreur will see it. Neither a person nor a
- * truck delivers it, or its delivery truck is switched off or archived: the order follows
- * the truck, whoever else is named on it.
+ * "À assigner" (phase 40d): confirmed and no livreur will see it. With no delivery truck,
+ * no person is on it, or the one on it was deactivated or no longer has a role that
+ * delivers. Or its delivery truck is switched off or archived: the order follows the
+ * truck, whoever else is named on it.
  */
 const TO_ASSIGN = {
   status: OrderStatus.CONFIRMED,
   OR: [
     { livreurId: null, deliveryVehicleId: null },
+    {
+      deliveryVehicleId: null,
+      livreur: {
+        is: { OR: [{ deletedAt: { not: null } }, { role: { notIn: [...DELIVERING_ROLES] } }] },
+      },
+    },
     { deliveryVehicle: { is: { OR: [{ active: false }, { deletedAt: { not: null } }] } } },
   ],
 } satisfies Prisma.OrderWhereInput;
-
-/** Who may hand over the goods of an order. */
-const DELIVERING_ROLES: readonly Role[] = [Role.LIVREUR, Role.SELLER];
 
 /**
  * Bons de commande (pré-vente, phase 16). A draft is free to change; confirmation checks
