@@ -2,14 +2,15 @@
 
 import { Truck, TriangleAlert, UserRoundCheck } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import type { OrderDto } from '@erp/shared';
+import { algiersDay, type OrderDto } from '@erp/shared';
 import { vehicleLabel } from '@/components/vehicles/vehicle-code';
 import { Button } from '@/components/ui/button';
-import { isolateAuto } from '@/lib/utils';
+import { cn, isolateAuto } from '@/lib/utils';
 
 /**
  * A confirmed commande, said in one sentence (phase 40d): when it will be delivered and by
- * whom, or that nobody has it yet ("À assigner"). `onAssign` is given to planners only.
+ * whom, or that nobody has it yet ("À assigner"). Past its date, it warns that it is late
+ * instead. `onAssign` is given to planners only.
  */
 export function DeliveryNotice({ order, onAssign }: { order: OrderDto; onAssign?: () => void }) {
   const t = useTranslations('orders.delivery');
@@ -45,18 +46,32 @@ export function DeliveryNotice({ order, onAssign }: { order: OrderDto; onAssign?
       })
     : null;
   const key = !truck ? 'byPerson' : livreur ? 'byTruck' : 'byTruckNoDriver';
+  // The same rule as the livreur's day: planned before today in Algiers.
+  const late = requestedDate !== null && requestedDate < algiersDay();
+  const lateKey = !truck ? 'lateByPerson' : livreur ? 'lateByTruck' : 'lateByTruckNoDriver';
   const values = {
     truck: truck ? isolateAuto(vehicleLabel(truck)) : '',
     driver: livreur ? isolateAuto(livreur.fullName) : '',
   };
   return (
     <section
-      className="flex items-start gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4"
+      className={cn(
+        'flex items-start gap-3 rounded-lg border p-4',
+        late ? 'border-amber-600/50 bg-amber-500/10' : 'border-primary/40 bg-primary/5',
+      )}
       data-testid="delivery-notice"
     >
-      <Truck className="size-8 shrink-0 text-primary" aria-hidden />
+      {late ? (
+        <TriangleAlert
+          className="size-8 shrink-0 text-amber-700 dark:text-amber-400"
+          data-testid="late-icon"
+          aria-hidden
+        />
+      ) : (
+        <Truck className="size-8 shrink-0 text-primary" aria-hidden />
+      )}
       <p className="min-w-0 flex-1 text-lg font-medium break-words">
-        {date ? t(`${key}`, { ...values, date }) : t(`${key}Undated`, values)}
+        {date ? t(late ? lateKey : key, { ...values, date }) : t(`${key}Undated`, values)}
       </p>
     </section>
   );

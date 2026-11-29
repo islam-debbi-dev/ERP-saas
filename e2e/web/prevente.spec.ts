@@ -106,7 +106,7 @@ const day: {
   other: Named;
   undated: Named;
   /** Not delivered on their date: the oldest first. */
-  late: { client: Named; date: string }[];
+  late: { client: Named; date: string; orderId: string }[];
   /** Who took the late ones. */
   lateTaker: string;
 } = {} as never;
@@ -308,7 +308,7 @@ async function buildDay(): Promise<void> {
     const date = shift(day.today, -ago);
     const order = await confirm(await draft(seller, client, { requestedDate: date }));
     await api(`/orders/${order.id}/livreur`, 'PATCH', { livreurId: dayLivreur.id });
-    day.late.unshift({ client, date });
+    day.late.unshift({ client, date, orderId: order.id });
   }
 }
 
@@ -562,6 +562,22 @@ for (const locale of ['ar', 'fr'] as const) {
     await open(owner, locale, '/commandes?aAssigner=1');
     await expect(page.getByTestId('to-assign-count')).toHaveText(String(before - 1));
     await expect(page.locator(`a[href="/commandes/${waiting.id}"]`)).toHaveCount(0);
+  });
+
+  test(`order: a late commande says it was planned and is late, ${locale}`, async () => {
+    const o = labels(locale).orders;
+    const late = day.late[0]!;
+    const page = await open(owner, locale, `/commandes/${late.orderId}`);
+    const notice = page.getByTestId('delivery-notice');
+    // A warning in words with an icon, never "will be delivered" on a past date.
+    await expect(notice.getByTestId('late-icon')).toBeVisible();
+    expect(await plain(notice)).toBe(
+      fill(o.delivery['lateByPerson']!, {
+        date: await inWords(page, locale, late.date),
+        driver: dayLivreur.name,
+      }),
+    );
+    await check(page, 'order-late', locale);
   });
 
   test(`livreur: the day by pré-vendeur, in route order, ${locale}`, async () => {
