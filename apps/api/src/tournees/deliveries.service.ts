@@ -14,7 +14,7 @@ import { type CurrentUserInfo } from '../auth/auth.types';
 import { ClockService } from '../clock/clock.service';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { fromIsoDate } from '../sales/sale.mapper';
+import { fromIsoDate, toIsoDate } from '../sales/sale.mapper';
 import { OrdersService } from './orders.service';
 import { dateColumn, plannedOn, runsOnDay } from './route-day-plan';
 
@@ -66,7 +66,8 @@ const total = (orders: { totalTtc: string }[]): string =>
 
 /**
  * The livreur's day (phase 40d): what the caller delivers on one date, by pré-vendeur.
- * Today also holds, apart and last, what waits for him with no date at all.
+ * Today also holds what still waits for him from a past date (apart and first, oldest
+ * date first) and with no date at all (apart and last).
  * Inside a group the order is the pré-vendeur's round of the day he took the commande:
  * his routes of that day by name (as on "Ma tournée du jour"), with that day's changes,
  * each client once. The clients that were not on it come after, by confirmation time.
@@ -86,16 +87,17 @@ export class DeliveriesService {
       requestedDate: fromIsoDate(date),
       status: { in: [OrderStatus.CONFIRMED, OrderStatus.DELIVERED] },
     };
-    // A commande without a date is on no day of its own: today shows it while it waits.
-    const waitingUndated: Prisma.OrderWhereInput = {
-      requestedDate: null,
+    // Today also shows what is still waiting from a past date, or without any date: a
+    // commande is never lost.
+    const stillWaiting: Prisma.OrderWhereInput = {
+      OR: [{ requestedDate: { lt: fromIsoDate(date) } }, { requestedDate: null }],
       status: OrderStatus.CONFIRMED,
     };
     const rows = await this.prisma.db.order.findMany({
       where: {
         AND: [
           await this.orders.deliveredByWhere(user),
-          date === today ? { OR: [ofDate, waitingUndated] } : ofDate,
+          date === today ? { OR: [ofDate, stillWaiting] } : ofDate,
         ],
       },
       include: deliveryInclude,
@@ -105,19 +107,23 @@ export class DeliveriesService {
 
     const byGroup = new Map<
       string,
-      { preVendeur: DeliveryRow['seller']; undated: boolean; rows: DeliveryRow[] }
+      { preVendeur: DeliveryRow['seller']; late: boolean; undated: boolean; rows: DeliveryRow[] }
     >();
     for (const o of rows) {
       const undated = o.requestedDate === null;
-      const preVendeur = undated ? null : preSellerOf(o);
-      const key = undated ? 'undated' : (preVendeur?.id ?? '');
-      const group = byGroup.get(key) ?? { preVendeur, undated, rows: [] };
+      // Only today's query brings a date other than the one asked.
+      const late = o.requestedDate !== null && toIsoDate(o.requestedDate) < date;
+      const preVendeur = late || undated ? null : preSellerOf(o);
+      const key = late ? 'late' : undated ? 'undated' : (preVendeur?.id ?? '');
+      const group = byGroup.get(key) ?? { preVendeur, late, undated, rows: [] };
       group.rows.push(o);
       byGroup.set(key, group);
     }
     const groups = [...byGroup.values()]
-      // By name, then the group of the other sellers; the undated ones after all.
+      // The late ones first; then by name, then the group of the other sellers; the
+      // undated ones after all.
       .sort((a, b) => {
+        if (a.late || b.late) return Number(b.late) - Number(a.late);
         if (a.undated || b.undated) return Number(a.undated) - Number(b.undated);
         if (!a.preVendeur || !b.preVendeur) return a.preVendeur ? -1 : b.preVendeur ? 1 : 0;
         return (
@@ -127,13 +133,18 @@ export class DeliveriesService {
       })
       .map((g): MeDeliveriesGroupDto => {
         const orders = g.rows
-          .map((o) => toDto(o, g.undated ? null : rankOf(o)))
-          // Stable: orders without a place keep the confirmation order of the query.
-          .sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity) || 0);
+          .map((o) => toDto(o, g.late || g.undated ? null : rankOf(o)))
+          // Stable: ties keep the confirmation order of the query.
+          .sort((a, b) =>
+            g.late
+              ? a.requestedDate!.localeCompare(b.requestedDate!)
+              : (a.position ?? Infinity) - (b.position ?? Infinity) || 0,
+          );
         return {
           preVendeur: g.preVendeur
             ? { id: g.preVendeur.id, fullName: g.preVendeur.fullName }
             : null,
+          late: g.late,
           undated: g.undated,
           orderCount: orders.length,
           totalTtc: total(orders),
@@ -200,6 +211,7 @@ function toDto(o: DeliveryRow, position: number | null): MeDeliveryOrderDto {
     number: o.number,
     status: o.status as MeDeliveryOrderDto['status'],
     position,
+    requestedDate: o.requestedDate ? toIsoDate(o.requestedDate) : null,
     client: { ...client, lat: lat?.toNumber() ?? null, lng: lng?.toNumber() ?? null },
     totalHt: toMoneyString(o.totalHt.toString()),
     totalTva: toMoneyString(o.totalTva.toString()),

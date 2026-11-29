@@ -1046,9 +1046,86 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
         .expect(200);
       clock.set(addDays(today, 1), 1);
       const nextDay = await deliveries(man);
-      expect(nextDay.groups.map((g) => [g.undated, g.orders.map((o) => o.id)])).toEqual([
-        [true, [onHim.id, onTruck.id]],
+      expect(nextDay.groups.map((g) => [g.late, g.undated, g.orders.map((o) => o.id)])).toEqual([
+        // The one dated yesterday was never delivered.
+        [true, false, [dated.id]],
+        [false, true, [onHim.id, onTruck.id]],
       ]);
+    });
+
+    it('shows first on today, oldest date first, what was not delivered on its date', async () => {
+      const man = await member(d, 'LIVREUR', supA.id);
+      const colleague = await member(d, 'LIVREUR', supA.id);
+      const hisTruck = await truck(man.id);
+      const today = addDays(THURSDAY, 35);
+      const yesterday = addDays(today, -1);
+      const older = addDays(today, -4);
+      const assign = (id: string, body: object) =>
+        as(d).patch(`/orders/${id}/livreur`, body).expect(200);
+      const take = async (minute: number, requestedDate: string | null, body: object) => {
+        clock.set(older, minute);
+        const order = await confirmed(sellerA, undefined, { requestedDate });
+        await assign(order.id, body);
+        return order;
+      };
+      // Confirmed in another order than their dates.
+      const late1 = await take(1, yesterday, { livreurId: man.id });
+      const late2 = await take(2, older, { deliveryVehicleId: hisTruck.id });
+      const late3 = await take(3, yesterday, { livreurId: man.id });
+      const onTime = await take(4, today, { livreurId: man.id });
+      const later = await take(5, addDays(today, 1), { livreurId: man.id });
+      const noDate = await take(6, null, { livreurId: man.id });
+      const gone = await take(7, yesterday, { livreurId: man.id });
+      const theirs = await take(8, yesterday, { livreurId: colleague.id });
+      await as(d).post(`/orders/${gone.id}/cancel`, { reason: 'Client fermé' }).expect(200);
+
+      clock.set(today, 1);
+      const day = await deliveries(man);
+      expect(day).toEqual(await deliveries(man, today));
+      expect(day).toMatchObject({ orderCount: 5, deliveredCount: 0, totalTtc: '14280.00' });
+      expect(day.groups.map((g) => [g.preVendeur, g.late, g.undated, g.orderCount])).toEqual([
+        [null, true, false, 3],
+        [null, false, false, 1],
+        [null, false, true, 1],
+      ]);
+      expect(day.groups[0]!.totalTtc).toBe('8568.00');
+      expect(day.groups[0]!.orders.map((o) => [o.id, o.requestedDate, o.position])).toEqual([
+        [late2.id, older, null],
+        [late1.id, yesterday, null],
+        [late3.id, yesterday, null],
+      ]);
+      expect(day.groups.slice(1).map((g) => g.orders.map((o) => [o.id, o.requestedDate]))).toEqual([
+        [[onTime.id, today]],
+        [[noDate.id, null]],
+      ]);
+      expect(orderIds(day)).not.toContain(later.id);
+      // Another livreur has his own late commande only.
+      expect(orderIds(await deliveries(colleague))).toEqual([theirs.id]);
+      expect(orderIds(await deliveries(livB))).not.toContain(theirs.id);
+
+      // Its own date keeps it, not as late; no other date has a late group.
+      const before = await deliveries(man, yesterday);
+      expect(before.groups.map((g) => [g.late, g.orders.map((o) => o.id)])).toEqual([
+        [false, [late1.id, late3.id]],
+      ]);
+      const after = await deliveries(man, addDays(today, 1));
+      expect(after.groups.map((g) => [g.late, g.orders.map((o) => o.id)])).toEqual([
+        [false, [later.id]],
+      ]);
+
+      const order = await orderOf(late2.id);
+      await as(man)
+        .post(`/orders/${order.id}/deliver`, {
+          lines: [{ orderLineId: order.lines[0]!.id, qty: '1' }],
+        })
+        .expect(200);
+      const left = await deliveries(man);
+      expect(left.groups[0]).toMatchObject({ late: true, orderCount: 2 });
+      expect(orderIds(left)).not.toContain(late2.id);
+      // Delivered, it stays on its own date.
+      expect(
+        (await deliveries(man, older)).groups.map((g) => [g.late, g.orders.map((o) => o.status)]),
+      ).toEqual([[false, ['DELIVERED']]]);
     });
 
     it('is for those who deliver, and only their own', async () => {

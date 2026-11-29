@@ -650,6 +650,8 @@ export interface MeDeliveryOrderDto {
    * confirmed; null = not on it (those come after, by confirmation time).
    */
   position: number | null;
+  /** The delivery date (Algiers day); null on the undated ones. */
+  requestedDate: string | null;
   client: {
     id: string;
     code: string;
@@ -673,9 +675,14 @@ export interface MeDeliveryOrderDto {
 export interface MeDeliveriesGroupDto {
   /**
    * null = the orders of every other seller (and without one), after the pré-vendeurs;
-   * also on the undated group, which mixes them all.
+   * also on the late and undated groups, which mix them all.
    */
   preVendeur: UserRef | null;
+  /**
+   * The confirmed orders whose delivery date has passed: today only, always the first
+   * group, oldest date first (their `position` is null).
+   */
+  late: boolean;
   /** The confirmed orders without a delivery date: today only, always the last group. */
   undated: boolean;
   orderCount: number;
@@ -685,7 +692,7 @@ export interface MeDeliveriesGroupDto {
 
 /**
  * `GET /me/deliveries`: what the caller delivers on one date, per pré-vendeur. The counts
- * and the total cover every group, the undated one too.
+ * and the total cover every group, the late and undated ones too.
  */
 export interface MeDeliveriesDto {
   date: string;
