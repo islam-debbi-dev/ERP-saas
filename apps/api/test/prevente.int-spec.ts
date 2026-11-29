@@ -1026,6 +1026,33 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
       ]);
     });
 
+    it('never interleaves the rounds of two days: by day taken, then by rank', async () => {
+      const wednesday = addDays(WEDNESDAY, 56);
+      const thursday = addDays(wednesday, 1);
+      const { man, pre } = await crew();
+      const [x, y, p, q, offFirst, offLast] = await clientIds(6);
+      await route(pre.id, 'Mercredi', [x!, y!], [weekdayOf(wednesday)]);
+      await route(pre.id, 'Jeudi', [p!, q!], [weekdayOf(thursday)]);
+      const take = (clientId: string, day: string, minute: number, confirmMinute: number) =>
+        takeThenConfirm(pre, clientId, [day, minute], [thursday, confirmMinute]);
+      // The two off both rounds: confirmed first the one taken last.
+      const early = await take(offFirst!, thursday, 1, 10);
+      const q1 = await take(q!, thursday, 2, 11);
+      const y1 = await take(y!, wednesday, 3, 12);
+      const p1 = await take(p!, thursday, 4, 13);
+      const x1 = await take(x!, wednesday, 5, 14);
+      const last = await take(offLast!, wednesday, 6, 15);
+      const day = await deliveries(man, addDays(wednesday, 3));
+      expect(ranked(day)).toEqual([
+        [x1, 1],
+        [y1, 2],
+        [p1, 1],
+        [q1, 2],
+        [early, null],
+        [last, null],
+      ]);
+    });
+
     it('reads one date at a time', async () => {
       expect(orderIds(await deliveries(driver, addDays(dueDay, 1)))).toEqual([ids['late']]);
       expect(await deliveries(driver, addDays(dueDay, 5))).toMatchObject({

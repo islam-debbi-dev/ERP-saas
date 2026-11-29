@@ -61,6 +61,15 @@ const routeSelect = {
 /** The pré-vendeur whose route orders a commande; null = another seller, or none. */
 const preSellerOf = (o: DeliveryRow) => (o.seller?.role === Role.PREVENDEUR ? o.seller : null);
 
+/**
+ * Ranked commandes by day taken then rank (ranks of two days never interleave), before
+ * those without a rank, which compare equal.
+ */
+function byRound(dayA: string, a: number | null, dayB: string, b: number | null): number {
+  if (a === null || b === null) return Number(a === null) - Number(b === null);
+  return dayA.localeCompare(dayB) || a - b;
+}
+
 const total = (orders: { totalTtc: string }[]): string =>
   toMoneyString(orders.reduce((sum, o) => sum.plus(o.totalTtc), money('0')));
 
@@ -71,7 +80,8 @@ const total = (orders: { totalTtc: string }[]): string =>
  * Inside a group the order is the pré-vendeur's round of the day he took the commande
  * (the day he visited, whenever it was confirmed):
  * his routes of that day by name (as on "Ma tournée du jour"), with that day's changes,
- * each client once. The clients that were not on it come after, by confirmation time.
+ * each client once. A group holding two such days gives the older day's round first, then
+ * the next one's. The clients that were not on their round come after, by confirmation time.
  */
 @Injectable()
 export class DeliveriesService {
@@ -134,13 +144,17 @@ export class DeliveriesService {
       })
       .map((g): MeDeliveriesGroupDto => {
         const orders = g.rows
-          .map((o) => toDto(o, g.late || g.undated ? null : rankOf(o)))
+          .map((o) => ({
+            takenOn: algiersDay(o.createdAt),
+            dto: toDto(o, g.late || g.undated ? null : rankOf(o)),
+          }))
           // Stable: ties keep the confirmation order of the query.
           .sort((a, b) =>
             g.late
-              ? a.requestedDate!.localeCompare(b.requestedDate!)
-              : (a.position ?? Infinity) - (b.position ?? Infinity) || 0,
-          );
+              ? a.dto.requestedDate!.localeCompare(b.dto.requestedDate!)
+              : byRound(a.takenOn, a.dto.position, b.takenOn, b.dto.position),
+          )
+          .map((o) => o.dto);
         return {
           preVendeur: g.preVendeur
             ? { id: g.preVendeur.id, fullName: g.preVendeur.fullName }
