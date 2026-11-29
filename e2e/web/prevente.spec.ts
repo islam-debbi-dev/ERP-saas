@@ -597,6 +597,12 @@ for (const locale of ['ar', 'fr'] as const) {
     await expect(
       brahimRows.filter({ hasText: day.brahim[0]!.name }).getByTestId('delivery-status'),
     ).toHaveText(d['toDeliver']!);
+    // Each line carries its number, to match the paper bon.
+    await expect(
+      names(groups.nth(0))
+        .first()
+        .getByText(/^BC-\d{4}-\d{6}$/),
+    ).toBeVisible();
     await expect(page.getByTestId('day-summary-orders')).toHaveText('7');
     await expect(page.getByTestId('day-summary-delivered')).toHaveText('1');
     const first = names(groups.nth(0)).first().getByRole('link');

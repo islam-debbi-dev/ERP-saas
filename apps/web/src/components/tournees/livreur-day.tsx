@@ -150,6 +150,12 @@ function Order({ order, rank }: { order: MeDeliveryOrderDto; rank: number }) {
         <p className="text-lg font-semibold break-words">
           <bdi>{order.client.name}</bdi>
         </p>
+        {order.number ? (
+          // To match the paper bon de commande.
+          <p className="num text-base text-muted-foreground">
+            <bdi dir="ltr">{order.number}</bdi>
+          </p>
+        ) : null}
         {place.map((line) => (
           <p key={line} className="text-base break-words text-muted-foreground">
             <bdi>{line}</bdi>
