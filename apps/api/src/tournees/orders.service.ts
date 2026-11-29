@@ -620,10 +620,15 @@ export class OrdersService {
     });
     if (!o) throw new AppException(ErrorCode.ORDER_NOT_FOUND, 'Order not found');
     const available = await this.available([o]);
+    // Asked of the database, so the rule is written once, in TO_ASSIGN.
+    const toAssign =
+      o.status === OrderStatus.CONFIRMED &&
+      (await this.prisma.db.order.count({ where: { id, AND: [TO_ASSIGN] } })) > 0;
     return this.toDto(
       o,
       available.get(o.id) ?? new Map<string, string>(),
       await this.truckDrivers([o]),
+      toAssign,
     );
   }
 
@@ -921,6 +926,7 @@ export class OrdersService {
     o: OrderRow,
     available: Map<string, string>,
     drivers: Map<string, { id: string; fullName: string }>,
+    toAssign: boolean,
   ): OrderDto {
     const q = (d: Prisma.Decimal | null) => (d === null ? null : toQtyString(d.toString()));
     return {
@@ -932,6 +938,7 @@ export class OrdersService {
       livreur: this.livreurOf(o, drivers),
       vehicle: o.vehicle,
       deliveryVehicle: o.deliveryVehicle,
+      toAssign,
       warehouse: o.warehouse,
       requestedDate: o.requestedDate ? toIsoDate(o.requestedDate) : null,
       note: o.note,

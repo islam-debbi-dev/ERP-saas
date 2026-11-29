@@ -326,6 +326,7 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
       clock.set(THURSDAY);
       const order = await draft(preA, (await client()).id);
       expect(order).toMatchObject({ deliveryVehicle: null, livreur: null, requestedDate: null });
+      expect((await orderOf(order.id)).toAssign).toBe(false);
       const key = randomUUID();
       const first = await confirm(preA, order.id, key);
       expect(first).toMatchObject({
@@ -423,6 +424,7 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
       await link(d, preA.id, empty.id).expect(200);
       const order = await confirmed(preA);
       expect(order).toMatchObject({ deliveryVehicle: { id: empty.id }, livreur: null });
+      expect((await orderOf(order.id)).toAssign).toBe(false);
       expect(await toAssign(d)).not.toContain(order.id);
       await link(d, preA.id, truckA.id).expect(200);
     });
@@ -445,6 +447,7 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
         requestedDate: SATURDAY,
         deliveryVehicle: null,
         livreur: null,
+        toAssign: true,
       });
       for (const who of [d, manager, supB, chefB, storekeeper, lone]) {
         expect(await toAssign(who)).toContain(order.id);
@@ -465,6 +468,8 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
       // A draft or a cancelled commande never waits.
       const waiting = await draft(lone, (await client()).id);
       expect(await toAssign(d)).not.toContain(waiting.id);
+      // With no livreur and no truck, a draft still does not wait.
+      expect((await orderOf(waiting.id)).toAssign).toBe(false);
 
       // His supervisor puts it on a livreur: it leaves the list. Another team cannot.
       await as(supA).patch(`/orders/${order.id}/livreur`, { livreurId: livA.id }).expect(404);
@@ -499,6 +504,8 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
           livreur: { id: man.id },
         });
         expect(await toAssign(d)).not.toContain(waiting.id);
+        // What the order page reads: a live truck does not wait.
+        expect((await orderOf(waiting.id)).toAssign).toBe(false);
         const countOf = async (by: Who) => (await todoItem(by))?.count ?? 0;
         const before = { owner: await countOf(d), supA: await countOf(supA) };
         const beforeB = await countOf(supB);
@@ -525,16 +532,26 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
         expect(await countOf(d)).toBe(before.owner + 1);
         expect(await countOf(supA)).toBe(before.supA + 1);
         expect(await countOf(supB)).toBe(beforeB);
+        // The order page says the same, and keeps the dead truck's name.
+        expect(await orderOf(waiting.id)).toMatchObject({
+          toAssign: true,
+          deliveryVehicle: { id: doomed.id },
+        });
+        expect((await orderOf(delivered.id)).toAssign).toBe(false);
 
         if (change === 'off') {
           // Switched on again, the truck takes it back.
           await tamper(t)`UPDATE warehouses SET active = true WHERE id = ${doomed.id}::uuid`;
           expect(await toAssign(d)).not.toContain(waiting.id);
+          expect((await orderOf(waiting.id)).toAssign).toBe(false);
           await tamper(t)`UPDATE warehouses SET active = false WHERE id = ${doomed.id}::uuid`;
         }
 
         // Put on a livreur, it leaves the list.
-        await as(d).patch(`/orders/${waiting.id}/livreur`, { livreurId: livA.id }).expect(200);
+        const assigned = await as(d)
+          .patch(`/orders/${waiting.id}/livreur`, { livreurId: livA.id })
+          .expect(200);
+        expect(assigned.body).toMatchObject({ toAssign: false, deliveryVehicle: null });
         expect(await toAssign(d)).not.toContain(waiting.id);
         expect(await countOf(d)).toBe(before.owner);
       }

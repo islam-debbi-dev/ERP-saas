@@ -577,6 +577,11 @@ export interface OrderDto {
   /** The prévendeur's truck at creation, and the delivery truck (phase 36). */
   vehicle: VehicleRef | null;
   deliveryVehicle: VehicleRef | null;
+  /**
+   * "À assigner", by the rule of the list's `toAssign` filter. With a delivery truck on the
+   * order, it says that truck is switched off or archived.
+   */
+  toAssign: boolean;
   warehouse: { id: string; name: string } | null;
   requestedDate: string | null;
   note: string | null;
