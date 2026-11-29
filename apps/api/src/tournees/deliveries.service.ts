@@ -68,7 +68,8 @@ const total = (orders: { totalTtc: string }[]): string =>
  * The livreur's day (phase 40d): what the caller delivers on one date, by pré-vendeur.
  * Today also holds what still waits for him from a past date (apart and first, oldest
  * date first) and with no date at all (apart and last).
- * Inside a group the order is the pré-vendeur's round of the day he took the commande:
+ * Inside a group the order is the pré-vendeur's round of the day he took the commande
+ * (the day he visited, whenever it was confirmed):
  * his routes of that day by name (as on "Ma tournée du jour"), with that day's changes,
  * each client once. The clients that were not on it come after, by confirmation time.
  */
@@ -160,12 +161,10 @@ export class DeliveriesService {
     };
   }
 
-  /** The client's rank in its pré-vendeur's round of the day each commande was confirmed. */
+  /** The client's rank in its pré-vendeur's round of the day each commande was taken. */
   private async roundRanks(rows: DeliveryRow[]): Promise<(o: DeliveryRow) => number | null> {
     const sellerIds = [...new Set(rows.flatMap((o) => preSellerOf(o)?.id ?? []))];
-    const days = [
-      ...new Set(rows.flatMap((o) => (o.confirmedAt ? [algiersDay(o.confirmedAt)] : []))),
-    ];
+    const days = [...new Set(rows.map((o) => algiersDay(o.createdAt)))];
     // A pré-vendeur never has a truck: his routes are his own.
     const routes = sellerIds.length
       ? await this.prisma.db.route.findMany({
@@ -198,8 +197,8 @@ export class DeliveriesService {
     };
     return (o) => {
       const seller = preSellerOf(o);
-      if (!seller || !o.confirmedAt) return null;
-      return round(seller.id, algiersDay(o.confirmedAt)).get(o.clientId) ?? null;
+      if (!seller) return null;
+      return round(seller.id, algiersDay(o.createdAt)).get(o.clientId) ?? null;
     };
   }
 }

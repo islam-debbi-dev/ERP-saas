@@ -205,6 +205,12 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
   const confirmed = async (by: Who, clientId?: string, body: object = {}) =>
     confirm(by, (await draft(by, clientId ?? (await client()).id, body)).id);
 
+  /** The database stamps the taking time with the real clock: put it on the test's day. */
+  const takenOn = (orderId: string, day: string, minute = 0) => {
+    const at = new Date(Date.parse(`${day}T09:00:00.000Z`) + minute * 60_000);
+    return tamper(t)`UPDATE orders SET "createdAt" = ${at} WHERE id = ${orderId}::uuid`;
+  };
+
   const orderOf = async (id: string) =>
     (await as(d).get(`/orders/${id}`).expect(200)).body as OrderDto;
 
@@ -905,6 +911,7 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
       const take = async (key: string, by: Member, minute: number, body: object = {}) => {
         clock.set(taken, minute);
         ids[key] = (await confirmed(by, clients[key], body)).id;
+        await takenOn(ids[key], taken, minute);
       };
       await take('off', first, 1);
       await take('c', first, 2);
@@ -962,6 +969,61 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
         sale: null,
         deliveredAt: null,
       });
+    });
+
+    /** A pré-vendeur of his own, linked to the truck of a livreur of his own. */
+    const crew = async () => {
+      const man = await member(d, 'LIVREUR', supA.id);
+      const pre = await member(d, 'PREVENDEUR', supA.id);
+      const lorry = await truck(man.id);
+      await link(d, pre.id, lorry.id).expect(200);
+      return { man, pre };
+    };
+    const clientIds = async (count: number) => {
+      const made: string[] = [];
+      for (let i = 0; i < count; i++) made.push((await client()).id);
+      return made;
+    };
+    /** A draft taken on one day, confirmed by the supervisor on the same or a later one. */
+    const takeThenConfirm = async (
+      pre: Member,
+      clientId: string,
+      takenAt: [day: string, minute: number],
+      confirmedAt: [day: string, minute: number],
+    ) => {
+      clock.set(...takenAt);
+      const { id } = await draft(pre, clientId);
+      await takenOn(id, ...takenAt);
+      clock.set(...confirmedAt);
+      await confirm(supA, id);
+      return id;
+    };
+    const ranked = (day: MeDeliveriesDto) =>
+      day.groups.flatMap((g) => g.orders.map((o) => [o.id, o.position]));
+
+    it('follows the round of the day the commande was taken, not confirmed', async () => {
+      const wednesday = addDays(WEDNESDAY, 49);
+      const thursday = addDays(wednesday, 1);
+      const { man, pre } = await crew();
+      const [x, y, z] = await clientIds(3);
+      await route(pre.id, 'Mercredi', [x!, y!, z!], [weekdayOf(wednesday)]);
+      await route(pre.id, 'Jeudi', [z!, y!, x!], [weekdayOf(thursday)]);
+      // Confirmed in another order than both rounds, the day after the visits.
+      const made: Record<string, string> = {};
+      for (const [minute, clientId] of [y!, z!, x!].entries()) {
+        made[clientId] = await takeThenConfirm(
+          pre,
+          clientId,
+          [wednesday, minute],
+          [thursday, minute],
+        );
+      }
+      const day = await deliveries(man, addDays(wednesday, 3));
+      expect(ranked(day)).toEqual([
+        [made[x!], 1],
+        [made[y!], 2],
+        [made[z!], 3],
+      ]);
     });
 
     it('reads one date at a time', async () => {
