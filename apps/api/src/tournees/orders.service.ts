@@ -398,6 +398,13 @@ export class OrdersService {
           'deliveryVehicleId',
           tx,
         );
+        // An archived truck was refused above; one switched off gets no commande either.
+        if (!truck.active) {
+          throw new AppException(ErrorCode.WAREHOUSE_INVALID, 'This truck is switched off', {
+            rule: 'inactive',
+            field: 'deliveryVehicleId',
+          });
+        }
       } else {
         // A person named alone takes the order off its truck.
         if (livreurId !== undefined && deliveryVehicleId === undefined) deliveryVehicleId = null;

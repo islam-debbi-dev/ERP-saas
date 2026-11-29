@@ -716,6 +716,47 @@ describe('pré-vente QA (phase 40d, independent)', () => {
       expect(await toAssignIds(d)).not.toContain(onDead.id);
       expect((await orderOf(onDead.id)).toAssign).toBe(false);
     });
+
+    it('does not accept putting a commande on a truck that is switched off', async () => {
+      const order = await confirmed(sellerA);
+      const off = await truck();
+      await as(d).patch(`/warehouses/${off.id}`, { active: false }).expect(200);
+      const res = await assign(order.id, { deliveryVehicleId: off.id });
+      expect(res.status).toBe(422);
+    });
+
+    it('answers a dead truck as the pré-vendeur link does, and a deactivated person too', async () => {
+      const order = await confirmed(sellerA);
+      const before = await orderOf(order.id);
+      const off = await truck();
+      await as(d).patch(`/warehouses/${off.id}`, { active: false }).expect(200);
+      const archived = await truck();
+      await as(d).del(`/warehouses/${archived.id}`).expect(204);
+      const pre = await member(d, 'PREVENDEUR', supA.id);
+      for (const dead of [off, archived]) {
+        const linked = await link(d, pre.id, dead.id);
+        for (const body of [
+          { deliveryVehicleId: dead.id },
+          { deliveryVehicleId: dead.id, livreurId: livA.id },
+        ]) {
+          const res = await assign(order.id, body);
+          expect(res.status).toBe(linked.status);
+          expect(errorOf(res).code).toBe(errorOf(linked).code);
+        }
+      }
+      expect(errorOf(await assign(order.id, { deliveryVehicleId: off.id }))).toMatchObject({
+        code: ErrorCode.WAREHOUSE_INVALID,
+        details: { rule: 'inactive', field: 'deliveryVehicleId' },
+      });
+      const gone = await member(d, 'LIVREUR', supA.id);
+      await as(d).post(`/users/${gone.id}/deactivate`).expect(200);
+      const res = await assign(order.id, { livreurId: gone.id });
+      expect(res.status).toBe(422);
+      expect(errorOf(res).code).toBe(ErrorCode.SELLER_NOT_ALLOWED);
+      // Nothing moved.
+      expect(await orderOf(order.id)).toEqual(before);
+      expect(await auditOf(order.id)).not.toContain('ORDER_LIVREUR_ASSIGNED');
+    });
   });
 
   // ------------------------------------------------------------------ "never lost"
