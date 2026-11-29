@@ -179,14 +179,18 @@ export class DeliveriesService {
   private async roundRanks(rows: DeliveryRow[]): Promise<(o: DeliveryRow) => number | null> {
     const sellerIds = [...new Set(rows.flatMap((o) => preSellerOf(o)?.id ?? []))];
     const days = [...new Set(rows.map((o) => algiersDay(o.createdAt)))];
-    // A pré-vendeur never has a truck: his routes are his own.
-    const routes = sellerIds.length
+    // A pré-vendeur never has a truck: his routes are his own. Those of today do not
+    // matter, `runsOnDay` keeps the ones created and not yet archived on the day. When a
+    // route was switched off is not recorded (and archiving switches it off), so `active`
+    // is left out: today's value would erase the rounds of past days.
+    const found = sellerIds.length
       ? await this.prisma.db.route.findMany({
-          where: { vehicleId: null, sellerId: { in: sellerIds }, active: true, deletedAt: null },
+          where: { vehicleId: null, sellerId: { in: sellerIds } },
           select: routeSelect,
           orderBy: [{ name: 'asc' }, { id: 'asc' }],
         })
       : [];
+    const routes = found.map((r) => ({ ...r, active: true }));
     const changes = routes.length
       ? await this.prisma.db.routeDayOverride.findMany({
           where: { routeId: { in: routes.map((r) => r.id) }, date: { in: days.map(dateColumn) } },

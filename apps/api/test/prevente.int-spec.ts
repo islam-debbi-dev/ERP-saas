@@ -1053,6 +1053,44 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
       ]);
     });
 
+    it('ranks against a route archived after the day, not one archived before it', async () => {
+      const wednesday = addDays(WEDNESDAY, 63);
+      const thursday = addDays(wednesday, 1);
+      const { man, pre } = await crew();
+      const [x, y, z] = await clientIds(3);
+      const days = [weekdayOf(thursday)];
+      const gone = await route(pre.id, 'A ancienne', [z!, x!, y!], days);
+      const kept = await route(pre.id, 'B tournée', [x!, y!, z!], days);
+      /** Archived as the office does it, then dated on the test's day. */
+      const archivedOn = async (routeId: string, day: string) => {
+        await t
+          .http()
+          .delete(`/routes/${routeId}`)
+          .set(...bearer(d.auth.accessToken))
+          .expect(204);
+        const at = new Date(`${day}T09:00:00.000Z`);
+        await tamper(t)`UPDATE routes SET "deletedAt" = ${at} WHERE id = ${routeId}::uuid`;
+      };
+      const made: Record<string, string> = {};
+      for (const [minute, clientId] of [z!, y!, x!].entries()) {
+        made[clientId] = await takeThenConfirm(
+          pre,
+          clientId,
+          [thursday, minute],
+          [thursday, 10 + minute],
+        );
+      }
+      // The first was already archived on Wednesday, the second goes on Friday.
+      await archivedOn(gone, wednesday);
+      await archivedOn(kept, addDays(thursday, 1));
+      const day = await deliveries(man, addDays(thursday, 2));
+      expect(ranked(day)).toEqual([
+        [made[x!], 1],
+        [made[y!], 2],
+        [made[z!], 3],
+      ]);
+    });
+
     it('reads one date at a time', async () => {
       expect(orderIds(await deliveries(driver, addDays(dueDay, 1)))).toEqual([ids['late']]);
       expect(await deliveries(driver, addDays(dueDay, 5))).toMatchObject({
