@@ -2654,6 +2654,7 @@
       "lateByPerson": "Prévue le {date}, en retard. Livraison par {driver}",
       "toAssign": "À assigner",
       "toAssignHelp": "Aucun livreur ni camion pour cette commande.",
+      "truckOff": "Le camion {truck} est hors service.",
       "assign": "Assigner",
       "emptyTitle": "Rien à assigner",
       "emptyDescription": "Chaque commande confirmée a un livreur ou un camion."

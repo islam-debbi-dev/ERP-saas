@@ -9,24 +9,33 @@ import { cn, isolateAuto } from '@/lib/utils';
 
 /**
  * A confirmed commande, said in one sentence (phase 40d): when it will be delivered and by
- * whom, or that nobody has it yet ("À assigner"). Past its date, it warns that it is late
- * instead. `onAssign` is given to planners only.
+ * whom, or that it is "À assigner": nobody has it, or its truck is out of service. Past its
+ * date, a commande that has someone warns that it is late instead. `onAssign` is given to
+ * planners only.
  */
 export function DeliveryNotice({ order, onAssign }: { order: OrderDto; onAssign?: () => void }) {
   const t = useTranslations('orders.delivery');
   const format = useFormatter();
   const { deliveryVehicle: truck, livreur, requestedDate } = order;
 
-  if (!truck && !livreur) {
+  if (order.toAssign) {
     return (
       <section
         className="flex flex-col gap-3 rounded-lg border border-amber-600/50 bg-amber-500/10 p-4 md:flex-row md:items-center"
         data-testid="delivery-notice"
       >
-        <TriangleAlert className="size-8 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
+        <TriangleAlert
+          className="size-8 shrink-0 text-amber-700 dark:text-amber-400"
+          data-testid="to-assign-icon"
+          aria-hidden
+        />
         <div className="min-w-0 flex-1">
           <p className="text-xl font-semibold">{t('toAssign')}</p>
-          <p className="text-base">{t('toAssignHelp')}</p>
+          <p className="text-base break-words">
+            {truck
+              ? t('truckOff', { truck: isolateAuto(truck.code ?? truck.name) })
+              : t('toAssignHelp')}
+          </p>
         </div>
         {onAssign ? (
           <Button className="h-12 w-full text-base md:w-auto" onClick={onAssign}>

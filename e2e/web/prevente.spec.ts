@@ -564,6 +564,78 @@ for (const locale of ['ar', 'fr'] as const) {
     await expect(page.locator(`a[href="/commandes/${waiting.id}"]`)).toHaveCount(0);
   });
 
+  test(`order: a commande on a truck switched off is to assign, ${locale}`, async () => {
+    const o = labels(locale).orders;
+    const driver = await invite('LIVREUR', 'Chauffeur camion arrete', supervisor.id);
+    const doomed = await newTruck('Camion Arrete', driver);
+    const code = uniq('X');
+    await api(`/warehouses/${doomed.id}`, 'PATCH', { code });
+    await link(confirming, doomed);
+    const client = await newClient('Client du camion arrete', confirming);
+    const waiting = await confirm(await draft(confirming, client));
+    expect(waiting.deliveryVehicle?.id).toBe(doomed.id);
+    await api(`/warehouses/${doomed.id}`, 'PATCH', { active: false });
+
+    const page = await open(owner, locale, `/commandes/${waiting.id}`);
+    const notice = page.getByTestId('delivery-notice');
+    await expect(notice).toContainText(o.delivery['toAssign']!);
+    await expect(notice.getByTestId('to-assign-icon')).toBeVisible();
+    expect(await plain(notice)).toContain(fill(o.delivery['truckOff']!, { truck: code }));
+    const assign = notice.getByRole('button', { name: o.delivery['assign']!, exact: true });
+    await expectTapTarget(page, assign);
+    await check(page, 'order-truck-off', locale);
+
+    // With no delivery truck to offer, the button leads to the livreur, open for a person.
+    await assign.click();
+    const livreur = page.locator('#order-livreur');
+    await expect(livreur).toBeFocused();
+    await expect(livreur).toBeEnabled();
+
+    // With one, it leads to the truck, which is what holds the commande.
+    const spareDriver = await invite('LIVREUR', 'Chauffeur de rechange', supervisor.id);
+    const spare = await newTruck('Camion de rechange', spareDriver);
+    const type = await api<{ id: string }>('/vehicle-types', 'POST', {
+      code: uniq('L'),
+      name: `Livraison ${uniq('')}`,
+      activity: 'DELIVERY',
+    });
+    await api(`/warehouses/${spare.id}`, 'PATCH', { vehicleTypeId: type.id });
+    await open(owner, locale, `/commandes/${waiting.id}`);
+    await assign.click();
+    const trucks = page.locator('#order-delivery-vehicle');
+    await expect(trucks).toBeFocused();
+    await expect(trucks).toBeInViewport();
+    await trucks.selectOption(spare.id);
+    await expect(notice).toContainText(spareDriver.name);
+    await expect(notice).not.toContainText(o.delivery['toAssign']!);
+    await expect(notice.getByRole('button')).toHaveCount(0);
+    const stored = await orderOf(waiting.id);
+    expect(stored.deliveryVehicle?.id).toBe(spare.id);
+    const truck = stored.deliveryVehicle!;
+    expect(await plain(notice)).toBe(
+      fill(o.delivery['byTruck']!, {
+        date: await inWords(page, locale, stored.requestedDate!),
+        truck: truck.code ? `${truck.code} · ${truck.name}` : truck.name,
+        driver: spareDriver.name,
+      }),
+    );
+    await check(page, 'order-truck-off-assigned', locale);
+    // Off, so the next run starts with no delivery truck to offer.
+    await api(`/warehouses/${spare.id}`, 'PATCH', { active: false });
+
+    // A pré-vendeur reads the same, without the button.
+    await link(confirming, doomed);
+    await api(`/warehouses/${doomed.id}`, 'PATCH', { active: true });
+    const mine = await confirm(await draft(confirming, client));
+    await api(`/warehouses/${doomed.id}`, 'PATCH', { active: false });
+    const theirs = (await open(preSession, locale, `/commandes/${mine.id}`)).getByTestId(
+      'delivery-notice',
+    );
+    await expect(theirs).toContainText(o.delivery['toAssign']!);
+    await expect(theirs.getByRole('button')).toHaveCount(0);
+    await link(confirming, null);
+  });
+
   test(`order: a late commande says it was planned and is late, ${locale}`, async () => {
     const o = labels(locale).orders;
     const late = day.late[0]!;
