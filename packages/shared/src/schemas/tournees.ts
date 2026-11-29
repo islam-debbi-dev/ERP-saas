@@ -652,6 +652,8 @@ export interface MeDeliveryOrderDto {
   position: number | null;
   /** The delivery date (Algiers day); null on the undated ones. */
   requestedDate: string | null;
+  /** Who took the commande, pré-vendeur or not; null = no seller on it. */
+  seller: UserRef | null;
   client: {
     id: string;
     code: string;

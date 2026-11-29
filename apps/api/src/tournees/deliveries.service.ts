@@ -212,6 +212,7 @@ function toDto(o: DeliveryRow, position: number | null): MeDeliveryOrderDto {
     status: o.status as MeDeliveryOrderDto['status'],
     position,
     requestedDate: o.requestedDate ? toIsoDate(o.requestedDate) : null,
+    seller: o.seller ? { id: o.seller.id, fullName: o.seller.fullName } : null,
     client: { ...client, lat: lat?.toNumber() ?? null, lng: lng?.toNumber() ?? null },
     totalHt: toMoneyString(o.totalHt.toString()),
     totalTva: toMoneyString(o.totalTva.toString()),

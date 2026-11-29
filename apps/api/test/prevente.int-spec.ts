@@ -950,6 +950,8 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
       ]);
       expect(day.groups[1]!.orders.map((o) => [o.id, o.position])).toEqual([[ids['z'], 1]]);
       expect(day.groups[2]!.orders.map((o) => [o.id, o.position])).toEqual([[ids['seller'], null]]);
+      // A pré-vendeur's order names him too.
+      expect(day.groups[1]!.orders[0]!.seller).toEqual({ id: second.id, fullName: 'Zoubir Deux' });
       expect(day.groups[0]!.orders[0]).toMatchObject({
         status: 'CONFIRMED',
         totalHt: '2400.00',
@@ -1094,6 +1096,11 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
         [late1.id, yesterday, null],
         [late3.id, yesterday, null],
       ]);
+      // Who took each one, on every group.
+      const taker = { id: sellerA.id, fullName: sellerA.fullName };
+      expect(day.groups.flatMap((g) => g.orders.map((o) => o.seller))).toEqual(
+        Array(5).fill(taker),
+      );
       expect(day.groups.slice(1).map((g) => g.orders.map((o) => [o.id, o.requestedDate]))).toEqual([
         [[onTime.id, today]],
         [[noDate.id, null]],
