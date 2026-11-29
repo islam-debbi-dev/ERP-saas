@@ -63,6 +63,17 @@ export interface WarehouseScope {
   defaultWarehouseId: string | null;
 }
 
+/**
+ * The caller while he hands over a commande he delivers (phase 40d): for that one
+ * operation, the dépôt its goods leave from is within his reach. Only `deliveringFrom`
+ * makes one, on the server, after checking that he delivers it.
+ */
+type DeliveringUser = CurrentUserInfo & { deliversFromWarehouseId?: string };
+
+export function deliveringFrom(user: CurrentUserInfo, warehouseId: string): DeliveringUser {
+  return { ...user, deliversFromWarehouseId: warehouseId };
+}
+
 const ALL_WAREHOUSES: WarehouseScope = {
   warehouseIds: null,
   statsWarehouseIds: null,
@@ -221,7 +232,8 @@ export class ScopeService {
    * UserWarehouseAccess rows, the trucks of those dépôts, and the truck he drives.
    */
   async warehouses(
-    user: Pick<CurrentUserInfo, 'id' | 'tenantId' | 'role' | 'permissions'>,
+    user: Pick<DeliveringUser, 'id' | 'tenantId' | 'role' | 'permissions'> &
+      Pick<DeliveringUser, 'deliversFromWarehouseId'>,
     db: Db = this.prisma.db,
   ): Promise<WarehouseScope> {
     if (user.role === Role.OWNER) return ALL_WAREHOUSES;
@@ -257,8 +269,9 @@ export class ScopeService {
       where: { tenantId, isDefault: true },
       select: { id: true },
     });
+    const delivery = user.deliversFromWarehouseId ? [user.deliversFromWarehouseId] : [];
     return {
-      warehouseIds: [...new Set([...operate, ...truckIds(operate)])],
+      warehouseIds: [...new Set([...operate, ...truckIds(operate), ...delivery])],
       statsWarehouseIds: [...new Set([...all, ...truckIds(all)])],
       defaultWarehouseId: main?.id ?? null,
     };

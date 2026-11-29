@@ -767,6 +767,136 @@ describe('pré-vente QA (phase 40d, independent)', () => {
       await as(d).post(`/users/${man.id}/reactivate`).expect(200);
       await expectWaiting(false);
     });
+
+    it('when its truck goes to a livreur who works only in another dépôt', async () => {
+      const { man, pre } = await crew();
+      const order = await confirmed(pre);
+      const due = order.requestedDate!;
+      expect(orderIds(await deliveries(man, due))).toContain(order.id);
+      // The office leaves him one other dépôt only; he keeps his truck.
+      const annex = (
+        await as(d)
+          .post('/warehouses', { name: `QA annexe ${++seq}`, type: 'SECONDARY' }, null)
+          .expect(201)
+      ).body as WarehouseDto;
+      await as(d)
+        .put(`/users/${man.id}/access`, { access: [{ warehouseId: annex.id, level: 'OPERATE' }] })
+        .expect(200);
+      const seen = orderIds(await deliveries(man, due)).includes(order.id);
+      const waiting = (await toAssignIds(d)).includes(order.id);
+      expect({ seen, waiting }).not.toEqual({ seen: false, waiting: false });
+    });
+  });
+
+  describe('what he delivers, whatever his dépôt access', () => {
+    /** The office leaves him one new dépôt only. */
+    const onlyAnnex = async (userId: string) => {
+      const annex = (
+        await as(d)
+          .post('/warehouses', { name: `QA annexe ${++seq}`, type: 'SECONDARY' }, null)
+          .expect(201)
+      ).body as WarehouseDto;
+      await as(d)
+        .put(`/users/${userId}/access`, { access: [{ warehouseId: annex.id, level: 'OPERATE' }] })
+        .expect(200);
+      return annex;
+    };
+    const mainId = async () =>
+      ((await as(d).get('/warehouses').expect(200)).body as WarehouseDto[]).find(
+        (w) => w.type === 'MAIN',
+      )!.id;
+    const listed = async (by: Who) =>
+      ((await as(by).get('/orders?limit=100').expect(200)).body as OrderPage).items.map(
+        (o) => o.id,
+      );
+    const setScope = (livreurScope: string) =>
+      as(d).patch('/tenant/settings', { livreurScope }).expect(200);
+    const saleDepot = (orderId: string) =>
+      asTenant(d.tenantId, async () => {
+        const o = await t.prisma.db.order.findUniqueOrThrow({
+          where: { id: orderId },
+          select: { sale: { select: { warehouseId: true } } },
+        });
+        return o.sale?.warehouseId;
+      });
+
+    /** Sees it, opens it and its client, delivers it, and still has it afterwards. */
+    const wholeFlow = async (man: Member, order: OrderDto, from: string) => {
+      expect(orderIds(await deliveries(man, order.requestedDate ?? undefined))).toContain(order.id);
+      expect(await listed(man)).toContain(order.id);
+      await as(man).get(`/orders/${order.id}`).expect(200);
+      await setScope('OWN_DELIVERIES');
+      try {
+        await as(man).get(`/clients/${order.client.id}`).expect(200);
+      } finally {
+        await setScope('ALL_CLIENTS');
+      }
+      const res = await deliver(man, order.id);
+      expect(res.body).toMatchObject({ order: { status: 'DELIVERED' } });
+      expect(await saleDepot(order.id)).toBe(from);
+      await as(man).get(`/orders/${order.id}`).expect(200);
+    };
+
+    it('on his truck: he opens it, opens its client and delivers it from the truck', async () => {
+      const { man, pre, lorry } = await crew();
+      const order = await confirmed(pre, undefined, { warehouseId: await mainId() });
+      await onlyAnnex(man.id);
+      await wholeFlow(man, order, lorry.id);
+    });
+
+    it('put on him in person: the same, from the dépôt the commande names', async () => {
+      const main = await mainId();
+      const man = await member(d, 'LIVREUR', supA.id);
+      const order = await confirmed(sellerA, undefined, { warehouseId: main });
+      await assign(order.id, { livreurId: man.id }).expect(200);
+      await onlyAnnex(man.id);
+      await wholeFlow(man, order, main);
+    });
+
+    it('put on him without any dépôt: delivered from the dépôt principal', async () => {
+      const man = await member(d, 'LIVREUR', supA.id);
+      const order = await confirmed(sellerA);
+      await tamper(t)`UPDATE orders SET "warehouseId" = NULL WHERE id = ${order.id}::uuid`;
+      await assign(order.id, { livreurId: man.id }).expect(200);
+      await onlyAnnex(man.id);
+      await wholeFlow(man, order, await mainId());
+    });
+
+    it('opens nothing more: not to browse, cancel, sell, or for anyone else', async () => {
+      const main = await mainId();
+      const man = await member(d, 'SELLER', supA.id);
+      const own = await confirmed(man, undefined, { warehouseId: main });
+      const given = await confirmed(sellerA, undefined, { warehouseId: main });
+      await assign(given.id, { livreurId: man.id }).expect(200);
+      await onlyAnnex(man.id);
+      // His own commande of the other dépôt, which he does not deliver, stays hidden.
+      expect(await listed(man)).toContain(given.id);
+      expect(await listed(man)).not.toContain(own.id);
+      await as(man).get(`/orders/${own.id}`).expect(404);
+      // What he delivers he opens and delivers; he does not cancel it from there.
+      const cancel = await as(man).post(`/orders/${given.id}/cancel`, { reason: 'Essai QA' });
+      expect(cancel.status).toBe(404);
+      expect(errorOf(cancel).code).toBe(ErrorCode.ORDER_NOT_FOUND);
+      // A livreur who does not deliver it sees nothing of it.
+      const stranger = await member(d, 'LIVREUR', supA.id);
+      await onlyAnnex(stranger.id);
+      await as(stranger).get(`/orders/${given.id}`).expect(404);
+      expect((await deliver(stranger, given.id)).status).toBe(404);
+      // Another company: not there, even for the man named on it.
+      const lines = [{ orderLineId: given.lines[0]!.id, qty: '1' }];
+      await as(other).get(`/orders/${given.id}`).expect(404);
+      await as(other).post(`/orders/${given.id}/deliver`, { lines }).expect(404);
+      expect((await deliver(man, given.id)).status).toBe(200);
+      // The dépôt was open for that delivery only: no sale of his own leaves from it.
+      const sale = await as(man).post('/sales', {
+        type: 'BL',
+        clientId: given.client.id,
+        documentDate: algiersDay(),
+        warehouseId: main,
+        lines: [{ productId: item.id, unitId: item.carton, qty: '1' }],
+      });
+      expect(errorOf(sale).code).toBe(ErrorCode.WAREHOUSE_NOT_FOUND);
+    });
   });
 
   // ------------------------------------------------------------------ 6, 8, 11

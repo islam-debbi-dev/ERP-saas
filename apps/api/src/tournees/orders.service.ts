@@ -40,7 +40,7 @@ import { PricingService } from '../promotions/pricing.service';
 import { type PromotionFields, resolvePriceLevel } from '../sales/sale-lines';
 import { SaleWorkflowService } from '../sales/sale-workflow.service';
 import { SalesService } from '../sales/sales.service';
-import { deliveredByOrders, ScopeService } from '../sales-force/scope.service';
+import { deliveredByOrders, deliveringFrom, ScopeService } from '../sales-force/scope.service';
 import { StockService } from '../stock/stock.service';
 import { VehiclesService } from '../stock/vehicles.service';
 import { WarehousesService } from '../stock/warehouses.service';
@@ -442,7 +442,7 @@ export class OrdersService {
     user: CurrentUserInfo,
   ): Promise<DeliverOrderResultDto> {
     const result = await this.prisma.db.$transaction(async (tx) => {
-      const current = await this.lockVisible(tx, id, user);
+      const current = await this.lockVisible(tx, id, user, true);
       if (current.status === OrderStatus.DELIVERED || current.saleId) {
         throw new AppException(ErrorCode.ORDER_ALREADY_DELIVERED, 'Already delivered', {
           saleId: current.saleId,
@@ -522,7 +522,10 @@ export class OrdersService {
         order.warehouseId ??
         (await this.warehouses.vehicleOf(tx, user.id)) ??
         (await this.warehouses.defaultId(tx));
-      await this.scope.assertWarehouse(tx, user, warehouseId);
+      // Whoever delivers this commande may take its goods from that dépôt, even outside
+      // his own (phase 40d). Anyone else recording the delivery keeps his dépôt rule.
+      const actor = (await this.delivers(tx, id, user)) ? deliveringFrom(user, warehouseId) : user;
+      await this.scope.assertWarehouse(tx, actor, warehouseId);
       // The cash is with the assigned livreur, even when the office records the delivery.
       // An order on a delivery truck follows the truck: its driver of today, not the one
       // it had when the order was assigned (phase 36).
@@ -558,7 +561,7 @@ export class OrdersService {
           })),
         },
         input,
-        user,
+        actor,
         { sellerId: order.sellerId, collectedBy, promotions },
       );
       for (const s of split) {
@@ -620,7 +623,7 @@ export class OrdersService {
   // ---------------------------------------------------------------- reads
 
   async get(id: string, user: CurrentUserInfo): Promise<OrderDto> {
-    const where = await this.visibleWhere(user);
+    const where = await this.visibleWhere(user, undefined, true);
     const o = await this.prisma.db.order.findFirst({
       where: { id, ...where },
       include: orderInclude,
@@ -640,7 +643,7 @@ export class OrdersService {
   }
 
   async list(query: OrderListQuery, user: CurrentUserInfo): Promise<OrderPage> {
-    const where = await this.visibleWhere(user);
+    const where = await this.visibleWhere(user, undefined, true);
     const requestedDate: Prisma.DateTimeNullableFilter = {};
     if (query.from) requestedDate.gte = fromIsoDate(query.from);
     if (query.to) requestedDate.lte = fromIsoDate(query.to);
@@ -762,17 +765,34 @@ export class OrdersService {
     return found._count._all > 0 && oldest ? { count: found._count._all, oldest } : null;
   }
 
-  /** The commandes the caller delivers, among those he sees (the livreur's day). */
+  /** The commandes the caller delivers (the livreur's day), whatever his dépôts. */
   async deliveredByWhere(user: CurrentUserInfo): Promise<Prisma.OrderWhereInput> {
-    return { AND: [await this.visibleWhere(user), { OR: await this.deliveredBy(user.id) }] };
+    return { OR: await this.deliveredBy(user.id) };
   }
 
-  private async visibleWhere(user: CurrentUserInfo, db?: Tx): Promise<Prisma.OrderWhereInput> {
+  /** Whether the caller is the one who delivers this order (`deliveredBy`). */
+  private async delivers(tx: Tx, id: string, user: CurrentUserInfo): Promise<boolean> {
+    if (!DELIVERING_ROLES.includes(user.role)) return false;
+    return (await tx.order.count({ where: { id, OR: await this.deliveredBy(user.id, tx) } })) > 0;
+  }
+
+  /**
+   * `ownWhere` within his dépôts. With `andDelivered` (to read and to deliver, never to
+   * change), also every commande he delivers, whatever his dépôts (phase 40d).
+   */
+  private async visibleWhere(
+    user: CurrentUserInfo,
+    db?: Tx,
+    andDelivered = false,
+  ): Promise<Prisma.OrderWhereInput> {
     const own = await this.ownWhere(user, db);
     // Phase 24: and only the orders of the dépôts he works in.
     const scope = await this.scope.of(user, db);
     const w = this.scope.warehouseWhere(scope, scope.warehouseIds, 'createdBy');
-    return w ? { AND: [own, w] } : own;
+    if (!w) return own;
+    const inReach = { AND: [own, w] };
+    if (!andDelivered || !DELIVERING_ROLES.includes(user.role)) return inReach;
+    return { OR: [inReach, ...(await this.deliveredBy(user.id, db))] };
   }
 
   /**
@@ -830,8 +850,8 @@ export class OrdersService {
   }
 
   /** Locks the order row (after checking the user may see it). */
-  private async lockVisible(tx: Tx, id: string, user: CurrentUserInfo) {
-    const where = await this.visibleWhere(user, tx);
+  private async lockVisible(tx: Tx, id: string, user: CurrentUserInfo, andDelivered = false) {
+    const where = await this.visibleWhere(user, tx, andDelivered);
     const visible = await tx.order.findFirst({ where: { id, ...where }, select: { id: true } });
     if (!visible) throw new AppException(ErrorCode.ORDER_NOT_FOUND, 'Order not found');
     const rows = await tx.$queryRaw<
