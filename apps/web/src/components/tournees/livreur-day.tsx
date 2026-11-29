@@ -1,9 +1,18 @@
 'use client';
 
-import { CalendarOff, CircleCheck, Clock, Eye, PackageCheck, UserRound, Users } from 'lucide-react';
+import {
+  CalendarOff,
+  CircleCheck,
+  Clock,
+  Eye,
+  PackageCheck,
+  TriangleAlert,
+  UserRound,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { type MeDeliveriesGroupDto, type MeDeliveryOrderDto, routeDaySchema } from '@erp/shared';
 import { Amount } from '@/components/shared/amount';
 import { DayBar } from '@/components/shared/day-bar';
@@ -91,7 +100,7 @@ export function LivreurDay() {
             </div>
           </dl>
           {day.data.groups.map((g) => (
-            <Group key={g.undated ? 'undated' : (g.preVendeur?.id ?? 'others')} group={g} />
+            <Group key={groupKey(g)} group={g} />
           ))}
         </>
       )}
@@ -99,14 +108,40 @@ export function LivreurDay() {
   );
 }
 
+const groupKey = (g: MeDeliveriesGroupDto) =>
+  g.late ? 'late' : g.undated ? 'undated' : (g.preVendeur?.id ?? 'others');
+
 function Group({ group }: { group: MeDeliveriesGroupDto }) {
   const t = useTranslations('orders.livreurDay');
-  const Icon = group.undated ? CalendarOff : group.preVendeur ? UserRound : Users;
-  const title = group.undated ? t('undated') : (group.preVendeur?.fullName ?? t('others'));
+  const Icon = group.late
+    ? TriangleAlert
+    : group.undated
+      ? CalendarOff
+      : group.preVendeur
+        ? UserRound
+        : Users;
+  const title = group.late
+    ? t('late', { count: String(group.orderCount) })
+    : group.undated
+      ? t('undated')
+      : (group.preVendeur?.fullName ?? t('others'));
+  const help = group.late ? t('lateHelp') : group.undated ? t('undatedHelp') : null;
   return (
     <section className="space-y-2" data-testid="delivery-group">
-      <div className="flex items-start gap-2">
-        <Icon className="mt-1 size-6 shrink-0 text-muted-foreground" aria-hidden />
+      <div
+        className={cn(
+          'flex items-start gap-2',
+          group.late && 'rounded-lg border border-amber-600/50 bg-amber-500/10 p-3',
+        )}
+      >
+        <Icon
+          className={cn(
+            'mt-1 size-6 shrink-0',
+            group.late ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground',
+          )}
+          data-testid={group.late ? 'late-icon' : undefined}
+          aria-hidden
+        />
         <div className="min-w-0 flex-1">
           <h2 className="text-xl font-semibold break-words">
             <bdi>{title}</bdi>
@@ -117,16 +152,14 @@ function Group({ group }: { group: MeDeliveriesGroupDto }) {
             </span>
             <Amount value={group.totalTtc} />
           </p>
-          {group.undated ? (
-            <p className="text-base text-muted-foreground">{t('undatedHelp')}</p>
-          ) : null}
+          {help ? <p className="text-base text-muted-foreground">{help}</p> : null}
         </div>
       </div>
       <Card className="p-0">
         <ol className="divide-y">
           {group.orders.map((o, i) => (
             // The rank on screen: the API's positions can have gaps.
-            <Order key={o.id} order={o} rank={i + 1} />
+            <Order key={o.id} order={o} rank={i + 1} late={group.late} />
           ))}
         </ol>
       </Card>
@@ -134,8 +167,9 @@ function Group({ group }: { group: MeDeliveriesGroupDto }) {
   );
 }
 
-function Order({ order, rank }: { order: MeDeliveryOrderDto; rank: number }) {
+function Order({ order, rank, late }: { order: MeDeliveryOrderDto; rank: number; late: boolean }) {
   const t = useTranslations('orders.livreurDay');
+  const format = useFormatter();
   const delivered = order.status === 'DELIVERED';
   const Status = delivered ? CircleCheck : Clock;
   const action = delivered ? t('see') : t('deliver');
@@ -154,6 +188,17 @@ function Order({ order, rank }: { order: MeDeliveryOrderDto; rank: number }) {
           // To match the paper bon de commande.
           <p className="num text-base text-muted-foreground">
             <bdi dir="ltr">{order.number}</bdi>
+          </p>
+        ) : null}
+        {late && order.requestedDate ? (
+          <p className="text-base font-medium" data-testid="delivery-planned">
+            {t('plannedOn', {
+              date: format.dateTime(new Date(`${order.requestedDate}T12:00:00Z`), {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              }),
+            })}
           </p>
         ) : null}
         {place.map((line) => (

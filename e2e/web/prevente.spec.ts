@@ -2,7 +2,7 @@
  * Pré-vente to the delivery truck (phase 40d) on screen: the "Camion de livraison" of a
  * pré-vendeur (member page and users form) and its refusal in words, the delivery sentence
  * of a confirmed commande, "À assigner" (todo item, filter, count, assign), and the
- * livreur's day by pré-vendeur. In Arabic (RTL) and French, at the width of the project
+ * livreur's day by pré-vendeur, today with its late commandes. In Arabic (RTL) and French, at the width of the project
  * (393 px on `mobile`, 360 px on `mobile-360`, 1280 px on `desktop`). Nothing scrolls
  * sideways, and what is saved is read back from the API.
  */
@@ -105,6 +105,8 @@ const day: {
   brahim: Named[];
   other: Named;
   undated: Named;
+  /** Not delivered on their date: the oldest first. */
+  late: { client: Named; date: string }[];
 } = {} as never;
 
 const request = async <T>(token: string, path: string, method = 'GET', body?: unknown) =>
@@ -240,7 +242,7 @@ async function signIn(browser: Browser, email: string, use: Record<string, unkno
   return { context, page };
 }
 
-/** The livreur's day: two pré-vendeurs with rounds, another seller, and an undated one. */
+/** The livreur's day: two pré-vendeurs with rounds, another seller, an undated one, two late. */
 async function buildDay(): Promise<void> {
   day.today = algiers(new Date());
   day.due = nextWorking(day.today);
@@ -291,6 +293,19 @@ async function buildDay(): Promise<void> {
   ]) {
     await confirm(order);
     await api(`/orders/${order.id}/livreur`, 'PATCH', { livreurId: dayLivreur.id });
+  }
+
+  // Confirmed the newer date first. Yesterday stays empty, for the day bar check.
+  day.late = [];
+  for (const [name, ago] of [
+    ['Client en retard recent', 2],
+    ['Client en retard ancien', 3],
+  ] as const) {
+    const client = await newClient(name, seller);
+    const date = shift(day.today, -ago);
+    const order = await confirm(await draft(seller, client, { requestedDate: date }));
+    await api(`/orders/${order.id}/livreur`, 'PATCH', { livreurId: dayLivreur.id });
+    day.late.unshift({ client, date });
   }
 }
 
@@ -561,10 +576,26 @@ for (const locale of ['ar', 'fr'] as const) {
         await expect(names(group).nth(i)).toContainText(c.name);
     };
 
-    // Today: only the commande without a date, apart.
-    await expect(groups).toHaveCount(1);
-    await expect(groups.first().getByRole('heading')).toHaveText(d['undated']!);
-    await expectClients(groups.first(), [day.undated]);
+    // Today: the late commandes on top, oldest date first, then the one without a date.
+    await expect(groups).toHaveCount(2);
+    const late = groups.first();
+    await expect(late.getByRole('heading')).toHaveText(fill(d['late']!, { count: '2' }));
+    // A warning in words with an icon, not by its colour alone.
+    await expect(late.getByTestId('late-icon')).toBeVisible();
+    await expect(late).toContainText(d['lateHelp']!);
+    await expectClients(
+      late,
+      day.late.map((l) => l.client),
+    );
+    for (const [i, l] of day.late.entries()) {
+      expect(await plain(names(late).nth(i).getByTestId('delivery-planned'))).toBe(
+        fill(d['plannedOn']!, { date: await inWords(page, locale, l.date) }),
+      );
+    }
+    await expectTapTarget(page, names(late).first().getByRole('link'));
+    await expect(groups.nth(1).getByRole('heading')).toHaveText(d['undated']!);
+    await expectClients(groups.nth(1), [day.undated]);
+    await expect(page.getByTestId('day-summary-orders')).toHaveText('3');
     await check(page, 'livreur-today', locale);
 
     const previous = page.getByRole('button', { name: rd['previous']!, exact: true });
@@ -577,6 +608,8 @@ for (const locale of ['ar', 'fr'] as const) {
     await previous.click();
     await expect(date).toHaveValue(shift(day.today, -1));
     await expect(page.getByText(d['emptyTitle']!, { exact: true })).toBeVisible();
+    // Late is a matter of today: no other date has the group.
+    await expect(late.getByTestId('late-icon')).toHaveCount(0);
     await next.click();
     await next.click();
     await expect(date).toHaveValue(shift(day.today, 1));
@@ -605,6 +638,7 @@ for (const locale of ['ar', 'fr'] as const) {
     ).toBeVisible();
     await expect(page.getByTestId('day-summary-orders')).toHaveText('7');
     await expect(page.getByTestId('day-summary-delivered')).toHaveText('1');
+    await expect(page.getByTestId('delivery-planned')).toHaveCount(0);
     const first = names(groups.nth(0)).first().getByRole('link');
     await expectTapTarget(page, first);
     await check(page, 'livreur-day', locale);
