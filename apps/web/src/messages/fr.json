@@ -2654,6 +2654,25 @@
       "assign": "Assigner",
       "emptyTitle": "Rien à assigner",
       "emptyDescription": "Chaque commande confirmée a un livreur ou un camion."
+    },
+    "livreurDay": {
+      "subtitle": "Vos commandes du jour, par pré-vendeur.",
+      "orders": "Commandes",
+      "delivered": "Livrées",
+      "total": "Total commandé",
+      "groupCount": "{count, plural, one {# commande} other {# commandes}}",
+      "others": "Autres vendeurs",
+      "undated": "Sans date",
+      "undatedHelp": "Commandes confirmées sans date de livraison.",
+      "toDeliver": "À livrer",
+      "done": "Livrée",
+      "deliver": "Livrer",
+      "see": "Voir",
+      "openNamed": "{action} : {client}",
+      "lines": "{count, plural, one {# article} other {# articles}}",
+      "emptyTitle": "Rien à livrer ce jour",
+      "emptyDescription": "Changez de date pour voir un autre jour.",
+      "retry": "Réessayer"
     }
   },
   "geo": {

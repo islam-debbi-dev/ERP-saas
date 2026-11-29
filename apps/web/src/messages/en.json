@@ -2654,6 +2654,25 @@
       "assign": "Assign",
       "emptyTitle": "Nothing to assign",
       "emptyDescription": "Every confirmed order has a delivery driver or a truck."
+    },
+    "livreurDay": {
+      "subtitle": "Your orders of the day, by pre-seller.",
+      "orders": "Orders",
+      "delivered": "Delivered",
+      "total": "Total ordered",
+      "groupCount": "{count, plural, one {# order} other {# orders}}",
+      "others": "Other sellers",
+      "undated": "No date",
+      "undatedHelp": "Confirmed orders without a delivery date.",
+      "toDeliver": "To deliver",
+      "done": "Delivered",
+      "deliver": "Deliver",
+      "see": "View",
+      "openNamed": "{action}: {client}",
+      "lines": "{count, plural, one {# product} other {# products}}",
+      "emptyTitle": "Nothing to deliver that day",
+      "emptyDescription": "Change the date to see another day.",
+      "retry": "Try again"
     }
   },
   "geo": {

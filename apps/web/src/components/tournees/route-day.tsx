@@ -2,8 +2,6 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  ChevronLeft,
-  ChevronRight,
   CircleDashed,
   CircleX,
   ClipboardList,
@@ -18,22 +16,21 @@ import {
   UserMinus,
   UserPlus,
 } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  addDays,
   applyDayEdit,
   type DayStopStatus,
   OFFICE_ROLES,
   RouteDayAction,
   type RouteDayClientRef,
   type RouteDayOverridesDto,
-  routeDaySchema,
   type RouteDayStopDto,
   type RouteDayViewDto,
   type RouteDto,
 } from '@erp/shared';
+import { DayBar } from '@/components/shared/day-bar';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -85,7 +82,7 @@ export function RouteDay({
   const day = useRouteDay(route.id, date);
   return (
     <div className="space-y-4" data-testid="route-day">
-      <DateBar date={date} onDate={onDate} />
+      <DayBar date={date} onDate={onDate} />
       {day.isError ? (
         <Alert variant="destructive">
           <AlertDescription>{errorMessage(day.error)}</AlertDescription>
@@ -100,65 +97,6 @@ export function RouteDay({
         // A new date starts without the previous one's refusal or open picker.
         <DayContent key={date} route={route} day={day.data} />
       )}
-    </div>
-  );
-}
-
-function DateBar({ date, onDate }: { date: string; onDate: (date: string) => void }) {
-  const t = useTranslations('tournees.routeDay');
-  const format = useFormatter();
-  const today = todayInAlgiers();
-  return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2 md:max-w-md">
-        <Button
-          variant="outline"
-          size="icon"
-          className="size-12"
-          aria-label={t('previous')}
-          onClick={() => onDate(addDays(date, -1))}
-        >
-          <ChevronLeft className="size-6 rtl:rotate-180" aria-hidden />
-        </Button>
-        <Input
-          type="date"
-          className="h-12 min-w-0 flex-1 text-center text-base md:text-base"
-          aria-label={t('date')}
-          value={date}
-          onChange={(e) => {
-            // Empty or half typed: keep the day on screen.
-            if (routeDaySchema.safeParse(e.target.value).success) onDate(e.target.value);
-          }}
-        />
-        <Button
-          variant="outline"
-          size="icon"
-          className="size-12"
-          aria-label={t('next')}
-          onClick={() => onDate(addDays(date, 1))}
-        >
-          <ChevronRight className="size-6 rtl:rotate-180" aria-hidden />
-        </Button>
-      </div>
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold" data-testid="day-title">
-          {format.dateTime(new Date(`${date}T12:00:00Z`), {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-          })}
-        </h2>
-        {date === today ? (
-          <span className="rounded-full bg-primary px-3 py-1 text-sm font-medium text-primary-foreground">
-            {t('today')}
-          </span>
-        ) : (
-          <Button variant="outline" onClick={() => onDate(today)}>
-            {t('backToToday')}
-          </Button>
-        )}
-      </div>
     </div>
   );
 }

@@ -2,22 +2,28 @@
 
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Feature } from '@erp/shared';
+import { Feature, Role } from '@erp/shared';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useOrderPages } from '@/lib/tournees';
 import { useErrorMessage } from '@/lib/use-error-message';
+import { LivreurDay } from './livreur-day';
 import { OrderCards } from './orders-list';
 
 /** Livraisons (phase 16): the confirmed orders put on me, to deliver. */
 export function DeliveriesList() {
   return (
     <FeatureGate feature={Feature.TOURNEES}>
-      <Deliveries />
+      <ByRole />
     </FeatureGate>
   );
+}
+
+/** A livreur works day by day (phase 40d); the others keep the list of what is on them. */
+function ByRole() {
+  return useAuth().state.user?.role === Role.LIVREUR ? <LivreurDay /> : <Deliveries />;
 }
 
 function Deliveries() {

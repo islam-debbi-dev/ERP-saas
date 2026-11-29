@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   type DelivererDto,
   Feature,
+  type MeDeliveriesDto,
   type OrderDto,
   type OrderPage,
   type OrderStatus,
@@ -108,6 +109,20 @@ export function useToday() {
     queryKey: tourneeKeys.today,
     queryFn: ({ signal }) => api.request<TodayDto>('/me/today', { signal }),
     enabled: on,
+  });
+}
+
+/** What the caller delivers on one date, per pré-vendeur (phase 40d). */
+export function useMyDeliveries(date: string) {
+  const on = useFeature(Feature.TOURNEES);
+  return useQuery({
+    // Under the orders key: a delivery refreshes the day.
+    queryKey: [...tourneeKeys.orders, 'my-deliveries', date],
+    queryFn: ({ signal }) =>
+      api.request<MeDeliveriesDto>(`/me/deliveries?date=${encodeURIComponent(date)}`, { signal }),
+    enabled: on,
+    // Orders are confirmed and reassigned while the livreur is on the road.
+    staleTime: 0,
   });
 }
 

@@ -2654,6 +2654,25 @@
       "assign": "تعيين",
       "emptyTitle": "لا شيء للتعيين",
       "emptyDescription": "كل طلبية مؤكدة لها موزع أو مركبة."
+    },
+    "livreurDay": {
+      "subtitle": "طلبيات يومك، حسب البائع المسبق.",
+      "orders": "الطلبيات",
+      "delivered": "المسلَّمة",
+      "total": "مجموع الطلبيات",
+      "groupCount": "{count, plural, one {طلبية واحدة} two {طلبيتان} few {# طلبيات} many {# طلبية} other {# طلبية}}",
+      "others": "بائعون آخرون",
+      "undated": "بدون تاريخ",
+      "undatedHelp": "طلبيات مؤكدة بدون تاريخ تسليم.",
+      "toDeliver": "للتسليم",
+      "done": "مسلَّمة",
+      "deliver": "تسليم",
+      "see": "عرض",
+      "openNamed": "{action}: {client}",
+      "lines": "{count, plural, one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجاً} other {# منتج}}",
+      "emptyTitle": "لا شيء للتسليم في هذا اليوم",
+      "emptyDescription": "غيّر التاريخ لرؤية يوم آخر.",
+      "retry": "إعادة المحاولة"
     }
   },
   "geo": {
