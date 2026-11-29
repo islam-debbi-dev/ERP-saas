@@ -285,8 +285,8 @@ export class OrdersService {
 
   /**
    * Pré-vente (phase 40d): a commande of a pré-vendeur, whoever confirms it, goes to his
-   * delivery truck and its driver of now, for the next working day (a later date typed on
-   * the draft stays). The truck is frozen on the order, which follows whoever drives it
+   * delivery truck and its driver of now, for the next working day. A later date typed on
+   * the draft stays, moved to the next working day when it falls on a day off. The truck is frozen on the order, which follows whoever drives it
    * (phase 36). No truck: it is confirmed "à assigner", never blocked. null = another
    * seller's commande, left as it is.
    */
@@ -318,7 +318,8 @@ export class OrdersService {
     return {
       deliveryVehicleId: truck?.id ?? null,
       livreurId: truck?.assignedUserId ?? null,
-      requestedDate: wanted && wanted > next ? wanted : next,
+      // The day before, so that a working day typed is kept as it is.
+      requestedDate: wanted && wanted > next ? nextWorkingDay(addDays(wanted, -1)) : next,
     };
   }
 

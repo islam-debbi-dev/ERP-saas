@@ -170,7 +170,7 @@ The company works by **truck and place**, not by person (owner's decision, 2026-
 
 **Confirming his commande** (whoever presses "Confirmer": the rule follows the order's seller), in the same transaction:
 - the order gets his truck (`deliveryVehicleId`) and its driver of now (`livreurId`; none when the truck has no driver);
-- its delivery date is the **next working day** after today (Africa/Algiers). Until the company calendar (phase 40e), Friday is the only day off: Thursday and Friday give Saturday. A date typed on the draft that is later is kept; an earlier one, or none, is replaced.
+- its delivery date is the **next working day** after today (Africa/Algiers). Until the company calendar (phase 40e), Friday is the only day off: Thursday and Friday give Saturday. A date typed on the draft that is later is kept, and moves to the next working day on or after it when it falls on a day off, by the same calendar (typed Friday, delivered Saturday); an earlier one, or none, is replaced.
 
 The truck is **frozen on the order**: changing the pré-vendeur's truck later moves no confirmed commande. As for every order on a truck (phase 36), it goes to **whoever drives that truck** until it is delivered. A replay of the confirmation with the same key returns the first answer and changes nothing. The commandes of other sellers are confirmed as before.
 

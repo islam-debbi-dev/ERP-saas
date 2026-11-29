@@ -380,6 +380,17 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
       }
     });
 
+    it('moves a later typed date off a day that is not worked to the next one', async () => {
+      // A Monday; Friday 4 December is off.
+      clock.set('2026-11-30');
+      const order = await confirmed(preA, undefined, { requestedDate: '2026-12-04' });
+      expect(order.requestedDate).toBe('2026-12-05');
+      expect((await orderOf(order.id)).requestedDate).toBe('2026-12-05');
+      // A later working day typed stays as it is.
+      const saturday = await confirmed(preA, undefined, { requestedDate: '2026-12-05' });
+      expect(saturday.requestedDate).toBe('2026-12-05');
+    });
+
     it("follows the order's seller, whoever confirms it", async () => {
       clock.set(THURSDAY);
       const order = await draft(preA, (await client()).id);
