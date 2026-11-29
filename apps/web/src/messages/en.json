@@ -2651,7 +2651,9 @@
       "byPersonUndated": "Will be delivered by {driver}. No date set.",
       "toAssign": "To assign",
       "toAssignHelp": "This order has no delivery driver and no truck.",
-      "assign": "Assign"
+      "assign": "Assign",
+      "emptyTitle": "Nothing to assign",
+      "emptyDescription": "Every confirmed order has a delivery driver or a truck."
     }
   },
   "geo": {

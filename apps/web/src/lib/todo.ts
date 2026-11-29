@@ -47,7 +47,7 @@ export function todoAction(i: TodoItem): TodoAction | null {
       return { kind: 'order', href: `/achats/nouveau?${qs.toString()}` };
     }
     case 'ORDER_TO_ASSIGN':
-      return { kind: 'assign', href: '/commandes' };
+      return { kind: 'assign', href: '/commandes?aAssigner=1' };
     case 'ORDER_TO_CONFIRM':
       return { kind: 'confirm', href: `/commandes/${i.id}` };
     case 'DRAFT_OLD':

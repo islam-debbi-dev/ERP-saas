@@ -1,15 +1,16 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { ClipboardList, Loader2, Plus, TriangleAlert } from 'lucide-react';
+import { ClipboardList, Loader2, Plus, TriangleAlert, Truck } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
 import {
   DELIVERY_ACTIVITIES,
   Feature,
+  OFFICE_ROLES,
   ORDER_STATUSES,
   type OrderDto,
   type OrderStatus,
@@ -25,7 +26,7 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
-import { useOrderPages } from '@/lib/tournees';
+import { useOrderPages, useToAssignCount } from '@/lib/tournees';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { cn } from '@/lib/utils';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -58,7 +59,15 @@ function Orders() {
   const deliveryTrucks = (vehicles.data ?? []).filter(
     (v) => v.active && !!v.vehicleType && DELIVERY_ACTIVITIES.includes(v.vehicleType.activity),
   );
-  const pages = useOrderPages({ status, deliveryVehicleId: deliveryVehicleId || undefined });
+  // "À assigner" (phase 40d) lives in the URL: the dashboard's "À faire" opens it.
+  const planner = !!role && OFFICE_ROLES.includes(role);
+  const toAssign = useSearchParams().get('aAssigner') === '1' && planner;
+  const toAssignCount = useToAssignCount(planner);
+  const showToAssign = (on: boolean) =>
+    router.replace(on ? '/commandes?aAssigner=1' : '/commandes', { scroll: false });
+  const pages = useOrderPages(
+    toAssign ? { toAssign } : { status, deliveryVehicleId: deliveryVehicleId || undefined },
+  );
 
   const create = useMutation({
     mutationFn: (clientId: string) =>
@@ -95,9 +104,38 @@ function Orders() {
         }
       />
 
-      <StatusFilter value={status} onChange={setStatus} />
+      <StatusFilter
+        value={toAssign ? null : status}
+        onChange={(next) => {
+          setStatus(next);
+          if (toAssign) showToAssign(false);
+        }}
+        leading={
+          planner ? (
+            <Chip pressed={toAssign} onClick={() => showToAssign(!toAssign)}>
+              <Truck className="size-5" aria-hidden />
+              {t('delivery.toAssign')}
+              {toAssignCount.data !== undefined ? (
+                <span
+                  className={cn(
+                    'num inline-flex min-w-7 items-center justify-center rounded-full px-2 text-sm font-semibold',
+                    toAssign
+                      ? 'bg-primary-foreground text-primary'
+                      : toAssignCount.data === '0'
+                        ? 'bg-muted text-muted-foreground'
+                        : 'bg-amber-500/20 text-amber-900 dark:text-amber-300',
+                  )}
+                  data-testid="to-assign-count"
+                >
+                  <bdi dir="ltr">{toAssignCount.data}</bdi>
+                </span>
+              ) : null}
+            </Chip>
+          ) : null
+        }
+      />
 
-      {deliveryTrucks.length > 0 && role !== 'LIVREUR' && role !== 'PREVENDEUR' ? (
+      {!toAssign && deliveryTrucks.length > 0 && role !== 'LIVREUR' && role !== 'PREVENDEUR' ? (
         <NativeSelect
           aria-label={tv('deliveryVehicle')}
           className="sm:max-w-xs"
@@ -117,6 +155,8 @@ function Orders() {
         items={items}
         pending={pages.isPending}
         error={pages.isError ? errorMessage(pages.error) : null}
+        emptyTitle={toAssign ? t('delivery.emptyTitle') : undefined}
+        emptyDescription={toAssign ? t('delivery.emptyDescription') : undefined}
       />
 
       {pages.hasNextPage ? (
@@ -147,31 +187,51 @@ function Orders() {
 export function StatusFilter({
   value,
   onChange,
+  leading,
 }: {
-  value: OrderStatus | undefined;
+  /** null = no status chip is the current filter. */
+  value: OrderStatus | undefined | null;
   onChange: (status: OrderStatus | undefined) => void;
+  /** Another filter, first in the row. */
+  leading?: ReactNode;
 }) {
   const t = useTranslations('orders');
   const options: (OrderStatus | undefined)[] = [undefined, ...ORDER_STATUSES];
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label={t('filterStatus')}>
+      {leading}
       {options.map((s) => (
-        <button
-          key={s ?? 'all'}
-          type="button"
-          aria-pressed={value === s}
-          onClick={() => onChange(s)}
-          className={cn(
-            'min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-            value === s
-              ? 'border-primary bg-primary text-primary-foreground'
-              : 'bg-background hover:bg-muted',
-          )}
-        >
+        <Chip key={s ?? 'all'} pressed={value === s} onClick={() => onChange(s)}>
           {s ? t(`status${s}`) : t('all')}
-        </button>
+        </Chip>
       ))}
     </div>
+  );
+}
+
+function Chip({
+  pressed,
+  onClick,
+  children,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={cn(
+        'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        pressed
+          ? 'border-primary bg-primary text-primary-foreground'
+          : 'bg-background hover:bg-muted',
+      )}
+    >
+      {children}
+    </button>
   );
 }
 

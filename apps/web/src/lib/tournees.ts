@@ -45,6 +45,8 @@ export interface OrderFilters {
   livreurId?: string;
   /** The truck that delivers (phase 36). */
   deliveryVehicleId?: string;
+  /** "À assigner" (phase 40d): confirmed, with no livreur and no delivery truck. */
+  toAssign?: boolean;
 }
 
 export function useRoutes() {
@@ -120,12 +122,36 @@ export function useOrderPages(filters: OrderFilters = {}) {
       if (filters.status) params.set('status', filters.status);
       if (filters.livreurId) params.set('livreurId', filters.livreurId);
       if (filters.deliveryVehicleId) params.set('deliveryVehicleId', filters.deliveryVehicleId);
+      if (filters.toAssign) params.set('toAssign', 'true');
       if (warehouseId) params.set('warehouseId', warehouseId);
       if (pageParam) params.set('cursor', pageParam);
       return api.request<OrderPage>(`/orders?${params.toString()}`, { signal });
     },
     getNextPageParam: (last) => last.nextCursor,
     enabled: on,
+  });
+}
+
+/** The most the API gives in one page: beyond it the count reads "100+". */
+const TO_ASSIGN_COUNT_LIMIT = 100;
+
+/** How many commandes the "À assigner" list holds, with the dépôt filter of the list. */
+export function useToAssignCount(enabled: boolean) {
+  const warehouseId = useWarehouseFilter();
+  const on = useFeature(Feature.TOURNEES);
+  return useQuery({
+    // Under the orders key: every order change counts again.
+    queryKey: [...tourneeKeys.orders, 'to-assign-count', warehouseId],
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({
+        toAssign: 'true',
+        limit: String(TO_ASSIGN_COUNT_LIMIT),
+      });
+      if (warehouseId) params.set('warehouseId', warehouseId);
+      const page = await api.request<OrderPage>(`/orders?${params.toString()}`, { signal });
+      return `${page.items.length}${page.nextCursor ? '+' : ''}`;
+    },
+    enabled: enabled && on,
   });
 }
 

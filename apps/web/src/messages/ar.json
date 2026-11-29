@@ -2651,7 +2651,9 @@
       "byPersonUndated": "سيسلّمها {driver}. التاريخ غير محدد.",
       "toAssign": "بانتظار التعيين",
       "toAssignHelp": "لا يوجد موزع ولا مركبة لهذه الطلبية.",
-      "assign": "تعيين"
+      "assign": "تعيين",
+      "emptyTitle": "لا شيء للتعيين",
+      "emptyDescription": "كل طلبية مؤكدة لها موزع أو مركبة."
     }
   },
   "geo": {

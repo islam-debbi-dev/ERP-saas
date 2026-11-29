@@ -2651,7 +2651,9 @@
       "byPersonUndated": "Sera livrée par {driver}. Date non fixée.",
       "toAssign": "À assigner",
       "toAssignHelp": "Aucun livreur ni camion pour cette commande.",
-      "assign": "Assigner"
+      "assign": "Assigner",
+      "emptyTitle": "Rien à assigner",
+      "emptyDescription": "Chaque commande confirmée a un livreur ou un camion."
     }
   },
   "geo": {
