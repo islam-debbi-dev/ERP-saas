@@ -129,7 +129,7 @@ function LinkedTruckDialog({
         ) : (
           <form
             id="linked-truck-form"
-            className="min-h-0 overflow-y-auto md:max-h-[50dvh]"
+            className="min-h-0 overflow-y-auto p-0.5 md:max-h-[50dvh]"
             onSubmit={(e) => {
               e.preventDefault();
               save.mutate(value || null, {

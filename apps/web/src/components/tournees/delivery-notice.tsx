@@ -22,10 +22,7 @@ export function DeliveryNotice({ order, onAssign }: { order: OrderDto; onAssign?
         className="flex flex-col gap-3 rounded-lg border border-amber-600/50 bg-amber-500/10 p-4 md:flex-row md:items-center"
         data-testid="delivery-notice"
       >
-        <TriangleAlert
-          className="size-8 shrink-0 text-amber-700 dark:text-amber-400"
-          aria-hidden
-        />
+        <TriangleAlert className="size-8 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="text-xl font-semibold">{t('toAssign')}</p>
           <p className="text-base">{t('toAssignHelp')}</p>

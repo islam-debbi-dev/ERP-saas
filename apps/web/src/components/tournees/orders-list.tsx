@@ -278,10 +278,11 @@ export function OrderCards({
                 className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-medium" title={o.client.name}>
-                    {o.client.name}
+                  {/* Wrapped, not cut: in Arabic a cut Latin name loses its first letters. */}
+                  <p className="font-medium break-words">
+                    <bdi>{o.client.name}</bdi>
                   </p>
-                  <p className="truncate text-xs text-muted-foreground">
+                  <p className="text-xs break-words text-muted-foreground">
                     {o.number ? (
                       <span dir="ltr" className="num">
                         {o.number}
