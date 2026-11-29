@@ -525,7 +525,7 @@ export const orderListQuerySchema = z.object({
   warehouseId: id.optional(),
   /**
    * "À assigner" (phase 40d): confirmed commandes with neither a livreur nor a delivery
-   * truck. Same visibility as the list.
+   * truck, or on a delivery truck switched off or archived. Same visibility as the list.
    */
   toAssign: z
     .enum(['true', 'false'])

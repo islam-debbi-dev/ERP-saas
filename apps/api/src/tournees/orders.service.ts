@@ -59,11 +59,17 @@ const orderInclude = {
 
 type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
 
-/** "À assigner" (phase 40d): confirmed, and neither a person nor a truck delivers it. */
+/**
+ * "À assigner" (phase 40d): confirmed and no livreur will see it. Neither a person nor a
+ * truck delivers it, or its delivery truck is switched off or archived: the order follows
+ * the truck, whoever else is named on it.
+ */
 const TO_ASSIGN = {
   status: OrderStatus.CONFIRMED,
-  livreurId: null,
-  deliveryVehicleId: null,
+  OR: [
+    { livreurId: null, deliveryVehicleId: null },
+    { deliveryVehicle: { is: { OR: [{ active: false }, { deletedAt: { not: null } }] } } },
+  ],
 } satisfies Prisma.OrderWhereInput;
 
 /** Who may hand over the goods of an order. */

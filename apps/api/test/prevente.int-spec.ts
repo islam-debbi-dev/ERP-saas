@@ -481,6 +481,66 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
       expect(await countOf(supB)).toBe(before.supB);
     });
 
+    it('is "à assigner" again when its truck is switched off or archived', async () => {
+      for (const change of ['off', 'archived'] as const) {
+        // With a driver, so the commande also carries a livreur.
+        const man = await member(d, 'LIVREUR', supA.id);
+        const doomed = await truck(man.id);
+        await link(d, preA.id, doomed.id).expect(200);
+        const waiting = await confirmed(preA);
+        const delivered = await confirmed(preA);
+        await as(man)
+          .post(`/orders/${delivered.id}/deliver`, {
+            lines: [{ orderLineId: delivered.lines[0]!.id, qty: '1' }],
+          })
+          .expect(200);
+        expect(waiting).toMatchObject({
+          deliveryVehicle: { id: doomed.id },
+          livreur: { id: man.id },
+        });
+        expect(await toAssign(d)).not.toContain(waiting.id);
+        const countOf = async (by: Who) => (await todoItem(by))?.count ?? 0;
+        const before = { owner: await countOf(d), supA: await countOf(supA) };
+        const beforeB = await countOf(supB);
+
+        if (change === 'off') {
+          await tamper(t)`UPDATE warehouses SET active = false WHERE id = ${doomed.id}::uuid`;
+        } else {
+          await tamper(
+            t,
+          )`UPDATE warehouses SET "deletedAt" = now(), active = false WHERE id = ${doomed.id}::uuid`;
+        }
+        // Nobody sees it on his day any more.
+        clock.set(waiting.requestedDate!);
+        expect(orderIds(await deliveries(man))).not.toContain(waiting.id);
+        clock.reset();
+        for (const who of [d, manager, supA, chef, storekeeper]) {
+          const ids = await toAssign(who);
+          expect(ids).toContain(waiting.id);
+          expect(ids).not.toContain(delivered.id);
+        }
+        for (const who of [supB, other]) {
+          expect(await toAssign(who)).not.toContain(waiting.id);
+        }
+        expect(await countOf(d)).toBe(before.owner + 1);
+        expect(await countOf(supA)).toBe(before.supA + 1);
+        expect(await countOf(supB)).toBe(beforeB);
+
+        if (change === 'off') {
+          // Switched on again, the truck takes it back.
+          await tamper(t)`UPDATE warehouses SET active = true WHERE id = ${doomed.id}::uuid`;
+          expect(await toAssign(d)).not.toContain(waiting.id);
+          await tamper(t)`UPDATE warehouses SET active = false WHERE id = ${doomed.id}::uuid`;
+        }
+
+        // Put on a livreur, it leaves the list.
+        await as(d).patch(`/orders/${waiting.id}/livreur`, { livreurId: livA.id }).expect(200);
+        expect(await toAssign(d)).not.toContain(waiting.id);
+        expect(await countOf(d)).toBe(before.owner);
+      }
+      await link(d, preA.id, truckA.id).expect(200);
+    });
+
     it('ignores a truck switched off or archived since it was linked', async () => {
       for (const change of ['off', 'archived'] as const) {
         const gone = await truck();
