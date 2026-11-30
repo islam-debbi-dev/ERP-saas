@@ -270,8 +270,9 @@ export class UsersService {
         throw new AppException(ErrorCode.USER_DEACTIVATED, 'Reactivate this user first');
       }
       assertPreSeller(target.role);
-      if (input.vehicleId === target.linkedVehicleId) return;
+      // Checked even when nothing changes: the answer names the truck's driver.
       await this.checkLinkedVehicle(tx, actor, id, input.vehicleId);
+      if (input.vehicleId === target.linkedVehicleId) return;
       await this.writeLinkedVehicle(tx, id, target.linkedVehicleId, input.vehicleId);
     });
     const user = await this.prisma.db.user.findUniqueOrThrow({

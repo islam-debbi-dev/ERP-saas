@@ -629,6 +629,33 @@ describe('pré-vente QA (phase 40d, independent)', () => {
         });
       }
     });
+
+    it('answers saving the same truck again as any other value, without its driver', async () => {
+      const theirs = await crew();
+      const pre = await member(d, 'PREVENDEUR', supA.id);
+      const man = await member(d, 'LIVREUR', supB.id);
+      const lorry = await truck(man.id);
+      // The office linked a pré-vendeur of team A to a truck of team B.
+      await link(d, pre.id, lorry.id).expect(200);
+      for (const who of [supA, chef]) {
+        const res = await link(who, pre.id, lorry.id);
+        expect(res.status).toBe(403);
+        expect(errorOf(res)).toMatchObject({
+          code: ErrorCode.FORBIDDEN,
+          details: { field: 'vehicleId' },
+        });
+        expect(JSON.stringify(res.body)).not.toContain(man.fullName);
+        expect(JSON.stringify(res.body)).not.toContain(man.id);
+      }
+      // Who may link it saves it again as before; so does a lead with his own team's truck.
+      await link(d, pre.id, lorry.id).expect(200);
+      await link(supA, theirs.pre.id, theirs.lorry.id).expect(200);
+      // Switched off afterwards: no longer a value anyone may save; clearing still is.
+      await as(d).patch(`/warehouses/${lorry.id}`, { active: false }).expect(200);
+      expect((await link(d, pre.id, lorry.id)).status).toBe(422);
+      await link(d, pre.id, null).expect(200);
+      await link(supA, pre.id, null).expect(200);
+    });
   });
 
   // ------------------------------------------------------------------ 5. edges

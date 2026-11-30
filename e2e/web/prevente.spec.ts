@@ -624,8 +624,8 @@ for (const locale of ['ar', 'fr'] as const) {
     await api(`/warehouses/${spare.id}`, 'PATCH', { active: false });
 
     // A pré-vendeur reads the same, without the button.
-    await link(confirming, doomed);
     await api(`/warehouses/${doomed.id}`, 'PATCH', { active: true });
+    await link(confirming, doomed);
     const mine = await confirm(await draft(confirming, client));
     await api(`/warehouses/${doomed.id}`, 'PATCH', { active: false });
     const theirs = (await open(preSession, locale, `/commandes/${mine.id}`)).getByTestId(
