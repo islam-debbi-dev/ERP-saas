@@ -153,6 +153,11 @@ model Tenant {
   geoRadiusM      Int          @default(150) @db.SmallInt
   geoMaxAccuracyM Int          @default(200) @db.SmallInt
 
+  /// Work calendar of the sales figures (phase 40e): ISO weekdays that are not worked
+  /// (1 = Monday, 5 = Friday, 7 = Sunday; `Route.weekdays` uses 0 = Sunday). At least one
+  /// day stays worked (CHECK in the migration). Not the DRH calendar below.
+  weeklyOffDays Int[] @default([5]) @db.SmallInt
+
   // DRH calendar (phase 31). Weekly rest days: 0 = Sunday, default Friday.
   hrRestDays         Int[]   @default([5])
   hrDailyHours       Int     @default(8) @db.SmallInt
@@ -282,6 +287,7 @@ model Tenant {
   leaveRequests            LeaveRequest[]
   leaveEntries             LeaveEntry[]
   routeDayOverrides        RouteDayOverride[]
+  holidays                 TenantHoliday[]
 
   @@map("tenants")
 }
@@ -344,6 +350,9 @@ model User {
   zoneAssignments        SellerZoneAssignment[]  @relation("ZoneAssignee")
   zoneAssignmentsMade    SellerZoneAssignment[]  @relation("ZoneAssigner")
   routeDayOverrides      RouteDayOverride[]      @relation("RouteDayCreator")
+  supervisedSales        Sale[]                  @relation("SaleSupervisor")
+  areaSales              Sale[]                  @relation("SaleAreaManager")
+  holidaysAdded          TenantHoliday[]         @relation("HolidayCreator")
 
   @@index([tenantId, role])
   @@index([tenantId, managerId])
@@ -548,6 +557,8 @@ model Product {
   /// Per base unit, for import cost allocation by weight / volume (phase 22).
   weightKg    Decimal?  @db.Decimal(12, 3)
   volumeM3    Decimal?  @db.Decimal(12, 4)
+  /// The product's "caisse" for the statistics (phase 40e): one of its live units.
+  statsUnitId String?   @db.Uuid
   active      Boolean   @default(true)
   /// Optimistic lock: every update must send the version it read.
   version     Int       @default(1)
@@ -559,7 +570,8 @@ model Product {
   category            Category?              @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   brand               Brand?                 @relation(fields: [brandId], references: [id], onDelete: Restrict)
   baseUnit            Unit                   @relation(fields: [baseUnitId], references: [id])
-  units               ProductUnit[]
+  units               ProductUnit[]          @relation("ProductUnits")
+  statsUnit           ProductUnit?           @relation("ProductStatsUnit", fields: [statsUnitId], references: [id], onDelete: Restrict)
   prices              ProductPrice[]
   stock               ProductStock?
   stockMovements      StockMovement[]
@@ -578,6 +590,7 @@ model Product {
   @@index([tenantId, designation])
   @@index([tenantId, categoryId])
   @@index([tenantId, brandId])
+  @@index([tenantId, statsUnitId])
   @@map("products")
 }
 
@@ -598,9 +611,10 @@ model ProductUnit {
   updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
 
   tenant  Tenant         @relation(fields: [tenantId], references: [id])
-  product Product        @relation(fields: [productId], references: [id])
+  product Product        @relation("ProductUnits", fields: [productId], references: [id])
   unit    Unit           @relation(fields: [unitId], references: [id])
   prices  ProductPrice[]
+  statsOf Product[]      @relation("ProductStatsUnit")
 
   /// One barcode per tenant across all units (NULLs are allowed many times).
   @@unique([tenantId, barcode])
@@ -1265,6 +1279,13 @@ model Sale {
   createdBy      String?      @db.Uuid
   /// Who made the sale (phase 14); frozen at validation, changed only through a reassign.
   sellerId       String?      @db.Uuid
+  /// Frozen at validation with the seller's team, recomputed on a seller reassign (phase
+  /// 40e): his supervisor and chef de zone then.
+  supervisorId   String?      @db.Uuid
+  areaManagerId  String?      @db.Uuid
+  /// Frozen at validation (phase 40e): the route planned that day with this client, of
+  /// the seller's truck or his own; null = off plan. A reassign keeps it.
+  routeId        String?      @db.Uuid
   /// The dépôt the goods enter or leave (phase 15); nullable until the contract release.
   /// On a draft: the dépôt chosen so far (null = decided at validation).
   warehouseId    String?      @db.Uuid
@@ -1286,6 +1307,9 @@ model Sale {
   payments           Payment[]
   paymentAllocations PaymentAllocation[]
   order              Order?
+  supervisor         User?               @relation("SaleSupervisor", fields: [supervisorId], references: [id], onDelete: Restrict)
+  areaManager        User?               @relation("SaleAreaManager", fields: [areaManagerId], references: [id], onDelete: Restrict)
+  route              Route?              @relation(fields: [routeId], references: [id], onDelete: Restrict)
 
   @@unique([tenantId, number])
   @@index([tenantId, createdAt])
@@ -1295,6 +1319,9 @@ model Sale {
   /// Dashboard and reports: validated sales by validation time.
   @@index([tenantId, status, validatedAt])
   @@index([tenantId, sellerId, validatedAt])
+  @@index([tenantId, supervisorId])
+  @@index([tenantId, areaManagerId])
+  @@index([tenantId, routeId])
   @@map("sales")
 }
 
@@ -1324,6 +1351,9 @@ model SaleLine {
   /// Frozen at validation (phase 37): qtyBase × the product's weight then; null when the
   /// product had none, and on lines written before phase 37.
   weightKg       Decimal? @db.Decimal(14, 3)
+  /// Frozen at validation (phase 40e): qtyBase / the factor of the product's caisse unit
+  /// then; null when it had none, and on lines written before phase 40e.
+  caisses        Decimal? @db.Decimal(14, 3)
   /// For facture lines copied from a BL line.
   sourceLineId   String?  @db.Uuid
   /// Promotions (phase 20): a free line (UG) is priced 0 and points to its paid line.
@@ -1387,6 +1417,8 @@ model SaleReturnLine {
   lineHt      Decimal  @db.Decimal(14, 2)
   /// Frozen weight of what came back (phase 37), like `SaleLine.weightKg`.
   weightKg    Decimal? @db.Decimal(14, 3)
+  /// The share of the caisses frozen on the sale line (phase 40e).
+  caisses     Decimal? @db.Decimal(14, 3)
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
 
   tenant   Tenant     @relation(fields: [tenantId], references: [id])
@@ -2148,6 +2180,7 @@ model Route {
   stops        RouteStop[]
   dayOverrides RouteDayOverride[]
   visits       Visit[]
+  sales        Sale[]
 
   @@index([tenantId, sellerId])
   @@index([tenantId, vehicleId])
@@ -2198,6 +2231,24 @@ model RouteDayOverride {
   @@index([tenantId, routeId, date])
   @@index([tenantId, clientId])
   @@map("route_day_overrides")
+}
+
+/// A day the company does not work (phase 40e). Typed by the company: there is no built-in
+/// national list. Not `PublicHoliday`, which is the DRH calendar of pointage and congés.
+model TenantHoliday {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid
+  /// An Africa/Algiers day.
+  date      DateTime @db.Date
+  name      String   @db.VarChar(80)
+  createdBy String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  tenant  Tenant @relation(fields: [tenantId], references: [id])
+  creator User   @relation("HolidayCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, date])
+  @@map("tenant_holidays")
 }
 
 enum RouteDayAction {
