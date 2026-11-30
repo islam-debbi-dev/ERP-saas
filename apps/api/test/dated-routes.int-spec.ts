@@ -21,6 +21,7 @@ import {
   type RouteDto,
   type StatsVisitsDto,
   type TodayDto,
+  type TourneeReportDto,
   type VisitOutcome,
   type WarehouseDto,
   weekdayOf,
@@ -648,6 +649,71 @@ describe('dated routes (phase 40c)', () => {
       expect(idsOf((await dayOf(supA, r.id)).stops)).toEqual([b.id]);
     });
 
+    it('drops for good a change that new stops make empty, today and later, not before', async () => {
+      const r = await route({ vehicleId: vehicle.id }, [a.id, b.id]);
+      const past = today();
+      await putDay(supA, r.id, [remove(a), add(y)], past).expect(200);
+      clock.advanceDays(1);
+      const now = today();
+      const later = addDays(now, 5);
+      await putDay(supA, r.id, [remove(a), add(y)], now).expect(200);
+      await putDay(supA, r.id, [remove(a), remove(b), add(y)], later).expect(200);
+      const rowsOn = async (date: string) =>
+        (
+          await asTenant(d.tenantId, () =>
+            t.prisma.db.routeDayOverride.findMany({
+              where: { routeId: r.id, date: new Date(`${date}T00:00:00.000Z`) },
+            }),
+          )
+        )
+          .map((o) => `${o.action} ${o.clientId}`)
+          .sort();
+      const pastRows = await rowsOn(past);
+      // A leaves the stops, Y becomes one: the REMOVE of A and the ADD of Y are empty.
+      await setStops(r.id, [b.id, y.id], manager);
+      expect(await rowsOn(now)).toEqual([]);
+      expect(await rowsOn(later)).toEqual([`REMOVE ${b.id}`]);
+      expect(await rowsOn(past)).toEqual(pastRows);
+      // A comes back and Y leaves: nothing old comes back with them.
+      await setStops(r.id, [a.id, b.id], manager);
+      expect(idsOf((await dayOf(supA, r.id, now)).stops)).toEqual([a.id, b.id]);
+      expect(idsOf((await dayOf(supA, r.id, later)).stops)).toEqual([a.id]);
+      const audit = await asTenant(d.tenantId, () =>
+        t.prisma.db.auditLog.findMany({
+          where: { entityId: r.id, action: 'ROUTE_DAY_SET', userId: manager.id },
+        }),
+      );
+      expect(
+        audit
+          .map((l) => ({ before: l.before, after: l.after }))
+          .sort((p, q) =>
+            (p.before as { date: string }).date.localeCompare((q.before as { date: string }).date),
+          ),
+      ).toEqual([
+        {
+          before: {
+            date: now,
+            overrides: [
+              { clientId: a.id, action: 'REMOVE', position: null },
+              { clientId: y.id, action: 'ADD', position: null },
+            ],
+          },
+          after: { date: now, overrides: [] },
+        },
+        {
+          before: {
+            date: later,
+            overrides: [
+              { clientId: a.id, action: 'REMOVE', position: null },
+              { clientId: b.id, action: 'REMOVE', position: null },
+              { clientId: y.id, action: 'ADD', position: null },
+            ],
+          },
+          after: { date: later, overrides: [{ clientId: b.id, action: 'REMOVE', position: null }] },
+        },
+      ]);
+    });
+
     it('lets one of two planners who read the same day save it', async () => {
       const r = await route({ vehicleId: vehicle.id }, [a.id]);
       const results = await Promise.all([
@@ -658,6 +724,39 @@ describe('dated routes (phase 40c)', () => {
       const lost = results.find((res) => res.status === 409)!;
       expect(errorOf(lost).code).toBe(ErrorCode.ROUTE_STOPS_CHANGED);
       expect((await changesOf(supA, r.id)).overrides).toHaveLength(1);
+    });
+
+    it('refuses a save from a day where another planner has moved a client', async () => {
+      const r = await route({ vehicleId: vehicle.id }, [a.id, b.id]);
+      await putDay(supA, r.id, [add(x, 1)]).expect(200);
+      const read = [{ clientId: x.id, action: 'ADD', position: 1 }];
+      // The other planner moves him: same client, same action, another place.
+      await putDay(manager, r.id, [add(x, 2)], today(), read).expect(200);
+      const late = await putDay(supA, r.id, [add(x, 1), remove(a)], today(), read).expect(409);
+      expect(errorOf(late).code).toBe(ErrorCode.ROUTE_STOPS_CHANGED);
+      expect(idsOf((await dayOf(supA, r.id)).stops)).toEqual([a.id, x.id, b.id]);
+      // From what is there now it saves; no position means "at the end", also in a base.
+      await putDay(supA, r.id, [add(x)], today(), [
+        { clientId: x.id, action: 'ADD', position: 2 },
+      ]).expect(200);
+      await putDay(supA, r.id, [], today(), [{ clientId: x.id, action: 'ADD' }]).expect(200);
+    });
+
+    it('shows the ADDs without a position in the order of the last saved list', async () => {
+      const r = await route({ vehicleId: vehicle.id }, [a.id]);
+      await putDay(supA, r.id, [add(x)]).expect(200);
+      const res = await putDay(manager, r.id, [add(y), add(x)]).expect(200);
+      expect(idsOf((await dayOf(supA, r.id)).stops)).toEqual([a.id, y.id, x.id]);
+      // The one who stayed is still signed by who added him.
+      expect(
+        (res.body as RouteDayOverridesDto).overrides.map((o) => [o.client.id, o.createdBy?.id]),
+      ).toEqual([
+        [y.id, manager.id],
+        [x.id, supA.id],
+      ]);
+      // And the order changes again with no new client at all.
+      await putDay(supA, r.id, [add(x), add(y)]).expect(200);
+      expect(idsOf((await dayOf(supA, r.id)).stops)).toEqual([a.id, x.id, y.id]);
     });
 
     it('is for planners with reach on the route', async () => {
@@ -785,6 +884,10 @@ describe('dated routes (phase 40c)', () => {
   // ------------------------------------------------------------------ one count everywhere
 
   describe('one planned count everywhere', () => {
+    const reportOf = async (from: string, to: string, extra: string) =>
+      (await as(d).get(`/tournees/reports?from=${from}&to=${to}&${extra}`).expect(200))
+        .body as TourneeReportDto;
+
     it('gives the same figures in the statistics, /me/routes and planOfDay', async () => {
       const seller = await member(d, 'SELLER');
       const v = await truck(seller.id);
@@ -812,6 +915,20 @@ describe('dated routes (phase 40c)', () => {
       await putDay(d, main.id, [remove(b), add(x)], first).expect(200);
       await putDay(d, main.id, [add(y, 2), add(later)], second).expect(200);
       await setStops(main.id, [a.id, b.id, c.id, shared.id, gone.id, later.id]);
+      // Saving the stops dropped that ADD. A row left from before it did so still counts
+      // the client once: put it back, so the SQL and planOfDay are held to that too.
+      await asTenant(d.tenantId, () =>
+        t.prisma.db.routeDayOverride.create({
+          data: {
+            tenantId: d.tenantId,
+            routeId: main.id,
+            date: new Date(`${second}T00:00:00.000Z`),
+            clientId: later.id,
+            action: 'ADD',
+            createdBy: d.auth.user.id,
+          },
+        }),
+      );
       await as(d).del(`/clients/${gone.id}`).expect(204);
       const by = { seller, vehicleId: v.id };
       await visit({ ...by, client: a, outcome: 'SALE', day: first });
@@ -869,6 +986,16 @@ describe('dated routes (phase 40c)', () => {
           visited: phone.visited,
           productive: phone.productive,
         }).toEqual(want);
+        // The tournée reports, by seller and by truck.
+        const stopsOf = { plannedStops: want.planned, visitedStops: want.visited };
+        expect([date, (await reportOf(date, date, `sellerId=${seller.id}`)).rows]).toEqual([
+          date,
+          [expect.objectContaining(stopsOf)],
+        ]);
+        expect([
+          date,
+          (await reportOf(date, date, `by=vehicle&vehicleId=${v.id}`)).vehicleRows,
+        ]).toEqual([date, [expect.objectContaining(stopsOf)]]);
       }
       // Over the three days the statistics are the sum of the days.
       const all = (
@@ -878,6 +1005,13 @@ describe('dated routes (phase 40c)', () => {
       ).body as StatsVisitsDto;
       expect(all.totals.find((cell) => cell.measure === 'visitsPlanned')!.value).toBe('16');
       expect((await todayOf(seller)).planned).toBe(expected[third]!.planned);
+      const overSpan = { plannedStops: 16, visitedStops: 5 };
+      expect((await reportOf(first, third, `sellerId=${seller.id}`)).rows).toEqual([
+        expect.objectContaining(overSpan),
+      ]);
+      expect((await reportOf(first, third, `by=vehicle&vehicleId=${v.id}`)).vehicleRows).toEqual([
+        expect.objectContaining(overSpan),
+      ]);
     });
   });
 

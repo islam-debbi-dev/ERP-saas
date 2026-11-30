@@ -4,10 +4,17 @@ import { ArrowLeft, ArrowRightLeft, History, Loader2, ShieldAlert } from 'lucide
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Feature, isFieldSeller, isTeamLead, type SellerZoneAssignmentDto } from '@erp/shared';
+import {
+  Feature,
+  isFieldSeller,
+  isTeamLead,
+  Role,
+  type SellerZoneAssignmentDto,
+} from '@erp/shared';
 import { EmptyState } from '@/components/shared/empty-state';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
+import { LinkedTruckCard } from '@/components/vehicles/linked-truck';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -98,6 +105,9 @@ function MemberZone({ userId }: { userId: string }) {
         </div>
       ) : (
         <>
+          {member?.role === Role.PREVENDEUR ? (
+            <LinkedTruckCard userId={userId} truck={member.linkedVehicle} />
+          ) : null}
           <Card className="gap-3 py-4" data-testid="current-zone">
             <CardHeader>
               <CardTitle role="heading" aria-level={2} className="text-base">

@@ -245,10 +245,7 @@ export const putRouteDayOverridesSchema = z.object({
     )
     .max(600)
     .refine(uniqueClients, { message: 'duplicate_client' }),
-  base: z
-    .array(z.object({ clientId: id, action: z.enum(ROUTE_DAY_ACTIONS) }))
-    .max(600)
-    .optional(),
+  base: z.array(dayOverrideItem).max(600).optional(),
 });
 export type PutRouteDayOverridesInput = z.infer<typeof putRouteDayOverridesSchema>;
 
@@ -467,6 +464,24 @@ export const assignLivreurSchema = z
   });
 export type AssignLivreurInput = z.infer<typeof assignLivreurSchema>;
 
+/** The delivery truck of a pré-vendeur (phase 40d); null = none. */
+export const setLinkedVehicleSchema = z.object({ vehicleId: id.nullable() });
+export type SetLinkedVehicleInput = z.infer<typeof setLinkedVehicleSchema>;
+
+/** A pré-vendeur's delivery truck, with who drives it now. */
+export interface LinkedVehicleRef {
+  id: string;
+  name: string;
+  driver: UserRef | null;
+}
+
+export interface LinkedVehicleDto {
+  /** The pré-vendeur. */
+  userId: string;
+  /** null = none, or the truck linked before is archived or switched off. */
+  linkedVehicle: LinkedVehicleRef | null;
+}
+
 export const cancelOrderSchema = z.object({ reason });
 export type CancelOrderInput = z.infer<typeof cancelOrderSchema>;
 
@@ -508,6 +523,14 @@ export const orderListQuerySchema = z.object({
   clientId: id.optional(),
   /** Only this dépôt (phase 24); one outside the user's reach gives nothing. */
   warehouseId: id.optional(),
+  /**
+   * "À assigner" (phase 40d): confirmed commandes with neither a livreur nor a delivery
+   * truck, or on a delivery truck switched off or archived. Same visibility as the list.
+   */
+  toAssign: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
   /** Requested delivery date range. */
   from: dateString.optional(),
   to: dateString.optional(),
@@ -554,6 +577,11 @@ export interface OrderDto {
   /** The prévendeur's truck at creation, and the delivery truck (phase 36). */
   vehicle: VehicleRef | null;
   deliveryVehicle: VehicleRef | null;
+  /**
+   * "À assigner", by the rule of the list's `toAssign` filter. With a delivery truck on the
+   * order, it says that truck is switched off or archived.
+   */
+  toAssign: boolean;
   warehouse: { id: string; name: string } | null;
   requestedDate: string | null;
   note: string | null;
@@ -608,6 +636,79 @@ export interface DeliverOrderResultDto {
   change: string;
   /** The position check of the delivery (phase 39, A3); absent when not checked. */
   geoCheck?: GeoCheckResultDto | null;
+}
+
+// ---------------------------------------------------------------- livreur's day (phase 40d)
+
+export const meDeliveriesQuerySchema = z.object({
+  /** Delivery date, Algiers day; omitted = today. */
+  date: routeDaySchema.optional(),
+});
+export type MeDeliveriesQuery = z.infer<typeof meDeliveriesQuerySchema>;
+
+export interface MeDeliveryOrderDto {
+  id: string;
+  number: string | null;
+  status: 'CONFIRMED' | 'DELIVERED';
+  /**
+   * The client's 1-based rank in the pré-vendeur's route of the day the order was
+   * confirmed; null = not on it (those come after, by confirmation time).
+   */
+  position: number | null;
+  /** The delivery date (Algiers day); null on the undated ones. */
+  requestedDate: string | null;
+  /** Who took the commande, pré-vendeur or not; null = no seller on it. */
+  seller: UserRef | null;
+  client: {
+    id: string;
+    code: string;
+    name: string;
+    phone: string | null;
+    address: string | null;
+    commune: string | null;
+    lat: number | null;
+    lng: number | null;
+  };
+  totalHt: string;
+  totalTva: string;
+  totalTtc: string;
+  lineCount: number;
+  confirmedAt: string | null;
+  deliveredAt: string | null;
+  deliveryVehicle: VehicleRef | null;
+  sale: { id: string; number: string | null } | null;
+}
+
+export interface MeDeliveriesGroupDto {
+  /**
+   * null = the orders of every other seller (and without one), after the pré-vendeurs;
+   * also on the late and undated groups, which mix them all.
+   */
+  preVendeur: UserRef | null;
+  /**
+   * The confirmed orders whose delivery date has passed: today only, always the first
+   * group, oldest date first (their `position` is null).
+   */
+  late: boolean;
+  /** The confirmed orders without a delivery date: today only, always the last group. */
+  undated: boolean;
+  orderCount: number;
+  totalTtc: string;
+  orders: MeDeliveryOrderDto[];
+}
+
+/**
+ * `GET /me/deliveries`: what the caller delivers on one date, per pré-vendeur. The counts
+ * and the total cover every group, the late and undated ones too.
+ */
+export interface MeDeliveriesDto {
+  date: string;
+  orderCount: number;
+  /** Of `orderCount`, those already delivered. */
+  deliveredCount: number;
+  /** Sum of the commandes (what was ordered, not what was delivered). */
+  totalTtc: string;
+  groups: MeDeliveriesGroupDto[];
 }
 
 // ---------------------------------------------------------------- clôture de tournée

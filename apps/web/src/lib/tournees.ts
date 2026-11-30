@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   type DelivererDto,
   Feature,
+  type MeDeliveriesDto,
   type OrderDto,
   type OrderPage,
   type OrderStatus,
@@ -45,6 +46,8 @@ export interface OrderFilters {
   livreurId?: string;
   /** The truck that delivers (phase 36). */
   deliveryVehicleId?: string;
+  /** "À assigner" (phase 40d): confirmed, with no livreur and no delivery truck. */
+  toAssign?: boolean;
 }
 
 export function useRoutes() {
@@ -109,6 +112,20 @@ export function useToday() {
   });
 }
 
+/** What the caller delivers on one date, per pré-vendeur (phase 40d). */
+export function useMyDeliveries(date: string) {
+  const on = useFeature(Feature.TOURNEES);
+  return useQuery({
+    // Under the orders key: a delivery refreshes the day.
+    queryKey: [...tourneeKeys.orders, 'my-deliveries', date],
+    queryFn: ({ signal }) =>
+      api.request<MeDeliveriesDto>(`/me/deliveries?date=${encodeURIComponent(date)}`, { signal }),
+    enabled: on,
+    // Orders are confirmed and reassigned while the livreur is on the road.
+    staleTime: 0,
+  });
+}
+
 export function useOrderPages(filters: OrderFilters = {}) {
   const warehouseId = useWarehouseFilter();
   const on = useFeature(Feature.TOURNEES);
@@ -120,12 +137,36 @@ export function useOrderPages(filters: OrderFilters = {}) {
       if (filters.status) params.set('status', filters.status);
       if (filters.livreurId) params.set('livreurId', filters.livreurId);
       if (filters.deliveryVehicleId) params.set('deliveryVehicleId', filters.deliveryVehicleId);
+      if (filters.toAssign) params.set('toAssign', 'true');
       if (warehouseId) params.set('warehouseId', warehouseId);
       if (pageParam) params.set('cursor', pageParam);
       return api.request<OrderPage>(`/orders?${params.toString()}`, { signal });
     },
     getNextPageParam: (last) => last.nextCursor,
     enabled: on,
+  });
+}
+
+/** The most the API gives in one page: beyond it the count reads "100+". */
+const TO_ASSIGN_COUNT_LIMIT = 100;
+
+/** How many commandes the "À assigner" list holds, with the dépôt filter of the list. */
+export function useToAssignCount(enabled: boolean) {
+  const warehouseId = useWarehouseFilter();
+  const on = useFeature(Feature.TOURNEES);
+  return useQuery({
+    // Under the orders key: every order change counts again.
+    queryKey: [...tourneeKeys.orders, 'to-assign-count', warehouseId],
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({
+        toAssign: 'true',
+        limit: String(TO_ASSIGN_COUNT_LIMIT),
+      });
+      if (warehouseId) params.set('warehouseId', warehouseId);
+      const page = await api.request<OrderPage>(`/orders?${params.toString()}`, { signal });
+      return `${page.items.length}${page.nextCursor ? '+' : ''}`;
+    },
+    enabled: enabled && on,
   });
 }
 

@@ -54,11 +54,13 @@ import { api } from '@/lib/api-client';
 import { useAuth, useFeature } from '@/lib/auth';
 import { findProductByCode, useUnitLabel } from '@/lib/catalog';
 import { formatQty } from '@/lib/stock';
+import { todoKeys } from '@/lib/todo';
 import { saveOrder, tourneeKeys, useDeliverers, useOrder } from '@/lib/tournees';
 import { VehicleName, vehicleLabel } from '@/components/vehicles/vehicle-code';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { useVehicles } from '@/lib/vehicles';
 import { DeliverDialog } from './deliver-dialog';
+import { DeliveryNotice } from './delivery-notice';
 import { OrderStatusBadge } from './order-status-badge';
 
 interface Entry {
@@ -120,6 +122,22 @@ function View({ id, backHref }: { id: string; backHref: string }) {
   const store = (next: OrderDto) => {
     queryClient.setQueryData(tourneeKeys.order(id), next);
     void queryClient.invalidateQueries({ queryKey: tourneeKeys.orders });
+    // "À assigner" on the dashboard counts confirmed commandes.
+    void queryClient.invalidateQueries({ queryKey: todoKeys.all });
+  };
+
+  /** To the assign fields of this page, whichever is open to a change. */
+  const goToAssign = () => {
+    // A truck out of service holds the commande: its field comes first, when it offers
+    // another truck that runs.
+    const otherTruck =
+      !!o?.deliveryVehicle &&
+      deliveryTrucks.some((v) => v.active && v.id !== o.deliveryVehicle?.id);
+    const field =
+      (otherTruck ? document.getElementById('order-delivery-vehicle') : null) ??
+      document.getElementById('order-livreur');
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus();
   };
 
   // Free lines (UG) and a promotion's remise are given again by the API (phase 20).
@@ -290,6 +308,10 @@ function View({ id, backHref }: { id: string; backHref: string }) {
         </Alert>
       ) : null}
 
+      {o.status === 'CONFIRMED' ? (
+        <DeliveryNotice order={o} onAssign={planner ? goToAssign : undefined} />
+      ) : null}
+
       <Card className="py-4">
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1 text-sm">
@@ -312,7 +334,8 @@ function View({ id, backHref }: { id: string; backHref: string }) {
               <NativeSelect
                 id="order-livreur"
                 value={o.livreur?.id ?? ''}
-                disabled={assign.isPending || o.deliveryVehicle !== null}
+                // A live truck decides who delivers. A person can replace a dead one.
+                disabled={assign.isPending || (o.deliveryVehicle !== null && !o.toAssign)}
                 onChange={(e) => assign.mutate({ livreurId: e.target.value || null })}
               >
                 <option value="">{t('noLivreur')}</option>
@@ -343,6 +366,13 @@ function View({ id, backHref }: { id: string; backHref: string }) {
                 onChange={(e) => assign.mutate({ deliveryVehicleId: e.target.value || null })}
               >
                 <option value="">{tv('noDeliveryVehicle')}</option>
+                {/* An archived truck is no longer in the list. */}
+                {o.deliveryVehicle &&
+                !deliveryTrucks.some((v) => v.id === o.deliveryVehicle?.id) ? (
+                  <option value={o.deliveryVehicle.id} disabled>
+                    {vehicleLabel(o.deliveryVehicle)}
+                  </option>
+                ) : null}
                 {deliveryTrucks.map((v) => (
                   <option key={v.id} value={v.id}>
                     {`${vehicleLabel(v)} · ${v.assignedUser?.fullName ?? tv('noDriver')}`}

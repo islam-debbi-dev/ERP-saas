@@ -8,6 +8,7 @@ import {
   Feature,
   type InviteMode,
   type InviteResultDto,
+  type LinkedVehicleRef,
   type Permission,
   PERMISSION_GROUPS,
   type PermissionGroup,
@@ -18,6 +19,7 @@ import {
   SENSITIVE_PERMISSIONS,
   type UserDto,
   WarehouseAccessLevel,
+  WarehouseType,
 } from '@erp/shared';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -35,6 +37,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth, useFeature } from '@/lib/auth';
+import { useLinkableVehicles, useLinkedTruckError } from '@/lib/linked-truck';
 import { useWarehouses } from '@/lib/stock';
 import {
   useResetPassword,
@@ -46,7 +49,7 @@ import {
   useUsers,
 } from '@/lib/users';
 import { useErrorMessage } from '@/lib/use-error-message';
-import { cn } from '@/lib/utils';
+import { cn, isolateAuto } from '@/lib/utils';
 
 interface DialogProps {
   open: boolean;
@@ -147,6 +150,65 @@ function useManagerGuard(setManagerId: (update: (current: string) => string) => 
       const boss = users.data?.find((u) => u.id === current);
       return boss && !managerRolesFor(role).includes(boss.role) ? '' : current;
     });
+}
+
+/**
+ * "Camion de livraison" of a pré-vendeur (phase 40d). For one who already is one, the API
+ * lists the trucks the save accepts, each with its driver of today. Someone not saved as a
+ * pré-vendeur yet has no such list: the office then picks among the active trucks.
+ */
+function TruckField({
+  id,
+  preSellerId,
+  current,
+  value,
+  onChange,
+}: {
+  id: string;
+  /** The saved pré-vendeur being edited; null for an invitation or a role change. */
+  preSellerId: string | null;
+  current: LinkedVehicleRef | null;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const t = useTranslations('linkedTruck');
+  const errorMessage = useErrorMessage();
+  const linkable = useLinkableVehicles(preSellerId ?? '', preSellerId !== null);
+  const warehouses = useWarehouses();
+  const source = preSellerId !== null ? linkable : warehouses;
+  const trucks: LinkedVehicleRef[] =
+    preSellerId !== null
+      ? (linkable.data ?? [])
+      : (warehouses.data ?? [])
+          .filter((w) => w.type === WarehouseType.VEHICLE && w.active)
+          .map((w) => ({ id: w.id, name: w.name, driver: w.assignedUser }));
+  const options =
+    current && !trucks.some((v) => v.id === current.id) ? [current, ...trucks] : trucks;
+  return (
+    <Field id={id} label={t('title')} hint={t('help')}>
+      <NativeSelect
+        id={id}
+        className="h-12 md:h-12 md:text-base"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">{t('noneOption')}</option>
+        {options.map((v) => (
+          <option key={v.id} value={v.id}>
+            {t('option', {
+              truck: isolateAuto(v.name),
+              driver: v.driver ? isolateAuto(v.driver.fullName) : t('noDriver'),
+            })}
+          </option>
+        ))}
+      </NativeSelect>
+      {source.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage(source.error)}
+        </p>
+      ) : null}
+    </Field>
+  );
 }
 
 function Field({
@@ -250,7 +312,6 @@ function InviteLink({ result }: { result: InviteResultDto }) {
 export function InviteDialog({ open, onOpenChange }: DialogProps) {
   const t = useTranslations('users');
   const tr = useTranslations('roles');
-  const errorMessage = useErrorMessage();
   const invite = useInviteUser();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -259,6 +320,8 @@ export function InviteDialog({ open, onOpenChange }: DialogProps) {
   const roles = useRoleChoices();
   const [managerId, setManagerId] = useState('');
   const keepManager = useManagerGuard(setManagerId);
+  const [truckId, setTruckId] = useState('');
+  const truckError = useLinkedTruckError();
   const [mode, setMode] = useState<InviteMode>('LINK');
   const [password, setPassword] = useState('');
   const [result, setResult] = useState<InviteResultDto | null>(null);
@@ -273,6 +336,7 @@ export function InviteDialog({ open, onOpenChange }: DialogProps) {
         phone,
         role,
         managerId: managerId || null,
+        ...(role === Role.PREVENDEUR && truckId ? { linkedVehicleId: truckId } : {}),
         mode,
         ...(mode === 'PASSWORD' ? { password } : {}),
       },
@@ -284,7 +348,7 @@ export function InviteDialog({ open, onOpenChange }: DialogProps) {
             onOpenChange(false);
           }
         },
-        onError: (err) => setError(errorMessage(err)),
+        onError: (err) => setError(truckError(err)),
       },
     );
   };
@@ -369,6 +433,15 @@ export function InviteDialog({ open, onOpenChange }: DialogProps) {
               value={managerId}
               onChange={setManagerId}
             />
+            {role === Role.PREVENDEUR ? (
+              <TruckField
+                id="invite-truck"
+                preSellerId={null}
+                current={null}
+                value={truckId}
+                onChange={setTruckId}
+              />
+            ) : null}
             <ModePicker mode={mode} onMode={setMode} password={password} onPassword={setPassword} />
           </form>
         )}
@@ -390,7 +463,6 @@ export function InviteDialog({ open, onOpenChange }: DialogProps) {
 export function EditUserDialog({ user, open, onOpenChange }: DialogProps & { user: UserDto }) {
   const t = useTranslations('users');
   const tr = useTranslations('roles');
-  const errorMessage = useErrorMessage();
   const update = useUpdateUser();
   const [fullName, setFullName] = useState(user.fullName);
   const [email, setEmail] = useState(user.email ?? '');
@@ -400,6 +472,9 @@ export function EditUserDialog({ user, open, onOpenChange }: DialogProps & { use
   const salesForce = useFeature(Feature.SALES_FORCE);
   const [managerId, setManagerId] = useState(user.managerId ?? '');
   const keepManager = useManagerGuard(setManagerId);
+  const savedTruckId = user.linkedVehicle?.id ?? '';
+  const [truckId, setTruckId] = useState(savedTruckId);
+  const truckError = useLinkedTruckError();
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -425,6 +500,11 @@ export function EditUserDialog({ user, open, onOpenChange }: DialogProps & { use
                   role,
                   // Without the module the hierarchy is not shown, so it is left as it is.
                   ...(salesForce ? { managerId: managerId || null } : {}),
+                  // Sent only when changed: omitted keeps a linked truck that is switched
+                  // off for now (it reads as none here).
+                  ...(role === Role.PREVENDEUR && truckId !== savedTruckId
+                    ? { linkedVehicleId: truckId || null }
+                    : {}),
                 },
               },
               {
@@ -432,7 +512,7 @@ export function EditUserDialog({ user, open, onOpenChange }: DialogProps & { use
                   toast.success(t('saved'));
                   onOpenChange(false);
                 },
-                onError: (err) => setError(errorMessage(err)),
+                onError: (err) => setError(truckError(err)),
               },
             );
           }}
@@ -493,6 +573,15 @@ export function EditUserDialog({ user, open, onOpenChange }: DialogProps & { use
             value={managerId}
             onChange={setManagerId}
           />
+          {role === Role.PREVENDEUR ? (
+            <TruckField
+              id="edit-truck"
+              preSellerId={user.role === Role.PREVENDEUR ? user.id : null}
+              current={user.linkedVehicle}
+              value={truckId}
+              onChange={setTruckId}
+            />
+          ) : null}
         </form>
         <ResponsiveDialogFooter>
           <Button type="submit" form="edit-user-form" disabled={update.isPending}>

@@ -37,6 +37,10 @@ describe('todo actions land on the prefilled screen', () => {
     );
     expect(todoAction(item('OUT_OF_STOCK_SOLD'))?.href).toBe('/achats/nouveau?productId=x1');
     expect(todoAction(item('ORDER_TO_CONFIRM'))?.href).toBe('/commandes/x1');
+    expect(todoAction(item('ORDER_TO_ASSIGN'))).toEqual({
+      kind: 'assign',
+      href: '/commandes?aAssigner=1',
+    });
     expect(todoAction(item('DRAFT_OLD', { document: 'SALE' }))?.href).toBe(
       '/ventes/nouvelle?brouillon=x1',
     );

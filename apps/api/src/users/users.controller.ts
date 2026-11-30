@@ -18,6 +18,10 @@ import {
   Feature,
   type InviteResultDto,
   type InviteUserInput,
+  type LinkedVehicleDto,
+  type LinkedVehicleRef,
+  type SetLinkedVehicleInput,
+  setLinkedVehicleSchema,
   inviteUserSchema,
   Permission,
   type ResetPasswordInput,
@@ -35,6 +39,7 @@ import {
   TEAM_LEAD_ROLES,
   sellersQuerySchema,
   type SellersQuery,
+  type SellerOptionDto,
 } from '@erp/shared';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, RequireFeature, RequirePermission, Roles } from '../auth/decorators';
@@ -74,7 +79,7 @@ export class UsersController {
   sellers(
     @Query(new ZodValidationPipe(sellersQuerySchema)) query: SellersQuery,
     @CurrentUser() user: CurrentUserInfo,
-  ): Promise<{ id: string; fullName: string; role: Role }[]> {
+  ): Promise<SellerOptionDto[]> {
     return this.users.sellers(user, query.orderTakers);
   }
 
@@ -114,6 +119,30 @@ export class UsersController {
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<UserDto> {
     return this.users.update(id, body, user);
+  }
+
+  /**
+   * A pré-vendeur's delivery truck (phase 40d). The office, or his supervisor / chef de
+   * zone for a truck he reaches: no USERS_MANAGE needed.
+   */
+  @Put(':id/linked-vehicle')
+  @Roles(Role.OWNER, Role.MANAGER, ...TEAM_LEAD_ROLES)
+  linkedVehicle(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(setLinkedVehicleSchema)) body: SetLinkedVehicleInput,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<LinkedVehicleDto> {
+    return this.users.setLinkedVehicle(id, body, user);
+  }
+
+  /** The trucks the caller may give this pré-vendeur: what the save above accepts. */
+  @Get(':id/linkable-vehicles')
+  @Roles(Role.OWNER, Role.MANAGER, ...TEAM_LEAD_ROLES)
+  linkableVehicles(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<LinkedVehicleRef[]> {
+    return this.users.linkableVehicles(id, user);
   }
 
   @Put(':id/permissions')

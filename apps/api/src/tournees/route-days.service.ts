@@ -336,11 +336,13 @@ export class RouteDaysService {
         orderBy: [{ createdAt: 'asc' }, { clientId: 'asc' }],
       });
       const template = templateOfDay(route, date);
+      // A change as a whole: another place is another change.
+      const same = (o: { clientId: string; action: string; position: number | null }) =>
+        `${o.clientId}:${o.action}:${o.position ?? ''}`;
       if (input.base) {
         // What the caller read is the effective list, as `GET` gives it.
-        const key = (o: { clientId: string; action: string }) => `${o.clientId}:${o.action}`;
-        const now = this.effective(route, date, stored).map(key).sort();
-        const base = input.base.map(key).sort();
+        const now = this.effective(route, date, stored).map(same).sort();
+        const base = input.base.map(same).sort();
         if (base.join() !== now.join()) {
           throw new AppException(
             ErrorCode.ROUTE_STOPS_CHANGED,
@@ -359,8 +361,6 @@ export class RouteDaysService {
         }
         list = next.overrides;
       }
-      const same = (a: { clientId: string; action: string; position: number | null }) =>
-        `${a.clientId}:${a.action}:${a.position ?? ''}`;
       const wanted = new Set(input.overrides.map(same));
       const kept = new Set(stored.filter((s) => wanted.has(same(s))).map(same));
       const alreadyAdded = new Set(
@@ -377,11 +377,19 @@ export class RouteDaysService {
       await tx.routeDayOverride.deleteMany({
         where: { id: { in: stored.filter((s) => !kept.has(same(s))).map((s) => s.id) } },
       });
-      // One millisecond apart, so ADDs without a position keep the order of the list.
+      // `createdAt` orders the ADDs without a position: one millisecond apart in the
+      // order of this list, for those that stay too.
       const at = this.clock.now().getTime();
+      const orderKey = new Map(input.overrides.map((o, i) => [same(o), new Date(at + i)]));
+      for (const s of stored) {
+        const createdAt = orderKey.get(same(s));
+        if (createdAt && s.action === RouteDayAction.ADD && s.position === null) {
+          await tx.routeDayOverride.update({ where: { id: s.id }, data: { createdAt } });
+        }
+      }
       const created = input.overrides
         .filter((o) => !kept.has(same(o)))
-        .map((o, i) => ({
+        .map((o) => ({
           tenantId,
           routeId,
           date: dateColumn(date),
@@ -389,7 +397,7 @@ export class RouteDaysService {
           action: o.action,
           position: o.position,
           createdBy: user.id,
-          createdAt: new Date(at + i),
+          createdAt: orderKey.get(same(o))!,
         }));
       if (created.length > 0) await tx.routeDayOverride.createMany({ data: created });
       const plain = (o: { clientId: string; action: string; position: number | null }) => ({

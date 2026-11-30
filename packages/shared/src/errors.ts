@@ -113,6 +113,8 @@ export const ErrorCode = {
   // Sales force (phase 14)
   MANAGER_CYCLE: 'MANAGER_CYCLE',
   SELLER_NOT_ALLOWED: 'SELLER_NOT_ALLOWED',
+  /** Only a pré-vendeur has a linked delivery truck (phase 40d). */
+  NOT_A_PREVENDEUR: 'NOT_A_PREVENDEUR',
   SECTOR_NAME_TAKEN: 'SECTOR_NAME_TAKEN',
   /** Locations (phase 40a). */
   COMMUNE_UNKNOWN: 'COMMUNE_UNKNOWN',

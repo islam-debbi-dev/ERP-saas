@@ -9,9 +9,14 @@ import {
   ErrorCode,
   type InviteResultDto,
   type InviteUserInput,
+  type LinkedVehicleDto,
+  type LinkedVehicleRef,
+  type SetLinkedVehicleInput,
+  WarehouseType,
   type Permission,
   type ResetPasswordInput,
   Role,
+  type SellerOptionDto,
   SELLING_ROLES,
   type TeamNodeDto,
   type UpdateUserInput,
@@ -31,13 +36,39 @@ import { Prisma, type User } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
 import { VehiclesService } from '../stock/vehicles.service';
+import { assertLinkableTruck, assertMayLinkSeller } from '../tournees/tournee-scope';
 import { UserAccessService } from './user-access.service';
 
 type UserRow = User & {
   sessions: { lastUsedAt: Date }[];
   invitations: { id: string }[];
   manager: { fullName: string } | null;
+  linkedVehicle: LinkedTruckRow | null;
 };
+
+const linkedTruckSelect = {
+  id: true,
+  name: true,
+  type: true,
+  active: true,
+  deletedAt: true,
+  assignedUser: { select: { id: true, fullName: true } },
+} satisfies Prisma.WarehouseSelect;
+
+type LinkedTruckRow = Prisma.WarehouseGetPayload<{ select: typeof linkedTruckSelect }>;
+
+/** Only a live truck counts: an archived or switched off one gets no commande. */
+function linkedTruck(w: LinkedTruckRow | null): LinkedVehicleRef | null {
+  if (!w || w.type !== WarehouseType.VEHICLE || !w.active || w.deletedAt) return null;
+  return { id: w.id, name: w.name, driver: w.assignedUser };
+}
+
+/** What `assertLinkableTruck` answers for a truck the caller may not pick. */
+const NOT_LINKABLE = new Set<string>([
+  ErrorCode.FORBIDDEN,
+  ErrorCode.WAREHOUSE_NOT_FOUND,
+  ErrorCode.WAREHOUSE_INVALID,
+]);
 
 /** Who can have a team under him (phase 14). */
 const MANAGER_ROLES = new Set<string>([Role.OWNER, Role.MANAGER, ...TEAM_LEAD_ROLES]);
@@ -53,6 +84,7 @@ function toDto(u: UserRow): UserDto {
     role: u.role,
     managerId: u.managerId,
     managerName: u.manager?.fullName ?? null,
+    linkedVehicle: linkedTruck(u.linkedVehicle),
     permissions: effectivePermissions(u.role, u.permissionGrants, u.permissionRevokes),
     grants: u.permissionGrants as Permission[],
     revokes: u.permissionRevokes as Permission[],
@@ -133,6 +165,11 @@ export class UsersService {
         });
         const link = input.mode === 'LINK' ? await this.auth.createInvitation(tx, user.id) : null;
         await this.access.grantDefaults(tx, user.id, actor);
+        if (input.linkedVehicleId) {
+          assertPreSeller(input.role);
+          await this.checkLinkedVehicle(tx, actor, user.id, input.linkedVehicleId);
+          await this.writeLinkedVehicle(tx, user.id, null, input.linkedVehicleId);
+        }
         await this.audit.log(tx, {
           action: 'USER_INVITED',
           entity: 'User',
@@ -175,6 +212,19 @@ export class UsersService {
           await this.checkBoss(tx, input.role, managerId);
         }
         if (input.role !== before.role) await this.checkReportsKeepBoss(tx, id, input.role);
+        if (input.linkedVehicleId) assertPreSeller(input.role);
+        // Leaving the pré-vendeur role drops the truck; omitted keeps it.
+        const linkedVehicleId =
+          input.role !== Role.PREVENDEUR
+            ? null
+            : input.linkedVehicleId === undefined
+              ? before.linkedVehicleId
+              : input.linkedVehicleId;
+        const relinked = linkedVehicleId !== before.linkedVehicleId;
+        // Checked on the account as it is: his supervisor of before the edit.
+        if (relinked && input.role === Role.PREVENDEUR) {
+          await this.checkLinkedVehicle(tx, actor, id, linkedVehicleId);
+        }
         // A role that cannot drive leaves its truck, with a history row (test-36 A-3).
         if (input.role !== before.role && !DRIVING_ROLES.includes(input.role)) {
           await this.vehicles.releaseDriver(tx, id);
@@ -196,9 +246,76 @@ export class UsersService {
           before: pick(before),
           after: pick(after),
         });
+        if (relinked) {
+          await this.writeLinkedVehicle(tx, id, before.linkedVehicleId, linkedVehicleId);
+        }
       }),
     );
     return this.get(id);
+  }
+
+  /**
+   * The delivery truck of a pré-vendeur (phase 40d). It changes nothing on the commandes
+   * already confirmed: their truck is frozen on them.
+   */
+  async setLinkedVehicle(
+    id: string,
+    input: SetLinkedVehicleInput,
+    actor: CurrentUserInfo,
+  ): Promise<LinkedVehicleDto> {
+    await this.prisma.db.$transaction(async (tx) => {
+      const target = await this.lockUser(tx, id);
+      await assertMayLinkSeller(this.scope, actor, id, tx);
+      if (target.deletedAt) {
+        throw new AppException(ErrorCode.USER_DEACTIVATED, 'Reactivate this user first');
+      }
+      assertPreSeller(target.role);
+      // Checked even when nothing changes: the answer names the truck's driver.
+      await this.checkLinkedVehicle(tx, actor, id, input.vehicleId);
+      if (input.vehicleId === target.linkedVehicleId) return;
+      await this.writeLinkedVehicle(tx, id, target.linkedVehicleId, input.vehicleId);
+    });
+    const user = await this.prisma.db.user.findUniqueOrThrow({
+      where: { id },
+      select: { linkedVehicle: { select: linkedTruckSelect } },
+    });
+    return { userId: id, linkedVehicle: linkedTruck(user.linkedVehicle) };
+  }
+
+  /**
+   * The trucks this caller may link to this pré-vendeur (phase 40d), each with its driver
+   * of now. It refuses whom `setLinkedVehicle` refuses, and every truck goes through the
+   * check of that save (`assertLinkableTruck`), so the two can never disagree.
+   */
+  async linkableVehicles(id: string, actor: CurrentUserInfo): Promise<LinkedVehicleRef[]> {
+    return this.prisma.db.$transaction(async (tx) => {
+      const target = await tx.user.findFirst({
+        where: { id },
+        select: { role: true, deletedAt: true },
+      });
+      if (!target) throw new AppException(ErrorCode.NOT_FOUND, 'User not found');
+      await assertMayLinkSeller(this.scope, actor, id, tx);
+      if (target.deletedAt) {
+        throw new AppException(ErrorCode.USER_DEACTIVATED, 'Reactivate this user first');
+      }
+      assertPreSeller(target.role);
+      const trucks = await tx.warehouse.findMany({
+        where: { type: WarehouseType.VEHICLE, active: true, deletedAt: null },
+        select: linkedTruckSelect,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      });
+      const list: LinkedVehicleRef[] = [];
+      for (const truck of trucks) {
+        try {
+          await assertLinkableTruck(this.scope, this.vehicles, actor, truck.id, tx);
+        } catch (err) {
+          if (err instanceof AppException && NOT_LINKABLE.has(err.code)) continue;
+          throw err;
+        }
+        list.push(linkedTruck(truck)!);
+      }
+      return list;
+    });
   }
 
   async setPermissions(
@@ -360,10 +477,37 @@ export class UsersService {
 
   // ---------------------------------------------------------------- internals
 
+  private async checkLinkedVehicle(
+    tx: Tx,
+    actor: CurrentUserInfo,
+    sellerId: string,
+    vehicleId: string | null,
+  ): Promise<void> {
+    await assertMayLinkSeller(this.scope, actor, sellerId, tx);
+    if (vehicleId) await assertLinkableTruck(this.scope, this.vehicles, actor, vehicleId, tx);
+  }
+
+  private async writeLinkedVehicle(
+    tx: Tx,
+    userId: string,
+    before: string | null,
+    after: string | null,
+  ): Promise<void> {
+    await tx.user.update({ where: { id: userId }, data: { linkedVehicleId: after } });
+    await this.audit.log(tx, {
+      action: 'USER_LINKED_VEHICLE_CHANGED',
+      entity: 'User',
+      entityId: userId,
+      before: { linkedVehicleId: before },
+      after: { linkedVehicleId: after },
+    });
+  }
+
   private include() {
     const now = new Date();
     return {
       manager: { select: { fullName: true } },
+      linkedVehicle: { select: linkedTruckSelect },
       sessions: {
         orderBy: { lastUsedAt: 'desc' as const },
         take: 1,
@@ -420,17 +564,23 @@ export class UsersService {
   async sellers(
     actor: CurrentUserInfo,
     orderTakers = false,
-  ): Promise<{ id: string; fullName: string; role: Role }[]> {
+  ): Promise<SellerOptionDto[]> {
     const team = isTeamLead(actor.role) ? await this.scope.teamIds(actor.id) : null;
-    return this.prisma.db.user.findMany({
+    const rows = await this.prisma.db.user.findMany({
       where: {
         deletedAt: null,
         role: { in: [...(orderTakers ? ORDERING_ROLES : SELLING_ROLES)] },
         ...(team ? { id: { in: team } } : {}),
       },
       orderBy: { fullName: 'asc' },
-      select: { id: true, fullName: true, role: true },
+      select: {
+        id: true,
+        fullName: true,
+        role: true,
+        linkedVehicle: { select: linkedTruckSelect },
+      },
     });
+    return rows.map((u) => ({ ...u, linkedVehicle: linkedTruck(u.linkedVehicle) }));
   }
 
   /**
@@ -586,6 +736,13 @@ function pick(u: User) {
     role: u.role,
     managerId: u.managerId,
   };
+}
+
+function assertPreSeller(role: Role): void {
+  if (role === Role.PREVENDEUR) return;
+  throw new AppException(ErrorCode.NOT_A_PREVENDEUR, 'Only a pré-vendeur has a delivery truck', {
+    role,
+  });
 }
 
 function assertBossAllowed(role: Role, bossRole: Role): void {

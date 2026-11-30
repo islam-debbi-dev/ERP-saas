@@ -11,6 +11,7 @@ export const TODO_TYPES = [
   'SUPPLIER_CHEQUE_DUE',
   'CLIENT_LATE',
   'OUT_OF_STOCK_SOLD',
+  'ORDER_TO_ASSIGN',
   'ORDER_TO_CONFIRM',
   'DRAFT_OLD',
 ] as const;
@@ -41,13 +42,17 @@ export interface TodoItem {
   amount: string | null;
   /** CLIENT_OVER_LIMIT: the plafond. */
   limit: string | null;
-  /** OUT_OF_STOCK_SOLD: documents of the last 30 days that sold it. */
+  /**
+   * OUT_OF_STOCK_SOLD: documents of the last 30 days that sold it. ORDER_TO_ASSIGN:
+   * confirmed commandes without a livreur or a delivery truck (one item for all of them).
+   */
   count: number | null;
   /** The day it is about: échéance, oldest unpaid document, order or draft date. */
   date: string | null;
   /**
    * CHEQUE_DUE: days past the échéance (0 = today); SUPPLIER_CHEQUE_DUE: days left;
-   * CLIENT_LATE: age of the oldest unpaid amount; ORDER / DRAFT: days waiting.
+   * CLIENT_LATE: age of the oldest unpaid amount; ORDER / DRAFT: days waiting (the
+   * oldest one for ORDER_TO_ASSIGN).
    */
   days: number | null;
   clientId: string | null;

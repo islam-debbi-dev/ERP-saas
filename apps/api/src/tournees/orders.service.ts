@@ -23,7 +23,7 @@ import {
   type UpdateOrderInput,
   WarehouseType,
   addDays,
-  isTeamLead,
+  nextWorkingDay,
   ORDERING_ROLES,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
@@ -40,11 +40,11 @@ import { PricingService } from '../promotions/pricing.service';
 import { type PromotionFields, resolvePriceLevel } from '../sales/sale-lines';
 import { SaleWorkflowService } from '../sales/sale-workflow.service';
 import { SalesService } from '../sales/sales.service';
-import { ScopeService } from '../sales-force/scope.service';
+import { deliveredByOrders, deliveringFrom, ScopeService } from '../sales-force/scope.service';
 import { StockService } from '../stock/stock.service';
 import { VehiclesService } from '../stock/vehicles.service';
 import { WarehousesService } from '../stock/warehouses.service';
-import { assertTeamMember, tourneeSellerIds, tourneeVehicleIds } from './tournee-scope';
+import { assertTeamMember, assertTeamTruck, PLANNERS, tourneeSellerIds } from './tournee-scope';
 
 const orderInclude = {
   client: { select: { id: true, code: true, name: true, phone: true } },
@@ -61,6 +61,26 @@ type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
 
 /** Who may hand over the goods of an order. */
 const DELIVERING_ROLES: readonly Role[] = [Role.LIVREUR, Role.SELLER];
+
+/**
+ * "À assigner" (phase 40d): confirmed and no livreur will see it. With no delivery truck,
+ * no person is on it, or the one on it was deactivated or no longer has a role that
+ * delivers. Or its delivery truck is switched off or archived: the order follows the
+ * truck, whoever else is named on it.
+ */
+const TO_ASSIGN = {
+  status: OrderStatus.CONFIRMED,
+  OR: [
+    { livreurId: null, deliveryVehicleId: null },
+    {
+      deliveryVehicleId: null,
+      livreur: {
+        is: { OR: [{ deletedAt: { not: null } }, { role: { notIn: [...DELIVERING_ROLES] } }] },
+      },
+    },
+    { deliveryVehicle: { is: { OR: [{ active: false }, { deletedAt: { not: null } }] } } },
+  ],
+} satisfies Prisma.OrderWhereInput;
 
 /**
  * Bons de commande (pré-vente, phase 16). A draft is free to change; confirmation checks
@@ -243,6 +263,7 @@ export class OrdersService {
       );
       await this.sales.checkOverrides(tx, overrides, user);
       await this.pricing.checkPromoOverrides(tx, promoOverrides, user, { entity: 'Order', id });
+      const preSale = await this.preSaleDelivery(tx, current.sellerId, order.requestedDate);
       const tenantId = tenantContext.requireTenantId();
       const number = await this.numbering.next(tx, tenantId, DocType.BC);
       await tx.orderLine.deleteMany({ where: { orderId: id } });
@@ -259,8 +280,9 @@ export class OrdersService {
           totalHt: totals.totalHt.toString(),
           totalTva: totals.totalTva.toString(),
           totalTtc: totals.totalTtc.toString(),
-          confirmedAt: new Date(),
+          confirmedAt: this.clock.now(),
           confirmedBy: user.id,
+          ...(preSale ? { ...preSale, requestedDate: fromIsoDate(preSale.requestedDate) } : {}),
           version: { increment: 1 },
         },
       });
@@ -268,10 +290,50 @@ export class OrdersService {
         action: 'ORDER_CONFIRMED',
         entity: 'Order',
         entityId: id,
-        after: { number, totalTtc: totals.totalTtc.toString(), overrides },
+        after: { number, totalTtc: totals.totalTtc.toString(), overrides, ...preSale },
       });
     });
     return this.get(id, user);
+  }
+
+  /**
+   * Pré-vente (phase 40d): a commande of a pré-vendeur, whoever confirms it, goes to his
+   * delivery truck and its driver of now, for the next working day. A later date typed on
+   * the draft stays, moved to the next working day when it falls on a day off. The truck is frozen on the order, which follows whoever drives it
+   * (phase 36). No truck: it is confirmed "à assigner", never blocked. null = another
+   * seller's commande, left as it is.
+   */
+  private async preSaleDelivery(
+    tx: Tx,
+    sellerId: string | null,
+    typed: Date | null,
+  ): Promise<{
+    deliveryVehicleId: string | null;
+    livreurId: string | null;
+    requestedDate: string;
+  } | null> {
+    if (!sellerId) return null;
+    const seller = await tx.user.findFirst({
+      where: { id: sellerId, role: Role.PREVENDEUR },
+      select: {
+        linkedVehicle: {
+          select: { id: true, type: true, active: true, deletedAt: true, assignedUserId: true },
+        },
+      },
+    });
+    if (!seller) return null;
+    const linked = seller.linkedVehicle;
+    const truck =
+      linked?.type === WarehouseType.VEHICLE && linked.active && !linked.deletedAt ? linked : null;
+    // The company's own calendar comes with phase 40e: Friday off until then.
+    const next = nextWorkingDay(algiersDay(this.clock.now()));
+    const wanted = typed ? toIsoDate(typed) : null;
+    return {
+      deliveryVehicleId: truck?.id ?? null,
+      livreurId: truck?.assignedUserId ?? null,
+      // The day before, so that a working day typed is kept as it is.
+      requestedDate: wanted && wanted > next ? nextWorkingDay(addDays(wanted, -1)) : next,
+    };
   }
 
   async cancel(id: string, reason: string, user: CurrentUserInfo): Promise<OrderDto> {
@@ -327,7 +389,22 @@ export class OrdersService {
         const truck = await this.vehicles.assertVehicle(tx, deliveryVehicleId);
         await this.scope.assertWarehouse(tx, user, deliveryVehicleId);
         livreurId = truck.assignedUserId;
-        await this.assertTeamTruck(tx, user, deliveryVehicleId, livreurId);
+        await assertTeamTruck(
+          this.scope,
+          this.vehicles,
+          user,
+          deliveryVehicleId,
+          livreurId,
+          'deliveryVehicleId',
+          tx,
+        );
+        // An archived truck was refused above; one switched off gets no commande either.
+        if (!truck.active) {
+          throw new AppException(ErrorCode.WAREHOUSE_INVALID, 'This truck is switched off', {
+            rule: 'inactive',
+            field: 'deliveryVehicleId',
+          });
+        }
       } else {
         // A person named alone takes the order off its truck.
         if (livreurId !== undefined && deliveryVehicleId === undefined) deliveryVehicleId = null;
@@ -359,29 +436,6 @@ export class OrdersService {
     return this.get(id, user);
   }
 
-  /**
-   * A team lead puts an order only on a truck of his team(s) (phase 40b): one driven by
-   * one of his people, or one without a driver among the trucks he reaches.
-   */
-  private async assertTeamTruck(
-    tx: Tx,
-    user: CurrentUserInfo,
-    vehicleId: string,
-    driverId: string | null,
-  ): Promise<void> {
-    if (!isTeamLead(user.role)) return;
-    if (driverId) {
-      await assertTeamMember(this.scope, user, driverId, 'deliveryVehicleId', tx);
-      return;
-    }
-    const reach = await tourneeVehicleIds(this.scope, this.vehicles, user, tx);
-    if (reach && !reach.includes(vehicleId)) {
-      throw new AppException(ErrorCode.FORBIDDEN, 'This truck is not one of your team', {
-        field: 'deliveryVehicleId',
-      });
-    }
-  }
-
   // ---------------------------------------------------------------- deliver
 
   /**
@@ -395,7 +449,7 @@ export class OrdersService {
     user: CurrentUserInfo,
   ): Promise<DeliverOrderResultDto> {
     const result = await this.prisma.db.$transaction(async (tx) => {
-      const current = await this.lockVisible(tx, id, user);
+      const current = await this.lockVisible(tx, id, user, true);
       if (current.status === OrderStatus.DELIVERED || current.saleId) {
         throw new AppException(ErrorCode.ORDER_ALREADY_DELIVERED, 'Already delivered', {
           saleId: current.saleId,
@@ -475,7 +529,10 @@ export class OrdersService {
         order.warehouseId ??
         (await this.warehouses.vehicleOf(tx, user.id)) ??
         (await this.warehouses.defaultId(tx));
-      await this.scope.assertWarehouse(tx, user, warehouseId);
+      // Whoever delivers this commande may take its goods from that dépôt, even outside
+      // his own (phase 40d). Anyone else recording the delivery keeps his dépôt rule.
+      const actor = (await this.delivers(tx, id, user)) ? deliveringFrom(user, warehouseId) : user;
+      await this.scope.assertWarehouse(tx, actor, warehouseId);
       // The cash is with the assigned livreur, even when the office records the delivery.
       // An order on a delivery truck follows the truck: its driver of today, not the one
       // it had when the order was assigned (phase 36).
@@ -511,7 +568,7 @@ export class OrdersService {
           })),
         },
         input,
-        user,
+        actor,
         { sellerId: order.sellerId, collectedBy, promotions },
       );
       for (const s of split) {
@@ -573,22 +630,27 @@ export class OrdersService {
   // ---------------------------------------------------------------- reads
 
   async get(id: string, user: CurrentUserInfo): Promise<OrderDto> {
-    const where = await this.visibleWhere(user);
+    const where = await this.visibleWhere(user, undefined, true);
     const o = await this.prisma.db.order.findFirst({
       where: { id, ...where },
       include: orderInclude,
     });
     if (!o) throw new AppException(ErrorCode.ORDER_NOT_FOUND, 'Order not found');
     const available = await this.available([o]);
+    // Asked of the database, so the rule is written once, in TO_ASSIGN.
+    const toAssign =
+      o.status === OrderStatus.CONFIRMED &&
+      (await this.prisma.db.order.count({ where: { id, AND: [TO_ASSIGN] } })) > 0;
     return this.toDto(
       o,
       available.get(o.id) ?? new Map<string, string>(),
       await this.truckDrivers([o]),
+      toAssign,
     );
   }
 
   async list(query: OrderListQuery, user: CurrentUserInfo): Promise<OrderPage> {
-    const where = await this.visibleWhere(user);
+    const where = await this.visibleWhere(user, undefined, true);
     const requestedDate: Prisma.DateTimeNullableFilter = {};
     if (query.from) requestedDate.gte = fromIsoDate(query.from);
     if (query.to) requestedDate.lte = fromIsoDate(query.to);
@@ -597,6 +659,7 @@ export class OrdersService {
         AND: [
           where,
           query.status ? { status: query.status } : {},
+          query.toAssign ? TO_ASSIGN : {},
           query.sellerId ? { sellerId: query.sellerId } : {},
           // "His deliveries" include the confirmed orders on the truck he drives now.
           query.livreurId ? { OR: await this.deliveredBy(query.livreurId) } : {},
@@ -672,10 +735,6 @@ export class OrdersService {
   // ---------------------------------------------------------------- helpers
 
   /**
-   * Owner, manager and storekeeper see every order; a supervisor his team's, a seller his
-   * own, a livreur only those assigned to him.
-   */
-  /**
    * Draft orders this user may confirm, oldest first (phase 33, "À faire"): the same
    * visibility as the list; storekeepers and livreurs do not confirm.
    */
@@ -698,14 +757,55 @@ export class OrdersService {
     }));
   }
 
-  private async visibleWhere(user: CurrentUserInfo, db?: Tx): Promise<Prisma.OrderWhereInput> {
+  /**
+   * How many commandes wait for a truck or a livreur among those this user sees, and
+   * since when (phase 40d, "À faire"): for those who can assign them.
+   */
+  async toAssign(user: CurrentUserInfo): Promise<{ count: number; oldest: Date } | null> {
+    if (!PLANNERS.includes(user.role)) return null;
+    const found = await this.prisma.db.order.aggregate({
+      where: { AND: [await this.visibleWhere(user), TO_ASSIGN] },
+      _count: { _all: true },
+      _min: { confirmedAt: true },
+    });
+    const oldest = found._min.confirmedAt;
+    return found._count._all > 0 && oldest ? { count: found._count._all, oldest } : null;
+  }
+
+  /** The commandes the caller delivers (the livreur's day), whatever his dépôts. */
+  async deliveredByWhere(user: CurrentUserInfo): Promise<Prisma.OrderWhereInput> {
+    return { OR: await this.deliveredBy(user.id) };
+  }
+
+  /** Whether the caller is the one who delivers this order (`deliveredBy`). */
+  private async delivers(tx: Tx, id: string, user: CurrentUserInfo): Promise<boolean> {
+    if (!DELIVERING_ROLES.includes(user.role)) return false;
+    return (await tx.order.count({ where: { id, OR: await this.deliveredBy(user.id, tx) } })) > 0;
+  }
+
+  /**
+   * `ownWhere` within his dépôts. With `andDelivered` (to read and to deliver, never to
+   * change), also every commande he delivers, whatever his dépôts (phase 40d).
+   */
+  private async visibleWhere(
+    user: CurrentUserInfo,
+    db?: Tx,
+    andDelivered = false,
+  ): Promise<Prisma.OrderWhereInput> {
     const own = await this.ownWhere(user, db);
     // Phase 24: and only the orders of the dépôts he works in.
     const scope = await this.scope.of(user, db);
     const w = this.scope.warehouseWhere(scope, scope.warehouseIds, 'createdBy');
-    return w ? { AND: [own, w] } : own;
+    if (!w) return own;
+    const inReach = { AND: [own, w] };
+    if (!andDelivered || !DELIVERING_ROLES.includes(user.role)) return inReach;
+    return { OR: [inReach, ...(await this.deliveredBy(user.id, db))] };
   }
 
+  /**
+   * Owner, manager and storekeeper see every order; a supervisor his team's, a seller his
+   * own, a livreur only those assigned to him.
+   */
   private async ownWhere(user: CurrentUserInfo, db?: Tx): Promise<Prisma.OrderWhereInput> {
     switch (user.role) {
       case Role.OWNER:
@@ -726,22 +826,10 @@ export class OrdersService {
     }
   }
 
-  /**
-   * The orders a user delivers: those put on him, and (phase 36) the confirmed orders put
-   * on the truck he drives now. An order on a truck follows the truck: once its driver
-   * changes, the previous one no longer has it; a delivered one stays with who delivered.
-   */
+  /** The orders a user delivers (`deliveredByOrders`), with the truck he drives now. */
   private async deliveredBy(userId: string, db?: Tx): Promise<Prisma.OrderWhereInput[]> {
     const truck = await this.vehicles.currentVehicleOf(userId, db);
-    return [
-      { livreurId: userId, deliveryVehicleId: null },
-      {
-        livreurId: userId,
-        deliveryVehicleId: { not: null },
-        status: { not: OrderStatus.CONFIRMED },
-      },
-      ...(truck ? [{ deliveryVehicleId: truck.id, status: OrderStatus.CONFIRMED }] : []),
-    ];
+    return deliveredByOrders(userId, truck?.id ?? null);
   }
 
   /** Today's drivers of the delivery trucks of confirmed orders. */
@@ -769,8 +857,8 @@ export class OrdersService {
   }
 
   /** Locks the order row (after checking the user may see it). */
-  private async lockVisible(tx: Tx, id: string, user: CurrentUserInfo) {
-    const where = await this.visibleWhere(user, tx);
+  private async lockVisible(tx: Tx, id: string, user: CurrentUserInfo, andDelivered = false) {
+    const where = await this.visibleWhere(user, tx, andDelivered);
     const visible = await tx.order.findFirst({ where: { id, ...where }, select: { id: true } });
     if (!visible) throw new AppException(ErrorCode.ORDER_NOT_FOUND, 'Order not found');
     const rows = await tx.$queryRaw<
@@ -872,6 +960,7 @@ export class OrdersService {
     o: OrderRow,
     available: Map<string, string>,
     drivers: Map<string, { id: string; fullName: string }>,
+    toAssign: boolean,
   ): OrderDto {
     const q = (d: Prisma.Decimal | null) => (d === null ? null : toQtyString(d.toString()));
     return {
@@ -883,6 +972,7 @@ export class OrdersService {
       livreur: this.livreurOf(o, drivers),
       vehicle: o.vehicle,
       deliveryVehicle: o.deliveryVehicle,
+      toAssign,
       warehouse: o.warehouse,
       requestedDate: o.requestedDate ? toIsoDate(o.requestedDate) : null,
       note: o.note,

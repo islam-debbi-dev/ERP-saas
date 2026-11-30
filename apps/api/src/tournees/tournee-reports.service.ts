@@ -17,6 +17,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { fromIsoDate } from '../sales/sale.mapper';
 import { ScopeService } from '../sales-force/scope.service';
 import { VehiclesService } from '../stock/vehicles.service';
+import { plannedStopsSql } from './planned-stops.sql';
 import { tourneeSellerIds } from './tournee-scope';
 
 type Counts = Omit<TourneeReportRowDto, 'seller' | 'visitRate' | 'strikeRate'>;
@@ -43,8 +44,8 @@ const UNKNOWN = '';
 
 /**
  * Tournée reports (phase 16), per seller over a period of Algiers days:
- * - taux de visite: planned stops visited (a stop = a client of a route running that
- *   weekday; routes as they are today, they are not versioned);
+ * - taux de visite: planned stops visited (a stop = a client planned that day by
+ *   `plannedStopsSql`: the route's stops with that day's changes, as everywhere else);
  * - strike rate: visits with a sale or an order, over all visits (corrected visits do not
  *   count, their correction does);
  * - orders confirmed in the period and how many were delivered, short lines;
@@ -78,23 +79,17 @@ export class TourneeReportsService {
     const end = algiersDayBounds(query.to).end;
     const from = fromIsoDate(query.from);
     const to = fromIsoDate(query.to);
+    const planned = plannedStopsSql({ tenantId: t, from: query.from, to: query.to });
     const only = (col: string) =>
       sellers ? Prisma.sql`AND ${Prisma.raw(col)} = ANY(${sellers}::uuid[])` : Prisma.empty;
 
     const [stops, visits, orders, closings] = await Promise.all([
       this.prisma.db.$queryRaw<{ sellerId: string; planned: bigint; visited: bigint }[]>`
-        WITH days AS (
-          SELECT d::date AS day, EXTRACT(DOW FROM d)::int AS dow
-          FROM generate_series(${from}::date, ${to}::date, interval '1 day') d
-        ),
-        planned AS (
+        WITH planned AS (
           SELECT DISTINCT o."sellerId", o.day, o."clientId" FROM (
-            SELECT COALESCE(r."sellerId", ${this.vehicles.driverOnDaySql('r."vehicleId"', 'days.day')})
-                AS "sellerId", days.day, rs."clientId"
-            FROM routes r
-            JOIN route_stops rs ON rs."routeId" = r.id
-            JOIN days ON days.dow = ANY(r.weekdays)
-            WHERE r."tenantId" = ${t}::uuid AND r."deletedAt" IS NULL AND r.active
+            SELECT COALESCE(p."sellerId", ${this.vehicles.driverOnDaySql('p."vehicleId"', 'p.day')})
+                AS "sellerId", p.day, p."clientId"
+            FROM ${planned} p
           ) o
           WHERE o."sellerId" IS NOT NULL ${only('o."sellerId"')}
         ),
@@ -233,23 +228,17 @@ export class TourneeReportsService {
     const end = algiersDayBounds(query.to).end;
     const from = fromIsoDate(query.from);
     const to = fromIsoDate(query.to);
+    const planned = plannedStopsSql({ tenantId: t, from: query.from, to: query.to });
     // A restricted reader never gets the "unknown truck" line: null matches no truck.
     const only = (col: string) =>
       trucks ? Prisma.sql`AND ${Prisma.raw(col)} = ANY(${trucks}::uuid[])` : Prisma.empty;
 
     const [stops, visits, taken, delivered, closings] = await Promise.all([
       this.prisma.db.$queryRaw<{ vehicleId: string; planned: bigint; visited: bigint }[]>`
-        WITH days AS (
-          SELECT d::date AS day, EXTRACT(DOW FROM d)::int AS dow
-          FROM generate_series(${from}::date, ${to}::date, interval '1 day') d
-        ),
-        planned AS (
-          SELECT DISTINCT r."vehicleId", days.day, rs."clientId"
-          FROM routes r
-          JOIN route_stops rs ON rs."routeId" = r.id
-          JOIN days ON days.dow = ANY(r.weekdays)
-          WHERE r."tenantId" = ${t}::uuid AND r."deletedAt" IS NULL AND r.active
-            AND r."vehicleId" IS NOT NULL ${only('r."vehicleId"')}
+        WITH planned AS (
+          SELECT DISTINCT p."vehicleId", p.day, p."clientId"
+          FROM ${planned} p
+          WHERE p."vehicleId" IS NOT NULL ${only('p."vehicleId"')}
         ),
         visited AS (
           SELECT DISTINCT v."vehicleId", (v."startedAt" AT TIME ZONE 'Africa/Algiers')::date AS day,

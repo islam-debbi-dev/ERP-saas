@@ -34,6 +34,9 @@ import {
   deliverOrderSchema,
   Feature,
   type MeDayDto,
+  type MeDeliveriesDto,
+  type MeDeliveriesQuery,
+  meDeliveriesQuerySchema,
   type OpenSellerSessionInput,
   openSellerSessionSchema,
   type OrderDto,
@@ -81,6 +84,7 @@ import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, RequireFeature, Roles } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { Idempotent } from '../idempotency/idempotent.decorator';
+import { DeliveriesService } from './deliveries.service';
 import { OrdersService } from './orders.service';
 import { RouteDaysService } from './route-days.service';
 import { RoutesService } from './routes.service';
@@ -93,6 +97,8 @@ import { VisitsService } from './visits.service';
 const SELLERS = [...PLANNERS, ...FIELD_SELLER_ROLES];
 /** Who hands over the goods of an order (it makes a BL): never a pré-vendeur. */
 const DELIVERERS = [...PLANNERS, Role.SELLER, Role.LIVREUR];
+/** Whose day of deliveries it is: those an order is given to. */
+const ON_DELIVERY = [Role.LIVREUR, Role.SELLER];
 
 @Controller('routes')
 @RequireFeature(Feature.TOURNEES)
@@ -230,7 +236,18 @@ export class MeTodayController {
     private readonly routes: RoutesService,
     private readonly sessions: SellerSessionsService,
     private readonly days: RouteDaysService,
+    private readonly deliveries: DeliveriesService,
   ) {}
+
+  /** The livreur's day (phase 40d): what the caller delivers on a date, by pré-vendeur. */
+  @Get('deliveries')
+  @Roles(...ON_DELIVERY)
+  myDeliveries(
+    @Query(new ZodValidationPipe(meDeliveriesQuerySchema)) query: MeDeliveriesQuery,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<MeDeliveriesDto> {
+    return this.deliveries.myDeliveries(query, user);
+  }
 
   /** The caller's dated routes (phase 40c), newest first. A team lead: his own. */
   @Get('routes')

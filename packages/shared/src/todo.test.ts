@@ -33,6 +33,7 @@ describe('rankTodo', () => {
     const ranked = rankTodo([
       item('DRAFT_OLD', 'd'),
       item('ORDER_TO_CONFIRM', 'o'),
+      item('ORDER_TO_ASSIGN', 'a'),
       item('OUT_OF_STOCK_SOLD', 'p'),
       item('CLIENT_LATE', 'l', { clientId: 'c2' }),
       item('SUPPLIER_CHEQUE_DUE', 's'),
@@ -45,6 +46,7 @@ describe('rankTodo', () => {
       'SUPPLIER_CHEQUE_DUE',
       'CLIENT_LATE',
       'OUT_OF_STOCK_SOLD',
+      'ORDER_TO_ASSIGN',
       'ORDER_TO_CONFIRM',
       'DRAFT_OLD',
     ]);

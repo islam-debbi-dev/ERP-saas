@@ -480,6 +480,31 @@ for (const locale of ['ar', 'fr'] as const) {
     await check('refused-changed', locale);
   });
 
+  // 40d: the base of a save carries each position, or a placed ADD answers 409 for ever.
+  test(`day: a second change saves after an ADD with a position, ${locale}`, async () => {
+    const rd = labels(locale).tournees.routeDay;
+    const today = algiers(new Date());
+    const first = await newClient('Client en tete');
+    const second = await newClient('Client en second');
+    const placed = await newClient('Client ajoute a une place');
+    const routeId = await newRoute(`Place ${locale}`, [first, second]);
+    await api(`/routes/${routeId}/days/${today}/overrides`, 'PUT', {
+      overrides: [{ clientId: placed.id, action: 'ADD', position: 2 }],
+    });
+
+    await openDay(routeId, locale);
+    await expect(stopRow(placed)).toContainText(rd['addedMark']!);
+    await page
+      .getByRole('button', { name: rd['removeNamed']!.replace('{name}', second.name) })
+      .click();
+    await expect(page.getByTestId('day-removed')).toContainText(second.name);
+    await expect(page.getByTestId('day-error')).toHaveCount(0);
+    await expect
+      .poll(async () => (await saved(routeId, today)).sort())
+      .toEqual([`ADD:${placed.id}`, `REMOVE:${second.id}`]);
+    await check('placed-add', locale);
+  });
+
   test(`day: past day read only, arrows, and a day off, ${locale}`, async () => {
     const m = labels(locale);
     const tt = m.tournees;

@@ -160,10 +160,10 @@ export class VehiclesService {
   async assertVehicle(
     db: Db,
     vehicleId: string,
-  ): Promise<{ id: string; assignedUserId: string | null }> {
+  ): Promise<{ id: string; assignedUserId: string | null; active: boolean }> {
     const w = await db.warehouse.findFirst({
       where: { id: vehicleId, deletedAt: null },
-      select: { id: true, type: true, assignedUserId: true },
+      select: { id: true, type: true, assignedUserId: true, active: true },
     });
     if (!w) throw new AppException(ErrorCode.WAREHOUSE_NOT_FOUND, 'Vehicle not found');
     if (w.type !== WarehouseType.VEHICLE) {
@@ -172,7 +172,7 @@ export class VehiclesService {
         field: 'vehicleId',
       });
     }
-    return { id: w.id, assignedUserId: w.assignedUserId };
+    return { id: w.id, assignedUserId: w.assignedUserId, active: w.active };
   }
 
   /** The row of the history in force on a truck at `t`: its driver (or nobody) and since when. */
