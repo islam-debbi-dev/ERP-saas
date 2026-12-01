@@ -2985,7 +2985,8 @@
     "saveTargetsCount": "{count, plural, one {Save # change} other {Save # changes}}",
     "targetsSaved": "Targets saved.",
     "archiveTitle": "Archive the plan?",
-    "archiveHelp": "An archived plan is no longer used in calculations and cannot be reactivated. Approved calculations stay."
+    "archiveHelp": "An archived plan is no longer used in calculations and cannot be reactivated. Approved calculations stay.",
+    "svpLink": "SVP targets"
   },
   "importFiles": {
     "title": "Import files",

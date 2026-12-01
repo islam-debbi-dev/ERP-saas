@@ -2985,7 +2985,8 @@
     "saveTargetsCount": "{count, plural, one {Enregistrer # changement} other {Enregistrer # changements}}",
     "targetsSaved": "Objectifs enregistrés.",
     "archiveTitle": "Archiver le plan ?",
-    "archiveHelp": "Un plan archivé n’est plus utilisé pour les calculs et ne peut pas être réactivé. Les calculs déjà validés restent."
+    "archiveHelp": "Un plan archivé n’est plus utilisé pour les calculs et ne peut pas être réactivé. Les calculs déjà validés restent.",
+    "svpLink": "Objectifs SVP"
   },
   "importFiles": {
     "title": "Dossiers d'importation",
