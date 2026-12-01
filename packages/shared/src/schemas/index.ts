@@ -29,3 +29,4 @@ export * from './hr';
 export * from './payroll';
 export * from './assistant';
 export * from './distribution-stats';
+export * from './work-calendar';

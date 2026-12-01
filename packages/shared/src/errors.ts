@@ -298,6 +298,10 @@ export const ErrorCode = {
   STATS_FILTER_NOT_APPLICABLE: 'STATS_FILTER_NOT_APPLICABLE',
   /** A client segment with this code already exists. */
   CLIENT_SEGMENT_CODE_TAKEN: 'CLIENT_SEGMENT_CODE_TAKEN',
+  /** This day is already a holiday of the company (phase 40e). */
+  HOLIDAY_DATE_TAKEN: 'HOLIDAY_DATE_TAKEN',
+  /** The product's caisse unit is not one of its live units (phase 40e). */
+  STATS_UNIT_NOT_ON_PRODUCT: 'STATS_UNIT_NOT_ON_PRODUCT',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 

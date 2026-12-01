@@ -642,6 +642,8 @@
     "SECRETS_KEY_UNAVAILABLE": "Le chiffrement des clés n'est pas configuré sur le serveur.",
     "STATS_FILTER_NOT_APPLICABLE": "Un des filtres choisis ne s'applique pas à cette vue.",
     "CLIENT_SEGMENT_CODE_TAKEN": "Un type de client avec ce code existe déjà.",
+    "HOLIDAY_DATE_TAKEN": "Ce jour est déjà un jour férié.",
+    "STATS_UNIT_NOT_ON_PRODUCT": "L'unité caisse doit être l'une des unités du produit.",
     "CASH_ACCOUNT_NOT_FOUND": "Ce compte n’existe pas ou n’est pas accessible.",
     "CASH_ACCOUNT_NAME_TAKEN": "Ce nom de compte existe déjà.",
     "CASH_ACCOUNT_NOT_EMPTY": "Le solde doit être à zéro pour archiver ce compte.",

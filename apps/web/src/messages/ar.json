@@ -642,6 +642,8 @@
     "SECRETS_KEY_UNAVAILABLE": "تشفير المفاتيح غير مضبوط على الخادم.",
     "STATS_FILTER_NOT_APPLICABLE": "أحد عوامل التصفية المختارة لا ينطبق على هذا العرض.",
     "CLIENT_SEGMENT_CODE_TAKEN": "يوجد نوع عميل بهذا الرمز بالفعل.",
+    "HOLIDAY_DATE_TAKEN": "هذا اليوم عطلة بالفعل.",
+    "STATS_UNIT_NOT_ON_PRODUCT": "يجب أن تكون وحدة الصندوق إحدى وحدات المنتج.",
     "CASH_ACCOUNT_NOT_FOUND": "هذا الحساب غير موجود أو خارج صلاحياتك.",
     "CASH_ACCOUNT_NAME_TAKEN": "اسم هذا الحساب موجود مسبقا.",
     "CASH_ACCOUNT_NOT_EMPTY": "يجب أن يكون الرصيد صفرا لأرشفة هذا الحساب.",
