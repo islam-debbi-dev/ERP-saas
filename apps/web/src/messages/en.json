@@ -643,6 +643,7 @@
     "STATS_FILTER_NOT_APPLICABLE": "One of the chosen filters does not apply to this view.",
     "CLIENT_SEGMENT_CODE_TAKEN": "A client type with this code already exists.",
     "HOLIDAY_DATE_TAKEN": "This day is already a holiday.",
+    "CALENDAR_NO_WORKING_DAY": "The work calendar has no working day left in the coming year. Remove some holidays or off days in the settings.",
     "STATS_UNIT_NOT_ON_PRODUCT": "The caisse unit must be one of the product's units.",
     "CASH_ACCOUNT_NOT_FOUND": "This account does not exist or is out of your reach.",
     "CASH_ACCOUNT_NAME_TAKEN": "This account name already exists.",

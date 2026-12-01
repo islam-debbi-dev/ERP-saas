@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   type CreateHolidayInput,
+  nextWorkingDay,
   ErrorCode,
   type HolidayDto,
   type HolidayList,
@@ -46,6 +47,22 @@ export class WorkCalendarService {
       weeklyOffDays: [...tenant.weeklyOffDays],
       holidays: holidays.map((h) => toIsoDate(h.date)),
     };
+  }
+
+  /**
+   * `nextWorkingDay` for the company's rules. A calendar with no working day in the year
+   * ahead is the company's to fix: CALENDAR_NO_WORKING_DAY, not a 500.
+   */
+  nextWorkingDay(date: string, rules: { weeklyOffDays: number[]; holidays: string[] }): string {
+    try {
+      return nextWorkingDay(date, rules);
+    } catch {
+      throw new AppException(
+        ErrorCode.CALENDAR_NO_WORKING_DAY,
+        'The work calendar has no working day in the year ahead',
+        { from: date },
+      );
+    }
   }
 
   async getCalendar(): Promise<WorkCalendarDto> {

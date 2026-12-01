@@ -48,6 +48,7 @@ const STATUS_BY_CODE: Record<ErrorCode, HttpStatus> = {
   [ErrorCode.VEHICLE_CODE_TAKEN]: HttpStatus.CONFLICT,
   [ErrorCode.CLIENT_SEGMENT_CODE_TAKEN]: HttpStatus.CONFLICT,
   [ErrorCode.HOLIDAY_DATE_TAKEN]: HttpStatus.CONFLICT,
+  [ErrorCode.CALENDAR_NO_WORKING_DAY]: HttpStatus.CONFLICT,
   [ErrorCode.STATS_UNIT_NOT_ON_PRODUCT]: HttpStatus.BAD_REQUEST,
   [ErrorCode.STATS_FILTER_NOT_APPLICABLE]: HttpStatus.BAD_REQUEST,
   [ErrorCode.VEHICLE_FIELDS_ON_DEPOT]: HttpStatus.BAD_REQUEST,

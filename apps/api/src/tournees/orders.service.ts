@@ -23,7 +23,6 @@ import {
   type UpdateOrderInput,
   WarehouseType,
   addDays,
-  nextWorkingDay,
   ORDERING_ROLES,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
@@ -329,13 +328,16 @@ export class OrdersService {
       linked?.type === WarehouseType.VEHICLE && linked.active && !linked.deletedAt ? linked : null;
     // The company's own off days and holidays (phase 40e).
     const calendar = await this.calendar.rules(tx);
-    const next = nextWorkingDay(algiersDay(this.clock.now()), calendar);
+    const next = this.calendar.nextWorkingDay(algiersDay(this.clock.now()), calendar);
     const wanted = typed ? toIsoDate(typed) : null;
     return {
       deliveryVehicleId: truck?.id ?? null,
       livreurId: truck?.assignedUserId ?? null,
       // The day before, so that a working day typed is kept as it is.
-      requestedDate: wanted && wanted > next ? nextWorkingDay(addDays(wanted, -1), calendar) : next,
+      requestedDate:
+        wanted && wanted > next
+          ? this.calendar.nextWorkingDay(addDays(wanted, -1), calendar)
+          : next,
     };
   }
 

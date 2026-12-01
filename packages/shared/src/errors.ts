@@ -300,6 +300,8 @@ export const ErrorCode = {
   CLIENT_SEGMENT_CODE_TAKEN: 'CLIENT_SEGMENT_CODE_TAKEN',
   /** This day is already a holiday of the company (phase 40e). */
   HOLIDAY_DATE_TAKEN: 'HOLIDAY_DATE_TAKEN',
+  /** The work calendar has no working day in the year ahead: no delivery date can be found. */
+  CALENDAR_NO_WORKING_DAY: 'CALENDAR_NO_WORKING_DAY',
   /** The product's caisse unit is not one of its live units (phase 40e). */
   STATS_UNIT_NOT_ON_PRODUCT: 'STATS_UNIT_NOT_ON_PRODUCT',
 } as const;

@@ -643,6 +643,7 @@
     "STATS_FILTER_NOT_APPLICABLE": "Un des filtres choisis ne s'applique pas à cette vue.",
     "CLIENT_SEGMENT_CODE_TAKEN": "Un type de client avec ce code existe déjà.",
     "HOLIDAY_DATE_TAKEN": "Ce jour est déjà un jour férié.",
+    "CALENDAR_NO_WORKING_DAY": "Le calendrier de travail n'a aucun jour ouvrable dans l'année à venir. Retirez des jours fériés ou des jours de repos dans les paramètres.",
     "STATS_UNIT_NOT_ON_PRODUCT": "L'unité caisse doit être l'une des unités du produit.",
     "CASH_ACCOUNT_NOT_FOUND": "Ce compte n’existe pas ou n’est pas accessible.",
     "CASH_ACCOUNT_NAME_TAKEN": "Ce nom de compte existe déjà.",

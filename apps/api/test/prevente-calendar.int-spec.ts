@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import {
   Activity,
+  addDays,
+  ErrorCode,
   type AuthResponse,
   type HolidayDto,
   type OrderDto,
@@ -238,5 +240,38 @@ describe('pré-vente delivery day follows the work calendar (phase 40e)', () => 
     clock.set(THU);
     await addHoliday(SAT, other);
     expect((await confirmed()).requestedDate).toBe(SAT);
+  });
+
+  it('answers CALENDAR_NO_WORKING_DAY, not a 500, when the calendar has no working day left', async () => {
+    clock.set(THU);
+    // Only Sunday is worked, and every Sunday of the next 54 weeks is a holiday.
+    await as(d)
+      .put('/settings/work-calendar', { weeklyOffDays: [1, 2, 3, 4, 5, 6] })
+      .expect(200);
+    for (let w = 0; w < 54; w++) await addHoliday(addDays(SUN, 7 * w));
+    const n = ++seq;
+    const client = (
+      await as(d)
+        .post('/clients', { code: `CAL${n}`, name: `Client ${n}`, phone: null }, null)
+        .expect(201)
+    ).body as { id: string };
+    const order = (
+      await as(pre)
+        .post('/orders', { clientId: client.id, lines: [{ productId, unitId: carton, qty: '1' }] })
+        .expect(201)
+    ).body as OrderDto;
+    const res = await as(pre).post(`/orders/${order.id}/confirm`).expect(409);
+    expect(res.body).toMatchObject({ code: ErrorCode.CALENDAR_NO_WORKING_DAY });
+    // Nothing was confirmed; one holiday less and it goes through.
+    expect(((await as(pre).get(`/orders/${order.id}`).expect(200)).body as OrderDto).status).toBe(
+      'DRAFT',
+    );
+    const list = (await as(d).get('/settings/holidays').expect(200)).body as {
+      items: HolidayDto[];
+    };
+    await as(d).del(`/settings/holidays/${list.items[0]!.id}`).expect(204);
+    expect((await as(pre).post(`/orders/${order.id}/confirm`).expect(200)).body).toMatchObject({
+      requestedDate: SUN,
+    });
   });
 });
