@@ -84,6 +84,12 @@ export class ProductsService {
           });
           productUnitIds.set(u.unitId, row.id);
         }
+        if (input.statsUnitId) {
+          await tx.product.update({
+            where: { id: product.id },
+            data: { statsUnitId: productUnitIds.get(input.statsUnitId) },
+          });
+        }
         if (input.prices.length > 0) {
           await tx.productPrice.createMany({
             data: input.prices.map((p) => ({
@@ -172,6 +178,15 @@ export class ProductsService {
     }
 
     const priceChanges = await this.syncPrices(tx, id, current, input, productUnitIds);
+    // Omitted keeps the caisse unit (which must still be one of the units); null clears it.
+    const statsUnitId =
+      input.statsUnitId === undefined
+        ? current.statsUnitId
+          ? this.keptStatsUnit(current, productUnitIds)
+          : null
+        : input.statsUnitId === null
+          ? null
+          : (productUnitIds.get(input.statsUnitId) ?? null);
 
     await tx.product.update({
       where: { id },
@@ -184,6 +199,7 @@ export class ProductsService {
         minStock: input.minStock,
         ...(input.weightKg !== undefined ? { weightKg: input.weightKg } : {}),
         ...(input.volumeM3 !== undefined ? { volumeM3: input.volumeM3 } : {}),
+        statsUnitId,
         active: input.active,
         version: { increment: 1 },
       },
@@ -289,8 +305,32 @@ export class ProductsService {
     if (rows.length === 0) throw new AppException(ErrorCode.PRODUCT_NOT_FOUND, 'Product not found');
   }
 
+  /** The caisse unit when the new units still hold it; else it cannot be left in silence. */
+  private keptStatsUnit(
+    current: ProductWithRelations,
+    productUnitIds: Map<string, string>,
+  ): string {
+    const kept = current.units.find((u) => u.id === current.statsUnitId);
+    const id = kept ? productUnitIds.get(kept.unitId) : undefined;
+    if (!id) {
+      throw new AppException(
+        ErrorCode.STATS_UNIT_NOT_ON_PRODUCT,
+        'The caisse unit is removed: choose another one, or none',
+        { rule: 'stats_unit_removed' },
+      );
+    }
+    return id;
+  }
+
   /** Rules that need the database: units, levels and category belong to the tenant. */
   private async validate(tx: Tx, input: ProductInput): Promise<void> {
+    if (input.statsUnitId && !input.units.some((u) => u.unitId === input.statsUnitId)) {
+      throw new AppException(
+        ErrorCode.STATS_UNIT_NOT_ON_PRODUCT,
+        'The caisse unit must be one of the product units',
+        { rule: 'stats_unit_not_listed', unitId: input.statsUnitId },
+      );
+    }
     const unitIds = input.units.map((u) => u.unitId);
     const units = await tx.unit.findMany({ where: { id: { in: unitIds } } });
     if (input.prices.length > 0) {

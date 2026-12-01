@@ -28,6 +28,7 @@ import {
   type GeoCheckResultDto,
   GeoRefType,
   Role,
+  partCaisses,
   partWeightKg,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
@@ -47,7 +48,12 @@ import { StockService } from '../stock/stock.service';
 import { timbreRuleOf } from '../tenants/timbre-rule';
 import { fromIsoDate } from './sale.mapper';
 import { PackagingLedgerService } from '../packaging/packaging-ledger.service';
-import { carryPromotions, type PromotionFields, snapshotSaleLines } from './sale-lines';
+import {
+  carryPromotions,
+  freezeCaisses,
+  type PromotionFields,
+  snapshotSaleLines,
+} from './sale-lines';
 import { lockSale, SalesService } from './sales.service';
 import { WarehousesService } from '../stock/warehouses.service';
 
@@ -275,6 +281,7 @@ export class SaleWorkflowService {
       tenantId,
       sale.type === SaleType.FACTURE ? DocType.FAC : DocType.BL,
     );
+    const caisses = await freezeCaisses(tx, lines);
     await tx.saleLine.deleteMany({ where: { saleId: id } });
     await tx.saleLine.createMany({
       data: lines.map((l, i) => ({
@@ -282,6 +289,7 @@ export class SaleWorkflowService {
         // Keep the list price seen when the line was entered (override audit).
         listPriceHt: sale.lines[i]?.listPriceHt?.toString() ?? l.listPriceHt,
         unitCostBase: levels.get(l.productId)?.avg.toString() ?? '0',
+        caisses: caisses[i] ?? null,
         tenantId,
         saleId: id,
       })),
@@ -635,6 +643,12 @@ export class SaleWorkflowService {
           discountPct: p.line.discountPct.toString(),
           tvaRate: p.line.tvaRate.toString(),
           lineHt: totals.lines[i]?.lineHt.toString() ?? '0',
+          // The share of the caisses frozen on the sale line (phase 40e).
+          caisses: partCaisses(
+            p.line.caisses?.toString() ?? null,
+            p.line.qtyBase.toString(),
+            p.qtyBase.toString(),
+          ),
           // The share of the weight frozen on the sale line (phase 37).
           weightKg: partWeightKg(
             p.line.weightKg?.toString() ?? null,
@@ -904,6 +918,11 @@ export class SaleWorkflowService {
           tvaRate: l.tvaRate,
           lineHt: totals.lines[i]?.lineHt.toString() ?? l.lineHt,
           unitCostBase: l.unitCostBase,
+          caisses: partCaisses(
+            l.caisses?.toString() ?? null,
+            l.qtyBase.toString(),
+            keptBase.toString(),
+          ),
           weightKg: partWeightKg(
             l.weightKg?.toString() ?? null,
             l.qtyBase.toString(),

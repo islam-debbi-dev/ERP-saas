@@ -10,6 +10,7 @@ export * from './geo';
 export * from './money';
 export * from './payroll';
 export * from './periods';
+export * from './caisses';
 export * from './route-days';
 export * from './work-calendar';
 export * from './permissions';
