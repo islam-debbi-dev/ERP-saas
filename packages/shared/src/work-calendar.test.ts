@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { nextWorkingDay } from './work-calendar';
+import {
+  isoWeekdayOf,
+  isCompanyWorkingDay,
+  nextWorkingDay,
+  workingDaysElapsed,
+  workingDaysLeft,
+  workingDaysOfMonth,
+} from './work-calendar';
 
 // 2026-11-25 is a Wednesday, 2026-11-27 a Friday.
 describe('nextWorkingDay', () => {
@@ -43,5 +50,106 @@ describe('nextWorkingDay', () => {
 
   it('refuses a calendar without a working day', () => {
     expect(() => nextWorkingDay('2026-11-26', { weeklyOffDays: [1, 2, 3, 4, 5, 6, 7] })).toThrow();
+  });
+});
+
+// November 2026: the 1st is a Sunday, Fridays are the 6th, 13th, 20th and 27th.
+describe('isoWeekdayOf', () => {
+  it('turns a route weekday into an ISO weekday', () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map(isoWeekdayOf)).toEqual([7, 1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe('isCompanyWorkingDay', () => {
+  it('is false on the default off day and true on the others', () => {
+    expect(isCompanyWorkingDay('2026-11-27')).toBe(false);
+    expect(isCompanyWorkingDay('2026-11-28')).toBe(true);
+    expect(isCompanyWorkingDay('2026-11-29')).toBe(true);
+  });
+
+  it('follows the off days and the holidays given', () => {
+    expect(isCompanyWorkingDay('2026-11-27', { weeklyOffDays: [7] })).toBe(true);
+    expect(isCompanyWorkingDay('2026-11-29', { weeklyOffDays: [7] })).toBe(false);
+    expect(isCompanyWorkingDay('2026-11-25', { holidays: ['2026-11-25'] })).toBe(false);
+  });
+});
+
+describe('working days of a month', () => {
+  it('counts November 2026 with Friday off: 30 days, 4 Fridays', () => {
+    expect(workingDaysOfMonth('2026-11-15')).toBe(26);
+    expect(workingDaysOfMonth('2026-11-01')).toBe(26);
+  });
+
+  it('takes holidays off, a holiday on an off day once', () => {
+    expect(workingDaysOfMonth('2026-11-15', { holidays: ['2026-11-25'] })).toBe(25);
+    expect(workingDaysOfMonth('2026-11-15', { holidays: ['2026-11-27'] })).toBe(26);
+    expect(workingDaysOfMonth('2026-11-15', { holidays: ['2026-11-25', '2026-11-25'] })).toBe(25);
+  });
+
+  it('ignores a holiday of another month', () => {
+    expect(workingDaysOfMonth('2026-11-15', { holidays: ['2026-12-01', '2026-10-31'] })).toBe(26);
+  });
+
+  it('handles a 29 February and the end of a year', () => {
+    // February 2028: 29 days, Fridays on the 4th, 11th, 18th and 25th.
+    expect(workingDaysOfMonth('2028-02-10')).toBe(25);
+    // December 2026: 31 days, Fridays on the 4th, 11th, 18th and 25th.
+    expect(workingDaysOfMonth('2026-12-31')).toBe(27);
+    expect(workingDaysLeft('2026-12-31')).toBe(1);
+    expect(workingDaysElapsed('2026-12-31')).toBe(26);
+    expect(workingDaysLeft('2028-02-29')).toBe(1);
+    expect(workingDaysElapsed('2028-02-29')).toBe(24);
+  });
+
+  it('counts a month with two off days a week', () => {
+    // Friday and Saturday off: 8 off days in November 2026.
+    expect(workingDaysOfMonth('2026-11-10', { weeklyOffDays: [5, 6] })).toBe(22);
+  });
+});
+
+describe('workingDaysElapsed and workingDaysLeft', () => {
+  it('on the 1st, nothing has elapsed and the whole month is left', () => {
+    // Sunday 2026-11-01 is a working day.
+    expect(workingDaysElapsed('2026-11-01')).toBe(0);
+    expect(workingDaysLeft('2026-11-01')).toBe(26);
+  });
+
+  it('on the 1st when it is an off day, nothing elapsed and the whole month is left', () => {
+    // Friday 2027-01-01, with a month of 31 days and 5 Fridays.
+    expect(workingDaysElapsed('2027-01-01')).toBe(0);
+    expect(workingDaysLeft('2027-01-01')).toBe(26);
+  });
+
+  it('counts today as left on a working day', () => {
+    // Wednesday 2026-11-25: 25 days before it with 3 Fridays; 6 days from it with 1 Friday.
+    expect(workingDaysElapsed('2026-11-25')).toBe(21);
+    expect(workingDaysLeft('2026-11-25')).toBe(5);
+  });
+
+  it('does not count today when it is an off day', () => {
+    // Friday 2026-11-27: the 27th is off, the 28th, 29th and 30th are left.
+    expect(workingDaysElapsed('2026-11-27')).toBe(23);
+    expect(workingDaysLeft('2026-11-27')).toBe(3);
+  });
+
+  it('does not count today when it is a holiday', () => {
+    const holidays = ['2026-11-25'];
+    expect(workingDaysElapsed('2026-11-25', { holidays })).toBe(21);
+    expect(workingDaysLeft('2026-11-25', { holidays })).toBe(4);
+  });
+
+  it('a holiday on an off day changes nothing', () => {
+    const holidays = ['2026-11-27'];
+    expect(workingDaysLeft('2026-11-26', { holidays })).toBe(workingDaysLeft('2026-11-26'));
+  });
+
+  it('elapsed plus left is the month, on every day of it', () => {
+    const calendar = { weeklyOffDays: [5, 6], holidays: ['2026-11-04', '2026-11-27'] };
+    for (let d = 1; d <= 30; d++) {
+      const day = `2026-11-${String(d).padStart(2, '0')}`;
+      expect(workingDaysElapsed(day, calendar) + workingDaysLeft(day, calendar)).toBe(
+        workingDaysOfMonth(day, calendar),
+      );
+    }
   });
 });
