@@ -1,0 +1,919 @@
+import { Injectable } from '@nestjs/common';
+import {
+  achievementPercent,
+  activationRate,
+  addDays,
+  algiersDay,
+  coverageRate,
+  daysInMonth,
+  type DayRange,
+  GRID_TARGET_METRICS,
+  IncentiveMetric,
+  isFieldSeller,
+  landing,
+  money,
+  monthRange,
+  type ObjectiveActivityDto,
+  type ObjectiveCanalRowDto,
+  type ObjectiveComparisonDto,
+  type ObjectiveFiguresDto,
+  type ObjectiveItemRowDto,
+  type ObjectiveLineDto,
+  type ObjectiveMemberRowDto,
+  type ObjectiveScope,
+  type ObjectivesCalendarDto,
+  type ObjectivesDto,
+  type ObjectivesQuery,
+  perFormat,
+  perWorkedDay,
+  previousMonthStart,
+  productiveVisitsRate,
+  remainingPerDay,
+  Role,
+  shareOf,
+  successRateSvp,
+  type StatCell,
+  type StatFilters,
+  type StatMeasure,
+  workingDaysElapsed,
+  workingDaysLeft,
+  workingDaysOfMonth,
+  type WorkingDayRules,
+} from '@erp/shared';
+import { type CurrentUserInfo } from '../auth/auth.types';
+import { ClockService } from '../clock/clock.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { currentAssignmentCommunes, responsibleCommunes } from '../sales-force/zone-cover';
+import { ScopeService } from '../sales-force/scope.service';
+import { VehiclesService } from '../stock/vehicles.service';
+import { WorkCalendarService } from '../tenants/work-calendar.service';
+import { tenantContext } from '../common/tenant-context';
+import { type EngineDimension } from './registry';
+import { StatsQueryService, type StatsRow, type StatsRunResult } from './stats-query.service';
+
+const CAISSES = IncentiveMetric.CAISSES;
+const CA_TTC = IncentiveMetric.CA_TTC;
+const GRID_METRICS = [...GRID_TARGET_METRICS] as string[];
+
+/** Every measure the scope totals and the rows show. */
+const CORE: readonly StatMeasure[] = [
+  'caisses',
+  'caisseUnknownLines',
+  'caTtc',
+  'nbBl',
+  'dropSize',
+  'dropCaisses',
+  'activeClients',
+  'visitsPlanned',
+  'visitsDone',
+  'visitsSuccess',
+  'daysWorked',
+];
+
+const cellOf = (cells: readonly StatCell[], m: StatMeasure) => cells.find((c) => c.measure === m);
+const val = (cells: readonly StatCell[], m: StatMeasure, fallback = '0') =>
+  cellOf(cells, m)?.value ?? fallback;
+const fixed = (v: string, decimals: number) => money(v).toFixed(decimals);
+
+interface UserRow {
+  id: string;
+  fullName: string;
+  role: Role;
+  managerId: string | null;
+  deletedAt: Date | null;
+}
+
+/** One person or team of the answer, before its figures are written. */
+interface RowSpec {
+  id: string | null;
+  fullName: string;
+  kind: 'member' | 'team' | 'area';
+  cells: StatCell[];
+  /** Distinct days with a member at work (a team); a member: his own days. */
+  days: number;
+}
+
+/** What the targets of a month give, for any member or lead and any column. */
+interface TargetBook {
+  /** The objectif of a member (`personal`), a lead (his team) or the company. */
+  of(
+    kind: 'member' | 'lead' | 'company',
+    id: string | null,
+    metric: string,
+    key: string,
+  ): string | null;
+  /** The column keys (`''`, `c:<id>`, `p:<id>`) any subject has a value on. */
+  keys(): string[];
+}
+
+/**
+ * The SVP figures of a month for a scope (phase 40e), built on the phase 37 engine: every
+ * number comes out of `StatsQueryService.run()` (the same measures, so the same figure on
+ * `/stats/distribution` is equal); this service adds the work calendar, the targets and the
+ * pure maths of `@erp/shared`. Reads only.
+ */
+@Injectable()
+export class ObjectivesStatsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly engine: StatsQueryService,
+    private readonly scope: ScopeService,
+    private readonly calendar: WorkCalendarService,
+    private readonly vehicles: VehiclesService,
+    private readonly clock: ClockService,
+  ) {}
+
+  async get(query: ObjectivesQuery, user: CurrentUserInfo): Promise<ObjectivesDto> {
+    const tenantId = tenantContext.requireTenantId();
+    const subject = await this.scope.objectivesSubject(user, query.scope, query.id);
+    const targetsAvailable = await this.scope.incentivesOn(tenantId);
+
+    const first = `${query.period}-01`;
+    const range = monthRange(first);
+    const today = algiersDay(this.clock.now());
+    const rules = await this.calendar.rules();
+    const cal = this.calendarOf(query.period, range, today, rules);
+
+    const users = await this.prisma.db.user.findMany({
+      select: { id: true, fullName: true, role: true, managerId: true, deletedAt: true },
+    });
+    const byId = new Map(users.map((u) => [u.id, u] as const));
+    const live = users.filter((u) => u.deletedAt === null);
+
+    const filters: StatFilters =
+      subject.scope === 'member'
+        ? { memberIds: [subject.id!] }
+        : subject.scope === 'team'
+          ? { supervisorIds: [subject.id!] }
+          : subject.scope === 'area'
+            ? { areaManagerIds: [subject.id!] }
+            : {};
+    const run = (
+      measures: readonly StatMeasure[],
+      sets: EngineDimension[][],
+      span: DayRange = range,
+    ) =>
+      this.engine.run({
+        range: span,
+        measures,
+        sets,
+        filters,
+        reach: { warehouseIds: null, defaultWarehouseId: null },
+        finance: false,
+      });
+
+    const rowSets = this.rowSets(subject.scope);
+    const teamSets = rowSets.filter((s) => s[s.length - 1] !== 'member');
+    const yesterday = addDays(today, -1);
+    const elapsedSpan: DayRange | null =
+      cal.elapsed > 0 && yesterday >= first
+        ? { from: first, to: yesterday < range.to ? yesterday : range.to }
+        : null;
+    const [main, days, elapsedRun, items, canals] = await Promise.all([
+      run(CORE, [[], ...rowSets]),
+      run(['daysWorked'], [['day'], ...teamSets.map((s): EngineDimension[] => [...s, 'day'])]),
+      elapsedSpan ? run(['daysWorked'], [['member']], elapsedSpan) : null,
+      run(['caisses', 'caTtc'], [['product'], ['category'], ['subCategory']]),
+      run(['caisses', 'caTtc', 'nbBl'], [['canal'], ['canal', 'product']]),
+    ]);
+
+    const totalCells = main.sets[0]![0]!.cells;
+    const daysOfScope = days.sets[0]!.filter((r) => Number(val(r.cells, 'daysWorked')) > 0).length;
+    const daysByRow = this.distinctDays(days, rowSets, teamSets);
+    const workedElapsed = new Map<string, number>(
+      (elapsedRun?.sets[0] ?? []).map((r) => [r.keys[0] ?? '', Number(val(r.cells, 'daysWorked'))]),
+    );
+
+    const children = new Map<string, string[]>();
+    for (const u of live) {
+      if (u.managerId) children.set(u.managerId, [...(children.get(u.managerId) ?? []), u.id]);
+    }
+    const underOf = (id: string): string[] => {
+      const out: string[] = [];
+      const walk = (x: string) => {
+        for (const c of children.get(x) ?? []) {
+          out.push(c);
+          walk(c);
+        }
+      };
+      walk(id);
+      return out;
+    };
+    const lostOf = (ids: string[]): string | null => {
+      const members = ids.filter((id) => {
+        const u = byId.get(id);
+        return u && u.deletedAt === null && isFieldSeller(u.role);
+      });
+      if (members.length === 0) return null;
+      return String(
+        members.reduce((n, id) => n + Math.max(0, cal.elapsed - (workedElapsed.get(id) ?? 0)), 0),
+      );
+    };
+
+    const book = await this.targetBook(first, live, targetsAvailable);
+    const universe = await this.universes(subject, rowSets, main, byId, underOf, range);
+
+    const rowsOf = this.rowSpecs(subject, main, daysByRow, byId, live, underOf);
+    const members: ObjectiveMemberRowDto[] = rowsOf.map((r) => {
+      const ids = r.id === null ? [] : r.kind === 'member' ? [r.id] : [r.id, ...underOf(r.id)];
+      return {
+        id: r.id,
+        fullName: r.fullName,
+        kind: r.kind,
+        ...this.figures(r.cells, {
+          cal,
+          days: r.days,
+          lost: lostOf(ids),
+          universe: r.id === null ? 0 : (universe.get(`${r.kind}:${r.id}`) ?? 0),
+          objectifs: {
+            caisses: book.of(r.kind === 'member' ? 'member' : 'lead', r.id, CAISSES, ''),
+            da: book.of(r.kind === 'member' ? 'member' : 'lead', r.id, CA_TTC, ''),
+          },
+        }),
+      };
+    });
+
+    const scopeKind =
+      subject.scope === 'company' ? 'company' : subject.scope === 'member' ? 'member' : 'lead';
+    const scopeIds =
+      subject.scope === 'company'
+        ? live.map((u) => u.id)
+        : subject.scope === 'member'
+          ? [subject.id!]
+          : [subject.id!, ...underOf(subject.id!)];
+    const totals = this.figures(totalCells, {
+      cal,
+      days: daysOfScope,
+      lost: lostOf(scopeIds),
+      universe: universe.get('scope') ?? 0,
+      objectifs: {
+        caisses: book.of(scopeKind, subject.id, CAISSES, ''),
+        da: book.of(scopeKind, subject.id, CA_TTC, ''),
+      },
+    });
+
+    const labels = await this.itemLabels(items, canals, book);
+    const itemRows = this.itemRows(
+      items,
+      totalCells,
+      daysOfScope,
+      cal,
+      book,
+      scopeKind,
+      subject.id,
+      labels,
+    );
+    const canalRows = this.canalRows(canals, totalCells, labels);
+    const comparisons = await this.comparisons(query.period, range, today, totalCells, run);
+
+    const who = subject.id ? byId.get(subject.id) : null;
+    return {
+      period: query.period,
+      scope: subject.scope,
+      subject: who ? { id: who.id, fullName: who.fullName, role: who.role } : null,
+      calendar: cal,
+      targetsAvailable,
+      totals,
+      members: subject.scope === 'member' ? [] : members,
+      products: itemRows.products,
+      families: itemRows.families,
+      canals: canalRows,
+      comparisons,
+    };
+  }
+
+  // ------------------------------------------------------------------ calendar
+
+  /**
+   * Jours ouvrables / écoulés / restants of the month, as of today. A month already over has
+   * nothing left; a month to come has nothing elapsed.
+   */
+  private calendarOf(
+    period: string,
+    range: DayRange,
+    today: string,
+    rules: WorkingDayRules,
+  ): ObjectivesCalendarDto {
+    const workingDays = workingDaysOfMonth(range.from, rules);
+    const elapsed =
+      today > range.to ? workingDays : today < range.from ? 0 : workingDaysElapsed(today, rules);
+    const left =
+      today > range.to ? 0 : today < range.from ? workingDays : workingDaysLeft(today, rules);
+    return { period, workingDays, elapsed, left, today };
+  }
+
+  // ------------------------------------------------------------------ rows
+
+  /** The grouping sets that give the rows of a scope's table. */
+  private rowSets(scope: ObjectiveScope): EngineDimension[][] {
+    switch (scope) {
+      case 'member':
+        return [];
+      case 'team':
+        return [['member']];
+      case 'area':
+        return [['supervisor'], ['supervisor', 'member']];
+      case 'company':
+        return [
+          ['areaManager'],
+          ['areaManager', 'supervisor'],
+          ['areaManager', 'supervisor', 'member'],
+        ];
+    }
+  }
+
+  /** For each team row (`['supervisor']`...), the number of distinct days a member worked. */
+  private distinctDays(
+    days: StatsRunResult,
+    rowSets: EngineDimension[][],
+    teamSets: EngineDimension[][],
+  ): Map<string, number> {
+    const out = new Map<string, number>();
+    teamSets.forEach((set, i) => {
+      const result = days.sets[i + 1] ?? [];
+      const counted = new Map<string, number>();
+      for (const r of result) {
+        if (Number(val(r.cells, 'daysWorked')) <= 0) continue;
+        const key = JSON.stringify([set.join('+'), ...r.keys.slice(0, -1)]);
+        counted.set(key, (counted.get(key) ?? 0) + 1);
+      }
+      counted.forEach((n, key) => out.set(key, n));
+    });
+    void rowSets;
+    return out;
+  }
+
+  /** Who the rows are, with their cells (zero rows for people with no activity). */
+  private rowSpecs(
+    subject: { scope: ObjectiveScope; id: string | null },
+    main: StatsRunResult,
+    daysByRow: Map<string, number>,
+    byId: Map<string, UserRow>,
+    live: UserRow[],
+    underOf: (id: string) => string[],
+  ): RowSpec[] {
+    const blank = main.blank;
+    const name = (id: string | null) => (id ? (byId.get(id)?.fullName ?? '') : '');
+    const rows: RowSpec[] = [];
+    const seen = new Set<string>();
+    const add = (
+      kind: RowSpec['kind'],
+      id: string | null,
+      r: StatsRow | undefined,
+      days: number,
+    ) => {
+      const key = `${kind}:${id}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      rows.push({
+        id,
+        fullName: id ? name(id) : '',
+        kind,
+        cells: r?.cells ?? blank,
+        days: kind === 'member' ? Number(val(r?.cells ?? blank, 'daysWorked')) : days,
+      });
+    };
+    const dayOf = (set: string, ...keys: (string | null)[]) =>
+      daysByRow.get(JSON.stringify([set, ...keys])) ?? 0;
+    const liveOf = (ids: string[], role: Role) =>
+      ids.filter((id) => {
+        const u = byId.get(id);
+        return u && u.deletedAt === null && u.role === role;
+      });
+    const liveField = (ids: string[]) =>
+      ids.filter((id) => {
+        const u = byId.get(id);
+        return u && u.deletedAt === null && isFieldSeller(u.role);
+      });
+
+    if (subject.scope === 'team') {
+      const sets = main.sets[1]!;
+      for (const r of sets) add('member', r.keys[0] ?? null, r, 0);
+      for (const id of liveField(underOf(subject.id!))) add('member', id, undefined, 0);
+      const lead = byId.get(subject.id!);
+      if (lead && sets.some((r) => r.keys[0] === lead.id)) add('member', lead.id, undefined, 0);
+    } else if (subject.scope === 'area') {
+      const teams = main.sets[1]!;
+      const members = main.sets[2]!;
+      for (const r of teams) {
+        const sup = r.keys[0] ?? null;
+        if (sup !== null) add('team', sup, r, dayOf('supervisor', sup));
+      }
+      for (const id of liveOf(underOf(subject.id!), Role.SUPERVISOR)) add('team', id, undefined, 0);
+      for (const r of members)
+        if ((r.keys[0] ?? null) === null) add('member', r.keys[1] ?? null, r, 0);
+      for (const id of liveField(underOf(subject.id!))) {
+        if (byId.get(id)?.managerId === subject.id) add('member', id, undefined, 0);
+      }
+    } else if (subject.scope === 'company') {
+      const areas = main.sets[1]!;
+      const teams = main.sets[2]!;
+      const members = main.sets[3]!;
+      for (const r of areas) {
+        const area = r.keys[0] ?? null;
+        if (area !== null) add('area', area, r, dayOf('areaManager', area));
+      }
+      for (const id of live.filter((u) => u.role === Role.AREA_MANAGER).map((u) => u.id)) {
+        add('area', id, undefined, 0);
+      }
+      for (const r of teams) {
+        const sup = r.keys[1] ?? null;
+        if ((r.keys[0] ?? null) === null && sup !== null) {
+          add('team', sup, r, dayOf('areaManager+supervisor', null, sup));
+        }
+      }
+      for (const u of live) {
+        const boss = u.managerId ? byId.get(u.managerId) : undefined;
+        if (u.role === Role.SUPERVISOR && boss?.role !== Role.AREA_MANAGER)
+          add('team', u.id, undefined, 0);
+      }
+      for (const r of members) {
+        if ((r.keys[0] ?? null) === null && (r.keys[1] ?? null) === null) {
+          add('member', r.keys[2] ?? null, r, 0);
+        }
+      }
+      for (const u of live) {
+        const boss = u.managerId ? byId.get(u.managerId) : undefined;
+        const led = boss?.role === Role.SUPERVISOR || boss?.role === Role.AREA_MANAGER;
+        if (isFieldSeller(u.role) && !led) add('member', u.id, undefined, 0);
+      }
+    }
+    for (const r of rows) if (!r.fullName) r.fullName = r.id ? name(r.id) : '';
+    return rows.sort((a, b) => a.fullName.localeCompare(b.fullName));
+  }
+
+  // ------------------------------------------------------------------ figures
+
+  private line(
+    real: string,
+    objectif: string | null,
+    decimals: number,
+    days: number,
+    cal: ObjectivesCalendarDto,
+    estimated: boolean,
+  ): ObjectiveLineDto {
+    const realisation = fixed(real, decimals);
+    const forecast = landing(real, cal.elapsed, cal.left, decimals);
+    return {
+      objectif: objectif === null ? null : fixed(objectif, decimals),
+      realisation,
+      percent: objectif === null ? null : achievementPercent(real, objectif),
+      perDay: perWorkedDay(real, days, decimals),
+      remainingPerDay: remainingPerDay(objectif, real, cal.left, decimals),
+      landing: forecast?.value ?? null,
+      landingPercent:
+        forecast && objectif !== null ? achievementPercent(forecast.value, objectif) : null,
+      estimated,
+    };
+  }
+
+  private figures(
+    cells: readonly StatCell[],
+    o: {
+      cal: ObjectivesCalendarDto;
+      days: number;
+      lost: string | null;
+      universe: number;
+      objectifs: { caisses: string | null; da: string | null };
+    },
+  ): ObjectiveFiguresDto {
+    const nbBl = val(cells, 'nbBl');
+    const done = val(cells, 'visitsDone');
+    const activity: ObjectiveActivityDto = {
+      nbBl,
+      visitsPlanned: val(cells, 'visitsPlanned'),
+      visitsDone: done,
+      visitsProductive: val(cells, 'visitsSuccess'),
+      successRate: successRateSvp(nbBl, done),
+      productiveRate: productiveVisitsRate(val(cells, 'visitsSuccess'), done),
+      coverage: coverageRate(done, val(cells, 'visitsPlanned')),
+      daysWorked: String(o.days),
+      memberDays: val(cells, 'daysWorked'),
+      daysLost: o.lost,
+      universe: String(o.universe),
+      activeClients: val(cells, 'activeClients'),
+      activationRate: activationRate(val(cells, 'activeClients'), o.universe),
+      dropCaisses: cellOf(cells, 'dropCaisses')?.value ?? null,
+      dropDa: cellOf(cells, 'dropSize')?.value ?? null,
+      caisseUnknownLines: val(cells, 'caisseUnknownLines'),
+    };
+    return {
+      ...activity,
+      caisses: this.line(
+        val(cells, 'caisses'),
+        o.objectifs.caisses,
+        3,
+        o.days,
+        o.cal,
+        cellOf(cells, 'caisses')?.estimated ?? false,
+      ),
+      da: this.line(val(cells, 'caTtc'), o.objectifs.da, 2, o.days, o.cal, false),
+    };
+  }
+
+  // ------------------------------------------------------------------ targets
+
+  /**
+   * The targets of the month as a lookup. A member's own cell is what was typed for him.
+   * A lead's team target is the one typed for his team; without it, the sum of what is
+   * typed below him (his own cell, and for each person under him his team target when he
+   * has one, else his own cell), as in phase 18. The company is the sum of the people at
+   * the top (those whose manager is not a lead). Nothing typed anywhere: null.
+   * With the INCENTIVES module off nothing is read: every objectif is null.
+   */
+  private async targetBook(
+    first: string,
+    live: UserRow[],
+    available: boolean,
+  ): Promise<TargetBook> {
+    const personal = new Map<string, string>();
+    const team = new Map<string, string>();
+    const keys = new Set<string>();
+    if (available) {
+      const rows = await this.prisma.db.salesTarget.findMany({
+        where: { periodStart: new Date(`${first}T00:00:00.000Z`), metric: { in: GRID_METRICS } },
+      });
+      for (const t of rows) {
+        const id = `${t.userId ?? t.teamManagerId}|${t.metric}|${t.scopeKey}`;
+        (t.userId ? personal : team).set(id, t.targetValue.toString());
+        keys.add(t.scopeKey);
+      }
+    }
+    const lead = (role: Role) => role === Role.SUPERVISOR || role === Role.AREA_MANAGER;
+    const byId = new Map(live.map((u) => [u.id, u] as const));
+    const kids = new Map<string, UserRow[]>();
+    for (const u of live) {
+      if (u.managerId) kids.set(u.managerId, [...(kids.get(u.managerId) ?? []), u]);
+    }
+    const sum = (parts: (string | null)[]): string | null => {
+      const real = parts.filter((p): p is string => p !== null);
+      return real.length === 0 ? null : real.reduce((a, b) => money(a).plus(b).toString());
+    };
+    const memo = new Map<string, string | null>();
+    const effective = (id: string, metric: string, key: string): string | null => {
+      const memoKey = `${id}|${metric}|${key}`;
+      if (memo.has(memoKey)) return memo.get(memoKey)!;
+      const own = team.get(memoKey);
+      let out: string | null;
+      if (own !== undefined) out = own;
+      else {
+        out = sum([
+          personal.get(memoKey) ?? null,
+          ...(kids.get(id) ?? []).map((c) =>
+            lead(c.role)
+              ? effective(c.id, metric, key)
+              : (personal.get(`${c.id}|${metric}|${key}`) ?? null),
+          ),
+        ]);
+      }
+      memo.set(memoKey, out);
+      return out;
+    };
+    const tops = live.filter((u) => {
+      const boss = u.managerId ? byId.get(u.managerId) : undefined;
+      return !boss || !lead(boss.role);
+    });
+    return {
+      of: (kind, id, metric, key) => {
+        if (!available) return null;
+        if (kind === 'member') return personal.get(`${id}|${metric}|${key}`) ?? null;
+        if (kind === 'lead') return effective(id!, metric, key);
+        return sum(
+          tops.map((u) =>
+            lead(u.role)
+              ? effective(u.id, metric, key)
+              : (personal.get(`${u.id}|${metric}|${key}`) ?? null),
+          ),
+        );
+      },
+      keys: () => [...keys],
+    };
+  }
+
+  // ------------------------------------------------------------------ universe
+
+  /**
+   * Univers clients, by what the figure is about. A member: the live clients on the stops
+   * of his routes (his own, and those of the trucks he drove in the month). A team or an
+   * area: the live clients of the communes of its zones (the zones the lead answers for and
+   * where his people are assigned). The company: every live client. `scope` is the total.
+   */
+  private async universes(
+    subject: { scope: ObjectiveScope; id: string | null },
+    rowSets: EngineDimension[][],
+    main: StatsRunResult,
+    byId: Map<string, UserRow>,
+    underOf: (id: string) => string[],
+    range: DayRange,
+  ): Promise<Map<string, number>> {
+    const out = new Map<string, number>();
+    void rowSets;
+    void main;
+    const db = this.prisma.db;
+    const liveClients = { deletedAt: null, active: true };
+    const forLead = async (id: string): Promise<number> => {
+      const codes = new Set([
+        ...(await responsibleCommunes(db, id)),
+        ...(await currentAssignmentCommunes(db, [id, ...underOf(id)])),
+      ]);
+      if (codes.size === 0) return 0;
+      return db.client.count({ where: { ...liveClients, communeCode: { in: [...codes] } } });
+    };
+    const members = [...byId.values()].filter((u) => u.deletedAt === null && isFieldSeller(u.role));
+    const memberCounts = await this.routeUniverses(
+      members.map((u) => u.id),
+      range,
+    );
+    for (const u of members) out.set(`member:${u.id}`, memberCounts.get(u.id) ?? 0);
+    for (const u of byId.values()) {
+      if (u.deletedAt === null && (u.role === Role.SUPERVISOR || u.role === Role.AREA_MANAGER)) {
+        out.set(`${u.role === Role.SUPERVISOR ? 'team' : 'area'}:${u.id}`, await forLead(u.id));
+      }
+    }
+    if (subject.scope === 'company')
+      out.set('scope', await db.client.count({ where: liveClients }));
+    else if (subject.scope === 'member') out.set('scope', out.get(`member:${subject.id}`) ?? 0);
+    else out.set('scope', out.get(`${subject.scope}:${subject.id}`) ?? 0);
+    return out;
+  }
+
+  /** Per user, the distinct live clients on the stops of his routes. */
+  private async routeUniverses(userIds: string[], range: DayRange): Promise<Map<string, number>> {
+    if (userIds.length === 0) return new Map();
+    const tenantId = tenantContext.requireTenantId();
+    const start = new Date(`${range.from}T00:00:00.000Z`);
+    const end = new Date(`${addDays(range.to, 1)}T00:00:00.000Z`);
+    const rows = await this.prisma.db.$queryRaw<{ userId: string; n: number }[]>`
+      SELECT d."userId", COUNT(DISTINCT rs."clientId")::int AS n
+      FROM (
+        SELECT r.id AS "routeId", r."sellerId" AS "userId"
+        FROM routes r
+        WHERE r."tenantId" = ${tenantId}::uuid AND r."deletedAt" IS NULL AND r.active
+          AND r."sellerId" = ANY(${userIds}::uuid[])
+        UNION
+        SELECT r.id, a."userId"
+        FROM routes r
+        JOIN (${this.vehicles.driverIntervalsSql()}) a ON a."vehicleId" = r."vehicleId"
+          AND a."fromAt" < ${end} AND (a."toAt" IS NULL OR a."toAt" > ${start})
+        WHERE r."tenantId" = ${tenantId}::uuid AND r."deletedAt" IS NULL AND r.active
+          AND a."userId" = ANY(${userIds}::uuid[])
+      ) d
+      JOIN route_stops rs ON rs."routeId" = d."routeId"
+      JOIN clients c ON c.id = rs."clientId" AND c."deletedAt" IS NULL AND c.active
+      GROUP BY d."userId"`;
+    return new Map(rows.map((r) => [r.userId, r.n]));
+  }
+
+  // ------------------------------------------------------------------ products, families, canals
+
+  private async itemLabels(
+    items: StatsRunResult,
+    canals: StatsRunResult,
+    book: TargetBook,
+  ): Promise<{
+    products: Map<string, { label: string; categoryId: string | null }>;
+    categories: Map<string, { name: string; parentId: string | null }>;
+    segments: Map<string, string>;
+  }> {
+    const db = this.prisma.db;
+    const productIds = new Set<string>();
+    const keyOf = (k: string | null) => (k ? k : null);
+    for (const set of [items.sets[0]!, canals.sets[1]!]) {
+      for (const r of set) {
+        const id = keyOf(r.keys[r.keys.length - 1] ?? null);
+        if (id) productIds.add(id);
+      }
+    }
+    for (const key of book.keys()) if (/^p:[0-9a-f-]{36}$/.test(key)) productIds.add(key.slice(2));
+    const [products, categories, segments] = await Promise.all([
+      db.product.findMany({
+        where: { id: { in: [...productIds] } },
+        select: { id: true, reference: true, designation: true, categoryId: true },
+      }),
+      db.category.findMany({ select: { id: true, name: true, parentId: true } }),
+      db.clientSegment.findMany({ select: { id: true, name: true } }),
+    ]);
+    return {
+      products: new Map(
+        products.map((p) => [
+          p.id,
+          { label: `${p.reference} · ${p.designation}`, categoryId: p.categoryId },
+        ]),
+      ),
+      categories: new Map(categories.map((c) => [c.id, { name: c.name, parentId: c.parentId }])),
+      segments: new Map(segments.map((s) => [s.id, s.name])),
+    };
+  }
+
+  private itemRows(
+    items: StatsRunResult,
+    totalCells: readonly StatCell[],
+    days: number,
+    cal: ObjectivesCalendarDto,
+    book: TargetBook,
+    kind: 'member' | 'lead' | 'company',
+    subjectId: string | null,
+    labels: Awaited<ReturnType<ObjectivesStatsService['itemLabels']>>,
+  ): { products: ObjectiveItemRowDto[]; families: ObjectiveItemRowDto[] } {
+    const totalCaisses = val(totalCells, 'caisses');
+    const totalDa = val(totalCells, 'caTtc');
+    const cellsByKey = (set: StatsRow[]) =>
+      new Map(set.filter((r) => r.keys[0] !== null).map((r) => [r.keys[0]!, r.cells] as const));
+    const make = (
+      key: string,
+      scopeKey: string,
+      cells: StatCell[] | undefined,
+      label: string | null,
+      familyId: string | null,
+      isSubFamily: boolean,
+      withFormat: boolean,
+    ): ObjectiveItemRowDto => {
+      const caisses = cells ? val(cells, 'caisses') : '0';
+      const da = cells ? val(cells, 'caTtc') : '0';
+      return {
+        id: key,
+        label,
+        familyId,
+        isSubFamily,
+        caisses: this.line(
+          caisses,
+          book.of(kind, subjectId, CAISSES, scopeKey),
+          3,
+          days,
+          cal,
+          cells ? (cellOf(cells, 'caisses')?.estimated ?? false) : false,
+        ),
+        da: this.line(da, book.of(kind, subjectId, CA_TTC, scopeKey), 2, days, cal, false),
+        perFormat: withFormat ? perFormat(caisses, days) : null,
+        weightCaisses: shareOf(caisses, totalCaisses),
+        weightDa: shareOf(da, totalDa),
+      };
+    };
+    const sold = cellsByKey(items.sets[0]!);
+    const productIds = new Set([
+      ...sold.keys(),
+      ...book
+        .keys()
+        .filter((k) => /^p:[0-9a-f-]{36}$/.test(k))
+        .map((k) => k.slice(2)),
+    ]);
+    const familyOf = (productId: string): string | null => {
+      const c = labels.products.get(productId)?.categoryId;
+      if (!c) return null;
+      return labels.categories.get(c)?.parentId ?? c;
+    };
+    const products = [...productIds]
+      .map((id) =>
+        make(
+          id,
+          `p:${id}`,
+          sold.get(id),
+          labels.products.get(id)?.label ?? null,
+          familyOf(id),
+          false,
+          true,
+        ),
+      )
+      .filter((r) => r.caisses.objectif !== null || r.da.objectif !== null || sold.has(r.id!));
+    const families = cellsByKey(items.sets[1]!);
+    const subs = cellsByKey(items.sets[2]!);
+    const categoryKeys = new Set([
+      ...families.keys(),
+      ...subs.keys(),
+      ...book
+        .keys()
+        .filter((k) => /^c:[0-9a-f-]{36}$/.test(k))
+        .map((k) => k.slice(2)),
+    ]);
+    const familyRows = [...categoryKeys].map((id) => {
+      const info = labels.categories.get(id);
+      const parentId = info?.parentId ?? null;
+      const sub = parentId !== null;
+      return make(
+        id,
+        `c:${id}`,
+        sub ? subs.get(id) : families.get(id),
+        info?.name ?? null,
+        parentId ?? id,
+        sub,
+        false,
+      );
+    });
+    const byLabel = (a: ObjectiveItemRowDto, b: ObjectiveItemRowDto) =>
+      (a.label ?? '').localeCompare(b.label ?? '');
+    return {
+      products: products.sort(byLabel),
+      families: familyRows
+        .filter(
+          (r) =>
+            r.caisses.objectif !== null ||
+            r.da.objectif !== null ||
+            Number(r.da.realisation) !== 0 ||
+            Number(r.caisses.realisation) !== 0,
+        )
+        .sort(byLabel),
+    };
+  }
+
+  private canalRows(
+    canals: StatsRunResult,
+    totalCells: readonly StatCell[],
+    labels: Awaited<ReturnType<ObjectivesStatsService['itemLabels']>>,
+  ): ObjectiveCanalRowDto[] {
+    const totalCaisses = val(totalCells, 'caisses');
+    const totalDa = val(totalCells, 'caTtc');
+    const perProduct = canals.sets[1]!;
+    return canals.sets[0]!.map((r): ObjectiveCanalRowDto => {
+      const id = r.keys[0] ?? null;
+      const caisses = val(r.cells, 'caisses');
+      const da = val(r.cells, 'caTtc');
+      const nbBl = val(r.cells, 'nbBl');
+      return {
+        id,
+        label: id ? (labels.segments.get(id) ?? null) : null,
+        caisses,
+        da,
+        nbBl,
+        weightCaisses: shareOf(caisses, totalCaisses),
+        weightDa: shareOf(da, totalDa),
+        dropCaisses: perWorkedDay(caisses, nbBl, 2),
+        dropDa: perWorkedDay(da, nbBl, 2),
+        dropByProduct: perProduct
+          .filter((p) => (p.keys[0] ?? null) === id && p.keys[1] !== null)
+          .map((p) => ({
+            productId: p.keys[1]!,
+            label: labels.products.get(p.keys[1]!)?.label ?? null,
+            caisses: val(p.cells, 'caisses'),
+            da: val(p.cells, 'caTtc'),
+            dropCaisses: perWorkedDay(val(p.cells, 'caisses'), nbBl, 2),
+          }))
+          .sort((a, b) => (a.label ?? '').localeCompare(b.label ?? '')),
+      };
+    }).sort((a, b) => Number(b.caisses) - Number(a.caisses));
+  }
+
+  // ------------------------------------------------------------------ comparisons
+
+  private async comparisons(
+    period: string,
+    range: DayRange,
+    today: string,
+    current: readonly StatCell[],
+    run: (
+      measures: readonly StatMeasure[],
+      sets: EngineDimension[][],
+      span?: DayRange,
+    ) => Promise<StatsRunResult>,
+  ): Promise<ObjectivesDto['comparisons']> {
+    const pair = (cells: readonly StatCell[]): ObjectiveComparisonDto => ({
+      caisses: fixed(val(cells, 'caisses'), 3),
+      da: fixed(val(cells, 'caTtc'), 2),
+      estimated: cellOf(cells, 'caisses')?.estimated ?? false,
+    });
+    const zero: ObjectiveComparisonDto = { caisses: '0.000', da: '0.00', estimated: false };
+    const MEASURES: StatMeasure[] = ['caisses', 'caTtc'];
+
+    // Month to date against the same days of last month.
+    const dayCount =
+      today < range.from ? 0 : Number((today < range.to ? today : range.to).slice(8, 10));
+    const prevFirst = previousMonthStart(range.from);
+    const prevLength = daysInMonth(Number(prevFirst.slice(0, 4)), Number(prevFirst.slice(5, 7)));
+    const prevDays = Math.min(dayCount, prevLength);
+    const previous =
+      prevDays > 0
+        ? pair(
+            (await run(MEASURES, [[]], { from: prevFirst, to: addDays(prevFirst, prevDays - 1) }))
+              .sets[0]![0]!.cells,
+          )
+        : zero;
+
+    // The monthly average of last year's October to December.
+    const year = Number(period.slice(0, 4)) - 1;
+    const q4 = (await run(MEASURES, [[]], { from: `${year}-10-01`, to: `${year}-12-31` }))
+      .sets[0]![0]!.cells;
+    const average = (m: StatMeasure, decimals: number) =>
+      money(val(q4, m)).div(3).toFixed(decimals);
+
+    // 12 monthly totals, the month asked last.
+    const months: string[] = [range.from];
+    for (let i = 0; i < 11; i++) months.unshift(previousMonthStart(months[0]!));
+    const trendRun = await run(MEASURES, [['month']], {
+      from: months[0]!,
+      to: range.to,
+    });
+    const byMonth = new Map(trendRun.sets[0]!.map((r) => [r.keys[0] ?? '', r.cells] as const));
+    return {
+      monthToDate: { days: dayCount, current: dayCount > 0 ? pair(current) : zero, previous },
+      lastYearQ4Average: {
+        caisses: average('caisses', 3),
+        da: average('caTtc', 2),
+        estimated: cellOf(q4, 'caisses')?.estimated ?? false,
+      },
+      trend: months.map((m) => {
+        const cells = byMonth.get(m);
+        const p = cells ? pair(cells) : zero;
+        return { month: m.slice(0, 7), caisses: p.caisses, da: p.da, estimated: p.estimated };
+      }),
+    };
+  }
+}

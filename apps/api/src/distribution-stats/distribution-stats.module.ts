@@ -7,6 +7,8 @@ import {
   VehicleTargetsController,
 } from './distribution-stats.controller';
 import { DistributionStatsService } from './distribution-stats.service';
+import { ObjectivesStatsController } from './objectives-stats.controller';
+import { ObjectivesStatsService } from './objectives-stats.service';
 import { StatsQueryService } from './stats-query.service';
 import { StatsScopeService } from './stats-scope.service';
 import { VehicleTargetsService } from './vehicle-targets.service';
@@ -19,9 +21,10 @@ import { VehicleTargetsService } from './vehicle-targets.service';
  */
 @Module({
   imports: [SalesForceModule, StockModule, TenantsModule],
-  controllers: [DistributionStatsController, VehicleTargetsController],
+  controllers: [DistributionStatsController, VehicleTargetsController, ObjectivesStatsController],
   providers: [
     DistributionStatsService,
+    ObjectivesStatsService,
     StatsQueryService,
     StatsScopeService,
     VehicleTargetsService,

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   algiersDay,
   ErrorCode,
+  type ObjectiveScope,
   Feature,
   OrderStatus,
   Permission,
@@ -465,6 +466,72 @@ export class ScopeService {
     });
     if (user.role === Role.OWNER || user.role === Role.MANAGER) return null;
     return this.teamIds(user.id, db);
+  }
+
+  async incentivesOn(tenantId: string): Promise<boolean> {
+    return (await this.features.of(tenantId)).features.includes(Feature.INCENTIVES);
+  }
+
+  /**
+   * Whose objectives figures a user may read (phase 40e, `GET /stats/objectives`): the one
+   * rule, decided here.
+   * - OWNER and MANAGER: the company, any area, team or member;
+   * - a SUPERVISOR or AREA_MANAGER: the people of his own team tree, himself included (a
+   *   chef de zone his area, or any team and member under him); never the company, never
+   *   another team (FORBIDDEN);
+   * - a SELLER or PREVENDEUR: himself only;
+   * - anyone else: FORBIDDEN.
+   * No `scope` gives the natural one: member for a field seller, team for a supervisor,
+   * area for a chef de zone, company for OWNER and MANAGER. A team needs a SUPERVISOR
+   * subject and an area an AREA_MANAGER one; a member may be any user of the company.
+   */
+  async objectivesSubject(
+    user: CurrentUserInfo,
+    scope: ObjectiveScope | undefined,
+    id: string | undefined,
+    db: Db = this.prisma.db,
+  ): Promise<{ scope: ObjectiveScope; id: string | null }> {
+    const office = user.role === Role.OWNER || user.role === Role.MANAGER;
+    const natural: ObjectiveScope = office
+      ? 'company'
+      : user.role === Role.AREA_MANAGER
+        ? 'area'
+        : user.role === Role.SUPERVISOR
+          ? 'team'
+          : 'member';
+    if (!office && !isTeamLead(user.role) && !isFieldSeller(user.role)) {
+      throw new AppException(ErrorCode.FORBIDDEN, 'The objectives are for the sales force');
+    }
+    const wanted = scope ?? natural;
+    if (wanted === 'company') {
+      if (!office)
+        throw new AppException(ErrorCode.FORBIDDEN, 'Company figures are for the office');
+      return { scope: 'company', id: null };
+    }
+    const subjectId = id ?? (office ? undefined : user.id);
+    if (!subjectId) {
+      throw new AppException(ErrorCode.VALIDATION_FAILED, 'This scope needs an id', {
+        issues: [{ path: 'id', message: 'required' }],
+      });
+    }
+    if (!office) {
+      const allowed = isTeamLead(user.role) ? await this.teamIds(user.id, db) : [user.id];
+      if (!allowed.includes(subjectId) || (isFieldSeller(user.role) && wanted !== 'member')) {
+        throw new AppException(ErrorCode.FORBIDDEN, 'These figures are outside your team');
+      }
+    }
+    const subject = await db.user.findFirst({
+      where: { id: subjectId },
+      select: { role: true },
+    });
+    if (!subject) throw new AppException(ErrorCode.NOT_FOUND, 'User not found');
+    const need = wanted === 'team' ? Role.SUPERVISOR : wanted === 'area' ? Role.AREA_MANAGER : null;
+    if (need && subject.role !== need) {
+      throw new AppException(ErrorCode.VALIDATION_FAILED, 'This user does not lead this scope', {
+        issues: [{ path: 'id', message: 'wrong_role' }],
+      });
+    }
+    return { scope: wanted, id: subjectId };
   }
 
   /** Refuses (FORBIDDEN) a target of someone outside the caller's reach. */

@@ -251,6 +251,53 @@ Big distributors follow the **truck**, not the worker: sellers and drivers chang
 - **Saving** (`PUT /targets?period=`): many cells, all or nothing in one transaction, one audit row `TARGETS_GRID_SAVED` with every change (before and after, as 3 or 2 decimal strings); a null value clears a cell; the same cell twice in one request is refused; users, products, families and brands must be live and this company's; a month whose bonuses are approved is frozen (`PERIOD_APPROVED`). No Idempotency-Key: it creates no money or stock effect and the same body leaves the same targets.
 - **Copy last month** (`POST /targets/copy`, `{ from, to, teamOf? }`): copies the cells of `from` that are empty in `to`, for the caller's scope or one team; never overwrites; only CAISSES and CA_TTC; a cell of a deactivated user or an archived product, family or brand is skipped; answers `{ copied, skipped }` and writes one audit row `TARGETS_COPIED` with the counts when something was copied.
 
+### Objectifs SVP (phase 40e)
+The figures of the SVP sheet, written once in `packages/shared/src/distribution-stats.ts` (pure helpers, tested on the fixture of `docs/reference/svp-kpis.md`) and computed by `GET /stats/objectives` on the phase 37 engine (the same measures: the same figure on `/stats/distribution` is equal). Values are decimal strings, never JS numbers; caisses have 3 decimals, DA and averages 2, a percent 1, rounded half-up only at the end of the computation; a division by 0 gives null, never 0.
+
+| Figure | Definition |
+|---|---|
+| Réalisation (caisses / DA) | Phase 37 CA (and Σ frozen caisses) of validated BL + direct factures minus avoirs, in the period, for the scope. |
+| % réalisation | Réalisation / objectif; null without objectif. |
+| Jours ouvrables / écoulés / restants | From the work calendar for the month and today (Africa/Algiers). |
+| Jours travaillés (per member) | Working days with ≥ 1 visit or validated BL by the member. |
+| Moyenne / jour | Réalisation / jours travaillés (null when 0). |
+| Reste à faire / jour | max(0, objectif − réalisation) / jours restants (null when 0 days left). |
+| Atterrissage (forecast) | Réalisation + (réalisation / jours ouvrables écoulés) × jours restants; `estimated: true`; shown as "prévision". |
+| Visites programmées / réalisées / productives | Phase 37 planned (now from `planOfDay`) / done / success. |
+| Taux de succès (SVP) | Nb BL / visites réalisées (the SVP sheet "Performances": factures ÷ visites). Show productives / réalisées next to it as "visites productives %". |
+| Couverture (SVP) | Visites réalisées / visites programmées (distinct client × day). |
+| Jours perdus | Working days of the month already passed with no visit and no BL for the member. |
+| Nb BL (factures) | Phase 37 Nb BL. |
+| Drop size | Caisses / Nb BL, and CA / Nb BL ("facture en valeur"), in total **and per product per canal** (SVP "DROP SIZE par produit par canal": caisses of the product / Nb BL of the canal). |
+| Moyenne par format | Caisses of a product / jours travaillés (SVP "Moyenne ventes par format"). |
+| Univers clients | Live clients of the scope's zone (by commune), or of the member's routes for a member. |
+| Clients actifs / taux d'activation | Distinct clients with ≥ 1 BL in the period / univers. |
+| Poids par canal | Share of caisses (and CA) per `ClientSegment` of the route. |
+| Poids par produit | Share of each product / family in the total caisses of the scope (SVP "Poids par produit en caisse"). |
+| Comparaisons | Same days of last month (MTD vs MTD), monthly average of last year's Q4, and the 12-month trend. |
+
+- **How each figure is read** (the choices the table leaves open):
+  - *Caisses* (measure `caisses`): Σ of the frozen `sale_lines.caisses` (free units included) minus the caisses of the avoirs of the period. A line from before 40e has none: it uses quantity / the factor of the product's current caisse unit and the figure is marked `estimated`. A line whose product has no caisse unit adds nothing and is counted in `caisseUnknownLines` ("Caisses inconnues"), never as 0 silently.
+  - *Jours travaillés* (measure `daysWorked`): distinct (member, day) over the days of the company's work calendar only. A BL or a visit on a Friday or a holiday is in the réalisation but is not a day worked. A visit that another one corrects does not count. For a team, an area or the company the figure `daysWorked` is the number of distinct days at least one member worked, and `memberDays` the Σ of the members' days; *moyenne / jour* of a team divides by the first.
+  - *Jours perdus*: working days elapsed minus the days the member worked among them; only for sellers and pré-vendeurs; a team, an area or the company adds up its members' (the people currently under it).
+  - *Jours écoulés / restants* of a month over: all elapsed, none left; of a month to come: none elapsed, all left. On the 1st nothing has elapsed: no atterrissage (null).
+  - *Réalisation DA* is the CA TTC. The DA objective is the CA TTC target too (`CA_TTC`, task 02).
+  - *Visites programmées* are the phase 37 planned stops (`plannedStopsSql`), up to today. A stop belongs to the seller who drove the route's truck at the end of that day (or the route's own seller for an old seller route). A client on two routes of one truck counts once, under the route with the lowest id.
+  - *Taux de succès SVP* = Nb BL / visites réalisées (it can pass 100 % when several BL follow one visit); *visites productives %* = visits with a sale or an order / visites réalisées.
+  - *Drop size*: caisses / Nb BL with 2 decimals (12 433 / 1 969 = 6,31); CA / Nb BL as a money value with 2 decimals (6 061 507 / 1 969 = 3 078,47 DA, shown as 3 078 DA by a screen that rounds to the dinar).
+  - *Univers clients*: for a member, the distinct live clients on the stops of his routes (his own seller routes and those of the trucks he drove during the month); for a supervisor or a chef de zone, the live clients in the communes of the zones he is responsible for and where his people are assigned now (none when he has no zone: the taux d'activation is then null); for the company, every live client. *Taux d'activation* = clients actifs / univers; it can pass 100 % when a team sells outside its zone.
+  - *Poids par canal / produit*: share of the scope's total caisses (and of its CA). The canal of a sale is the segment of its frozen route, else the client's own segment, else "Sans canal".
+  - *Comparaisons*: the month to date (1st to today, or the whole month once over) against the same number of days of last month (capped to its length); the monthly average of October to December of the year before (the total of the three months divided by 3, empty months included); 12 monthly totals, the month asked last.
+  - *Objectif of a row* (caisses and DA, `CAISSES` and `CA_TTC`): a member the one typed for him; a lead (supervisor, chef de zone) his team target when typed, else the sum of his own cell and, for each person under him, that person's team target (a lead) or own cell; the company the sum of the people at the top (whose manager is not a lead). Nothing typed anywhere gives null. A family target counts the figure of the family with its sub-families; a sub-family has its own row, with its own target if typed.
+- **Dimensions** (registry, `member`, `supervisor`, `areaManager`, `zone`, `route`, `canal`; each one adds a "Sans ..." group for what has none, so the groups always add up to the total):
+  - `member`: the seller of the sale (the creator of an old sale without a seller), the seller of the visit.
+  - `supervisor`, `areaManager`: the team frozen on the sale when `teamFrozenAt` is set (even when the frozen columns are null), else today's hierarchy by the phase 14 team rule. A seller who moves to another supervisor keeps his old sales on the old team; a sale from before 40e follows the hierarchy of today. **Known limit: a visit has no frozen team**, so a visit counts for today's supervisor and chef de zone of its seller (the visits figures of a seller who moved change team with him).
+  - `route`: `sales.routeId`, the route frozen on the sale; a visit's own `routeId`. "Sans route": a sale off the plan.
+  - `canal`: the segment of the route, else the client's own segment, else "Sans canal" (owner decision 3).
+  - `zone`: the field zone holding the client's commune; a commune in two zones belongs to the city zone before the area, then the first by name and id (one zone each, so the table adds up). "Sans zone": no commune or no zone.
+  - Only the facts that carry a seller (sales, avoirs, their lines, visits, planned stops, the days worked) follow these dimensions and the filters `memberIds`, `supervisorIds`, `areaManagerIds`, `routeIds`, `canalIds`; a figure that cannot (versements, orders, loads...) is null with `notApplicable`, as for any filter it cannot follow.
+- **The endpoint** `GET /stats/objectives?period=YYYY-MM&scope=company|area|team|member&id=`: the module DISTRIBUTION_STATS and no permission of its own; the scope is decided in `ScopeService.objectivesSubject`. No `scope`: member (seller, pré-vendeur), team (supervisor), area (chef de zone), company (OWNER, MANAGER); `id` defaults to the caller. A seller or pré-vendeur reads himself only; a supervisor or chef de zone the people in his team tree, himself included (another team, or the company, is FORBIDDEN); OWNER and MANAGER everything; anyone else FORBIDDEN. A `team` needs a supervisor, an `area` a chef de zone. **Without the INCENTIVES module** the objectives are not read: every objectif, % and reste à faire is null (`targetsAvailable: false`) and the figures are still shown. The answer holds the calendar block, the totals, one row per member (a team: its members; an area: its supervisors, then the sellers reporting straight to the chef; the company: the chefs de zone, then the supervisors and sellers with no chef), the product and family rows, the canal rows (with the drop size per product) and the comparisons. The clock is injected (`ClockService`) so tests fix today.
+
 ### Promotions & emballages
 - **UG (unités gratuites)**: "10+1" free units are separate lines at price 0 that leave stock; their cost lowers the margin.
 - **Emballages consignés** (casiers, palettes, bouteilles): a per-client count ledger, + when delivered, − when returned.
