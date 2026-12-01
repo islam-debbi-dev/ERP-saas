@@ -157,6 +157,11 @@ export class IncentiveMetricsService {
         case IncentiveMetric.GEO_FLAGS:
           v = sum('geo');
           break;
+        case IncentiveMetric.CAISSES:
+        case IncentiveMetric.CA_TTC:
+          // Parked: CAISSES and CA_TTC in bonus rules. Their figures come with the SVP
+          // objectives (phase 40e), never through the bonus engine.
+          throw new Error(`${ref.metric} is not a bonus figure`);
       }
       out[metricKey(ref)] = v.toString();
     }

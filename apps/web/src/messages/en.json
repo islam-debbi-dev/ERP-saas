@@ -1697,6 +1697,10 @@
       "label": "Approve bonuses",
       "help": "Approve the month’s bonus calculation (the owner always can)."
     },
+    "TARGETS_EDIT": {
+      "label": "Enter caisses and DA targets",
+      "help": "Enter the monthly targets of the grid: a supervisor for his team, a chef de zone for his area, the manager for everyone."
+    },
     "PROMO_OVERRIDE": {
       "label": "Change a promotion on a sale",
       "help": "Change the free units or the discount a promotion gives a line."
@@ -2870,7 +2874,9 @@
       "VISITS": "Visits",
       "STRIKE_RATE": "Productive visit rate",
       "RECOUVREMENT_PCT": "Collection rate",
-      "GEO_FLAGS": "Unjustified operations"
+      "GEO_FLAGS": "Unjustified operations",
+      "CAISSES": "Caisses sold",
+      "CA_TTC": "Sales incl. tax (DA target)"
     },
     "scope": "Limit to (optional)",
     "scopeRequired": "Limit to (required)",

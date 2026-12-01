@@ -19,6 +19,7 @@ import {
   metricValueString,
   type ObjectiveStep,
   type RuleExplanation,
+  isBonusMetric,
   TARGET_METRICS,
 } from '../incentives';
 
@@ -27,7 +28,10 @@ const id = z.uuid();
 export const monthString = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'invalid_month');
 const firstOfMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-01$/, 'not_first_of_month');
 const name = z.string().trim().min(1).max(80);
-const targetMetric = z.enum(TARGET_METRICS as [IncentiveMetric, ...IncentiveMetric[]]);
+/** The phase 18 targets are the bonus figures; caisses and CA TTC are the SVP grid's (below). */
+const targetMetric = z.enum(
+  TARGET_METRICS.filter(isBonusMetric) as [IncentiveMetric, ...IncentiveMetric[]],
+);
 
 // ---------------------------------------------------------------- targets
 

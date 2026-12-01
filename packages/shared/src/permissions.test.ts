@@ -126,3 +126,23 @@ describe('phase 40b roles', () => {
     expect(held).toContain('EXPORT_DATA');
   });
 });
+
+describe('TARGETS_EDIT (phase 40e)', () => {
+  it('is held by the supervisor, the chef de zone, the manager and the owner', () => {
+    for (const role of [Role.SUPERVISOR, Role.AREA_MANAGER, Role.MANAGER, Role.OWNER]) {
+      expect(effectivePermissions(role)).toContain(Permission.TARGETS_EDIT);
+    }
+  });
+
+  it('is not held by the other roles, but can be granted and revoked like the others', () => {
+    for (const role of [Role.SELLER, Role.PREVENDEUR, Role.STOREKEEPER, Role.LIVREUR]) {
+      expect(effectivePermissions(role)).not.toContain(Permission.TARGETS_EDIT);
+    }
+    expect(effectivePermissions(Role.STOREKEEPER, [Permission.TARGETS_EDIT])).toContain(
+      Permission.TARGETS_EDIT,
+    );
+    expect(effectivePermissions(Role.SUPERVISOR, [], [Permission.TARGETS_EDIT])).not.toContain(
+      Permission.TARGETS_EDIT,
+    );
+  });
+});

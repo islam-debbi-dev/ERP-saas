@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   type BulkTargets,
   ErrorCode,
+  GRID_TARGET_METRICS,
   IncentiveMetric,
   IncentivePeriod,
   Permission,
@@ -47,7 +48,8 @@ export class TargetsService {
     const rows = await this.prisma.db.salesTarget.findMany({
       where: {
         periodStart: fromDay(`${query.period}-01`),
-        ...(query.metric ? { metric: query.metric } : {}),
+        // The SVP grid figures (caisses, CA TTC) have their own endpoint (phase 40e).
+        metric: query.metric ?? { notIn: [...GRID_TARGET_METRICS] },
         ...(team ? { OR: [{ userId: { in: team } }, { teamManagerId: { in: team } }] } : {}),
       },
       orderBy: [{ metric: 'asc' }, { scopeKey: 'asc' }, { createdAt: 'asc' }],

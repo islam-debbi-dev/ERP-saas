@@ -19,6 +19,7 @@ import {
 } from '@erp/shared';
 import { type CurrentUserInfo } from '../auth/auth.types';
 import { FeaturesService } from '../billing/features.service';
+import { requirePermission } from '../auth/permissions';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { Prisma } from '../generated/prisma/client';
@@ -449,6 +450,32 @@ export class ScopeService {
       )
       SELECT id FROM team`;
     return rows.map((r) => r.id);
+  }
+
+  /**
+   * Whose targets a user may enter (phase 40e, TARGETS_EDIT): null = everyone's (OWNER and
+   * MANAGER); otherwise the ids of his team, himself included (a supervisor his team, a
+   * chef de zone his area: the supervisors under him and their members). The one place
+   * that decides "who may edit whom": a subject is a member (userId) or a lead whose team
+   * target it is (teamManagerId), and either must be in this list.
+   */
+  async targetEditScope(user: CurrentUserInfo, db: Db = this.prisma.db): Promise<string[] | null> {
+    requirePermission(user, Permission.TARGETS_EDIT, {
+      message: 'You may not enter targets',
+    });
+    if (user.role === Role.OWNER || user.role === Role.MANAGER) return null;
+    return this.teamIds(user.id, db);
+  }
+
+  /** Refuses (FORBIDDEN) a target of someone outside the caller's reach. */
+  assertTargetSubjects(scope: readonly string[] | null, subjects: Iterable<string>): void {
+    if (scope === null) return;
+    const outside = [...new Set(subjects)].filter((id) => !scope.includes(id));
+    if (outside.length > 0) {
+      throw new AppException(ErrorCode.FORBIDDEN, 'These targets are outside your team', {
+        subjects: outside,
+      });
+    }
   }
 
   /** Whether the user sees only some clients (a livreur's own rule is not counted). */

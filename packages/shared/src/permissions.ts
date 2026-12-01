@@ -28,6 +28,12 @@ export const Permission = {
   GEO_OVERRIDE: 'GEO_OVERRIDE',
   /** Approve the month's bonuses (phase 18). The owner always can; not a manager default. */
   INCENTIVE_APPROVE: 'INCENTIVE_APPROVE',
+  /**
+   * Enter the monthly caisses and DA targets of the SVP grid (phase 40e): a supervisor for
+   * his team, a chef de zone for his area (the supervisors under him and their teams),
+   * the owner and the managers for everyone. Never above that scope, whoever it is granted to.
+   */
+  TARGETS_EDIT: 'TARGETS_EDIT',
   /** Change the free units (UG) or the remise a promotion gave a line (phase 20). */
   PROMO_OVERRIDE: 'PROMO_OVERRIDE',
 
@@ -182,6 +188,7 @@ export const PERMISSION_GROUPS = {
     Permission.VIEW_COST_AND_MARGIN,
     Permission.EXPORT_DATA,
     Permission.INCENTIVE_APPROVE,
+    Permission.TARGETS_EDIT,
   ],
   users: [
     Permission.USERS_VIEW,
@@ -281,10 +288,11 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   // Counts stock but does not adjust it or validate an inventory (AGENTS: MANAGER+).
   [Role.STOREKEEPER]: [...VIEW_ALL, ...STORE],
   // Sees his team's figures; sensitive actions are granted one by one by the owner.
-  [Role.SUPERVISOR]: [...VIEW_ALL, ...FIELD],
+  // He enters his team's targets (phase 40e).
+  [Role.SUPERVISOR]: [...VIEW_ALL, ...FIELD, Permission.TARGETS_EDIT],
   [Role.LIVREUR]: [...VIEW_ALL],
-  // The supervisor's rights over a whole area (targets editing comes in phase 40e).
-  [Role.AREA_MANAGER]: [...VIEW_ALL, ...FIELD],
+  // The supervisor's rights over a whole area, targets included (phase 40e).
+  [Role.AREA_MANAGER]: [...VIEW_ALL, ...FIELD, Permission.TARGETS_EDIT],
   // Takes commandes and records visits; keeps his client file up to date.
   [Role.PREVENDEUR]: [...VIEW_ALL, Permission.CLIENTS_CREATE, Permission.CLIENTS_EDIT],
 };

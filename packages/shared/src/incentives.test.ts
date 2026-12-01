@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BONUS_METRICS,
   evaluateRule,
   type IncentiveRuleParams,
   incentiveRuleParamsSchema,
   type IncentiveRuleParamsInput,
+  metricDecimals,
   metricKey,
   objectiveProgress,
   requiredMetrics,
   RuleOutcome,
   ruleThresholds,
+  SCOPABLE_METRICS,
   scopeKey,
+  TARGET_METRICS,
 } from './incentives';
 
 const BRAND = '11111111-1111-4111-8111-111111111111';
@@ -423,5 +427,37 @@ describe('objectiveProgress', () => {
 
   it('has no % without a target', () => {
     expect(objectiveProgress('10', '0', [], 2)).toEqual({ pct: null, next: null });
+  });
+});
+
+describe('CAISSES and CA_TTC (phase 40e): grid targets, not bonus figures', () => {
+  it('are target figures with their own decimals, scopable by product, family and brand', () => {
+    expect(TARGET_METRICS).toEqual(expect.arrayContaining(['CAISSES', 'CA_TTC']));
+    expect(SCOPABLE_METRICS).toEqual(expect.arrayContaining(['CAISSES', 'CA_TTC']));
+    expect(metricDecimals('CAISSES')).toBe(3);
+    expect(metricDecimals('CA_TTC')).toBe(2);
+    expect(BONUS_METRICS).not.toContain('CAISSES');
+    expect(BONUS_METRICS).not.toContain('CA_TTC');
+    expect(BONUS_METRICS).toContain('CA_HT');
+  });
+
+  it.each(['CAISSES', 'CA_TTC'] as const)('refuses %s in a rule, a commission or a gate', (m) => {
+    const refused = (p: IncentiveRuleParamsInput) =>
+      incentiveRuleParamsSchema.safeParse(p).error?.issues.map((i) => i.message) ?? [];
+    expect(
+      refused({ type: 'FIXED_ON_TARGET', metric: m, minPct: '100', amount: '10000' }),
+    ).toContain('metric_not_for_bonus');
+    expect(refused({ type: 'COMMISSION', metric: m, ratePct: '1' })).toContain(
+      'metric_not_for_bonus',
+    );
+    expect(
+      refused({
+        type: 'FIXED_ON_TARGET',
+        metric: 'CA_HT',
+        minPct: '100',
+        amount: '10000',
+        gates: [{ metric: m, min: '1' }],
+      }),
+    ).toContain('metric_not_for_bonus');
   });
 });

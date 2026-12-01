@@ -1697,6 +1697,10 @@
       "label": "Valider les primes",
       "help": "Valider le calcul des primes du mois (le gérant le peut toujours)."
     },
+    "TARGETS_EDIT": {
+      "label": "Saisir les objectifs en caisses et en DA",
+      "help": "Saisir les objectifs mensuels de la grille : le superviseur pour son équipe, le chef de zone pour sa zone, le gérant pour tous."
+    },
     "PROMO_OVERRIDE": {
       "label": "Modifier une promotion sur une vente",
       "help": "Changer les unités gratuites (UG) ou la remise qu’une promotion donne à une ligne."
@@ -2870,7 +2874,9 @@
       "VISITS": "Visites",
       "STRIKE_RATE": "Taux de visites productives",
       "RECOUVREMENT_PCT": "Taux de recouvrement",
-      "GEO_FLAGS": "Opérations non justifiées"
+      "GEO_FLAGS": "Opérations non justifiées",
+      "CAISSES": "Caisses vendues",
+      "CA_TTC": "CA TTC (objectif en DA)"
     },
     "scope": "Limiter à (facultatif)",
     "scopeRequired": "Limiter à (obligatoire)",
