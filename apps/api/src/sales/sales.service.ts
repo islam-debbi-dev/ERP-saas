@@ -30,6 +30,7 @@ import { type Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
 import { WarehousesService } from '../stock/warehouses.service';
+import { teamOf } from './sale-team';
 import { fromIsoDate, saleInclude, toIsoDate, toSaleDto } from './sale.mapper';
 import { PackagingLedgerService } from '../packaging/packaging-ledger.service';
 import { PricingService } from '../promotions/pricing.service';
@@ -288,16 +289,22 @@ export class SalesService {
       });
       if (input.sellerId) await this.scope.assertSeller(tx, input.sellerId);
       if (input.sellerId === sale.sellerId) return;
+      // The team follows the new seller (phase 40e); the route of the day stays.
+      const before = await tx.sale.findUniqueOrThrow({
+        where: { id },
+        select: { supervisorId: true, areaManagerId: true },
+      });
+      const team = await teamOf(tx, input.sellerId ?? sale.createdBy);
       await tx.sale.update({
         where: { id },
-        data: { sellerId: input.sellerId, version: { increment: 1 } },
+        data: { sellerId: input.sellerId, ...team, version: { increment: 1 } },
       });
       await this.audit.log(tx, {
         action: 'SALE_SELLER_REASSIGNED',
         entity: 'Sale',
         entityId: id,
-        before: { sellerId: sale.sellerId, number: sale.number },
-        after: { sellerId: input.sellerId, reason: input.reason },
+        before: { sellerId: sale.sellerId, number: sale.number, ...before },
+        after: { sellerId: input.sellerId, reason: input.reason, ...team },
       });
     });
     return this.get(id, user);

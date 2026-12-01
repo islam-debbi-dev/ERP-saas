@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   AdjustmentReason,
+  algiersDay,
   type CreateSaleInput,
   ClientLedgerType,
   computeTotals,
@@ -32,6 +33,7 @@ import {
   partWeightKg,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
+import { ClockService } from '../clock/clock.service';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { requirePermission } from '../auth/permissions';
 import { ClientAccountService, type LedgerEntryInput } from '../clients/client-account.service';
@@ -47,6 +49,8 @@ import { ScopeService } from '../sales-force/scope.service';
 import { StockService } from '../stock/stock.service';
 import { timbreRuleOf } from '../tenants/timbre-rule';
 import { fromIsoDate } from './sale.mapper';
+import { RoutePlanService } from '../tournees/route-plan.service';
+import { teamOf } from './sale-team';
 import { PackagingLedgerService } from '../packaging/packaging-ledger.service';
 import {
   carryPromotions,
@@ -56,6 +60,12 @@ import {
 } from './sale-lines';
 import { lockSale, SalesService } from './sales.service';
 import { WarehousesService } from '../stock/warehouses.service';
+
+/** The value all of `items` share, else null. */
+function sharedBy<T, V>(items: readonly T[], pick: (item: T) => V | null): V | null {
+  const values = new Set(items.map(pick));
+  return values.size === 1 ? ([...values][0] ?? null) : null;
+}
 
 /**
  * The steps of a sale that have effects. Each runs in one transaction and takes
@@ -78,6 +88,8 @@ export class SaleWorkflowService {
     private readonly geo: GeoCheckService,
     private readonly packaging: PackagingLedgerService,
     private readonly scope: ScopeService,
+    private readonly clock: ClockService,
+    private readonly routePlan: RoutePlanService,
   ) {}
 
   async validate(
@@ -356,11 +368,19 @@ export class SaleWorkflowService {
       });
     }
 
+    // Frozen with the sale (phase 40e): the seller's team now, and the route planned today
+    // with this client for the seller's truck (null = off plan).
+    const now = this.clock.now();
+    const counted = sale.sellerId ?? sale.createdBy;
+    const team = await teamOf(tx, counted);
+    const routeId = await this.routePlan.routeOfClient(tx, counted, sale.clientId, algiersDay(now));
     await tx.sale.update({
       where: { id },
       data: {
         number,
         status: SaleStatus.VALIDATED,
+        ...team,
+        routeId,
         assujettiTva: tenant.assujettiTva,
         totalHt: totals.totalHt.toString(),
         totalTva: totals.totalTva.toString(),
@@ -387,7 +407,7 @@ export class SaleWorkflowService {
             }
           : {}),
         warehouseId,
-        validatedAt: new Date(),
+        validatedAt: now,
         validatedBy: user.id,
         version: { increment: 1 },
       },
@@ -404,6 +424,8 @@ export class SaleWorkflowService {
         credit: credit.toString(),
         creditOverride,
         warehouseId,
+        ...team,
+        routeId,
       },
     });
     return { warnings, change: toMoneyString(handed.minus(paid)) };
@@ -889,6 +911,10 @@ export class SaleWorkflowService {
           createdBy: user.id,
           // The BLs' seller when they share one; reports count the BLs, not the facture.
           sellerId: new Set(bls.map((b) => b.sellerId)).size === 1 ? first.sellerId : null,
+          // Their team and route when they share it (phase 40e); the figures count the BLs.
+          supervisorId: sharedBy(bls, (b) => b.supervisorId),
+          areaManagerId: sharedBy(bls, (b) => b.areaManagerId),
+          routeId: sharedBy(bls, (b) => b.routeId),
           // No stock effect (the BLs moved it): their dépôt when they share one, else MAIN.
           warehouseId: factureWarehouseId,
           validatedBy: user.id,
