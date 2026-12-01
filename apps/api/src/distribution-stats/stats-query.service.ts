@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import {
+  addDays,
   algiersDay,
   type DayRange,
+  isCompanyWorkingDay,
   deriveRatio,
   kgToTonnes,
   money,
@@ -19,11 +21,13 @@ import {
 import { algiersRange } from '../common/algiers';
 import { businessUnit } from '../common/business-unit-sql';
 import { tenantContext } from '../common/tenant-context';
+import { WorkCalendarService } from '../tenants/work-calendar.service';
 import { ClockService } from '../clock/clock.service';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { VehiclesService } from '../stock/vehicles.service';
 import { communeCodesOfDairas, DAIRA_OF_COMMUNE, wilayaCodesOf } from './client-places';
+import { type ZoneMap, zoneMapOf } from './zone-map';
 import {
   type DimensionNeed,
   DIMENSIONS,
@@ -96,7 +100,34 @@ const FILTER_NEED: Record<StatFilterKey, DimensionNeed> = {
   brandIds: 'product',
   categoryIds: 'product',
   productIds: 'product',
+  memberIds: 'team',
+  supervisorIds: 'team',
+  areaManagerIds: 'team',
+  routeIds: 'team',
+  zoneIds: 'client',
+  canalIds: 'team',
 };
+
+/**
+ * The supervisor and the chef de zone a row counts for, over the aliases `r` (the fact's
+ * row), `tu` (the seller), `tb` (his manager) and `tb2` (the manager's manager).
+ * A frozen sale (`teamFrozenAt` set) reads its own columns, even when they are null; any
+ * other row (a sale from before phase 40e, a visit) reads today's hierarchy, with the rule
+ * of `teamOf` in `sales/sale-team.ts`: a chef de zone has no supervisor and is his own chef,
+ * a supervisor is his own supervisor under his chef, anyone else takes his manager when
+ * that is a supervisor (and that supervisor's chef) or a chef de zone.
+ */
+const SUPERVISOR_OF = Prisma.sql`CASE WHEN r.frozen THEN r."fSup"
+  WHEN tu.role::text = 'AREA_MANAGER' THEN NULL
+  WHEN tu.role::text = 'SUPERVISOR' THEN tu.id
+  WHEN tb.role::text = 'SUPERVISOR' THEN tb.id END`;
+const AREA_MANAGER_OF = Prisma.sql`CASE WHEN r.frozen THEN r."fArea"
+  WHEN tu.role::text = 'AREA_MANAGER' THEN tu.id
+  WHEN tu.role::text = 'SUPERVISOR' THEN CASE WHEN tb.role::text = 'AREA_MANAGER' THEN tb.id END
+  WHEN tb.role::text = 'AREA_MANAGER' THEN tb.id
+  WHEN tb.role::text = 'SUPERVISOR' AND tb2.role::text = 'AREA_MANAGER' THEN tb2.id END`;
+/** The canal: the route's segment, else the client's own (\`trt\` the route, \`cc\` the client). */
+const CANAL_OF = Prisma.sql`COALESCE(trt."segmentId", cc."segmentId")`;
 
 /** The filters of a query that carry at least one value. */
 export function activeFilters(filters: StatFilters): StatFilterKey[] {
@@ -153,6 +184,7 @@ export class StatsQueryService {
     private readonly prisma: PrismaService,
     private readonly vehicles: VehiclesService,
     private readonly clock: ClockService,
+    private readonly calendar: WorkCalendarService,
   ) {}
 
   /**
@@ -212,7 +244,13 @@ export class StatsQueryService {
       notApplicable,
     };
     const raw = byFact.size
-      ? await this.query(tenantId, input, dims, byFact, await this.categoryIds(input.filters))
+      ? await this.query(tenantId, input, dims, byFact, await this.categoryIds(input.filters), {
+          workDays: byFact.has('workActivity') ? await this.workDays(input.range) : [],
+          zones:
+            dims.includes('zone') || filters.includes('zoneIds')
+              ? await zoneMapOf(this.prisma.db)
+              : null,
+        })
       : [];
 
     // Merge the facts on the keys of each grouping set.
@@ -255,6 +293,16 @@ export class StatsQueryService {
     return empty;
   }
 
+  /** The days of the range the company works: its weekly off days and holidays excluded. */
+  private async workDays(range: DayRange): Promise<string[]> {
+    const rules = await this.calendar.rules();
+    const days: string[] = [];
+    for (let day = range.from; day <= range.to; day = addDays(day, 1)) {
+      if (isCompanyWorkingDay(day, rules)) days.push(day);
+    }
+    return days;
+  }
+
   /** A family filter covers its sub-families. */
   private async categoryIds(filters: StatFilters): Promise<string[] | null> {
     const ids = filters.categoryIds;
@@ -295,10 +343,11 @@ export class StatsQueryService {
     dims: EngineDimension[],
     byFact: ByFact,
     categoryIds: string[] | null,
+    extra: StatementsExtra,
   ): Promise<RawRow[]> {
     // One statement per fact, a few at a time: each keeps its own (parallel) plan and the
     // facts of a run are read side by side, without taking the whole connection pool.
-    const pending = this.statements(tenantId, input, dims, byFact, categoryIds);
+    const pending = this.statements(tenantId, input, dims, byFact, categoryIds, extra);
     const rows: RawRow[] = [];
     const worker = async (): Promise<void> => {
       for (let sql = pending.shift(); sql; sql = pending.shift()) {
@@ -322,6 +371,7 @@ export class StatsQueryService {
     dims: EngineDimension[],
     byFact: ByFact,
     categoryIds: string[] | null,
+    extra: StatementsExtra = { workDays: [], zones: null },
   ): Prisma.Sql[] {
     const { start, end } = algiersRange(input.range.from, input.range.to);
     const ctx: FactCtx = {
@@ -331,15 +381,22 @@ export class StatsQueryService {
       from: input.range.from,
       to: input.range.to,
       today: algiersDay(this.clock.now()),
+      workDays: extra.workDays,
+      driverIntervals: this.vehicles.driverIntervalsSql(),
       vehicleOfPayment: this.vehicles.vehicleOfPayment('py'),
     };
     const need = (kind: DimensionNeed) =>
       dims.some((d) => DIMENSIONS[d].needs === kind) ||
       activeFilters(input.filters).some((f) => FILTER_NEED[f] === kind);
-    const joins = {
+    const filterKeys = activeFilters(input.filters);
+    const joins: Joins = {
       client: need('client'),
       product: need('product'),
       daira: dims.includes('clientDaira'),
+      team: need('team'),
+      canal: dims.includes('canal') || filterKeys.includes('canalIds'),
+      zone: dims.includes('zone') || filterKeys.includes('zoneIds'),
+      zones: extra.zones,
     };
 
     const names = dims.map((_, i) => Prisma.raw(`d${i}`));
@@ -415,7 +472,7 @@ export class StatsQueryService {
   private frame(
     fact: FactKey,
     ctx: FactCtx,
-    joins: { client: boolean; product: boolean; daira: boolean },
+    joins: Joins,
     input: StatsRunInput,
     categoryIds: string[] | null,
   ): Prisma.Sql {
@@ -425,6 +482,9 @@ export class StatsQueryService {
     const withClient = joins.client && def.has.client;
     const withProduct = joins.product && def.has.product;
     const withDaira = withClient && joins.daira;
+    const withTeam = joins.team && def.has.team === true;
+    const withCanal = withTeam && joins.canal;
+    const withZone = withClient && joins.zone && joins.zones !== null;
     const truck = Prisma.sql`w.type = 'VEHICLE'`;
 
     const where: Prisma.Sql[] = [];
@@ -471,6 +531,16 @@ export class StatsQueryService {
         where.push(Prisma.sql`c."communeCode" = ANY(${reach.clientCommuneCodes}::int[])`);
       }
     }
+    if (withTeam) {
+      any(filters.memberIds, (v) => Prisma.sql`r."sellerId" = ANY(${v}::uuid[])`);
+      any(filters.supervisorIds, (v) => Prisma.sql`${SUPERVISOR_OF} = ANY(${v}::uuid[])`);
+      any(filters.areaManagerIds, (v) => Prisma.sql`${AREA_MANAGER_OF} = ANY(${v}::uuid[])`);
+      any(filters.routeIds, (v) => Prisma.sql`r."routeId" = ANY(${v}::uuid[])`);
+      any(filters.canalIds, (v) => Prisma.sql`${CANAL_OF} = ANY(${v}::uuid[])`);
+    }
+    if (withZone) {
+      any(filters.zoneIds, (v) => Prisma.sql`zn.key = ANY(${v}::text[])`);
+    }
     if (withProduct) {
       any(filters.productIds, (v) => Prisma.sql`r."productId" = ANY(${v}::uuid[])`);
       any(filters.brandIds, (v) => Prisma.sql`p."brandId" = ANY(${v}::uuid[])`);
@@ -491,6 +561,14 @@ export class StatsQueryService {
             : Prisma.empty
         }
         ${withDaira ? Prisma.sql`, dm.key AS "clientDaira"` : Prisma.empty}
+        ${withZone ? Prisma.sql`, zn.key AS "zoneId"` : Prisma.empty}
+        ${
+          withTeam
+            ? Prisma.sql`, r."sellerId" AS "memberId", ${SUPERVISOR_OF} AS "supervisorId",
+                ${AREA_MANAGER_OF} AS "areaManagerId"`
+            : Prisma.empty
+        }
+        ${withCanal ? Prisma.sql`, ${CANAL_OF} AS "canalId"` : Prisma.empty}
         ${
           withProduct
             ? Prisma.sql`, p."brandId", COALESCE(cat."parentId", cat.id) AS "familyId",
@@ -508,6 +586,25 @@ export class StatsQueryService {
           : Prisma.empty
       }
       ${
+        withZone
+          ? Prisma.sql`LEFT JOIN unnest(${joins.zones!.codes}::int[],
+              ${joins.zones!.keys}::text[]) AS zn(code, key) ON zn.code = c."communeCode"`
+          : Prisma.empty
+      }
+      ${
+        withTeam
+          ? Prisma.sql`LEFT JOIN users tu ON tu.id = r."sellerId"
+              LEFT JOIN users tb ON tb.id = tu."managerId"
+              LEFT JOIN users tb2 ON tb2.id = tb."managerId"`
+          : Prisma.empty
+      }
+      ${
+        withCanal
+          ? Prisma.sql`LEFT JOIN routes trt ON trt.id = r."routeId"
+              ${def.has.client ? Prisma.sql`LEFT JOIN clients cc ON cc.id = r."clientId"` : Prisma.empty}`
+          : Prisma.empty
+      }
+      ${
         withProduct
           ? Prisma.sql`LEFT JOIN products p ON p.id = r."productId"
               LEFT JOIN categories cat ON cat.id = p."categoryId"`
@@ -515,6 +612,22 @@ export class StatsQueryService {
       }
       ${where.length ? Prisma.sql`WHERE ${Prisma.join(where, ' AND ')}` : Prisma.empty}`;
   }
+}
+
+/** What a statement needs besides the run's input: the work days and the commune to zone map. */
+interface StatementsExtra {
+  workDays: string[];
+  zones: ZoneMap | null;
+}
+
+interface Joins {
+  client: boolean;
+  product: boolean;
+  daira: boolean;
+  team: boolean;
+  canal: boolean;
+  zone: boolean;
+  zones: ZoneMap | null;
 }
 
 type Values = Record<string, string | null>;

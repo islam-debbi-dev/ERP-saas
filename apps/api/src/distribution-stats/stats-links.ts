@@ -167,5 +167,13 @@ export function dimensionLink(
       return stats({ view: 'products', categoryIds: key });
     case 'product':
       return stats({ view: 'products', productIds: key });
+    // Phase 40e: no list of documents behind these yet (the objectives screen is task 04).
+    case 'member':
+    case 'supervisor':
+    case 'areaManager':
+    case 'zone':
+    case 'route':
+    case 'canal':
+      return null;
   }
 }

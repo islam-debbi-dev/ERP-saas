@@ -24,6 +24,10 @@ export const MEASURE_TITLES: Record<StatMeasure, string> = {
   skuPerBl: 'SKU / BL',
   weightT: 'Poids vendu (t)',
   weightUnknownLines: 'Lignes sans poids',
+  caisses: 'Caisses',
+  caisseUnknownLines: 'Lignes sans caisse',
+  dropCaisses: 'Drop size (caisses)',
+  daysWorked: 'Jours travaillés',
   activeClients: 'Clients actifs',
   versements: 'Versements',
   recouvrement: 'Taux de recouvrement %',
@@ -71,6 +75,12 @@ const DIMENSION_TITLES: Record<StatDimension, string> = {
   subCategory: 'Sous-famille',
   product: 'Produit',
   client: 'Client',
+  member: 'Vendeur',
+  supervisor: 'Superviseur',
+  areaManager: 'Chef de zone',
+  zone: 'Zone',
+  route: 'Route',
+  canal: 'Canal',
 };
 
 const ACTIVITY_TITLES: Record<string, string> = {
