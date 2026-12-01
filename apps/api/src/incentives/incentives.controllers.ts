@@ -16,6 +16,9 @@ import {
 import {
   type BulkTargets,
   bulkTargetsSchema,
+  type CopyTargets,
+  copyTargetsSchema,
+  type CopyTargetsResultDto,
   type CreatePlanInput,
   createPlanSchema,
   Feature,
@@ -28,12 +31,20 @@ import {
   type ParsedRuleInput,
   type PreviewRunInput,
   previewRunSchema,
+  type PutTargets,
+  putTargetsSchema,
+  type PutTargetsResultDto,
   ruleInputSchema,
   type RunListQuery,
   runListQuerySchema,
   type SalesTargetDto,
   type SalesTargetQuery,
   salesTargetQuerySchema,
+  type TargetsGridDto,
+  type TargetsGridQuery,
+  targetsGridQuerySchema,
+  type TargetsPeriodQuery,
+  targetsPeriodQuerySchema,
   type UpdatePlanInput,
   updatePlanSchema,
   TEAM_LEAD_ROLES,
@@ -46,6 +57,7 @@ import { ObjectivesService } from './objectives.service';
 import { PlansService } from './plans.service';
 import { buildRunXlsx, runFileName } from './run-xlsx';
 import { RunsService } from './runs.service';
+import { TargetsGridService } from './targets-grid.service';
 import { TargetsService } from './targets.service';
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -72,6 +84,45 @@ export class SalesTargetsController {
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<SalesTargetDto[]> {
     return this.targets.bulk(body, user);
+  }
+}
+
+/**
+ * The SVP targets grid (phase 40e): caisses and DA per member and column. Reading needs no
+ * permission (anyone sees his own row); entering needs TARGETS_EDIT, checked in the service
+ * against the caller's team (`ScopeService.targetEditScope`).
+ */
+@Controller('targets')
+@RequireFeature(Feature.INCENTIVES)
+export class TargetsGridController {
+  constructor(private readonly grid: TargetsGridService) {}
+
+  @Get()
+  get(
+    @Query(new ZodValidationPipe(targetsGridQuerySchema)) query: TargetsGridQuery,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<TargetsGridDto> {
+    return this.grid.grid(query, user);
+  }
+
+  /** Bulk, all or nothing. Naturally idempotent: the same body leaves the same targets. */
+  @Put()
+  put(
+    @Query(new ZodValidationPipe(targetsPeriodQuerySchema)) query: TargetsPeriodQuery,
+    @Body(new ZodValidationPipe(putTargetsSchema)) body: PutTargets,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<PutTargetsResultDto> {
+    return this.grid.put(query, body, user);
+  }
+
+  /** Fills the cells that are empty in `to`; never overwrites. */
+  @Post('copy')
+  @HttpCode(HttpStatus.OK)
+  copy(
+    @Body(new ZodValidationPipe(copyTargetsSchema)) body: CopyTargets,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<CopyTargetsResultDto> {
+    return this.grid.copy(body, user);
   }
 }
 

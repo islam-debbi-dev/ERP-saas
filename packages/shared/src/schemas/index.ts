@@ -22,6 +22,7 @@ export * from './tournees';
 export * from './treasury';
 export * from './geo';
 export * from './incentives';
+export * from './targets-grid';
 export * from './import-files';
 export * from './promotions';
 export * from './expenses';

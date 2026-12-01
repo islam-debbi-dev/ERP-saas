@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { copyTargetsSchema, putTargetsSchema } from './targets-grid';
+
+const USER = '11111111-1111-4111-8111-111111111111';
+const PRODUCT = '22222222-2222-4222-8222-222222222222';
+
+describe('putTargetsSchema', () => {
+  const cell = (c: object) => putTargetsSchema.safeParse({ cells: [c] });
+
+  it('accepts a member cell, a team cell, a scope and a clear', () => {
+    expect(cell({ userId: USER, metric: 'CAISSES', value: '12.5' }).success).toBe(true);
+    expect(cell({ teamManagerId: USER, metric: 'CA_TTC', value: '100000.50' }).success).toBe(true);
+    expect(
+      cell({ userId: USER, metric: 'CAISSES', scope: { productId: PRODUCT }, value: null }).success,
+    ).toBe(true);
+  });
+
+  it('wants exactly one of userId and teamManagerId', () => {
+    expect(cell({ metric: 'CAISSES', value: '1' }).success).toBe(false);
+    expect(cell({ userId: USER, teamManagerId: USER, metric: 'CAISSES', value: '1' }).success).toBe(
+      false,
+    );
+  });
+
+  it('keeps 3 decimals for caisses and 2 for DA', () => {
+    expect(cell({ userId: USER, metric: 'CAISSES', value: '1.125' }).success).toBe(true);
+    expect(cell({ userId: USER, metric: 'CAISSES', value: '1.1255' }).success).toBe(false);
+    expect(cell({ userId: USER, metric: 'CA_TTC', value: '10.125' }).success).toBe(false);
+    expect(cell({ userId: USER, metric: 'CA_TTC', value: '-1' }).success).toBe(false);
+  });
+
+  it('refuses a bonus figure and an empty list', () => {
+    expect(cell({ userId: USER, metric: 'CA_HT', value: '1' }).success).toBe(false);
+    expect(putTargetsSchema.safeParse({ cells: [] }).success).toBe(false);
+  });
+});
+
+describe('copyTargetsSchema', () => {
+  it('needs two different months', () => {
+    expect(copyTargetsSchema.safeParse({ from: '2026-11', to: '2026-12' }).success).toBe(true);
+    expect(copyTargetsSchema.safeParse({ from: '2026-12', to: '2026-12' }).success).toBe(false);
+    expect(copyTargetsSchema.safeParse({ from: '2026-13', to: '2026-12' }).success).toBe(false);
+  });
+});
