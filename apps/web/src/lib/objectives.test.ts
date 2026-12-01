@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import type { TargetsGridDto } from '@erp/shared';
+import {
+  cleanValue,
+  columnTree,
+  editKey,
+  formatFigure,
+  liveRemaining,
+  pendingCells,
+  putBody,
+  visibleColumns,
+} from './objectives';
+
+const LEAD = '00000000-0000-4000-8000-000000000001';
+const A = '00000000-0000-4000-8000-0000000000a1';
+const B = '00000000-0000-4000-8000-0000000000b2';
+const FAMILY = '00000000-0000-4000-8000-00000000f001';
+const PRODUCT = '00000000-0000-4000-8000-00000000c001';
+
+const grid: TargetsGridDto = {
+  period: '2026-12',
+  lead: { id: LEAD, fullName: 'Chef', role: 'SUPERVISOR' },
+  canEdit: true,
+  columns: [
+    { key: 'total', kind: 'TOTAL', scope: null, label: 'Total', parentKey: null },
+    {
+      key: `c:${FAMILY}`,
+      kind: 'FAMILY',
+      scope: { categoryId: FAMILY },
+      label: 'Boissons',
+      parentKey: null,
+    },
+    {
+      key: `p:${PRODUCT}`,
+      kind: 'PRODUCT',
+      scope: { productId: PRODUCT },
+      label: 'Eau 1.5L',
+      parentKey: `c:${FAMILY}`,
+    },
+  ],
+  rows: [
+    {
+      id: A,
+      fullName: 'Ali',
+      role: 'SELLER',
+      team: false,
+      cells: { total: { caisses: '100.000', da: '500000.00' } },
+    },
+    { id: B, fullName: 'Bob', role: 'SELLER', team: false, cells: {} },
+  ],
+  received: { total: { caisses: '300.000', da: '1000000.00' } },
+  remaining: null,
+};
+
+describe('objectives grid model', () => {
+  it('keeps what is saved when nothing was typed or the same number was typed', () => {
+    const edits = new Map([
+      [editKey(`u:${A}`, 'total', 'C'), '100'],
+      [editKey(`u:${A}`, 'total', 'D'), '500 000,00'],
+    ]);
+    expect(pendingCells(grid, edits)).toEqual([]);
+  });
+
+  it('lists changed and cleared cells, and marks an invalid one without sending it', () => {
+    const edits = new Map([
+      [editKey(`u:${A}`, 'total', 'C'), '120,5'],
+      [editKey(`u:${B}`, 'total', 'D'), ''],
+      [editKey(`u:${B}`, `p:${PRODUCT}`, 'C'), '1.2345'],
+      [editKey(`u:${A}`, 'total', 'D'), ''],
+    ]);
+    const cells = pendingCells(grid, edits);
+    expect(cells.map((c) => [c.key, c.value, c.valid])).toEqual([
+      [editKey(`u:${A}`, 'total', 'C'), '120.5', true],
+      [editKey(`u:${B}`, `p:${PRODUCT}`, 'C'), '1.2345', false],
+      [editKey(`u:${A}`, 'total', 'D'), null, true],
+    ]);
+  });
+
+  it('builds the PUT body: user cells, the lead team cell, scope of the column', () => {
+    const edits = new Map([
+      [editKey(`u:${A}`, `p:${PRODUCT}`, 'C'), '4'],
+      [editKey(`t:${LEAD}`, `c:${FAMILY}`, 'D'), '2500.5'],
+    ]);
+    expect(putBody(pendingCells(grid, edits)).cells).toEqual([
+      { userId: A, metric: 'CAISSES', scope: { productId: PRODUCT }, value: '4' },
+      { teamManagerId: LEAD, metric: 'CA_TTC', scope: { categoryId: FAMILY }, value: '2500.5' },
+    ]);
+  });
+
+  it('computes the reste à répartir live, negative when over', () => {
+    expect(liveRemaining(grid, new Map(), 'total', 'C')).toBe('200.000');
+    const typed = new Map([[editKey(`u:${B}`, 'total', 'C'), '250']]);
+    expect(liveRemaining(grid, typed, 'total', 'C')).toBe('-50.000');
+    const received = new Map([[editKey(`t:${LEAD}`, 'total', 'C'), '400']]);
+    expect(liveRemaining(grid, received, 'total', 'C')).toBe('300.000');
+    // No received value on the column: nothing to split.
+    expect(liveRemaining(grid, new Map(), `c:${FAMILY}`, 'C')).toBeNull();
+    // An invalid typed value is ignored, not counted as zero or as text.
+    const bad = new Map([[editKey(`u:${B}`, 'total', 'C'), 'abc']]);
+    expect(liveRemaining(grid, bad, 'total', 'C')).toBe('200.000');
+    expect(liveRemaining({ ...grid, lead: null }, new Map(), 'total', 'C')).toBeNull();
+  });
+
+  it('groups products under their family and opens a family on demand', () => {
+    const tree = columnTree(grid.columns);
+    expect(tree.total?.key).toBe('total');
+    expect(tree.roots.map((n) => n.col.key)).toEqual([`c:${FAMILY}`]);
+    expect(visibleColumns(tree.roots, new Set()).map((v) => v.node.col.label)).toEqual([
+      'Boissons',
+    ]);
+    expect(
+      visibleColumns(tree.roots, new Set([`c:${FAMILY}`])).map((v) => [v.node.col.label, v.depth]),
+    ).toEqual([
+      ['Boissons', 0],
+      ['Eau 1.5L', 1],
+    ]);
+  });
+
+  it('formats figures with thin spaces and a decimal comma', () => {
+    expect(formatFigure('12345.5')).toBe('12 345,5');
+    expect(formatFigure('200.000')).toBe('200');
+    expect(formatFigure('-50.000')).toBe('-50');
+    expect(formatFigure(null)).toBe('-');
+    expect(formatFigure('1234.5', 2)).toBe('1 234,5');
+    expect(cleanValue(' 1 234,5 ')).toBe('1234.5');
+  });
+});

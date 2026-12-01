@@ -19,6 +19,7 @@ import {
   ReceiptText,
   Settings,
   Ship,
+  Target,
   Trophy,
   Truck,
   type LucideIcon,
@@ -43,6 +44,7 @@ export type NavKey =
   | 'orders'
   | 'deliveries'
   | 'promotions'
+  | 'objectives'
   | 'products'
   | 'purchases'
   | 'importFiles'
@@ -156,6 +158,21 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: BadgePercent,
         feature: Feature.PROMOTIONS,
         roles: [...PLANNERS, Role.SELLER, Role.PREVENDEUR],
+      },
+      // Phase 40e: the SVP targets. A team lead types them, a seller reads his own.
+      {
+        key: 'objectives',
+        url: '/objectifs',
+        icon: Target,
+        feature: Feature.INCENTIVES,
+        roles: [
+          Role.OWNER,
+          Role.MANAGER,
+          Role.AREA_MANAGER,
+          Role.SUPERVISOR,
+          Role.SELLER,
+          Role.PREVENDEUR,
+        ],
       },
     ],
   },

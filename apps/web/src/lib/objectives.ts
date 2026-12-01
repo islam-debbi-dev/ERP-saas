@@ -1,0 +1,227 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import {
+  caissesValueString,
+  daValueString,
+  Feature,
+  money,
+  type ObjectiveScope,
+  type ObjectivesDto,
+  type PutTargetsInput,
+  qty,
+  remainingToSplit,
+  THOUSANDS_SEPARATOR,
+  type TargetsColumnDto,
+  type TargetsGridDto,
+  type TargetsRowDto,
+} from '@erp/shared';
+import { api } from './api-client';
+import { useFeature } from './auth';
+
+/** Objectifs SVP (phase 40e): the targets grid and the figures against it. */
+export const objectiveKeys = {
+  all: ['objectives'] as const,
+  grid: (period: string, teamOf: string | null) => ['objectives', 'grid', period, teamOf] as const,
+  figures: (period: string, scope: string, id: string | null) =>
+    ['objectives', 'figures', period, scope, id] as const,
+};
+
+const MONTH = /^\d{4}-\d{2}$/;
+
+export function useTargetsGrid(period: string, teamOf: string | null) {
+  const on = useFeature(Feature.INCENTIVES);
+  return useQuery({
+    queryKey: objectiveKeys.grid(period, teamOf),
+    queryFn: ({ signal }) =>
+      api.request<TargetsGridDto>(`/targets?period=${period}${teamOf ? `&teamOf=${teamOf}` : ''}`, {
+        signal,
+      }),
+    enabled: on && MONTH.test(period),
+  });
+}
+
+export function useObjectives(period: string, scope: ObjectiveScope | null, id: string | null) {
+  const on = useFeature(Feature.DISTRIBUTION_STATS);
+  return useQuery({
+    queryKey: objectiveKeys.figures(period, scope ?? 'default', id),
+    queryFn: ({ signal }) =>
+      api.request<ObjectivesDto>(
+        `/stats/objectives?period=${period}${scope ? `&scope=${scope}` : ''}${id ? `&id=${id}` : ''}`,
+        { signal },
+      ),
+    enabled: on && MONTH.test(period),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Grid model (pure, tested in objectives.test.ts)
+// ---------------------------------------------------------------------------
+
+export type Figure = 'C' | 'D';
+export const FIGURES: readonly Figure[] = ['C', 'D'];
+export const DECIMALS: Record<Figure, number> = { C: 3, D: 2 };
+
+/** `t:<id>` is a lead's team target (also "objectif reçu"), `u:<id>` a member's own. */
+export type RowKey = `t:${string}` | `u:${string}`;
+
+export const rowKeyOf = (r: Pick<TargetsRowDto, 'id' | 'team'>): RowKey =>
+  r.team ? `t:${r.id}` : `u:${r.id}`;
+
+/** The key of one typed value. */
+export const editKey = (row: RowKey, col: string, fig: Figure): string => `${row}|${col}|${fig}`;
+
+/** A typed value as the API wants it: trimmed, comma as the decimal sign, no spaces. */
+export const cleanValue = (v: string): string =>
+  v
+    .trim()
+    .replace(/\s/g, '')
+    .replace(',', '.');
+
+export function isValidValue(fig: Figure, v: string): boolean {
+  const c = cleanValue(v);
+  if (c === '') return true;
+  return (fig === 'C' ? caissesValueString : daValueString).safeParse(c).success;
+}
+
+/** What the server holds for a cell (null when empty). */
+export function savedValue(
+  grid: TargetsGridDto,
+  row: RowKey,
+  col: string,
+  fig: Figure,
+): string | null {
+  const key = fig === 'C' ? 'caisses' : 'da';
+  if (grid.lead && row === `t:${grid.lead.id}`) return grid.received?.[col]?.[key] ?? null;
+  const r = grid.rows.find((x) => rowKeyOf(x) === row);
+  return r?.cells[col]?.[key] ?? null;
+}
+
+const sameNumber = (a: string, b: string): boolean => {
+  if (a === '' || b === '') return a === b;
+  return money(a).eq(money(b));
+};
+
+/** The value to show: what was typed, else what is saved. */
+export function currentValue(
+  grid: TargetsGridDto,
+  edits: ReadonlyMap<string, string>,
+  row: RowKey,
+  col: string,
+  fig: Figure,
+): string {
+  const typed = edits.get(editKey(row, col, fig));
+  return typed ?? savedValue(grid, row, col, fig) ?? '';
+}
+
+export interface PendingCell {
+  key: string;
+  row: RowKey;
+  col: TargetsColumnDto;
+  fig: Figure;
+  /** null clears the cell. */
+  value: string | null;
+  valid: boolean;
+}
+
+/** The typed values that differ from what is saved, in a stable order. */
+export function pendingCells(
+  grid: TargetsGridDto,
+  edits: ReadonlyMap<string, string>,
+): PendingCell[] {
+  const cols = new Map(grid.columns.map((c) => [c.key, c]));
+  const out: PendingCell[] = [];
+  for (const [key, typed] of edits) {
+    const [row, colKey, fig] = key.split('|') as [RowKey, string, Figure];
+    const col = cols.get(colKey);
+    if (!col) continue;
+    const next = cleanValue(typed);
+    const was = savedValue(grid, row, colKey, fig) ?? '';
+    const valid = isValidValue(fig, typed);
+    if (valid && sameNumber(next, was)) continue;
+    out.push({ key, row, col, fig, value: next === '' ? null : next, valid });
+  }
+  return out;
+}
+
+/** The body of PUT /targets for the pending cells. Nothing is sent for an invalid cell. */
+export function putBody(cells: readonly PendingCell[]): PutTargetsInput {
+  return {
+    cells: cells.map((c) => {
+      const id = c.row.slice(2);
+      return {
+        ...(c.row.startsWith('u:') ? { userId: id } : { teamManagerId: id }),
+        metric: c.fig === 'C' ? ('CAISSES' as const) : ('CA_TTC' as const),
+        scope: c.col.scope,
+        value: c.value,
+      };
+    }),
+  };
+}
+
+/**
+ * "Reste à répartir" of a column, live: what the team received on it minus what its
+ * members hold (typed values included). null without a received value.
+ */
+export function liveRemaining(
+  grid: TargetsGridDto,
+  edits: ReadonlyMap<string, string>,
+  col: string,
+  fig: Figure,
+): string | null {
+  if (!grid.lead) return null;
+  const lead: RowKey = `t:${grid.lead.id}`;
+  const valid = (v: string): string | null =>
+    v !== '' && isValidValue(fig, v) ? cleanValue(v) : null;
+  const received = valid(currentValue(grid, edits, lead, col, fig));
+  const members = grid.rows.map((r) => valid(currentValue(grid, edits, rowKeyOf(r), col, fig)));
+  return remainingToSplit(received, members, DECIMALS[fig]);
+}
+
+export interface ColumnNode {
+  col: TargetsColumnDto;
+  children: ColumnNode[];
+}
+
+/** The total column, and the families and loose products with what sits under them. */
+export function columnTree(columns: readonly TargetsColumnDto[]): {
+  total: TargetsColumnDto | null;
+  roots: ColumnNode[];
+} {
+  const nodes = new Map<string, ColumnNode>();
+  for (const c of columns) if (c.kind !== 'TOTAL') nodes.set(c.key, { col: c, children: [] });
+  const roots: ColumnNode[] = [];
+  for (const node of nodes.values()) {
+    const parent = node.col.parentKey ? nodes.get(node.col.parentKey) : undefined;
+    (parent ? parent.children : roots).push(node);
+  }
+  return { total: columns.find((c) => c.kind === 'TOTAL') ?? null, roots };
+}
+
+/** Flat list of what the desktop grid shows: a family's children only when it is open. */
+export function visibleColumns(
+  roots: readonly ColumnNode[],
+  open: ReadonlySet<string>,
+): { node: ColumnNode; depth: number }[] {
+  const out: { node: ColumnNode; depth: number }[] = [];
+  const walk = (list: readonly ColumnNode[], depth: number) => {
+    for (const n of list) {
+      out.push({ node: n, depth });
+      if (n.children.length > 0 && open.has(n.col.key)) walk(n.children, depth + 1);
+    }
+  };
+  walk(roots, 0);
+  return out;
+}
+
+/** `12 345,5`: decimals as needed (up to `max`), thin spaces between thousands. */
+export function formatFigure(value: string | null | undefined, max = 3): string {
+  if (value === null || value === undefined || value === '') return '-';
+  const fixed = qty(value).toFixed(max);
+  const [int = '0', frac = ''] = fixed.split('.');
+  const neg = int.startsWith('-');
+  const digits = neg ? int.slice(1) : int;
+  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, THOUSANDS_SEPARATOR);
+  const tail = frac.replace(/0+$/, '');
+  return `${neg ? '-' : ''}${grouped}${tail ? `,${tail}` : ''}`;
+}

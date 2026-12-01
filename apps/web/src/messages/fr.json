@@ -67,7 +67,8 @@
     "clientsMap": "Carte des clients",
     "vehicles": "Véhicules",
     "statistics": "Statistiques",
-    "zones": "Zones"
+    "zones": "Zones",
+    "objectives": "Objectifs"
   },
   "roles": {
     "OWNER": "Propriétaire",
@@ -4672,5 +4673,39 @@
     "removeHolidayLabel": "Retirer le jour férié {name}",
     "removeTitle": "Retirer ce jour férié ?",
     "removeBody": "{name} ({date}) redeviendra un jour travaillé si ce n'est pas un jour de repos."
+  },
+  "objectives": {
+    "title": "Objectifs du mois",
+    "trackTitle": "Suivi des objectifs",
+    "subtitle": "Les objectifs en caisses et en DA, par personne, famille et produit.",
+    "trackLink": "Suivi du mois",
+    "month": "Mois",
+    "teamPicker": "Équipe",
+    "teamAll": "Toute l'entreprise",
+    "member": "Personne",
+    "team": "Équipe",
+    "caisses": "Caisses",
+    "da": "DA",
+    "unitCaisses": "caisses",
+    "unitDa": "DA",
+    "total": "Total",
+    "received": "Objectif reçu de la société",
+    "remaining": "Reste à répartir",
+    "over": "dépassé",
+    "expand": "Déplier {label}",
+    "collapse": "Replier {label}",
+    "productsCount": "{count} éléments",
+    "changePerson": "Choisir une autre personne",
+    "copyLastMonth": "Copier le mois dernier",
+    "copyHelp": "Remplit seulement les cases vides avec les objectifs du mois précédent.",
+    "copied": "{copied} copiées, {skipped} déjà remplies",
+    "saveAll": "Tout enregistrer",
+    "saveAllCount": "Tout enregistrer ({count})",
+    "saved": "Objectifs enregistrés ({count} modifiés).",
+    "invalidCell": "Valeur incorrecte",
+    "refusedCell": "Refusé par le serveur",
+    "refusedTitle": "Rien n'a été enregistré. Vérifiez ces cases :",
+    "readOnly": "Lecture seule : vous ne pouvez pas modifier ces objectifs.",
+    "noRows": "Aucune personne à afficher pour ce mois."
   }
 }

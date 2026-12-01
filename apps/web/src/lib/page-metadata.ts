@@ -8,6 +8,8 @@ type TitleKey =
   | 'vehicles.title'
   | 'vehicleTypes.title'
   | 'workCalendar.title'
+  | 'objectives.title'
+  | 'objectives.trackTitle'
   | 'nav.treasury'
   | 'nav.overview'
   | 'nav.statistics'

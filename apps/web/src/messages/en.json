@@ -67,7 +67,8 @@
     "clientsMap": "Client map",
     "vehicles": "Vehicles",
     "statistics": "Statistics",
-    "zones": "Zones"
+    "zones": "Zones",
+    "objectives": "Targets"
   },
   "roles": {
     "OWNER": "Owner",
@@ -4672,5 +4673,39 @@
     "removeHolidayLabel": "Remove the holiday {name}",
     "removeTitle": "Remove this holiday?",
     "removeBody": "{name} ({date}) becomes a working day again unless it is a weekly rest day."
+  },
+  "objectives": {
+    "title": "Targets of the month",
+    "trackTitle": "Targets follow-up",
+    "subtitle": "Targets in caisses and DA, per person, family and product.",
+    "trackLink": "Month follow-up",
+    "month": "Month",
+    "teamPicker": "Team",
+    "teamAll": "Whole company",
+    "member": "Person",
+    "team": "Team",
+    "caisses": "Caisses",
+    "da": "DA",
+    "unitCaisses": "caisses",
+    "unitDa": "DA",
+    "total": "Total",
+    "received": "Target received from the company",
+    "remaining": "Left to split",
+    "over": "exceeded",
+    "expand": "Expand {label}",
+    "collapse": "Collapse {label}",
+    "productsCount": "{count} items",
+    "changePerson": "Pick another person",
+    "copyLastMonth": "Copy last month",
+    "copyHelp": "Only fills the empty boxes with last month's targets.",
+    "copied": "{copied} copied, {skipped} already filled",
+    "saveAll": "Save all",
+    "saveAllCount": "Save all ({count})",
+    "saved": "Targets saved ({count} changed).",
+    "invalidCell": "Invalid value",
+    "refusedCell": "Refused by the server",
+    "refusedTitle": "Nothing was saved. Check these boxes:",
+    "readOnly": "Read only: you cannot change these targets.",
+    "noRows": "No one to show for this month."
   }
 }

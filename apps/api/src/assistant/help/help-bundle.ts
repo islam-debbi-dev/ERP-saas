@@ -594,6 +594,7 @@ export const WEB_ROUTES: readonly string[] = [
   "/mes-bulletins",
   "/mon-pointage",
   "/mot-de-passe",
+  "/objectifs",
   "/operations-signalees",
   "/parametres",
   "/parametres/abonnement",

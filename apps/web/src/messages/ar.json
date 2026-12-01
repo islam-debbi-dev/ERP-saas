@@ -67,7 +67,8 @@
     "clientsMap": "خريطة الزبائن",
     "vehicles": "المركبات",
     "statistics": "الإحصائيات",
-    "zones": "المناطق"
+    "zones": "المناطق",
+    "objectives": "الأهداف"
   },
   "roles": {
     "OWNER": "المالك",
@@ -4672,5 +4673,39 @@
     "removeHolidayLabel": "حذف العطلة {name}",
     "removeTitle": "حذف هذه العطلة؟",
     "removeBody": "يصبح {name} ({date}) يوم عمل من جديد إلا إذا كان يوم راحة أسبوعية."
+  },
+  "objectives": {
+    "title": "أهداف الشهر",
+    "trackTitle": "متابعة الأهداف",
+    "subtitle": "الأهداف بالصناديق وبالدينار لكل شخص وعائلة ومنتج.",
+    "trackLink": "متابعة الشهر",
+    "month": "الشهر",
+    "teamPicker": "الفريق",
+    "teamAll": "كل الشركة",
+    "member": "الشخص",
+    "team": "فريق",
+    "caisses": "الصناديق",
+    "da": "دج",
+    "unitCaisses": "صناديق",
+    "unitDa": "دج",
+    "total": "المجموع",
+    "received": "الهدف الوارد من الشركة",
+    "remaining": "المتبقي للتوزيع",
+    "over": "تجاوز",
+    "expand": "فتح {label}",
+    "collapse": "طي {label}",
+    "productsCount": "{count} عناصر",
+    "changePerson": "اختيار شخص آخر",
+    "copyLastMonth": "نسخ الشهر الماضي",
+    "copyHelp": "يملأ الخانات الفارغة فقط بأهداف الشهر الماضي.",
+    "copied": "تم نسخ {copied}، و{skipped} معبأة مسبقاً",
+    "saveAll": "حفظ الكل",
+    "saveAllCount": "حفظ الكل ({count})",
+    "saved": "تم حفظ الأهداف ({count} تغييرات).",
+    "invalidCell": "قيمة غير صحيحة",
+    "refusedCell": "رفضها الخادم",
+    "refusedTitle": "لم يتم حفظ أي شيء. راجع هذه الخانات:",
+    "readOnly": "للقراءة فقط: لا يمكنك تعديل هذه الأهداف.",
+    "noRows": "لا يوجد أشخاص لعرضهم في هذا الشهر."
   }
 }
