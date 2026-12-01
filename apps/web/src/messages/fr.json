@@ -436,7 +436,9 @@
     "sellerScopeHelp_ASSIGNED_ONLY": "Un vendeur ne voit que ses clients, ses ventes et ses versements. Un superviseur voit ceux de son équipe.",
     "sellerScopeHelp_BY_ZONE": "Un vendeur ou pré-vendeur voit les clients des communes qui lui sont confiées aujourd’hui, et ses propres documents. Un client sans commune ne lui apparaît pas.",
     "zoneIncludesAssigned": "Ajouter les clients qui lui sont attribués",
-    "zoneIncludesAssignedHint": "Il voit aussi les clients dont il est le vendeur, même hors de sa zone."
+    "zoneIncludesAssignedHint": "Il voit aussi les clients dont il est le vendeur, même hors de sa zone.",
+    "calendarLink": "Calendrier de travail",
+    "calendarLinkHelp": "Jours de repos de la semaine et jours fériés de l'entreprise."
   },
   "validation": {
     "required": "Ce champ est obligatoire.",
@@ -755,7 +757,10 @@
     "volumeM3": "Volume (m³ par {unit})",
     "weightHint": "Facultatif. Sert à répartir les frais d'importation au poids ou au volume.",
     "packagingTypes": "Emballages",
-    "packagingSection": "Emballages consignés"
+    "packagingSection": "Emballages consignés",
+    "statsUnit": "Unité caisse (statistiques)",
+    "statsUnitNone": "Aucune",
+    "statsUnitHint": "Les objectifs et les statistiques comptent en caisses avec cette unité."
   },
   "categories": {
     "title": "Catégories",
@@ -4639,5 +4644,32 @@
     "refusedPerson": "Ce pré-vendeur n'est pas dans votre équipe.",
     "refusedInactive": "Ce camion n'est plus actif. Choisissez-en un autre.",
     "refusedNotTruck": "Ce n'est pas un camion. Choisissez un camion."
+  },
+  "workCalendar": {
+    "title": "Calendrier de travail",
+    "subtitle": "Les objectifs et les livraisons des pré-ventes comptent seulement les jours travaillés.",
+    "back": "Retour",
+    "noAccess": "Seuls les utilisateurs autorisés à modifier les paramètres peuvent changer le calendrier.",
+    "weekTitle": "Jours de la semaine",
+    "weekHelp": "Touchez un jour pour le mettre en repos ou en travail.",
+    "worked": "Travaillé",
+    "off": "Repos",
+    "allOff": "Il faut garder au moins un jour travaillé par semaine.",
+    "save": "Enregistrer",
+    "saved": "Calendrier enregistré.",
+    "holidaysTitle": "Jours fériés",
+    "holidaysHelp": "Ces jours ne comptent pas comme jours travaillés. Saisissez-les vous-même chaque année.",
+    "date": "Date",
+    "holidayName": "Nom du jour férié",
+    "addHoliday": "Ajouter",
+    "year": "Année",
+    "noHolidays": "Aucun jour férié en {year}.",
+    "holidayAdded": "Jour férié ajouté.",
+    "holidayRemoved": "Jour férié retiré.",
+    "remove": "Retirer",
+    "cancel": "Annuler",
+    "removeHolidayLabel": "Retirer le jour férié {name}",
+    "removeTitle": "Retirer ce jour férié ?",
+    "removeBody": "{name} ({date}) redeviendra un jour travaillé si ce n'est pas un jour de repos."
   }
 }

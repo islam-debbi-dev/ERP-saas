@@ -598,6 +598,7 @@ export const WEB_ROUTES: readonly string[] = [
   "/parametres",
   "/parametres/abonnement",
   "/parametres/assistant",
+  "/parametres/calendrier",
   "/parametres/import",
   "/parametres/journal",
   "/parametres/sessions",

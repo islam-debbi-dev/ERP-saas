@@ -7,6 +7,7 @@ type TitleKey =
   | 'withoutCommune.title'
   | 'vehicles.title'
   | 'vehicleTypes.title'
+  | 'workCalendar.title'
   | 'nav.treasury'
   | 'nav.overview'
   | 'nav.statistics'

@@ -62,6 +62,8 @@ interface FormValues {
   categoryId: string;
   brandId: string;
   baseUnitId: string;
+  /** The unit that counts as one caisse in the statistics ('' = none). Catalog unit id. */
+  statsUnitId: string;
   tvaRate: string;
   minStock: string;
   /** Per base unit, for import costs allocated by weight / volume (phase 22). */
@@ -88,6 +90,7 @@ function toFormValues(product: ProductDto | null, units: UnitDto[]): FormValues 
       categoryId: '',
       brandId: '',
       baseUnitId: base,
+      statsUnitId: '',
       tvaRate: '19',
       minStock: '0',
       weightKg: '',
@@ -105,6 +108,7 @@ function toFormValues(product: ProductDto | null, units: UnitDto[]): FormValues 
     categoryId: product.categoryId ?? '',
     brandId: product.brandId ?? '',
     baseUnitId: product.baseUnitId,
+    statsUnitId: product.statsUnit?.unitId ?? '',
     tvaRate: qty(product.tvaRate).toString(),
     minStock: qty(product.minStock).toString(),
     weightKg: product.weightKg ? qty(product.weightKg).toString() : '',
@@ -174,6 +178,7 @@ export function ProductForm({
   const brands = useBrands();
   const importOn = useFeature(Feature.IMPORT_COSTS);
   const [problems, setProblems] = useState<string[]>([]);
+  const [statsUnitError, setStatsUnitError] = useState<string | null>(null);
 
   const unitById = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
   const form = useForm<FormValues>({ defaultValues: toFormValues(product, units) });
@@ -198,6 +203,8 @@ export function ProductForm({
       categoryId: v.categoryId || null,
       brandId: v.brandId || null,
       baseUnitId: v.baseUnitId,
+      // Always sent: a blank choice clears the caisse unit.
+      statsUnitId: v.units.some((u) => u.unitId === v.statsUnitId) ? v.statsUnitId : null,
       tvaRate: v.tvaRate,
       minStock: v.minStock || '0',
       // Sent only with the module on: omitted keeps what is stored, blank clears it.
@@ -231,6 +238,11 @@ export function ProductForm({
       if (!isEdit) router.replace(`/produits/${saved.id}`);
     },
     onError: (err) => {
+      if (err instanceof ApiError && err.code === 'STATS_UNIT_NOT_ON_PRODUCT') {
+        setStatsUnitError(errorMessage(err));
+        setProblems([]);
+        return;
+      }
       const rule =
         err instanceof ApiError ? (err.details as { rule?: string } | undefined)?.rule : undefined;
       setProblems([rule && rule in RULE_KEYS ? t(`rules.${rule as RuleKey}`) : errorMessage(err)]);
@@ -264,6 +276,7 @@ export function ProductForm({
       return;
     }
     setProblems([]);
+    setStatsUnitError(null);
     save.mutate(body);
   });
 
@@ -584,6 +597,33 @@ export function ProductForm({
             <Plus aria-hidden />
             {t('addUnit')}
           </Button>
+
+          <div className="space-y-1 border-t pt-4">
+            <Label htmlFor="statsUnitId">{t('statsUnit')}</Label>
+            <NativeSelect
+              id="statsUnitId"
+              aria-describedby="statsUnitId-hint"
+              aria-invalid={statsUnitError ? true : undefined}
+              {...form.register('statsUnitId', { onChange: () => setStatsUnitError(null) })}
+            >
+              <option value="">{t('statsUnitNone')}</option>
+              {(watched.units ?? []).map((u) =>
+                u?.unitId ? (
+                  <option key={u.unitId} value={u.unitId}>
+                    {unitLabel(unitById.get(u.unitId))}
+                  </option>
+                ) : null,
+              )}
+            </NativeSelect>
+            <p id="statsUnitId-hint" className="text-sm text-muted-foreground">
+              {t('statsUnitHint')}
+            </p>
+            {statsUnitError ? (
+              <p role="alert" className="text-sm text-destructive">
+                {statsUnitError}
+              </p>
+            ) : null}
+          </div>
         </Section>
 
         <Section title={t('pricesSection')} description={t('pricesHelp')}>
