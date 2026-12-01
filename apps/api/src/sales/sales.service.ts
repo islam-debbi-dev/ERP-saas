@@ -21,6 +21,7 @@ import {
   isFieldSeller,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
+import { ClockService } from '../clock/clock.service';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { can, requirePermission } from '../auth/permissions';
 import { algiersMidnight } from '../common/algiers';
@@ -49,6 +50,7 @@ export class SalesService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly scope: ScopeService,
+    private readonly clock: ClockService,
     private readonly warehouses: WarehousesService,
     private readonly pricing: PricingService,
     private readonly packaging: PackagingLedgerService,
@@ -292,12 +294,17 @@ export class SalesService {
       // The team follows the new seller (phase 40e); the route of the day stays.
       const before = await tx.sale.findUniqueOrThrow({
         where: { id },
-        select: { supervisorId: true, areaManagerId: true },
+        select: { supervisorId: true, areaManagerId: true, teamFrozenAt: true },
       });
       const team = await teamOf(tx, input.sellerId ?? sale.createdBy);
       await tx.sale.update({
         where: { id },
-        data: { sellerId: input.sellerId, ...team, version: { increment: 1 } },
+        data: {
+          sellerId: input.sellerId,
+          ...team,
+          teamFrozenAt: this.clock.now(),
+          version: { increment: 1 },
+        },
       });
       await this.audit.log(tx, {
         action: 'SALE_SELLER_REASSIGNED',

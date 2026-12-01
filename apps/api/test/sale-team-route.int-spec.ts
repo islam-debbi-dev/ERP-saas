@@ -143,7 +143,13 @@ describe('sale: frozen team and route (phase 40e)', () => {
     asTenant(d.tenantId, () =>
       t.prisma.db.sale.findUniqueOrThrow({
         where: { id: saleId },
-        select: { supervisorId: true, areaManagerId: true, routeId: true, validatedAt: true },
+        select: {
+          supervisorId: true,
+          areaManagerId: true,
+          routeId: true,
+          validatedAt: true,
+          teamFrozenAt: true,
+        },
       }),
     );
   const teamOfSale = async (saleId: string) => {
@@ -264,6 +270,59 @@ describe('sale: frozen team and route (phase 40e)', () => {
       });
     });
 
+    it("is his own team for a supervisor's sale, and a chef de zone's own for his", async () => {
+      const own = async (who: Member) =>
+        (
+          await as(who)
+            .post('/sales/quick', {
+              documentDate: WEDNESDAY,
+              clientId: (
+                (
+                  await as(who)
+                    .post('/clients', { code: `TR${++seq}`, name: `Client ${seq}` }, null)
+                    .expect(201)
+                ).body as ClientDto
+              ).id,
+              lines: [{ productId, unitId: piece, qty: '1' }],
+            })
+            .expect(201)
+        ).body as SaleResultDto;
+      // A supervisor sells for himself: his own team, under his chef de zone.
+      expect(await teamOfSale((await own(supA)).sale.id)).toEqual({
+        supervisorId: supA.id,
+        areaManagerId: chef.id,
+      });
+      expect(await teamOfSale((await own(supAlone)).sale.id)).toEqual({
+        supervisorId: supAlone.id,
+        areaManagerId: null,
+      });
+      // A chef de zone: no supervisor, himself as chef.
+      expect(await teamOfSale((await own(chefB)).sale.id)).toEqual({
+        supervisorId: null,
+        areaManagerId: chefB.id,
+      });
+    });
+
+    it('says when it was frozen: set at validation (and with null columns), not on a draft', async () => {
+      const free = await member(d, 'SELLER');
+      const sale = await sell(free.id);
+      const row = await frozen(sale.sale.id);
+      expect(row.supervisorId).toBeNull();
+      expect(row.teamFrozenAt).not.toBeNull();
+      expect(row.teamFrozenAt!.getTime()).toBe(row.validatedAt!.getTime());
+      const draft = (
+        await as(d)
+          .post('/sales', {
+            documentDate: WEDNESDAY,
+            clientId: (await client()).id,
+            sellerId: sellerA.id,
+            lines: [{ productId, unitId: piece, qty: '1' }],
+          })
+          .expect(201)
+      ).body as { id: string };
+      expect((await frozen(draft.id)).teamFrozenAt).toBeNull();
+    });
+
     it('is no team for a seller under the office, or under nobody', async () => {
       const office = await member(d, 'MANAGER');
       const underOffice = await member(d, 'SELLER', office.id);
@@ -324,9 +383,13 @@ describe('sale: frozen team and route (phase 40e)', () => {
 
     it('is recomputed from the new seller by a reassign, and audited', async () => {
       const sale = await sell(sellerA.id);
+      const first = (await frozen(sale.sale.id)).teamFrozenAt!;
+      clock.set(THURSDAY);
       await as(d)
         .patch(`/sales/${sale.sale.id}/seller`, { sellerId: sellerB.id, reason: 'mal saisi' })
         .expect(200);
+      expect(algiersDay(first)).toBe(WEDNESDAY);
+      expect(algiersDay((await frozen(sale.sale.id)).teamFrozenAt!)).toBe(THURSDAY);
       expect(await teamOfSale(sale.sale.id)).toEqual({
         supervisorId: supB.id,
         areaManagerId: chefB.id,
@@ -372,6 +435,23 @@ describe('sale: frozen team and route (phase 40e)', () => {
           .expect(201)
       ).body as SaleResultDto;
       expect(await teamOfSale(mixed.sale.id)).toEqual({ supervisorId: null, areaManagerId: null });
+      expect((await frozen(same.sale.id)).teamFrozenAt).not.toBeNull();
+      expect((await frozen(mixed.sale.id)).teamFrozenAt).not.toBeNull();
+      // A BL from before 40e (never frozen) keeps the facture that groups it "not frozen".
+      const c3 = await client();
+      const [old1, new1] = [await sell(sellerA.id, c3.id), await sell(sellerA.id, c3.id)];
+      await asTenant(d.tenantId, () =>
+        t.prisma.db.sale.update({ where: { id: old1.sale.id }, data: { teamFrozenAt: null } }),
+      );
+      const partly = (
+        await as(d)
+          .post('/invoices/from-bls', {
+            saleIds: [old1.sale.id, new1.sale.id],
+            documentDate: WEDNESDAY,
+          })
+          .expect(201)
+      ).body as SaleResultDto;
+      expect((await frozen(partly.sale.id)).teamFrozenAt).toBeNull();
       expect((await frozen(b1.sale.id)).routeId).toBeNull();
     });
 

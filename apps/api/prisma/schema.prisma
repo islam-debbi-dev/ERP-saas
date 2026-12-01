@@ -1286,6 +1286,9 @@ model Sale {
   /// Frozen at validation (phase 40e): the route planned that day with this client, of
   /// the seller's truck or his own; null = off plan. A reassign keeps it.
   routeId        String?      @db.Uuid
+  /// Set with the team at validation and on a reassign (phase 40e). null = a sale from
+  /// before 40e: read today's hierarchy; set = read the frozen columns, even when null.
+  teamFrozenAt   DateTime?    @db.Timestamptz(3)
   /// The dépôt the goods enter or leave (phase 15); nullable until the contract release.
   /// On a draft: the dépôt chosen so far (null = decided at validation).
   warehouseId    String?      @db.Uuid

@@ -15,6 +15,7 @@ ALTER TABLE "sale_return_lines" ADD COLUMN     "caisses" DECIMAL(14,3);
 -- AlterTable
 ALTER TABLE "sales" ADD COLUMN     "areaManagerId" UUID,
 ADD COLUMN     "routeId" UUID,
+ADD COLUMN     "teamFrozenAt" TIMESTAMPTZ(3),
 ADD COLUMN     "supervisorId" UUID;
 
 -- AlterTable

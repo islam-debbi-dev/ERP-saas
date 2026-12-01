@@ -380,6 +380,7 @@ export class SaleWorkflowService {
         number,
         status: SaleStatus.VALIDATED,
         ...team,
+        teamFrozenAt: now,
         routeId,
         assujettiTva: tenant.assujettiTva,
         totalHt: totals.totalHt.toString(),
@@ -912,6 +913,7 @@ export class SaleWorkflowService {
           // The BLs' seller when they share one; reports count the BLs, not the facture.
           sellerId: new Set(bls.map((b) => b.sellerId)).size === 1 ? first.sellerId : null,
           // Their team and route when they share it (phase 40e); the figures count the BLs.
+          teamFrozenAt: bls.every((b) => b.teamFrozenAt) ? this.clock.now() : null,
           supervisorId: sharedBy(bls, (b) => b.supervisorId),
           areaManagerId: sharedBy(bls, (b) => b.areaManagerId),
           routeId: sharedBy(bls, (b) => b.routeId),
