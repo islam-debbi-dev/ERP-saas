@@ -36,6 +36,7 @@ import { Prisma } from '../generated/prisma/client';
 import { algiersMidnight } from '../common/algiers';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { fromIsoDate, toIsoDate } from '../sales/sale.mapper';
+import { WorkCalendarService } from '../tenants/work-calendar.service';
 import { PricingService } from '../promotions/pricing.service';
 import { type PromotionFields, resolvePriceLevel } from '../sales/sale-lines';
 import { SaleWorkflowService } from '../sales/sale-workflow.service';
@@ -110,6 +111,7 @@ export class OrdersService {
     private readonly clock: ClockService,
     private readonly pricing: PricingService,
     private readonly vehicles: VehiclesService,
+    private readonly calendar: WorkCalendarService,
   ) {}
 
   // ---------------------------------------------------------------- drafts
@@ -325,14 +327,15 @@ export class OrdersService {
     const linked = seller.linkedVehicle;
     const truck =
       linked?.type === WarehouseType.VEHICLE && linked.active && !linked.deletedAt ? linked : null;
-    // The company's own calendar comes with phase 40e: Friday off until then.
-    const next = nextWorkingDay(algiersDay(this.clock.now()));
+    // The company's own off days and holidays (phase 40e).
+    const calendar = await this.calendar.rules(tx);
+    const next = nextWorkingDay(algiersDay(this.clock.now()), calendar);
     const wanted = typed ? toIsoDate(typed) : null;
     return {
       deliveryVehicleId: truck?.id ?? null,
       livreurId: truck?.assignedUserId ?? null,
       // The day before, so that a working day typed is kept as it is.
-      requestedDate: wanted && wanted > next ? nextWorkingDay(addDays(wanted, -1)) : next,
+      requestedDate: wanted && wanted > next ? nextWorkingDay(addDays(wanted, -1), calendar) : next,
     };
   }
 
