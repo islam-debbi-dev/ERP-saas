@@ -132,8 +132,12 @@ describe('targets grid (phase 40e)', () => {
       }),
     );
 
+  // Oldest first: a read without an ORDER BY returns rows in disk order, which a busy
+  // database changes (the tests pick the last audit row).
   const audits = (tenantId: string, action: string) =>
-    asTenant(tenantId, () => t.prisma.db.auditLog.findMany({ where: { action } }));
+    asTenant(tenantId, () =>
+      t.prisma.db.auditLog.findMany({ where: { action }, orderBy: [{ createdAt: 'asc' }] }),
+    );
 
   beforeAll(async () => {
     t = await createTestApp();
