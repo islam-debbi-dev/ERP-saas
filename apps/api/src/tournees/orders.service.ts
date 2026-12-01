@@ -572,7 +572,12 @@ export class OrdersService {
         },
         input,
         actor,
-        { sellerId: order.sellerId, collectedBy, promotions },
+        {
+          sellerId: order.sellerId,
+          collectedBy,
+          promotions,
+          takenOn: algiersDay(order.confirmedAt ?? order.createdAt),
+        },
       );
       for (const s of split) {
         await tx.orderLine.update({

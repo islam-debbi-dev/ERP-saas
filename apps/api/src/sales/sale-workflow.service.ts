@@ -157,6 +157,8 @@ export class SaleWorkflowService {
       sellerId: string | null;
       collectedBy: string;
       promotions: PromotionFields[];
+      /** The Algiers day the commande was confirmed: the route of a pré-vendeur's BL (phase 40e). */
+      takenOn: string | null;
     },
   ): Promise<{
     saleId: string;
@@ -170,6 +172,7 @@ export class SaleWorkflowService {
     });
     const result = await this.validateInTx(tx, saleId, payment, user, {
       collectedBy: order.collectedBy,
+      takenOn: order.takenOn,
     });
     const geoCheck = await this.checkGeoInTx(tx, saleId, payment, user);
     return { saleId, ...result, geoCheck };
@@ -180,7 +183,7 @@ export class SaleWorkflowService {
     id: string,
     input: ValidateSaleInput,
     user: CurrentUserInfo,
-    opts: { collectedBy?: string } = {},
+    opts: { collectedBy?: string; takenOn?: string | null } = {},
   ): Promise<{ warnings: SaleWarning[]; change: string }> {
     const current = await lockSale(tx, id);
     if (current.status !== SaleStatus.DRAFT) {
@@ -373,7 +376,15 @@ export class SaleWorkflowService {
     const now = this.clock.now();
     const counted = sale.sellerId ?? sale.createdBy;
     const team = await teamOf(tx, counted);
-    const routeId = await this.routePlan.routeOfClient(tx, counted, sale.clientId, algiersDay(now));
+    // The BL of a pré-vente commande: the pré-vendeur's route of the day it was taken, even
+    // when that is none; any other sale: the plan of today for the seller's truck.
+    const preSaleRoute = opts.takenOn
+      ? await this.routePlan.routeOfPreSeller(tx, counted, sale.clientId, opts.takenOn)
+      : undefined;
+    const routeId =
+      preSaleRoute !== undefined
+        ? preSaleRoute
+        : await this.routePlan.routeOfClient(tx, counted, sale.clientId, algiersDay(now));
     await tx.sale.update({
       where: { id },
       data: {
