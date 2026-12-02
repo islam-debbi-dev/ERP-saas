@@ -48,8 +48,11 @@ E2E_DB_HOST=localhost:5432 e2e/web-stack.sh migrate
 # two terminals
 E2E_DB_HOST=localhost:5432 e2e/web-stack.sh api
 e2e/web-stack.sh web
-# the run: the global setup's super-admin CLI reads DATABASE_URL, so give it the same database
+# the run: the global setup's super-admin CLI reads DATABASE_URL, so give it the same database.
+# DB too: route-days.spec.ts writes to it through lib/db.ts, whose default is the dev database
+# (localhost:5432/erp). Never leave it unset when another project's database runs on 5432.
 cd e2e
+DB=postgresql://erp:erp@localhost:5432/erp_e2e?schema=public \
 DATABASE_URL=postgresql://erp_app:erp_app@localhost:5432/erp_e2e?schema=public \
 DATABASE_URL_MIGRATE=postgresql://erp:erp@localhost:5432/erp_e2e?schema=public \
 API=http://localhost:3003 WEB=http://localhost:3005 \
