@@ -4,10 +4,12 @@ import {
   Activity,
   type AuthResponse,
   type ClientDto,
+  type MeDeliveriesDto,
   type RouteDto,
   type OrderDto,
   type ProductDto,
   type Role,
+  type StatsTimelineDto,
   type WarehouseDto,
 } from '@erp/shared';
 import { ClockService } from '../src/clock/clock.service';
@@ -278,5 +280,76 @@ describe('BL of a pré-vente commande: team and route (phase 40e)', () => {
       }),
     );
     expect(sale.routeId).toBe(r.id);
+  });
+
+  describe('the day a commande was taken: one definition (owner decision, 40e)', () => {
+    // Sunday 7 March 2027 is a working day (Friday off); Monday 8, Tuesday 9.
+    const SUN = '2027-03-07';
+    const MON = '2027-03-08';
+    const TUE = '2027-03-09';
+
+    it("created on Sunday and confirmed on Monday: ranks in Monday's round, is a day worked on Monday, shows on the livreur's day of its delivery date", async () => {
+      const first = await client();
+      const c = await client();
+      // Sunday's round: c alone (rank 1). Monday's round: first, then c (rank 2).
+      await route([c.id], [0]);
+      const monday = await route([first.id, c.id], [1]);
+      clock.set(SUN);
+      const draft = (
+        await as(pre)
+          .post('/orders', { clientId: c.id, lines: [{ productId, unitId: carton, qty: '1' }] })
+          .expect(201)
+      ).body as OrderDto;
+      // Its row's createdAt comes from the database clock: put it on that Sunday.
+      await asTenant(d.tenantId, () =>
+        t.prisma.db.order.update({
+          where: { id: draft.id },
+          data: { createdAt: new Date(`${SUN}T09:00:00.000Z`) },
+        }),
+      );
+      clock.set(MON);
+      const order = (await as(pre).post(`/orders/${draft.id}/confirm`).expect(200))
+        .body as OrderDto;
+      expect(order.requestedDate).toBe(TUE);
+
+      // The livreur's day is the delivery date (requestedDate): Tuesday, not Monday.
+      const dayOf = async (date: string) =>
+        (
+          (await as(livreur).get(`/me/deliveries?date=${date}`).expect(200)).body as MeDeliveriesDto
+        ).groups.flatMap((g) => g.orders);
+      expect((await dayOf(MON)).map((o) => o.id)).not.toContain(order.id);
+      const onTuesday = (await dayOf(TUE)).find((o) => o.id === order.id);
+      // Ranked in the round of Monday, the day it was taken (confirmed), not of Sunday.
+      expect(onTuesday?.position).toBe(2);
+
+      // The BL counts on Monday's route and Monday is a day worked; Sunday is not.
+      clock.set(TUE);
+      const done = (
+        await as(livreur)
+          .post(`/orders/${order.id}/deliver`, {
+            lines: [{ orderLineId: order.lines[0]!.id, qty: '1' }],
+          })
+          .expect(200)
+      ).body as OrderDto;
+      const sale = await asTenant(d.tenantId, () =>
+        t.prisma.db.sale.findUniqueOrThrow({
+          where: { id: done.sale!.id },
+          select: { routeId: true },
+        }),
+      );
+      expect(sale.routeId).toBe(monday.id);
+      const worked = async (day: string) =>
+        (
+          (
+            await as(d)
+              .get(
+                `/stats/distribution/timeline?from=${day}&to=${day}&measure=daysWorked&memberIds=${pre.id}`,
+              )
+              .expect(200)
+          ).body as StatsTimelineDto
+        ).buckets[0]?.value;
+      expect(await worked(MON)).toBe('1');
+      expect(await worked(SUN)).toBe('0');
+    });
   });
 });

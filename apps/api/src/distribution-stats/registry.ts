@@ -1,6 +1,7 @@
 import { type StatDimension, type StatGroupBy, type StatMeasure } from '@erp/shared';
 import { Prisma } from '../generated/prisma/client';
 import { countedSale, within } from '../reports/reports-sql';
+import { commandeTakenAtColumn, commandeTakenAtSql } from '../tournees/commande-day.sql';
 import { plannedStopsSql } from '../tournees/planned-stops.sql';
 
 /**
@@ -442,12 +443,12 @@ export const FACTS: Record<FactKey, FactDef> = {
           AND NOT EXISTS (
             SELECT 1 FROM orders o WHERE o."tenantId" = s."tenantId" AND o."saleId" = s.id)
         UNION ALL
-        SELECT COALESCE(o."confirmedAt", o."createdAt"), s."warehouseId", s."clientId",
+        SELECT ${commandeTakenAtSql('o')}, s."warehouseId", s."clientId",
                NULL::uuid, ${saleTeamColumns()}
         FROM sales s
         JOIN orders o ON o."tenantId" = s."tenantId" AND o."saleId" = s.id
         WHERE ${counted(ctx)}
-          AND ${within('COALESCE(o."confirmedAt", o."createdAt")', ctx.start, ctx.end)}
+          AND ${within(commandeTakenAtColumn('o'), ctx.start, ctx.end)}
         UNION ALL
         SELECT v."startedAt", v."vehicleId", v."clientId", NULL::uuid, v."sellerId",
                NULL::uuid, NULL::uuid, FALSE, v."routeId"

@@ -24,6 +24,7 @@ import {
   WarehouseType,
   addDays,
   ORDERING_ROLES,
+  commandeTakenOn,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
 import { type CurrentUserInfo } from '../auth/auth.types';
@@ -578,7 +579,7 @@ export class OrdersService {
           sellerId: order.sellerId,
           collectedBy,
           promotions,
-          takenOn: algiersDay(order.confirmedAt ?? order.createdAt),
+          takenOn: commandeTakenOn(order),
         },
       );
       for (const s of split) {

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   algiersDay,
+  commandeTakenOn,
   type MeDeliveriesDto,
   type MeDeliveriesGroupDto,
   type MeDeliveriesQuery,
@@ -145,7 +146,7 @@ export class DeliveriesService {
       .map((g): MeDeliveriesGroupDto => {
         const orders = g.rows
           .map((o) => ({
-            takenOn: algiersDay(o.createdAt),
+            takenOn: commandeTakenOn(o),
             dto: toDto(o, g.late || g.undated ? null : rankOf(o)),
           }))
           // Stable: ties keep the confirmation order of the query.
@@ -178,7 +179,7 @@ export class DeliveriesService {
   /** The client's rank in its pré-vendeur's round of the day each commande was taken. */
   private async roundRanks(rows: DeliveryRow[]): Promise<(o: DeliveryRow) => number | null> {
     const sellerIds = [...new Set(rows.flatMap((o) => preSellerOf(o)?.id ?? []))];
-    const days = [...new Set(rows.map((o) => algiersDay(o.createdAt)))];
+    const days = [...new Set(rows.map((o) => commandeTakenOn(o)))];
     // A pré-vendeur never has a truck: his routes are his own. Those of today do not
     // matter, `runsOnDay` keeps the ones created and not yet archived on the day. When a
     // route was switched off is not recorded (and archiving switches it off), so `active`
@@ -216,7 +217,7 @@ export class DeliveriesService {
     return (o) => {
       const seller = preSellerOf(o);
       if (!seller) return null;
-      return round(seller.id, algiersDay(o.createdAt)).get(o.clientId) ?? null;
+      return round(seller.id, commandeTakenOn(o)).get(o.clientId) ?? null;
     };
   }
 }

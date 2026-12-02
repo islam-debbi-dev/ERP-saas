@@ -1078,9 +1078,11 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
       clientId: string,
       takenAt: [day: string, minute: number],
       confirmedAt: [day: string, minute: number],
+      // A typed delivery date (kept when after the next working day).
+      deliveryOn?: string,
     ) => {
       clock.set(...takenAt);
-      const { id } = await draft(pre, clientId);
+      const { id } = await draft(pre, clientId, deliveryOn ? { requestedDate: deliveryOn } : {});
       await takenOn(id, ...takenAt);
       clock.set(...confirmedAt);
       await confirm(supA, id);
@@ -1089,14 +1091,15 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
     const ranked = (day: MeDeliveriesDto) =>
       day.groups.flatMap((g) => g.orders.map((o) => [o.id, o.position]));
 
-    it('follows the round of the day the commande was taken, not confirmed', async () => {
+    it('follows the round of the day the commande was taken: its confirmation day, else its creation day (owner decision, 40e)', async () => {
       const wednesday = addDays(WEDNESDAY, 49);
       const thursday = addDays(wednesday, 1);
       const { man, pre } = await crew();
       const [x, y, z] = await clientIds(3);
       await route(pre.id, 'Mercredi', [x!, y!, z!], [weekdayOf(wednesday)]);
       await route(pre.id, 'Jeudi', [z!, y!, x!], [weekdayOf(thursday)]);
-      // Confirmed in another order than both rounds, the day after the visits.
+      // Drafts made on Wednesday in another order than both rounds, confirmed on Thursday:
+      // they were taken on Thursday, so Thursday's round ranks them.
       const made: Record<string, string> = {};
       for (const [minute, clientId] of [y!, z!, x!].entries()) {
         made[clientId] = await takeThenConfirm(
@@ -1104,13 +1107,14 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
           clientId,
           [wednesday, minute],
           [thursday, minute],
+          addDays(wednesday, 3),
         );
       }
       const day = await deliveries(man, addDays(wednesday, 3));
       expect(ranked(day)).toEqual([
-        [made[x!], 1],
+        [made[z!], 1],
         [made[y!], 2],
-        [made[z!], 3],
+        [made[x!], 3],
       ]);
     });
 
@@ -1121,9 +1125,10 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
       const [x, y, p, q, offFirst, offLast] = await clientIds(6);
       await route(pre.id, 'Mercredi', [x!, y!], [weekdayOf(wednesday)]);
       await route(pre.id, 'Jeudi', [p!, q!], [weekdayOf(thursday)]);
+      // Each one confirmed on the day it is taken (the day taken is the confirmation day).
       const take = (clientId: string, day: string, minute: number, confirmMinute: number) =>
-        takeThenConfirm(pre, clientId, [day, minute], [thursday, confirmMinute]);
-      // The two off both rounds: confirmed first the one taken last.
+        takeThenConfirm(pre, clientId, [day, minute], [day, confirmMinute], addDays(wednesday, 3));
+      // The two off both rounds come after the ranked ones, by confirmation time.
       const early = await take(offFirst!, thursday, 1, 10);
       const q1 = await take(q!, thursday, 2, 11);
       const y1 = await take(y!, wednesday, 3, 12);
@@ -1136,8 +1141,8 @@ describe('pré-vente: delivery truck and livreur day (phase 40d)', () => {
         [y1, 2],
         [p1, 1],
         [q1, 2],
-        [early, null],
         [last, null],
+        [early, null],
       ]);
     });
 

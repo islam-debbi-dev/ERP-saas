@@ -13,6 +13,7 @@ export * from './periods';
 export * from './caisses';
 export * from './route-days';
 export * from './work-calendar';
+export * from './commande-day';
 export * from './permissions';
 export * from './phone';
 export * from './position-privacy';
