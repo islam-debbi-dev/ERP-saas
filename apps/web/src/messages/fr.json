@@ -583,6 +583,7 @@
     "GEO_CHANGE_NEEDS_APPROVAL": "Ce client a déjà une position. Demandez le changement à votre responsable.",
     "GEO_REQUEST_NOT_PENDING": "Cette demande a déjà été traitée.",
     "PERIOD_APPROVED": "Les primes de cette période sont validées : ses chiffres (vendeur, objectifs) ne changent plus.",
+    "TARGETS_CHANGED": "Quelqu'un d'autre a enregistré ces objectifs au même moment. Rechargez la page puis refaites vos changements.",
     "INCENTIVE_PLAN_NOT_DRAFT": "Un plan actif ne se modifie plus : créez une nouvelle version.",
     "INCENTIVE_PLAN_NOT_ACTIVE": "Activez le plan d’abord.",
     "INCENTIVE_PLAN_EMPTY": "Ajoutez au moins une règle au plan.",

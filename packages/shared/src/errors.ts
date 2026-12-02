@@ -193,6 +193,8 @@ export const ErrorCode = {
   // Objectifs & primes (phase 18)
   /** The period's bonuses are approved: its figures (seller, targets) are frozen. */
   PERIOD_APPROVED: 'PERIOD_APPROVED',
+  /** Someone else saved the same targets at the same moment (phase 40e): reload and retry. */
+  TARGETS_CHANGED: 'TARGETS_CHANGED',
   INCENTIVE_PLAN_NOT_DRAFT: 'INCENTIVE_PLAN_NOT_DRAFT',
   INCENTIVE_PLAN_NOT_ACTIVE: 'INCENTIVE_PLAN_NOT_ACTIVE',
   INCENTIVE_PLAN_EMPTY: 'INCENTIVE_PLAN_EMPTY',

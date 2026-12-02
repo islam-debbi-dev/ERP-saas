@@ -583,6 +583,7 @@
     "GEO_CHANGE_NEEDS_APPROVAL": "This client already has a position. Ask your manager to change it.",
     "GEO_REQUEST_NOT_PENDING": "This request was already handled.",
     "PERIOD_APPROVED": "This period’s bonuses are approved: its figures (seller, targets) no longer change.",
+    "TARGETS_CHANGED": "Someone else saved these targets at the same moment. Reload the page and make your changes again.",
     "INCENTIVE_PLAN_NOT_DRAFT": "An active plan can no longer be edited: create a new version.",
     "INCENTIVE_PLAN_NOT_ACTIVE": "Activate the plan first.",
     "INCENTIVE_PLAN_EMPTY": "Add at least one rule to the plan.",

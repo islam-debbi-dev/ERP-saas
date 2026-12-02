@@ -84,6 +84,7 @@ const STATUS_BY_CODE: Record<ErrorCode, HttpStatus> = {
   [ErrorCode.GEO_CHANGE_NEEDS_APPROVAL]: HttpStatus.FORBIDDEN,
   [ErrorCode.GEO_REQUEST_NOT_PENDING]: HttpStatus.CONFLICT,
   [ErrorCode.PERIOD_APPROVED]: HttpStatus.CONFLICT,
+  [ErrorCode.TARGETS_CHANGED]: HttpStatus.CONFLICT,
   [ErrorCode.INCENTIVE_PLAN_NOT_DRAFT]: HttpStatus.CONFLICT,
   [ErrorCode.INCENTIVE_PLAN_NOT_ACTIVE]: HttpStatus.CONFLICT,
   [ErrorCode.INCENTIVE_PLAN_EMPTY]: HttpStatus.UNPROCESSABLE_ENTITY,

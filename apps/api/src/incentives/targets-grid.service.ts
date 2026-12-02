@@ -29,6 +29,7 @@ import { AuditService } from '../audit/audit.service';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { can } from '../auth/permissions';
 import { AppException } from '../common/app-exception';
+import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
 import {
@@ -50,6 +51,31 @@ const fixed = (metric: IncentiveMetric, v: string): string =>
   money(v).toFixed(metricDecimals(metric));
 
 type Lead = { id: string; fullName: string; role: Role };
+
+const isUniqueClash = (err: unknown): boolean =>
+  err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
+
+/**
+ * Runs a grid write; when another writer created the same cell in between (the unique
+ * index of `sales_targets`), runs it once more on the rows as they are now. A second
+ * clash is a clean `TARGETS_CHANGED` (409), never a 500.
+ */
+async function onceMoreOnClash<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (err) {
+    if (!isUniqueClash(err)) throw err;
+  }
+  try {
+    return await write();
+  } catch (err) {
+    if (!isUniqueClash(err)) throw err;
+    throw new AppException(
+      ErrorCode.TARGETS_CHANGED,
+      'Someone else saved the same targets at the same moment',
+    );
+  }
+}
 
 /**
  * The SVP targets grid (phase 40e): caisses and DA (CA TTC) per member and per column
@@ -181,7 +207,6 @@ export class TargetsGridService {
   ): Promise<PutTargetsResultDto> {
     const editScope = await this.scope.targetEditScope(user);
     const period = runPeriod(query.period, IncentivePeriod.MONTH);
-    const tenantId = requireTenant();
     const periodStart = fromDay(period.firstDay);
 
     const cells = input.cells.map((c) => ({
@@ -207,6 +232,24 @@ export class TargetsGridService {
       cells.map((c) => c.subject),
     );
 
+    return onceMoreOnClash(() => this.writeCells(query, period, periodStart, cells, user));
+  }
+
+  private writeCells(
+    query: TargetsPeriodQuery,
+    period: ReturnType<typeof runPeriod>,
+    periodStart: Date,
+    cells: {
+      subject: string;
+      team: boolean;
+      metric: IncentiveMetric;
+      scope: MetricScope | null;
+      key: string;
+      value: string | null;
+    }[],
+    user: CurrentUserInfo,
+  ): Promise<PutTargetsResultDto> {
+    const tenantId = requireTenant();
     return this.prisma.db.$transaction(async (tx) => {
       await assertPeriodOpen(tx, period.firstDay, period.lastDay);
       await this.assertLiveUsers(
@@ -303,7 +346,6 @@ export class TargetsGridService {
     const editScope = await this.scope.targetEditScope(user);
     const target = runPeriod(input.to, IncentivePeriod.MONTH);
     const source = runPeriod(input.from, IncentivePeriod.MONTH);
-    const tenantId = requireTenant();
 
     let allowed: readonly string[] | null = editScope;
     if (input.teamOf) {
@@ -312,6 +354,17 @@ export class TargetsGridService {
       allowed = await this.scope.teamIds(input.teamOf);
     }
 
+    return onceMoreOnClash(() => this.copyCells(input, target, source, allowed, user));
+  }
+
+  private copyCells(
+    input: CopyTargets,
+    target: ReturnType<typeof runPeriod>,
+    source: ReturnType<typeof runPeriod>,
+    allowed: readonly string[] | null,
+    user: CurrentUserInfo,
+  ): Promise<CopyTargetsResultDto> {
+    const tenantId = requireTenant();
     return this.prisma.db.$transaction(async (tx) => {
       await assertPeriodOpen(tx, target.firstDay, target.lastDay);
       const rows = await tx.salesTarget.findMany({

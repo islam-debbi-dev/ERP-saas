@@ -710,6 +710,48 @@ describe('targets grid (phase 40e)', () => {
     });
   });
 
+  describe('two writers at once', () => {
+    it('two PUTs of the same new cell never answer 500: both land with one row, or one is a clean 409', async () => {
+      const period = '2027-10';
+      const subjects = [a1, a2, b1, x1, prevendeur];
+      for (const [i, who] of subjects.entries()) {
+        const value = String(10 + i);
+        const answers = await Promise.all([
+          put(d, period, [cell(u(who), 'CAISSES', value)]),
+          put(d, period, [cell(u(who), 'CAISSES', value)]),
+        ]);
+        for (const res of answers) {
+          expect([res.status, (res.body as { code?: string }).code]).toEqual(
+            res.status === 200 ? [200, undefined] : [409, ErrorCode.TARGETS_CHANGED],
+          );
+        }
+        expect(answers.some((res) => res.status === 200)).toBe(true);
+        const rows = (await stored(d.tenantId, period)).filter((r) => r.userId === who.id);
+        expect(rows.map((r) => r.targetValue.toString())).toEqual([value]);
+      }
+    });
+
+    it('two copies at once never answer 500, and copy each cell once', async () => {
+      const period = '2027-11';
+      const answers = await Promise.all([
+        as(d).post('/targets/copy', { from: FEB, to: period }),
+        as(d).post('/targets/copy', { from: FEB, to: period }),
+      ]);
+      for (const res of answers) {
+        expect([res.status, (res.body as { code?: string }).code]).toEqual(
+          res.status === 200 ? [200, undefined] : [409, ErrorCode.TARGETS_CHANGED],
+        );
+      }
+      expect(answers.some((res) => res.status === 200)).toBe(true);
+      const said = answers
+        .filter((res) => res.status === 200)
+        .reduce((n, res) => n + (res.body as CopyTargetsResultDto).copied, 0);
+      const copied = await stored(d.tenantId, period);
+      expect(copied.length).toBeGreaterThan(0);
+      expect(said).toBe(copied.length);
+    });
+  });
+
   describe('the module switch', () => {
     it('without the INCENTIVES module every targets route answers FEATURE_NOT_IN_PLAN', async () => {
       const e = await registerTenant(t, 'Sans objectifs');
