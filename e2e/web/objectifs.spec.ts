@@ -346,6 +346,10 @@ for (const locale of ['ar', 'fr'] as const) {
       await expect(page.getByTestId(`card-p:${productTwo.id}`)).toBeVisible();
     } else {
       await expect(page.getByTestId('targets-table')).toBeVisible();
+      // The first value column is the total: its header says so.
+      await expect(page.getByTestId('targets-table').locator('thead th').nth(1)).toContainText(
+        t['total']!,
+      );
       await expect(page.getByTestId(`row-u:${sellerA.id}`)).toContainText(sellerA.name);
       await expect(page.getByTestId('row-received')).toContainText(t['received']!);
       await expect(cell(page, `u:${sellerA.id}`, 'total', 'C')).toHaveValue('100.000');

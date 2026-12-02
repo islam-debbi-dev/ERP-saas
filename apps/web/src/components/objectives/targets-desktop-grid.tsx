@@ -20,6 +20,8 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
     list.push(...visibleColumns(tree.roots, open));
     return list;
   }, [tree, open]);
+  // The API gives the total column no label: it is "Total" in the user's language.
+  const labelOf = (col: ColumnNode['col']) => (col.kind === 'TOTAL' ? t('total') : col.label);
   const lead = grid.lead;
   const leadKey = lead ? (`t:${lead.id}` as const) : null;
 
@@ -89,7 +91,7 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
                       type="button"
                       aria-expanded={isOpen}
                       data-testid={`toggle-${node.col.key}`}
-                      aria-label={t(isOpen ? 'collapse' : 'expand', { label: node.col.label })}
+                      aria-label={t(isOpen ? 'collapse' : 'expand', { label: labelOf(node.col) })}
                       onClick={() => toggle(node.col.key)}
                       className="-ms-1 flex min-h-11 items-center gap-1 rounded-md px-1 text-start font-semibold hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
@@ -98,11 +100,11 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
                       ) : (
                         <ChevronRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
                       )}
-                      <span>{node.col.label}</span>
+                      <span>{labelOf(node.col)}</span>
                     </button>
                   ) : (
                     <span className={cn('block', depth > 0 && 'ps-2 font-medium')}>
-                      {node.col.label}
+                      {labelOf(node.col)}
                     </span>
                   )}
                   <span className="block text-sm font-normal text-muted-foreground">
@@ -127,7 +129,7 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
               </th>
               {shown.map(({ node }) => (
                 <td key={node.col.key} className="p-3 align-top">
-                  {cell(leadKey, t('received'), node.col.key, node.col.label, state.editable)}
+                  {cell(leadKey, t('received'), node.col.key, labelOf(node.col), state.editable)}
                 </td>
               ))}
             </tr>
@@ -146,7 +148,7 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
                 </th>
                 {shown.map(({ node }) => (
                   <td key={node.col.key} className="p-3 align-top">
-                    {cell(rk, r.fullName, node.col.key, node.col.label, state.editable)}
+                    {cell(rk, r.fullName, node.col.key, labelOf(node.col), state.editable)}
                   </td>
                 ))}
               </tr>
