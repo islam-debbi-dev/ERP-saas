@@ -152,12 +152,13 @@ export class ObjectivesStatsService {
       measures: readonly StatMeasure[],
       sets: EngineDimension[][],
       span: DayRange = range,
+      only: StatFilters = filters,
     ) =>
       this.engine.run({
         range: span,
         measures,
         sets,
-        filters,
+        filters: only,
         reach: { warehouseIds: null, defaultWarehouseId: null },
         finance: false,
       });
@@ -169,10 +170,9 @@ export class ObjectivesStatsService {
       cal.elapsed > 0 && yesterday >= first
         ? { from: first, to: yesterday < range.to ? yesterday : range.to }
         : null;
-    const [main, days, elapsedRun, items, canals] = await Promise.all([
+    const [main, days, items, canals] = await Promise.all([
       run(CORE, [[], ...rowSets]),
       run(['daysWorked'], [['day'], ...teamSets.map((s): EngineDimension[] => [...s, 'day'])]),
-      elapsedSpan ? run(['daysWorked'], [['member']], elapsedSpan) : null,
       run(['caisses', 'caTtc'], [['product'], ['category'], ['subCategory']]),
       run(['caisses', 'caTtc', 'nbBl'], [['canal'], ['canal', 'product']]),
     ]);
@@ -180,9 +180,6 @@ export class ObjectivesStatsService {
     const totalCells = main.sets[0]![0]!.cells;
     const daysOfScope = days.sets[0]!.filter((r) => Number(val(r.cells, 'daysWorked')) > 0).length;
     const daysByRow = this.distinctDays(days, rowSets, teamSets);
-    const workedElapsed = new Map<string, number>(
-      (elapsedRun?.sets[0] ?? []).map((r) => [r.keys[0] ?? '', Number(val(r.cells, 'daysWorked'))]),
-    );
 
     const children = new Map<string, string[]>();
     for (const u of live) {
@@ -199,18 +196,49 @@ export class ObjectivesStatsService {
       walk(id);
       return out;
     };
+    const isLiveField = (id: string) => {
+      const u = byId.get(id);
+      return Boolean(u && u.deletedAt === null && isFieldSeller(u.role));
+    };
+    const scopeIds =
+      subject.scope === 'company'
+        ? live.map((u) => u.id)
+        : subject.scope === 'member'
+          ? [subject.id!]
+          : [subject.id!, ...underOf(subject.id!)];
+    const rowsOf = this.rowSpecs(subject, main, daysByRow, byId, live, underOf);
+
+    // Days worked and lost of a member are about the person: all his activity of the month,
+    // also what is frozen to a team he left (a team's own figures stay by frozen team).
+    const people = [
+      ...new Set([
+        ...scopeIds.filter(isLiveField),
+        ...rowsOf.filter((r) => r.kind === 'member' && r.id !== null).map((r) => r.id!),
+      ]),
+    ];
+    const byPerson = (span: DayRange) =>
+      people.length === 0
+        ? Promise.resolve(new Map<string, number>())
+        : run(['daysWorked'], [['member']], span, { memberIds: people }).then(
+            (res) =>
+              new Map<string, number>(
+                res.sets[0]!.map((r) => [r.keys[0] ?? '', Number(val(r.cells, 'daysWorked'))]),
+              ),
+          );
+    const [personDays, workedElapsed] = await Promise.all([
+      byPerson(range),
+      elapsedSpan ? byPerson(elapsedSpan) : Promise.resolve(new Map<string, number>()),
+    ]);
+    for (const r of rowsOf) {
+      if (r.kind === 'member' && r.id !== null) r.days = personDays.get(r.id) ?? 0;
+    }
     const lostOf = (ids: string[]): string | null => {
-      const members = ids.filter((id) => {
-        const u = byId.get(id);
-        return u && u.deletedAt === null && isFieldSeller(u.role);
-      });
+      const members = ids.filter(isLiveField);
       if (members.length === 0) return null;
       return String(
         members.reduce((n, id) => n + Math.max(0, cal.elapsed - (workedElapsed.get(id) ?? 0)), 0),
       );
     };
-
-    const rowsOf = this.rowSpecs(subject, main, daysByRow, byId, live, underOf);
     const [book, universe] = await Promise.all([
       this.targetBook(first, live, targetsAvailable),
       this.universes(subject, rowsOf, byId, underOf, range),
@@ -236,12 +264,6 @@ export class ObjectivesStatsService {
 
     const scopeKind =
       subject.scope === 'company' ? 'company' : subject.scope === 'member' ? 'member' : 'lead';
-    const scopeIds =
-      subject.scope === 'company'
-        ? live.map((u) => u.id)
-        : subject.scope === 'member'
-          ? [subject.id!]
-          : [subject.id!, ...underOf(subject.id!)];
     const totals = this.figures(totalCells, {
       cal,
       days: daysOfScope,

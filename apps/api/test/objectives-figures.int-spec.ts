@@ -1189,4 +1189,35 @@ describe('objectives figures (phase 40e)', () => {
       expect([row(vx.id).daysWorked, row(vx.id).daysLost]).toEqual(['1', '4']);
     });
   });
+
+  // ------------------------------------------------------------------ days of a moved member
+
+  describe('days of a member who moved team in the month (June 2027)', () => {
+    // June 2027: Tuesday 1; Fridays 4 and 11 off. Today Thursday 17: 14 days elapsed.
+    const JUNE = '2027-06';
+    const JUNE_TODAY = '2027-06-17';
+    const qj = (extra = '') => `period=${JUNE}${extra}`;
+
+    it('counts his days as a person: his days in the old team are not lost in the new one', async () => {
+      const vm = await member(d, 'SELLER', supA.id);
+      for (const day of ['2027-06-01', '2027-06-02', '2027-06-03']) {
+        await sell(day, vm.id, c3.id, [[p1, carton, '1']]);
+      }
+      await asTenant(d.tenantId, () =>
+        t.prisma.db.user.update({ where: { id: vm.id }, data: { managerId: supB.id } }),
+      );
+      for (const day of ['2027-06-15', '2027-06-16']) {
+        await sell(day, vm.id, c3.id, [[p1, carton, '1']]);
+      }
+      const b = await objectives(supB, qj(), JUNE_TODAY);
+      expect(b.calendar).toMatchObject({ elapsed: 14 });
+      const row = b.members.find((m) => m.id === vm.id)!;
+      // His sales of the month in team B are those made there (frozen team)...
+      expect(row.nbBl).toBe('2');
+      // ...but his days are his: 5 worked of 14 elapsed, 9 lost.
+      expect([row.daysWorked, row.daysLost]).toEqual(['5', '9']);
+      const own = await objectives(d, qj(`&scope=member&id=${vm.id}`), JUNE_TODAY);
+      expect([own.totals.daysWorked, own.totals.daysLost]).toEqual(['5', '9']);
+    });
+  });
 });
