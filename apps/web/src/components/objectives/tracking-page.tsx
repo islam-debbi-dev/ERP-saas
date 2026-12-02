@@ -30,6 +30,7 @@ import { currentMonth } from '@/lib/incentives';
 import { formatFigure, useObjectives } from '@/lib/objectives';
 import { useSellers } from '@/lib/sales-force';
 import { useErrorMessage } from '@/lib/use-error-message';
+import { cn } from '@/lib/utils';
 import {
   byPercentAsc,
   changePercent,
@@ -335,7 +336,8 @@ function TotalCard({
 
 function Activity({ totals }: { totals: ObjectiveFiguresDto }) {
   const t = useTranslations('objectives');
-  const tiles: { id: string; label: string; value: React.ReactNode }[] = [
+  // `wide`: a full row on a phone, where half a row is too narrow for an amount in DA.
+  const tiles: { id: string; label: string; value: React.ReactNode; wide?: boolean }[] = [
     { id: 'nbBl', label: t('nbBl'), value: <Num>{formatFigure(totals.nbBl, 0)}</Num> },
     {
       id: 'visits',
@@ -366,11 +368,13 @@ function Activity({ totals }: { totals: ObjectiveFiguresDto }) {
       id: 'dropCaisses',
       label: t('dropCaisses'),
       value: <Num>{formatFigure(totals.dropCaisses, 2)}</Num>,
+      wide: true,
     },
     {
       id: 'dropDa',
       label: t('dropDa'),
       value: totals.dropDa === null ? '-' : <Amount value={totals.dropDa} />,
+      wide: true,
     },
   ];
   return (
@@ -380,7 +384,10 @@ function Activity({ totals }: { totals: ObjectiveFiguresDto }) {
         {tiles.map((x) => (
           <div
             key={x.id}
-            className="min-w-0 rounded-lg bg-muted/60 p-3"
+            className={cn(
+              'min-w-0 rounded-lg bg-muted/60 p-3',
+              x.wide && 'col-span-2 sm:col-span-1',
+            )}
             data-testid={`act-${x.id}`}
           >
             <dt className="text-sm text-muted-foreground">{x.label}</dt>
@@ -603,21 +610,25 @@ function Comparisons({ data }: { data: ObjectivesDto }) {
           {lines.map((l) => {
             const delta = changePercent(l.cur, l.prev);
             return (
-              <div key={l.id} className="grid grid-cols-3 gap-2 py-2 text-base">
+              <div key={l.id} className="grid gap-2 py-2 text-base sm:grid-cols-3">
                 <dt className="font-medium">{l.label}</dt>
-                <dd className="tabular-nums">
-                  <span className="block text-sm text-muted-foreground">{t('thisMonth')}</span>
-                  {figureValue(l.kind, l.cur)}
-                  {mtd.current.estimated && l.id === 'caisses' ? <Estimated /> : null}
+                <dd className="flex items-baseline justify-between gap-3 tabular-nums sm:block">
+                  <span className="text-sm text-muted-foreground sm:block">{t('thisMonth')}</span>
+                  <span className="text-end sm:text-start">
+                    {figureValue(l.kind, l.cur)}
+                    {mtd.current.estimated && l.id === 'caisses' ? <Estimated /> : null}
+                  </span>
                 </dd>
-                <dd className="tabular-nums">
-                  <span className="block text-sm text-muted-foreground">{t('lastMonth')}</span>
-                  {figureValue(l.kind, l.prev)}
-                  {delta !== null ? (
-                    <span className="block text-sm">
-                      <Num>{`${Number(delta) > 0 ? '+' : ''}${formatFigure(delta, 1)}${NBSP}%`}</Num>
-                    </span>
-                  ) : null}
+                <dd className="flex items-baseline justify-between gap-3 tabular-nums sm:block">
+                  <span className="text-sm text-muted-foreground sm:block">{t('lastMonth')}</span>
+                  <span className="text-end sm:text-start">
+                    {figureValue(l.kind, l.prev)}
+                    {delta !== null ? (
+                      <span className="block text-sm">
+                        <Num>{`${Number(delta) > 0 ? '+' : ''}${formatFigure(delta, 1)}${NBSP}%`}</Num>
+                      </span>
+                    ) : null}
+                  </span>
                 </dd>
               </div>
             );

@@ -309,6 +309,46 @@ async function check(page: Page, name: string, locale: Locale, fullPage = true):
   });
 }
 
+/** Longer than any amount of the fixture: the width a real company's month reaches. */
+const LONG_DA = '61 061 507,00 DA'.replaceAll(' ', '\u00a0');
+
+/**
+ * Writes a long amount in place of every DA amount of the page, then reports each number
+ * (`bdi`) that leaves its own cell or tile, or that is drawn over another number.
+ */
+async function longAmountProblems(page: Page): Promise<string[]> {
+  return page.evaluate((long) => {
+    const numbers = [...document.querySelectorAll<HTMLElement>('main bdi')].filter(
+      (b) => b.getClientRects().length > 0,
+    );
+    const amounts = numbers.filter((b) => /DA$/.test(b.textContent!.trim()));
+    if (amounts.length === 0) return ['no DA amount on the page'];
+    for (const b of amounts) b.textContent = long;
+    const boxes = numbers.map((b) => ({ b, r: b.getBoundingClientRect() }));
+    const where = (b: HTMLElement) =>
+      `${b.closest('[data-testid]')?.getAttribute('data-testid') ?? '?'} "${b.textContent}"`;
+    const problems: string[] = [];
+    for (const { b, r } of boxes) {
+      const cell = b.closest('dd, li, p, td');
+      if (!cell) {
+        problems.push(`no cell: ${where(b)}`);
+        continue;
+      }
+      const c = cell.getBoundingClientRect();
+      if (r.left < c.left - 1 || r.right > c.right + 1 || r.top < c.top - 1 || r.bottom > c.bottom + 1)
+        problems.push(`out of its cell: ${where(b)}`);
+    }
+    boxes.forEach((x, i) => {
+      for (const y of boxes.slice(i + 1)) {
+        const w = Math.min(x.r.right, y.r.right) - Math.max(x.r.left, y.r.left);
+        const h = Math.min(x.r.bottom, y.r.bottom) - Math.max(x.r.top, y.r.top);
+        if (w > 1 && h > 1) problems.push(`overlap: ${where(x.b)} and ${where(y.b)}`);
+      }
+    });
+    return problems;
+  }, LONG_DA);
+}
+
 /** In the middle of the screen, clear of the sticky bar and the dev indicator. */
 const centre = (target: Locator) => target.evaluate((el) => el.scrollIntoView({ block: 'center' }));
 
@@ -513,6 +553,9 @@ for (const locale of ['ar', 'fr'] as const) {
     await expect(page.getByTestId('comparisons')).toBeVisible();
     await expect(page.getByTestId('cmp-trend').locator('li')).toHaveCount(12);
     await check(page, 'suivi', locale);
+    // Amounts of a real company: no number leaves its cell or covers another one.
+    expect.soft(await longAmountProblems(page)).toEqual([]);
+    await check(page, 'suivi-long', locale);
   });
 
   test(`calendar: a weekday is toggled and saved, ${locale}`, async () => {
