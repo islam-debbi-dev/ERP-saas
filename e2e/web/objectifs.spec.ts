@@ -206,8 +206,7 @@ const putTargets = (
   }[],
 ) => api(`/targets?period=${period}`, 'PUT', { cells });
 
-const gridOf = (period: string) =>
-  api<Grid>(`/targets?period=${period}&teamOf=${supervisor.id}`);
+const gridOf = (period: string) => api<Grid>(`/targets?period=${period}&teamOf=${supervisor.id}`);
 const caissesOf = async (period: string, who: Staff, col = 'total') =>
   (await gridOf(period)).rows.find((r) => r.id === who.id)?.cells[col]?.caisses ?? null;
 
@@ -231,7 +230,12 @@ test.beforeAll(async ({ browser }, info) => {
   await putTargets(month, [
     { teamManagerId: supervisor.id, metric: 'CAISSES', scope: null, value: '300' },
     { teamManagerId: supervisor.id, metric: 'CA_TTC', scope: null, value: '1000000' },
-    { teamManagerId: supervisor.id, metric: 'CAISSES', scope: { categoryId: familyId }, value: '120' },
+    {
+      teamManagerId: supervisor.id,
+      metric: 'CAISSES',
+      scope: { categoryId: familyId },
+      value: '120',
+    },
     { userId: sellerA.id, metric: 'CAISSES', scope: null, value: '100' },
     { userId: sellerA.id, metric: 'CA_TTC', scope: null, value: '400000' },
   ]);
@@ -477,15 +481,25 @@ for (const locale of ['ar', 'fr'] as const) {
     await expect(save).toBeEnabled();
     await check(page, 'calendar', locale);
     await save.click();
+    // A change starts tomorrow: today keeps its calendar, the change waits.
+    type Cal = {
+      weeklyOffDays: number[];
+      pending: { weeklyOffDays: number[]; validFrom: string } | null;
+    };
     await expect
-      .poll(async () => (await api<{ weeklyOffDays: number[] }>('/settings/work-calendar')).weeklyOffDays)
+      .poll(async () => (await api<Cal>('/settings/work-calendar')).pending?.weeklyOffDays)
       .toEqual([1, 5]);
-    // Back to the usual week.
+    expect((await api<Cal>('/settings/work-calendar')).weeklyOffDays).toEqual([5]);
+    const pending = page.getByTestId('calendar-pending');
+    const fromTomorrow = t['appliedFromTomorrow']!.split('{date}')[0]!.trim();
+    await expect(pending).toContainText(fromTomorrow);
+    await expect(monday).toHaveAttribute('data-off', 'true');
+    await check(page, 'calendar-pending', locale);
+    // Back to the usual week: nothing pending any more.
     await monday.click();
     await save.click();
-    await expect
-      .poll(async () => (await api<{ weeklyOffDays: number[] }>('/settings/work-calendar')).weeklyOffDays)
-      .toEqual([5]);
+    await expect.poll(async () => (await api<Cal>('/settings/work-calendar')).pending).toBeNull();
+    await expect(pending).toHaveCount(0);
 
     // A week with no working day cannot be saved.
     for (const day of [1, 2, 3, 4, 6, 7]) await page.getByTestId(`weekday-${day}`).click();

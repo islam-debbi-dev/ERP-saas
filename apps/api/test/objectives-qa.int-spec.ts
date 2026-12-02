@@ -803,24 +803,34 @@ describe('objectives QA (phase 40e)', () => {
       expect(feb.totals.daysWorked).toBe('1');
     });
 
-    it('reads the weekly off days of today for the whole month when they change mid month', async () => {
-      // A sale on Saturday the 8th, then the company makes Saturday an off day on the 17th.
+    it('keeps the past days on their calendar when the weekly off days change mid month', async () => {
+      // A sale on Saturday the 8th, then on Monday the 17th the company makes Saturday an
+      // off day: the change starts tomorrow (the 18th), past days keep their calendar.
       await kSell('2028-01-08');
       const q = `${P}&scope=member&id=${kSeller.id}`;
       const before = await kObj(q, '2028-01-17');
-      await as(k)
+      clock.set('2028-01-17');
+      const saved = await as(k)
         .put('/settings/work-calendar', { weeklyOffDays: [5, 6] })
         .expect(200);
+      expect(saved.body).toEqual({
+        weeklyOffDays: [5],
+        pending: { weeklyOffDays: [5, 6], validFrom: '2028-01-18' },
+      });
       try {
         const after = await kObj(q, '2028-01-17');
-        // Documented behaviour (no calendar history): the past Saturdays leave the elapsed
-        // days, and the Saturday sale stays in the réalisation but is no longer a day worked.
-        expect(before.calendar.workingDays - after.calendar.workingDays).toBe(5);
-        // Saturdays 1, 8 and 15 were already elapsed.
-        expect(before.calendar.elapsed - after.calendar.elapsed).toBe(3);
+        // Only the Saturdays still to come (22 and 29) leave the month.
+        expect(before.calendar.workingDays - after.calendar.workingDays).toBe(2);
+        expect(after.calendar.elapsed).toBe(before.calendar.elapsed);
+        expect(before.calendar.left - after.calendar.left).toBe(2);
+        // The Saturday sale of the 8th stays a day worked.
         expect(after.totals.caisses.realisation).toBe(before.totals.caisses.realisation);
-        expect(Number(before.totals.daysWorked) - Number(after.totals.daysWorked)).toBe(1);
+        expect(after.totals.daysWorked).toBe(before.totals.daysWorked);
+        // Read on the 31st, the month keeps its past Saturdays 1, 8 and 15 as worked.
+        const end = await kObj(q, '2028-01-31');
+        expect(end.calendar.workingDays).toBe(after.calendar.workingDays);
       } finally {
+        clock.set('2028-01-17');
         await as(k)
           .put('/settings/work-calendar', { weeklyOffDays: [5] })
           .expect(200);

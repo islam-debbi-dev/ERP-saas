@@ -6,11 +6,26 @@
  */
 import { addDays, daysInMonth, weekdayOf } from './periods';
 
+/** The weekly off days from an Algiers day on (phase 40e history of the calendar). */
+export interface OffDayVersion {
+  validFrom: string;
+  weeklyOffDays: readonly number[];
+}
+
 export interface WorkingDayRules {
-  /** ISO weekdays that are never worked. */
+  /**
+   * ISO weekdays that are never worked. With `offDayVersions` this is only the current
+   * value for display: every day reads its own version.
+   */
   weeklyOffDays?: readonly number[];
   /** Algiers days that are not worked. */
   holidays?: readonly string[];
+  /**
+   * The history of the weekly off days: a day reads the version with the latest
+   * `validFrom` on or before it (a day before every version reads the first one), so a
+   * change never rewrites the days already past.
+   */
+  offDayVersions?: readonly OffDayVersion[];
 }
 
 const DEFAULT_OFF_DAYS: readonly number[] = [5];
@@ -23,10 +38,32 @@ export const isoWeekdayOf = (routeWeekday: number): number => routeWeekday || 7;
 
 const isoWeekday = (day: string): number => isoWeekdayOf(weekdayOf(day));
 
+/** For a day, the set of its off weekdays. */
+function offDaysOf(calendar: WorkingDayRules): (day: string) => ReadonlySet<number> {
+  const versions = [...(calendar.offDayVersions ?? [])]
+    .sort((a, b) => (a.validFrom < b.validFrom ? -1 : a.validFrom > b.validFrom ? 1 : 0))
+    .map((v) => ({ validFrom: v.validFrom, off: new Set(v.weeklyOffDays) }));
+  const plain = new Set(calendar.weeklyOffDays ?? DEFAULT_OFF_DAYS);
+  if (versions.length === 0) return () => plain;
+  return (day) => {
+    let found = versions[0]!.off;
+    for (const v of versions) {
+      if (v.validFrom > day) break;
+      found = v.off;
+    }
+    return found;
+  };
+}
+
 function rulesOf(calendar: WorkingDayRules): (day: string) => boolean {
-  const off = new Set(calendar.weeklyOffDays ?? DEFAULT_OFF_DAYS);
+  const offOn = offDaysOf(calendar);
   const holidays = new Set(calendar.holidays ?? []);
-  return (day) => !off.has(isoWeekday(day)) && !holidays.has(day);
+  return (day) => !offOn(day).has(isoWeekday(day)) && !holidays.has(day);
+}
+
+/** The ISO weekdays off on `day`, sorted (the version valid that day). */
+export function offDaysOn(day: string, calendar: WorkingDayRules = {}): number[] {
+  return [...offDaysOf(calendar)(day)].sort((a, b) => a - b);
 }
 
 /** The day is worked: not a weekly off day, not a holiday. */

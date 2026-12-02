@@ -38,7 +38,10 @@ export const workCalendarSchema = z
 export type UpdateWorkCalendarInput = z.infer<typeof workCalendarSchema>;
 
 export interface WorkCalendarDto {
+  /** The off days of today (Africa/Algiers). */
   weeklyOffDays: number[];
+  /** A change saved today: it starts on `validFrom` (tomorrow). Null when none. */
+  pending: { weeklyOffDays: number[]; validFrom: string } | null;
 }
 
 export const createHolidaySchema = z

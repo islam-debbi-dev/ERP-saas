@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import {
+  addDays,
+  algiersDay,
   type CreateHolidayInput,
   nextWorkingDay,
+  type OffDayVersion,
+  offDaysOn,
   ErrorCode,
   type HolidayDto,
   type HolidayList,
@@ -9,11 +13,27 @@ import {
   type WorkCalendarDto,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
+import { ClockService } from '../clock/clock.service';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { fromIsoDate, toIsoDate } from '../sales/sale.mapper';
+
+/** What every working-day computation takes: holidays and the history of the off days. */
+export interface CompanyCalendar {
+  /** The off days of today, for display only: each day reads its own version. */
+  weeklyOffDays: number[];
+  holidays: string[];
+  offDayVersions: OffDayVersion[];
+}
+
+const sorted = (days: readonly number[]) => [...days].sort((a, b) => a - b);
+const same = (a: readonly number[], b: readonly number[]) =>
+  sorted(a).join(',') === sorted(b).join(',');
+
+/** A tenant created before any change has no version: its setting is the one version. */
+const EARLIEST = '2000-01-01';
 
 const toHoliday = (h: { id: string; date: Date; name: string }): HolidayDto => ({
   id: h.id,
@@ -30,22 +50,63 @@ export class WorkCalendarService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly clock: ClockService,
   ) {}
 
-  /** The rules of the tenant in context, for `nextWorkingDay`, `workingDaysLeft`... */
+  /**
+   * The rules of the tenant in context, for `nextWorkingDay`, `workingDaysLeft`... Every
+   * day reads the off days valid on that day (`offDayVersions`), so a change never moves a
+   * past day. `tenants.weeklyOffDays` is no longer read except for a tenant with no
+   * version yet (created after the migration and never changed), where it is the one
+   * version.
+   */
   async rules(
-    db: Pick<Tx, 'tenant' | 'tenantHoliday'> = this.prisma.db,
-  ): Promise<{ weeklyOffDays: number[]; holidays: string[] }> {
-    const [tenant, holidays] = await Promise.all([
-      db.tenant.findUniqueOrThrow({
-        where: { id: tenantContext.requireTenantId() },
-        select: { weeklyOffDays: true },
-      }),
+    db: Pick<Tx, 'tenant' | 'tenantHoliday' | 'tenantWorkCalendarVersion'> = this.prisma.db,
+  ): Promise<CompanyCalendar> {
+    const [versions, holidays] = await Promise.all([
+      this.versions(db),
       db.tenantHoliday.findMany({ select: { date: true }, orderBy: { date: 'asc' } }),
     ]);
     return {
-      weeklyOffDays: [...tenant.weeklyOffDays],
+      weeklyOffDays: offDaysOn(this.today(), { offDayVersions: versions }),
       holidays: holidays.map((h) => toIsoDate(h.date)),
+      offDayVersions: versions,
+    };
+  }
+
+  private today(): string {
+    return algiersDay(this.clock.now());
+  }
+
+  /** The off days versions, oldest first; the tenant's setting when there is none. */
+  private async versions(
+    db: Pick<Tx, 'tenant' | 'tenantWorkCalendarVersion'>,
+  ): Promise<OffDayVersion[]> {
+    const rows = await db.tenantWorkCalendarVersion.findMany({
+      select: { validFrom: true, weeklyOffDays: true },
+      orderBy: { validFrom: 'asc' },
+    });
+    if (rows.length > 0) {
+      return rows.map((r) => ({
+        validFrom: toIsoDate(r.validFrom),
+        weeklyOffDays: sorted(r.weeklyOffDays),
+      }));
+    }
+    const tenant = await db.tenant.findUniqueOrThrow({
+      where: { id: tenantContext.requireTenantId() },
+      select: { weeklyOffDays: true },
+    });
+    return [{ validFrom: EARLIEST, weeklyOffDays: sorted(tenant.weeklyOffDays) }];
+  }
+
+  private dto(versions: OffDayVersion[]): WorkCalendarDto {
+    const today = this.today();
+    const tomorrow = addDays(today, 1);
+    const current = offDaysOn(today, { offDayVersions: versions });
+    const next = offDaysOn(tomorrow, { offDayVersions: versions });
+    return {
+      weeklyOffDays: current,
+      pending: same(current, next) ? null : { weeklyOffDays: next, validFrom: tomorrow },
     };
   }
 
@@ -53,7 +114,7 @@ export class WorkCalendarService {
    * `nextWorkingDay` for the company's rules. A calendar with no working day in the year
    * ahead is the company's to fix: CALENDAR_NO_WORKING_DAY, not a 500.
    */
-  nextWorkingDay(date: string, rules: { weeklyOffDays: number[]; holidays: string[] }): string {
+  nextWorkingDay(date: string, rules: CompanyCalendar): string {
     try {
       return nextWorkingDay(date, rules);
     } catch {
@@ -66,29 +127,49 @@ export class WorkCalendarService {
   }
 
   async getCalendar(): Promise<WorkCalendarDto> {
-    return { weeklyOffDays: (await this.rules()).weeklyOffDays };
+    return this.dto(await this.versions(this.prisma.db));
   }
 
-  async updateCalendar(input: UpdateWorkCalendarInput): Promise<WorkCalendarDto> {
+  /**
+   * A change starts TOMORROW (Algiers day): it writes the version valid from tomorrow, and a
+   * second change on the same day replaces that row. The same off days as tomorrow already
+   * has write nothing. Past days keep the calendar they had.
+   */
+  async updateCalendar(input: UpdateWorkCalendarInput, userId: string): Promise<WorkCalendarDto> {
     const tenantId = tenantContext.requireTenantId();
     return this.prisma.db.$transaction(async (tx) => {
-      const before = await tx.tenant.findUniqueOrThrow({
-        where: { id: tenantId },
-        select: { weeklyOffDays: true },
-      });
-      const after = await tx.tenant.update({
-        where: { id: tenantId },
-        data: { weeklyOffDays: input.weeklyOffDays },
-        select: { weeklyOffDays: true },
+      // One writer at a time per company: the tenant row is the lock.
+      await tx.$queryRaw`SELECT id FROM tenants WHERE id = ${tenantId}::uuid FOR UPDATE`;
+      const tomorrow = addDays(this.today(), 1);
+      let versions = await this.versions(tx);
+      const before = offDaysOn(tomorrow, { offDayVersions: versions });
+      if (same(before, input.weeklyOffDays)) return this.dto(versions);
+      const stored = await tx.tenantWorkCalendarVersion.count();
+      if (stored === 0) {
+        // The setting so far becomes the first version, so the past keeps it.
+        await tx.tenantWorkCalendarVersion.create({
+          data: { tenantId, validFrom: fromIsoDate(EARLIEST), weeklyOffDays: before },
+        });
+      }
+      await tx.tenantWorkCalendarVersion.upsert({
+        where: { tenantId_validFrom: { tenantId, validFrom: fromIsoDate(tomorrow) } },
+        create: {
+          tenantId,
+          validFrom: fromIsoDate(tomorrow),
+          weeklyOffDays: input.weeklyOffDays,
+          createdBy: userId,
+        },
+        update: { weeklyOffDays: input.weeklyOffDays, createdBy: userId },
       });
       await this.audit.log(tx, {
         action: 'WORK_CALENDAR_UPDATED',
         entity: 'Tenant',
         entityId: tenantId,
-        before: { weeklyOffDays: [...before.weeklyOffDays].sort((a, b) => a - b) },
-        after: { weeklyOffDays: input.weeklyOffDays },
+        before: { weeklyOffDays: before },
+        after: { weeklyOffDays: input.weeklyOffDays, validFrom: tomorrow },
       });
-      return { weeklyOffDays: [...after.weeklyOffDays] };
+      versions = await this.versions(tx);
+      return this.dto(versions);
     });
   }
 

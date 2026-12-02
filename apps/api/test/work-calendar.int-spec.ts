@@ -18,6 +18,22 @@ import {
   uniqueEmail,
 } from './helpers';
 
+import { ClockService } from '../src/clock/clock.service';
+
+class SetClock extends ClockService {
+  private at: Date | null = null;
+  override now(): Date {
+    return this.at ?? new Date();
+  }
+  /** 10:00 in Algiers on `day`. */
+  set(day: string): void {
+    this.at = new Date(Date.parse(`${day}T09:00:00.000Z`));
+  }
+  reset(): void {
+    this.at = null;
+  }
+}
+
 const errorOf = (res: { body: unknown }) => res.body as ApiError;
 type Who = { auth: { accessToken: string } };
 
@@ -29,6 +45,7 @@ describe('work calendar settings (phase 40e)', () => {
   let seller: Who;
   let manager: Who;
   let seq = 0;
+  const clock = new SetClock();
 
   const as = (who: Who) => ({
     get: (url: string) =>
@@ -88,7 +105,7 @@ describe('work calendar settings (phase 40e)', () => {
     );
 
   beforeAll(async () => {
-    t = await createTestApp();
+    t = await createTestApp([], { clock });
     a = await registerTenant(t, 'Calendrier A');
     b = await registerTenant(t, 'Calendrier B');
     seller = await member(a, 'SELLER');
@@ -97,38 +114,85 @@ describe('work calendar settings (phase 40e)', () => {
   afterAll(() => t.close());
 
   describe('off days', () => {
+    const versions = (who: RegisteredTenant) =>
+      asTenant(who.tenantId, () =>
+        t.prisma.db.tenantWorkCalendarVersion.findMany({
+          orderBy: { validFrom: 'asc' },
+          select: { validFrom: true, weeklyOffDays: true, createdBy: true },
+        }),
+      );
+    const days = (rows: { validFrom: Date; weeklyOffDays: number[] }[]) =>
+      rows.map((r) => [r.validFrom.toISOString().slice(0, 10), r.weeklyOffDays]);
+    afterEach(() => clock.reset());
+
     it('is Friday off until the company says otherwise', async () => {
       const res = await as(a).get('/settings/work-calendar').expect(200);
-      expect(res.body).toEqual({ weeklyOffDays: [5] });
+      expect(res.body).toEqual({ weeklyOffDays: [5], pending: null });
     });
 
-    it('is saved sorted and audited with before and after, by the owner and a manager', async () => {
+    it('starts tomorrow, sorted and audited with before and after, by the owner and a manager', async () => {
+      // Wednesday 25 November 2026: the change starts on Thursday the 26th.
+      clock.set('2026-11-25');
       const res = await as(a)
         .put('/settings/work-calendar', { weeklyOffDays: [6, 5] })
         .expect(200);
-      expect((res.body as WorkCalendarDto).weeklyOffDays).toEqual([5, 6]);
+      const pending = {
+        weeklyOffDays: [5],
+        pending: { weeklyOffDays: [5, 6], validFrom: '2026-11-26' },
+      };
+      expect(res.body as WorkCalendarDto).toEqual(pending);
+      expect((await as(a).get('/settings/work-calendar')).body as WorkCalendarDto).toEqual(pending);
+      // The next day it is the calendar of today, nothing pending.
+      clock.set('2026-11-26');
       expect((await as(a).get('/settings/work-calendar')).body as WorkCalendarDto).toEqual({
         weeklyOffDays: [5, 6],
+        pending: null,
       });
+      // Two changes on the same day: the second replaces the first, still from tomorrow.
       await as(manager)
         .put('/settings/work-calendar', { weeklyOffDays: [7] })
         .expect(200);
-      await as(a)
+      const second = await as(a)
         .put('/settings/work-calendar', { weeklyOffDays: [5] })
         .expect(200);
+      expect(second.body as WorkCalendarDto).toEqual({
+        weeklyOffDays: [5, 6],
+        pending: { weeklyOffDays: [5], validFrom: '2026-11-27' },
+      });
+      expect(days(await versions(a))).toEqual([
+        ['2000-01-01', [5]],
+        ['2026-11-26', [5, 6]],
+        ['2026-11-27', [5]],
+      ]);
       const rows = await audits(a, 'WORK_CALENDAR_UPDATED');
       expect(rows.map((r) => [r.before, r.after])).toEqual([
-        [{ weeklyOffDays: [5] }, { weeklyOffDays: [5, 6] }],
-        [{ weeklyOffDays: [5, 6] }, { weeklyOffDays: [7] }],
-        [{ weeklyOffDays: [7] }, { weeklyOffDays: [5] }],
+        [{ weeklyOffDays: [5] }, { weeklyOffDays: [5, 6], validFrom: '2026-11-26' }],
+        [{ weeklyOffDays: [5, 6] }, { weeklyOffDays: [7], validFrom: '2026-11-27' }],
+        [{ weeklyOffDays: [7] }, { weeklyOffDays: [5], validFrom: '2026-11-27' }],
       ]);
       expect(rows[0]!.userId).toBe(a.auth.user.id);
+      expect((await versions(a)).at(-1)!.createdBy).toBe(a.auth.user.id);
+    });
+
+    it('writes nothing when nothing changes', async () => {
+      clock.set('2026-11-27');
+      const before = await versions(a);
+      const audited = (await audits(a, 'WORK_CALENDAR_UPDATED')).length;
+      const res = await as(a)
+        .put('/settings/work-calendar', { weeklyOffDays: [5] })
+        .expect(200);
+      expect(res.body).toEqual({ weeklyOffDays: [5], pending: null });
+      expect(await versions(a)).toEqual(before);
+      expect(await audits(a, 'WORK_CALENDAR_UPDATED')).toHaveLength(audited);
     });
 
     it('may have no off day at all', async () => {
+      clock.set('2026-11-27');
       await as(a).put('/settings/work-calendar', { weeklyOffDays: [] }).expect(200);
+      clock.set('2026-11-28');
       expect((await as(a).get('/settings/work-calendar')).body as WorkCalendarDto).toEqual({
         weeklyOffDays: [],
+        pending: null,
       });
       await as(a)
         .put('/settings/work-calendar', { weeklyOffDays: [5] })
@@ -142,11 +206,10 @@ describe('work calendar settings (phase 40e)', () => {
       ['a repeated day', [5, 5]],
       ['a fractional day', [1.5]],
     ])('refuses %s', async (_name, weeklyOffDays) => {
+      const before = (await as(a).get('/settings/work-calendar')).body as WorkCalendarDto;
       const res = await as(a).put('/settings/work-calendar', { weeklyOffDays }).expect(400);
       expect(errorOf(res).code).toBe(ErrorCode.VALIDATION_FAILED);
-      expect((await as(a).get('/settings/work-calendar')).body as WorkCalendarDto).toEqual({
-        weeklyOffDays: [5],
-      });
+      expect((await as(a).get('/settings/work-calendar')).body as WorkCalendarDto).toEqual(before);
     });
 
     it('refuses an unknown field and a missing list', async () => {
@@ -165,15 +228,19 @@ describe('work calendar settings (phase 40e)', () => {
     });
 
     it("is the company's own: tenant A changing it leaves tenant B alone", async () => {
+      clock.set('2026-11-30');
       await as(a)
         .put('/settings/work-calendar', { weeklyOffDays: [6] })
         .expect(200);
+      clock.set('2026-12-01');
       expect((await as(b).get('/settings/work-calendar')).body as WorkCalendarDto).toEqual({
         weeklyOffDays: [5],
+        pending: null,
       });
-      await as(a)
-        .put('/settings/work-calendar', { weeklyOffDays: [5] })
-        .expect(200);
+      expect(days(await versions(b))).toEqual([]);
+      expect(
+        ((await as(a).get('/settings/work-calendar')).body as WorkCalendarDto).weeklyOffDays,
+      ).toEqual([6]);
     });
   });
 

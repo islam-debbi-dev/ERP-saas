@@ -184,9 +184,9 @@ describe('pré-vente delivery day follows the work calendar (phase 40e)', () => 
   afterAll(() => t.close());
   afterEach(async () => {
     clock.reset();
-    await as(d)
-      .put('/settings/work-calendar', { weeklyOffDays: [5] })
-      .expect(200);
+    // A change starts the day after it is saved and the tests save on 2027 days: back to
+    // the default calendar by clearing this test company's versions (Friday off).
+    await asTenant(d.tenantId, () => t.prisma.db.tenantWorkCalendarVersion.deleteMany({}));
     const list = (await as(d).get('/settings/holidays').expect(200)).body as {
       items: HolidayDto[];
     };

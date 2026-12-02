@@ -39,8 +39,9 @@ export class WorkCalendarController {
   @Put('work-calendar')
   update(
     @Body(new ZodValidationPipe(workCalendarSchema)) body: UpdateWorkCalendarInput,
+    @CurrentUser() user: CurrentUserInfo,
   ): Promise<WorkCalendarDto> {
-    return this.calendar.updateCalendar(body);
+    return this.calendar.updateCalendar(body, user.id);
   }
 
   @Get('holidays')

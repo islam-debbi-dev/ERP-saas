@@ -3,6 +3,7 @@ import {
   isoWeekdayOf,
   isCompanyWorkingDay,
   nextWorkingDay,
+  offDaysOn,
   workingDaysElapsed,
   workingDaysElapsedSince,
   workingDaysLeft,
@@ -185,5 +186,51 @@ describe('workingDaysElapsedSince', () => {
     const calendar = { weeklyOffDays: [5, 6], holidays: ['2028-04-17'] };
     // 15 to 23 April without Saturday 15, Monday 17 (holiday), Friday 21, Saturday 22: 5 days.
     expect(workingDaysElapsedSince('2028-04-01', '2028-04-24', '2028-04-15', calendar)).toBe(5);
+  });
+});
+
+describe('weekly off days history (phase 40e)', () => {
+  // Friday off until 15 June 2027, then Friday and Saturday from Wednesday 16 June on.
+  const history = {
+    weeklyOffDays: [5, 6],
+    offDayVersions: [
+      { validFrom: '2000-01-01', weeklyOffDays: [5] },
+      { validFrom: '2027-06-16', weeklyOffDays: [5, 6] },
+    ],
+  };
+
+  it('reads each day with the version valid on that day', () => {
+    expect(isCompanyWorkingDay('2027-06-12', history)).toBe(true); // Saturday before
+    expect(isCompanyWorkingDay('2027-06-19', history)).toBe(false); // Saturday after
+    expect(isCompanyWorkingDay('2027-06-18', history)).toBe(false); // Friday, both
+  });
+
+  it('counts a month that changed in the middle day by day', () => {
+    // June 2027: 30 days, Fridays 4, 11, 18, 25; Saturdays 19 and 26 after the change.
+    expect(workingDaysOfMonth('2027-06-01', history)).toBe(24);
+    // Before Thursday 17: 16 days, Fridays 4 and 11 off.
+    expect(workingDaysElapsed('2027-06-17', history)).toBe(14);
+    expect(workingDaysLeft('2027-06-17', history)).toBe(10);
+    expect(workingDaysElapsedSince('2027-06-01', '2027-06-30', '2027-06-12', history)).toBe(14);
+  });
+
+  it('gives the next working day with the version of that day', () => {
+    // Thursday 17 June: Friday and Saturday are off from the 16th on.
+    expect(nextWorkingDay('2027-06-17', history)).toBe('2027-06-20');
+    // Thursday 10 June: the Saturday is still worked.
+    expect(nextWorkingDay('2027-06-10', history)).toBe('2027-06-12');
+  });
+
+  it('a day before the first version reads the first version', () => {
+    const late = { offDayVersions: [{ validFrom: '2027-06-16', weeklyOffDays: [6] }] };
+    expect(isCompanyWorkingDay('2027-06-12', late)).toBe(false);
+    expect(isCompanyWorkingDay('2027-06-11', late)).toBe(true);
+  });
+
+  it('offDaysOn names the off days of a day, in any version order', () => {
+    const shuffled = { offDayVersions: [...history.offDayVersions].reverse() };
+    expect(offDaysOn('2027-06-15', shuffled)).toEqual([5]);
+    expect(offDaysOn('2027-06-16', shuffled)).toEqual([5, 6]);
+    expect(offDaysOn('2027-06-16', {})).toEqual([5]);
   });
 });

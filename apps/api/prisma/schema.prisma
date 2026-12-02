@@ -288,6 +288,7 @@ model Tenant {
   leaveEntries             LeaveEntry[]
   routeDayOverrides        RouteDayOverride[]
   holidays                 TenantHoliday[]
+  workCalendarVersions     TenantWorkCalendarVersion[]
 
   @@map("tenants")
 }
@@ -353,6 +354,7 @@ model User {
   supervisedSales        Sale[]                  @relation("SaleSupervisor")
   areaSales              Sale[]                  @relation("SaleAreaManager")
   holidaysAdded          TenantHoliday[]         @relation("HolidayCreator")
+  workCalendarVersions   TenantWorkCalendarVersion[] @relation("WorkCalendarVersionCreator")
 
   @@index([tenantId, role])
   @@index([tenantId, managerId])
@@ -2252,6 +2254,27 @@ model TenantHoliday {
 
   @@unique([tenantId, date])
   @@map("tenant_holidays")
+}
+
+/// The weekly off days from an Algiers day on (phase 40e): the version valid on a day is the
+/// one with the latest `validFrom` on or before it, so a change never rewrites a past day.
+/// A change made today starts tomorrow. Rows are never edited after their day has started.
+model TenantWorkCalendarVersion {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @db.Uuid
+  /// An Africa/Algiers day.
+  validFrom     DateTime @db.Date
+  /// ISO weekdays (1 = Monday ... 7 = Sunday), same CHECK as tenants.weeklyOffDays.
+  weeklyOffDays Int[]    @db.SmallInt
+  /// Null for the first version the migration wrote from the tenant's setting.
+  createdBy     String?  @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  tenant  Tenant @relation(fields: [tenantId], references: [id])
+  creator User?  @relation("WorkCalendarVersionCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, validFrom])
+  @@map("tenant_work_calendar_versions")
 }
 
 enum RouteDayAction {

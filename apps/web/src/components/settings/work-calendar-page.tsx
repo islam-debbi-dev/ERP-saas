@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Ban,
   BriefcaseBusiness,
+  CalendarClock,
   CalendarPlus,
   Loader2,
   Save,
@@ -87,7 +88,9 @@ function WeekCard() {
   });
   const [draft, setDraft] = useState<number[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const saved = calendar.data?.weeklyOffDays ?? [];
+  // The toggles edit the calendar of tomorrow: a change saved today starts then.
+  const pending = calendar.data?.pending ?? null;
+  const saved = pending?.weeklyOffDays ?? calendar.data?.weeklyOffDays ?? [];
   const off = draft ?? saved;
   const dirty = draft !== null && draft.slice().sort().join() !== saved.slice().sort().join();
 
@@ -96,6 +99,17 @@ function WeekCard() {
     // 2024-01-01 is a Monday (ISO 1).
     return (iso: number) => f.format(new Date(Date.UTC(2024, 0, iso)));
   }, [locale]);
+  const dateLabel = useMemo(() => {
+    const f = new Intl.DateTimeFormat(locale, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      timeZone: 'UTC',
+    });
+    return (day: string) => f.format(new Date(`${day}T00:00:00Z`));
+  }, [locale]);
+  const daysLabel = (days: number[]) =>
+    days.length === 0 ? t('noOffDay') : days.map((d) => dayName(d)).join(', ');
 
   const toggle = (iso: number) => {
     setProblem(null);
@@ -112,7 +126,11 @@ function WeekCard() {
       queryClient.setQueryData(calendarKey, data);
       setDraft(null);
       setProblem(null);
-      toast.success(t('saved'));
+      toast.success(
+        data.pending
+          ? t('appliedFromTomorrow', { date: dateLabel(data.pending.validFrom) })
+          : t('saved'),
+      );
     },
     onError: (err) => setProblem(errorMessage(err)),
   });
@@ -166,6 +184,23 @@ function WeekCard() {
             })}
           </ul>
         )}
+        {pending ? (
+          <Alert role="status" data-testid="calendar-pending">
+            <CalendarClock aria-hidden />
+            <AlertDescription>
+              <p className="font-semibold text-foreground">
+                {t('appliedFromTomorrow', { date: dateLabel(pending.validFrom) })}
+              </p>
+              <p>
+                {t('pendingBody', {
+                  date: dateLabel(pending.validFrom),
+                  next: daysLabel(pending.weeklyOffDays),
+                  current: daysLabel(calendar.data?.weeklyOffDays ?? []),
+                })}
+              </p>
+            </AlertDescription>
+          </Alert>
+        ) : null}
         {allOff ? (
           <p role="alert" className="text-sm text-destructive">
             {t('allOff')}
