@@ -221,8 +221,9 @@ export class ObjectivesStatsService {
           : [subject.id!, ...underOf(subject.id!)];
     const rowsOf = this.rowSpecs(subject, main, daysByRow, byId, live, underOf);
 
-    // Days worked and lost of a member are about the person: all his activity of the month,
-    // also what is frozen to a team he left (a team's own figures stay by frozen team).
+    // Jours perdus of a member are about the person: all his activity of the month, also
+    // what is frozen to a team he left. His row's days worked (and so his moyenne par jour)
+    // are his days in that team (owner decision, 40e); the member scope is all his days.
     const people = [
       ...new Set([
         ...scopeIds.filter(isLiveField),
@@ -238,13 +239,7 @@ export class ObjectivesStatsService {
                 res.sets[0]!.map((r) => [r.keys[0] ?? '', Number(val(r.cells, 'daysWorked'))]),
               ),
           );
-    const [personDays, workedElapsed] = await Promise.all([
-      byPerson(range),
-      elapsedSpan ? byPerson(elapsedSpan) : Promise.resolve(new Map<string, number>()),
-    ]);
-    for (const r of rowsOf) {
-      if (r.kind === 'member' && r.id !== null) r.days = personDays.get(r.id) ?? 0;
-    }
+    const workedElapsed = elapsedSpan ? await byPerson(elapsedSpan) : new Map<string, number>();
     // A member's elapsed days count from the day his account was created (no hire date):
     // the days before he existed are not lost (manager decision, 40e).
     const elapsedOf = (id: string): number => {

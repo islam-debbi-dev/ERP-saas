@@ -6,6 +6,7 @@ import {
   type AuthResponse,
   type ClientDto,
   ErrorCode,
+  money,
   type ObjectivesDto,
   type ProductDto,
   type Role,
@@ -1092,7 +1093,9 @@ describe('objectives figures (phase 40e)', () => {
           )
           .expect(201)
       ).body as RouteDto;
-      await as(d).put(`/routes/${own.id}/stops`, { clientIds: [cp.id] }).expect(200);
+      await as(d)
+        .put(`/routes/${own.id}/stops`, { clientIds: [cp.id] })
+        .expect(200);
       await visit('2027-04-06', vx.id, ca.id, 'NO_SALE');
       await visit('2027-04-06', vx.id, cb.id, 'NO_SALE');
       await visit('2027-04-07', vx.id, ca.id, 'NO_SALE');
@@ -1160,7 +1163,10 @@ describe('objectives figures (phase 40e)', () => {
         const cx = await client(`Commande ${day}`);
         const order = (
           await as(px)
-            .post('/orders', { clientId: cx.id, lines: [{ productId: p1, unitId: carton, qty: '1' }] })
+            .post('/orders', {
+              clientId: cx.id,
+              lines: [{ productId: p1, unitId: carton, qty: '1' }],
+            })
             .expect(201)
         ).body as { id: string };
         const confirmed = (await as(px).post(`/orders/${order.id}/confirm`, {}).expect(200))
@@ -1198,7 +1204,7 @@ describe('objectives figures (phase 40e)', () => {
     const JUNE_TODAY = '2027-06-17';
     const qj = (extra = '') => `period=${JUNE}${extra}`;
 
-    it('counts his days as a person: his days in the old team are not lost in the new one', async () => {
+    it('in team B divides by his team B days; his lost days stay about the person', async () => {
       const vm = await member(d, 'SELLER', supA.id);
       for (const day of ['2027-06-01', '2027-06-02', '2027-06-03']) {
         await sell(day, vm.id, c3.id, [[p1, carton, '1']]);
@@ -1212,12 +1218,21 @@ describe('objectives figures (phase 40e)', () => {
       const b = await objectives(supB, qj(), JUNE_TODAY);
       expect(b.calendar).toMatchObject({ elapsed: 14 });
       const row = b.members.find((m) => m.id === vm.id)!;
-      // His sales of the month in team B are those made there (frozen team)...
+      // His sales of the month in team B are those made there (frozen team), and so are
+      // his days worked in that row: the 15th and the 16th (owner decision, 40e).
       expect(row.nbBl).toBe('2');
-      // ...but his days are his: 5 worked of 14 elapsed, 9 lost.
-      expect([row.daysWorked, row.daysLost]).toEqual(['5', '9']);
+      expect(row.daysWorked).toBe('2');
+      // Moyenne par jour: his team B réalisation over his team B days.
+      expect(row.caisses.perDay).toBe(money(row.caisses.realisation).div(2).toFixed(3));
+      expect(row.da.perDay).toBe(money(row.da.realisation).div(2).toFixed(2));
+      // Jours perdus stay about the person: 5 worked of 14 elapsed, 9 lost (not 12).
+      expect(row.daysLost).toBe('9');
+      // The member alone keeps all his days.
       const own = await objectives(d, qj(`&scope=member&id=${vm.id}`), JUNE_TODAY);
       expect([own.totals.daysWorked, own.totals.daysLost]).toEqual(['5', '9']);
+      expect(own.totals.caisses.perDay).toBe(
+        money(own.totals.caisses.realisation).div(5).toFixed(3),
+      );
     });
   });
 
