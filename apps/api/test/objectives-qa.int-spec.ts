@@ -7,6 +7,7 @@ import {
   type ClientDto,
   ErrorCode,
   type HolidayList,
+  money,
   type ObjectivesDto,
   type ProductDto,
   type Role,
@@ -973,6 +974,25 @@ describe('objectives QA (phase 40e)', () => {
       expect(copy.body).toEqual({ copied: 1, skipped: 1 });
       const july = await targetsOf('2028-07');
       expect(july.map((r) => r.userId)).toEqual([v.id]);
+    });
+  });
+
+  describe('owner answers (task 09)', () => {
+    it('the company view lists a seller with no supervisor as his own row, and its totals are the sum of its rows (March 2028)', async () => {
+      const lone = await member(d, 'SELLER');
+      await sell('2028-03-06', lone.id, c1.id, [[p1, carton, '2']]);
+      await sell('2028-03-06', vC.id, c2.id, [[p1, carton, '1']]);
+      await sell('2028-03-07', v3.id, c1.id, [[p1, carton, '3']]);
+      await sell('2028-03-07', chef.id, c2.id, [[p1, carton, '1']]);
+      const dto = await objectives(d, 'period=2028-03', '2028-03-15');
+      const row = dto.members.find((m) => m.id === lone.id)!;
+      expect(row).toMatchObject({ kind: 'member', nbBl: '1' });
+      expect(row.caisses.realisation).toBe('2.000');
+      const sum = (pick: (m: (typeof dto.members)[number]) => string) =>
+        dto.members.reduce((acc, m) => acc.plus(money(pick(m))), money(0));
+      expect(sum((m) => m.caisses.realisation).toFixed(3)).toBe(dto.totals.caisses.realisation);
+      expect(sum((m) => m.da.realisation).toFixed(2)).toBe(dto.totals.da.realisation);
+      expect(sum((m) => m.nbBl).toString()).toBe(dto.totals.nbBl);
     });
   });
 });

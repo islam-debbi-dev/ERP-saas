@@ -4761,6 +4761,8 @@
     "thisMonth": "This month",
     "lastMonth": "Last month",
     "q4Title": "Monthly average October to December last year",
-    "trendTitle": "Last 12 months"
+    "trendTitle": "Last 12 months",
+    "noSupervisor": "No supervisor",
+    "noSupervisorHelp": "Sellers and pre-sellers with no supervisor and no area manager"
   }
 }

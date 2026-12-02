@@ -363,6 +363,46 @@ describe('targets grid (phase 40e)', () => {
       const bad = await as(d).get(`/targets?period=${MAR}&teamOf=${a1.id}`);
       expect(bad.status).toBe(400);
     });
+
+    it('the office sees the sellers with no supervisor and no chef de zone under "Sans superviseur", and edits them', async () => {
+      const SEP = '2027-09';
+      const OCT = '2027-10';
+      const manager = await member(d, 'MANAGER');
+      const lone = await member(d, 'SELLER');
+      const loneP = await member(d, 'PREVENDEUR', manager.id);
+      const direct = await member(d, 'SELLER', chef.id);
+      const all = await grid(manager, SEP);
+      const grouped = all.rows.filter((r) => r.group === 'noSupervisor');
+      expect(grouped.map((r) => r.id).sort()).toEqual([lone.id, loneP.id].sort());
+      expect(grouped.every((r) => !r.team)).toBe(true);
+      // The leads keep their team rows, with no group; the group comes after them.
+      expect(all.rows.filter((r) => r.group === null).every((r) => r.team)).toBe(true);
+      const first = all.rows.findIndex((r) => r.group === 'noSupervisor');
+      expect(all.rows.slice(first).every((r) => r.group === 'noSupervisor')).toBe(true);
+      // A seller under a chef de zone or a supervisor is in that team, not here.
+      expect(all.rows.map((r) => r.id)).not.toContain(direct.id);
+      expect(all.rows.map((r) => r.id)).not.toContain(a1.id);
+      // The manager and the owner type their cells; the grid shows them.
+      await put(manager, SEP, [
+        cell(u(lone), 'CAISSES', '12'),
+        cell(u(loneP), 'CA_TTC', '30000'),
+      ]).expect(200);
+      const back = await grid(d, SEP);
+      expect(back.rows.find((r) => r.id === lone.id)!.cells['total']).toEqual({
+        caisses: '12.000',
+        da: null,
+      });
+      // A supervisor's grid never shows them.
+      expect((await grid(sup1, SEP)).rows.map((r) => r.id)).not.toContain(lone.id);
+      // The company copy brings them to the next month.
+      const copied = await as(manager).post('/targets/copy', { from: SEP, to: OCT }).expect(200);
+      expect(copied.body as CopyTargetsResultDto).toEqual({ copied: 2, skipped: 0 });
+      const oct = await grid(manager, OCT);
+      expect(oct.rows.find((r) => r.id === loneP.id)!.cells['total']).toEqual({
+        caisses: null,
+        da: '30000.00',
+      });
+    });
   });
 
   describe('who may edit whom (TARGETS_EDIT)', () => {

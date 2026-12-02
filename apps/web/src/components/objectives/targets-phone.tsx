@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ChevronDown, ChevronRight, UserRound, Users } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, UserRound, UserX, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import type { TargetsGridDto } from '@erp/shared';
@@ -15,6 +15,8 @@ interface Pick {
   name: string;
   detail: string;
   received: boolean;
+  /** The first pick of the "Sans superviseur" group carries its heading. */
+  groupStart: boolean;
 }
 
 /** Phone: pick one person, then the total and the families as cards with products inside. */
@@ -30,14 +32,16 @@ export function TargetsPhone({ grid, state }: { grid: TargetsGridDto; state: Gri
             name: t('received'),
             detail: grid.lead.fullName,
             received: true,
+            groupStart: false,
           },
         ]
       : []),
-    ...grid.rows.map((r) => ({
+    ...grid.rows.map((r, i) => ({
       key: rowKeyOf(r),
       name: r.fullName,
       detail: r.team ? t('team') : tRoles(r.role),
       received: false,
+      groupStart: r.group !== null && grid.rows[i - 1]?.group !== r.group,
     })),
   ];
   // A grid with a single row (a seller reading himself) opens it at once.
@@ -50,6 +54,15 @@ export function TargetsPhone({ grid, state }: { grid: TargetsGridDto; state: Gri
       <ul className="space-y-2" data-testid="phone-members">
         {picks.map((p) => (
           <li key={p.key}>
+            {p.groupStart ? (
+              <div className="mb-2 mt-4 px-1" data-testid="group-no-supervisor">
+                <p className="flex items-center gap-2 text-base font-semibold">
+                  <UserX className="size-5 shrink-0" aria-hidden />
+                  {t('noSupervisor')}
+                </p>
+                <p className="text-sm text-muted-foreground">{t('noSupervisorHelp')}</p>
+              </div>
+            ) : null}
             <button
               type="button"
               data-testid={`pick-${p.key}`}

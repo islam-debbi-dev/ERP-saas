@@ -1,8 +1,8 @@
 'use client';
 
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, UserX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import type { TargetsGridDto } from '@erp/shared';
 import { type ColumnNode, columnTree, rowKeyOf, visibleColumns } from '@/lib/objectives';
 import { cn } from '@/lib/utils';
@@ -65,7 +65,11 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
 
   const sticky = 'sticky start-0 z-10 bg-background';
   return (
-    <div className="overflow-x-auto rounded-xl border" data-scroll-x data-testid="targets-table-wrap">
+    <div
+      className="overflow-x-auto rounded-xl border"
+      data-scroll-x
+      data-testid="targets-table-wrap"
+    >
       <table className="w-max min-w-full border-collapse text-sm" data-testid="targets-table">
         <thead>
           <tr className="border-b bg-muted/50">
@@ -134,24 +138,47 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
               ))}
             </tr>
           ) : null}
-          {grid.rows.map((r) => {
+          {grid.rows.map((r, i) => {
             const rk = rowKeyOf(r);
+            const groupStarts = r.group !== null && grid.rows[i - 1]?.group !== r.group;
             return (
-              <tr key={rk} className="border-b" data-testid={`row-${rk}`}>
-                <th scope="row" className={cn(sticky, 'p-3 text-start align-top font-medium')}>
-                  <span className="block max-w-56 truncate" title={r.fullName}>
-                    {r.fullName}
-                  </span>
-                  <span className="block text-sm font-normal text-muted-foreground">
-                    {r.team ? t('team') : tRoles(r.role)}
-                  </span>
-                </th>
-                {shown.map(({ node }) => (
-                  <td key={node.col.key} className="p-3 align-top">
-                    {cell(rk, r.fullName, node.col.key, labelOf(node.col), state.editable)}
-                  </td>
-                ))}
-              </tr>
+              <Fragment key={rk}>
+                {groupStarts ? (
+                  <tr className="border-b bg-muted/60" data-testid="group-no-supervisor">
+                    <th
+                      scope="rowgroup"
+                      colSpan={shown.length + 1}
+                      className="p-3 text-start font-semibold"
+                    >
+                      {/* Kept in view while the sheet scrolls sideways. */}
+                      <div className="sticky start-3 w-fit">
+                        <span className="flex items-center gap-2">
+                          <UserX className="size-5 shrink-0" aria-hidden />
+                          {t('noSupervisor')}
+                        </span>
+                        <span className="block text-sm font-normal text-muted-foreground">
+                          {t('noSupervisorHelp')}
+                        </span>
+                      </div>
+                    </th>
+                  </tr>
+                ) : null}
+                <tr className="border-b" data-testid={`row-${rk}`}>
+                  <th scope="row" className={cn(sticky, 'p-3 text-start align-top font-medium')}>
+                    <span className="block max-w-56 truncate" title={r.fullName}>
+                      {r.fullName}
+                    </span>
+                    <span className="block text-sm font-normal text-muted-foreground">
+                      {r.team ? t('team') : tRoles(r.role)}
+                    </span>
+                  </th>
+                  {shown.map(({ node }) => (
+                    <td key={node.col.key} className="p-3 align-top">
+                      {cell(rk, r.fullName, node.col.key, labelOf(node.col), state.editable)}
+                    </td>
+                  ))}
+                </tr>
+              </Fragment>
             );
           })}
         </tbody>

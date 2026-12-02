@@ -97,12 +97,19 @@ export interface TargetsColumnDto {
   parentKey: string | null;
 }
 
+export type TargetsRowGroup = 'noSupervisor';
+
 export interface TargetsRowDto {
   id: string;
   fullName: string;
   role: Role;
   /** true: the cells are this person's team target (a supervisor under a chef de zone). */
   team: boolean;
+  /**
+   * `noSupervisor`: a vendeur or pré-vendeur with no supervisor and no chef de zone above
+   * him, shown in the office's company view under "Sans superviseur". null otherwise.
+   */
+  group: TargetsRowGroup | null;
   /** Only the columns that hold a value. */
   cells: Record<string, TargetCellDto>;
 }

@@ -18,6 +18,7 @@ import {
   Role,
   scopeKey,
   TEAM_LEAD_ROLES,
+  type TargetsRowGroup,
   type TargetCellDto,
   type TargetsColumnDto,
   type TargetsGridDto,
@@ -117,6 +118,7 @@ export class TargetsGridService {
             fullName: user.fullName,
             role: user.role,
             team,
+            group: null,
             cells: cellsOf(targets, () => true),
           },
         ],
@@ -133,19 +135,32 @@ export class TargetsGridService {
       lead = await this.leadOf(db, leadId);
     }
 
-    const rowUsers = lead
-      ? await this.membersOf(db, lead)
-      : (
-          await db.user.findMany({
-            where: {
-              deletedAt: null,
-              role: { in: [...TEAM_LEAD_ROLES] },
-              ...(editScope ? { id: { in: editScope } } : {}),
-            },
-            select: { id: true, fullName: true, role: true },
-            orderBy: [{ role: 'asc' }, { fullName: 'asc' }],
-          })
-        ).map((u) => ({ ...u, team: true }));
+    const rowUsers: {
+      id: string;
+      fullName: string;
+      role: Role;
+      team: boolean;
+      group: TargetsRowGroup | null;
+    }[] = lead
+      ? (await this.membersOf(db, lead)).map((u) => ({ ...u, group: null }))
+      : [
+          ...(
+            await db.user.findMany({
+              where: {
+                deletedAt: null,
+                role: { in: [...TEAM_LEAD_ROLES] },
+                ...(editScope ? { id: { in: editScope } } : {}),
+              },
+              select: { id: true, fullName: true, role: true },
+              orderBy: [{ role: 'asc' }, { fullName: 'asc' }],
+            })
+          ).map((u) => ({ ...u, team: true, group: null })),
+          ...(await this.withoutLead(db, editScope)).map((u) => ({
+            ...u,
+            team: false,
+            group: 'noSupervisor' as const,
+          })),
+        ];
 
     const memberIds = rowUsers.filter((u) => !u.team).map((u) => u.id);
     const teamIds = rowUsers.filter((u) => u.team).map((u) => u.id);
@@ -162,6 +177,7 @@ export class TargetsGridService {
       fullName: u.fullName,
       role: u.role,
       team: u.team,
+      group: u.group,
       cells: cellsOf(targets, (t) => (u.team ? t.teamManagerId === u.id : t.userId === u.id)),
     }));
 
@@ -549,6 +565,35 @@ export class TargetsGridService {
       ];
     }
     return users.filter(sellers).map((u) => ({ ...u, team: false }));
+  }
+
+  /**
+   * The company view's "Sans superviseur" rows: live vendeurs and pré-vendeurs whose
+   * manager is no live supervisor or chef de zone (none, the owner, a manager...). No team
+   * grid shows them, so the office types their targets here. Inside `editScope` when the
+   * caller has one.
+   */
+  private async withoutLead(db: Db, editScope: readonly string[] | null) {
+    const users = await db.user.findMany({
+      where: {
+        deletedAt: null,
+        role: { in: [...FIELD_SELLER_ROLES] },
+        ...(editScope ? { id: { in: [...editScope] } } : {}),
+      },
+      select: {
+        id: true,
+        fullName: true,
+        role: true,
+        manager: { select: { role: true, deletedAt: true } },
+      },
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+    });
+    return users
+      .filter(
+        (u) =>
+          !u.manager || u.manager.deletedAt !== null || !TEAM_LEAD_ROLES.includes(u.manager.role),
+      )
+      .map(({ id, fullName, role }) => ({ id, fullName, role }));
   }
 
   /**

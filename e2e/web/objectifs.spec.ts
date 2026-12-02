@@ -73,6 +73,7 @@ let sellerSession: Session;
 let supervisor: Staff;
 let sellerA: Staff;
 let sellerB: Staff;
+let loneSeller: Staff;
 let familyId: string;
 let cartonUnitId: string;
 let productOne: { id: string };
@@ -219,6 +220,8 @@ test.beforeAll(async ({ browser }, info) => {
   supervisor = await invite('SUPERVISOR', 'Superviseur', null);
   sellerA = await invite('SELLER', 'Vendeur Alpha', supervisor.id);
   sellerB = await invite('SELLER', 'Vendeur Beta', supervisor.id);
+  // No supervisor and no chef de zone: the office types his targets in its company view.
+  loneSeller = await invite('SELLER', 'Vendeur Seul', null);
   familyId = (await api<{ id: string }>('/categories', 'POST', { name: uniq('Boissons ') })).id;
   productOne = await api<{ id: string }>('/products', 'POST', productBody('Eau 1.5L', true));
   productTwo = await api<{ id: string }>('/products', 'POST', productBody('Jus 1L', true));
@@ -238,6 +241,7 @@ test.beforeAll(async ({ browser }, info) => {
     },
     { userId: sellerA.id, metric: 'CAISSES', scope: null, value: '100' },
     { userId: sellerA.id, metric: 'CA_TTC', scope: null, value: '400000' },
+    { userId: loneSeller.id, metric: 'CAISSES', scope: null, value: '5' },
   ]);
   await putTargets(lastMonth(), [
     { userId: sellerA.id, metric: 'CAISSES', scope: null, value: '77' },
@@ -437,6 +441,24 @@ for (const locale of ['ar', 'fr'] as const) {
     await expect.poll(() => caissesOf(thisMonth(), sellerB)).toBe('40.000');
     expect(await caissesOf(thisMonth(), sellerA)).toBe('100.000');
     await check(page, 'grid-copied', locale, false);
+  });
+
+  test(`grid: the company view groups the sellers with no supervisor, ${locale}`, async () => {
+    const t = labels(locale).objectives;
+    const page = await open(owner, locale, '/objectifs');
+    const group = page.getByTestId('group-no-supervisor');
+    await expect(group).toContainText(t['noSupervisor']!);
+    const key = `u:${loneSeller.id}`;
+    if (isPhone(page)) {
+      await expect(page.getByTestId(`pick-${key}`)).toContainText(loneSeller.name);
+      await centre(group);
+      await check(page, 'grid-no-supervisor', locale);
+      await pick(page, key);
+    } else {
+      await expect(page.getByTestId(`row-${key}`)).toContainText(loneSeller.name);
+      await check(page, 'grid-no-supervisor', locale);
+    }
+    await expect(cell(page, key, 'total', 'C')).toHaveValue('5.000');
   });
 
   test(`grid: a seller reads his own row and cannot change it, ${locale}`, async () => {

@@ -4761,6 +4761,8 @@
     "thisMonth": "Ce mois",
     "lastMonth": "Mois dernier",
     "q4Title": "Moyenne mensuelle octobre à décembre de l'an dernier",
-    "trendTitle": "12 derniers mois"
+    "trendTitle": "12 derniers mois",
+    "noSupervisor": "Sans superviseur",
+    "noSupervisorHelp": "Vendeurs et pré-vendeurs sans superviseur ni chef de zone"
   }
 }
