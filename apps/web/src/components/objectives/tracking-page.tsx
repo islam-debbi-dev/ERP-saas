@@ -380,7 +380,7 @@ function Activity({ totals }: { totals: ObjectiveFiguresDto }) {
   return (
     <Card className="gap-3 p-4" data-testid="activity">
       <h2 className="text-base font-semibold">{t('activityTitle')}</h2>
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {tiles.map((x) => (
           <div
             key={x.id}

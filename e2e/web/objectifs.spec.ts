@@ -556,6 +556,19 @@ for (const locale of ['ar', 'fr'] as const) {
     // Amounts of a real company: no number leaves its cell or covers another one.
     expect.soft(await longAmountProblems(page)).toEqual([]);
     await check(page, 'suivi-long', locale);
+    // The computer project also looks at the widths between a phone and a wide screen.
+    const size = page.viewportSize()!;
+    if (size.width < 1280) return;
+    for (const width of [640, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: size.height });
+      await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width);
+      // Below 768 px the tables become cards: wait for the one this width shows.
+      await expect(page.locator('ul[data-testid="members-table"]')).toHaveCount(width < 768 ? 1 : 0);
+      await page.waitForTimeout(400);
+      expect.soft(await longAmountProblems(page), `long amounts at ${width} px`).toEqual([]);
+      await check(page, 'suivi-long', locale);
+    }
+    await page.setViewportSize(size);
   });
 
   test(`calendar: a weekday is toggled and saved, ${locale}`, async () => {
