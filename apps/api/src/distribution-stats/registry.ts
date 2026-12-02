@@ -427,6 +427,9 @@ export const FACTS: Record<FactKey, FactDef> = {
    * What makes a day worked (phase 40e): the validated BL (and direct factures) and the
    * visits that were not corrected, one row each, on the days the company works. The member
    * is the seller of the sale or of the visit; `daysWorked` counts distinct (member, day).
+   * A BL is on its validation day, except the BL of a pré-vente commande: it is on the day
+   * the commande was taken (confirmed, else created, Algiers day), the day the pré-vendeur
+   * worked, never on the day it was delivered.
    */
   workActivity: {
     has: { client: true, product: false, team: true },
@@ -436,6 +439,15 @@ export const FACTS: Record<FactKey, FactDef> = {
                NULL::uuid AS "productId", ${saleTeamColumns()}
         FROM sales s
         WHERE ${counted(ctx)} AND ${within('s."validatedAt"', ctx.start, ctx.end)}
+          AND NOT EXISTS (
+            SELECT 1 FROM orders o WHERE o."tenantId" = s."tenantId" AND o."saleId" = s.id)
+        UNION ALL
+        SELECT COALESCE(o."confirmedAt", o."createdAt"), s."warehouseId", s."clientId",
+               NULL::uuid, ${saleTeamColumns()}
+        FROM sales s
+        JOIN orders o ON o."tenantId" = s."tenantId" AND o."saleId" = s.id
+        WHERE ${counted(ctx)}
+          AND ${within('COALESCE(o."confirmedAt", o."createdAt")', ctx.start, ctx.end)}
         UNION ALL
         SELECT v."startedAt", v."vehicleId", v."clientId", NULL::uuid, v."sellerId",
                NULL::uuid, NULL::uuid, FALSE, v."routeId"

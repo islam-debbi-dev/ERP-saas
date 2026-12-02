@@ -92,8 +92,9 @@ export const STAT_MEASURES = {
   /**
    * Jours travaillés (SVP, phase 40e): distinct (member, working day) with at least one
    * visit (not corrected) or one validated BL by the member. Only the days of the work
-   * calendar count (not a weekly off day, not a holiday). Over several members it is the
-   * number of member-days.
+   * calendar count (not a weekly off day, not a holiday). The BL of a pré-vente commande
+   * counts on the day the commande was taken, not on its delivery. Over several members it
+   * is the number of member-days.
    */
   daysWorked: { unit: StatUnit.COUNT, additivity: 'distinct' },
   /** Clients actifs (POS): distinct clients with ≥ 1 BL in the period. */

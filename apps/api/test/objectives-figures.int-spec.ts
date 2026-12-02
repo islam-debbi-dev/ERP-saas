@@ -1140,4 +1140,53 @@ describe('objectives figures (phase 40e)', () => {
       expect(groups.get(null)).toBe('2');
     });
   });
+
+  // ------------------------------------------------------------------ pré-vente days worked
+
+  describe('days worked of a pré-vendeur whose commandes are delivered later (May 2027)', () => {
+    // May 2027: Saturday 1, Sunday 2, Monday 3, Tuesday 4; today Thursday the 6th, 5 elapsed.
+    const MAY = '2027-05';
+    const MAY_TODAY = '2027-05-06';
+    const qmay = (extra = '') => `period=${MAY}${extra}`;
+    const at = (day: string) => new Date(`${day}T09:00:00.000Z`);
+
+    it('counts the BL of a commande on the day it was taken, a van sale on its validation day', async () => {
+      const supD = await member(d, 'SUPERVISOR');
+      const px = await member(d, 'PREVENDEUR', supD.id);
+      const vx = await member(d, 'SELLER', supD.id);
+      const deliveredOn = ['2027-05-03', '2027-05-04'];
+      for (const day of deliveredOn) {
+        clock.set('2027-05-02');
+        const cx = await client(`Commande ${day}`);
+        const order = (
+          await as(px)
+            .post('/orders', { clientId: cx.id, lines: [{ productId: p1, unitId: carton, qty: '1' }] })
+            .expect(201)
+        ).body as { id: string };
+        const confirmed = (await as(px).post(`/orders/${order.id}/confirm`, {}).expect(200))
+          .body as { lines: { id: string }[] };
+        clock.set(day);
+        await as(d)
+          .post(`/orders/${order.id}/deliver`, {
+            lines: [{ orderLineId: confirmed.lines[0]!.id, qty: '1' }],
+          })
+          .expect(200);
+        // The commande was taken on Sunday; its BL is validated on the day it is delivered.
+        await tamper(t)`UPDATE orders SET "createdAt" = ${at('2027-05-02')},
+          "confirmedAt" = ${at('2027-05-02')} WHERE id = ${order.id}::uuid`;
+        await tamper(t)`UPDATE sales SET "validatedAt" = ${at(day)}
+          WHERE id = (SELECT "saleId" FROM orders WHERE id = ${order.id}::uuid)`;
+      }
+      // A van seller's own BL on Monday.
+      await sell('2027-05-03', vx.id, c3.id, [[p1, carton, '1']]);
+
+      const team = await objectives(supD, qmay(), MAY_TODAY);
+      const row = (id: string) => team.members.find((m) => m.id === id)!;
+      expect(team.calendar).toMatchObject({ elapsed: 5 });
+      // Both BL are his (the counted seller of a commande) and both count on Sunday.
+      expect(row(px.id).nbBl).toBe('2');
+      expect([row(px.id).daysWorked, row(px.id).daysLost]).toEqual(['1', '4']);
+      expect([row(vx.id).daysWorked, row(vx.id).daysLost]).toEqual(['1', '4']);
+    });
+  });
 });
