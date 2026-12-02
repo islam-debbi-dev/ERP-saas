@@ -134,6 +134,8 @@ function ColumnCard({
   const t = useTranslations('objectives');
   const [open, setOpen] = useState(false);
   const col = node.col;
+  // The API gives the whole figure column no label: it reads "Total".
+  const label = col.kind === 'TOTAL' ? t('total') : col.label;
   const hasChildren = node.children.length > 0;
   const body = (
     <div className="grid grid-cols-2 gap-3">
@@ -142,7 +144,7 @@ function ColumnCard({
           <p className="text-sm font-medium">{fig === 'C' ? t('caisses') : t('da')}</p>
           <FigureInput
             testId={`cell-${rowKey}-${col.key}-${fig}`}
-            label={`${rowName}, ${col.label}, ${fig === 'C' ? t('caisses') : t('da')}`}
+            label={`${rowName}, ${label}, ${fig === 'C' ? t('caisses') : t('da')}`}
             value={state.valueOf(rowKey, col.key, fig)}
             fig={fig}
             editable={state.editable}
@@ -175,7 +177,7 @@ function ColumnCard({
           type="button"
           aria-expanded={open}
           data-testid={`toggle-${col.key}`}
-          aria-label={t(open ? 'collapse' : 'expand', { label: col.label })}
+          aria-label={t(open ? 'collapse' : 'expand', { label })}
           onClick={() => setOpen((o) => !o)}
           className="flex min-h-11 w-full items-center gap-2 text-start text-base font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
@@ -184,13 +186,13 @@ function ColumnCard({
           ) : (
             <ChevronRight className="size-5 shrink-0 rtl:rotate-180" aria-hidden />
           )}
-          <span className="min-w-0 flex-1 break-words">{col.label}</span>
+          <span className="min-w-0 flex-1 break-words">{label}</span>
           <span className="text-sm font-normal text-muted-foreground">
             {t('productsCount', { count: node.children.length })}
           </span>
         </button>
       ) : (
-        <p className="break-words text-base font-semibold">{col.label}</p>
+        <p className="break-words text-base font-semibold">{label}</p>
       )}
       {body}
       {hasChildren && open ? (
