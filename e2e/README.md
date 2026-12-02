@@ -32,6 +32,34 @@ The web suite needs the Chromium build: `pnpm install:browsers`.
 
 The results are written to `artifacts/` (`*.md` for the humans, `*.json` for the machines).
 
+## The main Playwright config on a production build
+
+`web/playwright.config.ts` (desktop, mobile, mobile-360) runs against the built API and web
+started by `web-stack.sh`. The launcher raises the API's rate limits and gives a 12 h access
+token through environment variables only: with the app's defaults (30 auth requests a minute
+per address, 900 s token) the run loses tests to `/auth/refresh` 429 and to `TOKEN_EXPIRED`.
+The real app's defaults are not changed.
+
+```bash
+# once, from the repo root
+NEXT_PUBLIC_API_URL=http://localhost:3003 pnpm build
+# a local database erp_e2e (created by you), then its migrations
+E2E_DB_HOST=localhost:5432 e2e/web-stack.sh migrate
+# two terminals
+E2E_DB_HOST=localhost:5432 e2e/web-stack.sh api
+e2e/web-stack.sh web
+# the run: the global setup's super-admin CLI reads DATABASE_URL, so give it the same database
+cd e2e
+DATABASE_URL=postgresql://erp_app:erp_app@localhost:5432/erp_e2e?schema=public \
+DATABASE_URL_MIGRATE=postgresql://erp:erp@localhost:5432/erp_e2e?schema=public \
+API=http://localhost:3003 WEB=http://localhost:3005 \
+npx playwright test --config web/playwright.config.ts
+```
+
+`--project=desktop` (or `mobile`, `mobile-360`) and a spec name narrow the run. A run
+rewrites `artifacts/web.json`: restore it with `git checkout -- artifacts/web.json` when it
+is not meant to change.
+
 ## Audit 02
 
 Audit 02 runs on its own database (`erp_audit02`), with the API connected as `erp_app` so
