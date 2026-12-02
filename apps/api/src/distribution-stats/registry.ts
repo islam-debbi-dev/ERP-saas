@@ -92,7 +92,7 @@ const ALGIERS = Prisma.raw(`'Africa/Algiers'`);
  * - an order taken: the prévendeur's truck, else the order's dépôt; an order to deliver:
  *   its delivery truck, else its dépôt;
  * - a chargement: the truck it loads; a clôture: the session's truck; a planned stop: the
- *   route's truck.
+ *   route's truck (none on a seller route).
  */
 export function vehicleOfSql(fact: FactKey, ctx: FactCtx): Prisma.Sql {
   switch (fact) {
@@ -366,32 +366,61 @@ export const FACTS: Record<FactKey, FactDef> = {
   },
 
   /**
-   * One row per (truck, day, client) planned: the plan of each day, up to today, of the
-   * trucks' routes. What "planned" means is `plannedStopsSql` (tournées, phase 40c);
-   * DISTINCT counts a client once per truck and day. Routes are not versioned: what was
-   * planned before a route or a stop was created is not known.
+   * One row per stop planned up to today. What "planned" means is `plannedStopsSql`
+   * (tournées, phase 40c). Routes are not versioned: what was planned before a route or a
+   * stop was created is not known.
+   * - a truck route: one row per (truck, day, client), a client counted once per truck and
+   *   day; visited when that truck visited the client that day (phase 37);
+   * - a seller route (no truck, the old routes of a pré-vendeur): one row per (seller, day,
+   *   client); visited when that seller visited the client that day, from any truck or none.
+   *   Its truck is none: the "Sans camion" group of the vehicle dimension.
    */
   planned: {
     has: { client: true, product: false, team: true },
-    rows: (ctx) => Prisma.sql`
-      SELECT DISTINCT ON (r."vehicleId", r.day, r."clientId")
-             (r.day::timestamp AT TIME ZONE ${ALGIERS}) AS at,
-             ${vehicleOfSql('planned', ctx)} AS wh, r."clientId", NULL::uuid AS "productId",
-             (vis."clientId" IS NOT NULL) AS visited, COALESCE(vis.success, FALSE) AS success,
-             COALESCE(r."sellerId", drv."userId") AS "sellerId", NULL::uuid AS "fSup",
-             NULL::uuid AS "fArea", FALSE AS frozen, r."routeId" AS "routeId"
-      FROM ${plannedStopsSql({
+    rows: (ctx) => {
+      const stops = plannedStopsSql({
         tenantId: ctx.tenantId,
         from: ctx.from,
         to: ctx.to < ctx.today ? ctx.to : ctx.today,
-      })} r
-      LEFT JOIN (${visitedSql(ctx)}) vis
-        ON vis.wh = r."vehicleId" AND vis."clientId" = r."clientId" AND vis.vday = r.day
-      LEFT JOIN (${ctx.driverIntervals}) drv ON drv."vehicleId" = r."vehicleId"
-        AND drv."fromAt" < ((r.day + 1)::timestamp AT TIME ZONE ${ALGIERS})
-        AND (drv."toAt" IS NULL OR drv."toAt" >= ((r.day + 1)::timestamp AT TIME ZONE ${ALGIERS}))
-      WHERE r."vehicleId" IS NOT NULL
-      ORDER BY r."vehicleId", r.day, r."clientId", r."routeId"`,
+      });
+      return Prisma.sql`
+      SELECT * FROM (
+        SELECT DISTINCT ON (r."vehicleId", r.day, r."clientId")
+               (r.day::timestamp AT TIME ZONE ${ALGIERS}) AS at,
+               ${vehicleOfSql('planned', ctx)} AS wh, r."clientId", NULL::uuid AS "productId",
+               (vis."clientId" IS NOT NULL) AS visited, COALESCE(vis.success, FALSE) AS success,
+               COALESCE(r."sellerId", drv."userId") AS "sellerId", NULL::uuid AS "fSup",
+               NULL::uuid AS "fArea", FALSE AS frozen, r."routeId" AS "routeId"
+        FROM ${stops} r
+        LEFT JOIN (${visitedSql(ctx)}) vis
+          ON vis.wh = r."vehicleId" AND vis."clientId" = r."clientId" AND vis.vday = r.day
+        LEFT JOIN (${ctx.driverIntervals}) drv ON drv."vehicleId" = r."vehicleId"
+          AND drv."fromAt" < ((r.day + 1)::timestamp AT TIME ZONE ${ALGIERS})
+          AND (drv."toAt" IS NULL OR drv."toAt" >= ((r.day + 1)::timestamp AT TIME ZONE ${ALGIERS}))
+        WHERE r."vehicleId" IS NOT NULL
+        ORDER BY r."vehicleId", r.day, r."clientId", r."routeId"
+      ) truck_stops
+      UNION ALL
+      SELECT * FROM (
+        SELECT DISTINCT ON (r."sellerId", r.day, r."clientId")
+               (r.day::timestamp AT TIME ZONE ${ALGIERS}) AS at,
+               ${vehicleOfSql('planned', ctx)} AS wh, r."clientId", NULL::uuid AS "productId",
+               (sv."clientId" IS NOT NULL) AS visited, COALESCE(sv.success, FALSE) AS success,
+               r."sellerId" AS "sellerId", NULL::uuid AS "fSup", NULL::uuid AS "fArea",
+               FALSE AS frozen, r."routeId" AS "routeId"
+        FROM ${stops} r
+        LEFT JOIN (
+          SELECT v."sellerId", v."clientId", ${algiersDate('v."startedAt"')} AS vday,
+                 bool_or(v.outcome IN ('SALE', 'ORDER')) AS success
+          FROM visits v
+          WHERE v."tenantId" = ${uuid(ctx.tenantId)}
+            AND ${within('v."startedAt"', ctx.start, ctx.end)} AND ${liveVisit}
+          GROUP BY 1, 2, 3
+        ) sv ON sv."sellerId" = r."sellerId" AND sv."clientId" = r."clientId" AND sv.vday = r.day
+        WHERE r."vehicleId" IS NULL AND r."sellerId" IS NOT NULL
+        ORDER BY r."sellerId", r.day, r."clientId", r."routeId"
+      ) seller_stops`;
+    },
   },
 
   /**

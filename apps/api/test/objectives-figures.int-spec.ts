@@ -1063,4 +1063,81 @@ describe('objectives figures (phase 40e)', () => {
       expect(company.totals.da.realisation).toBe('8568.00');
     });
   });
+
+  // ------------------------------------------------------------------ a pré-vendeur's own route
+
+  describe('a pré-vendeur with his own route (April 2027)', () => {
+    // April 2027: Tuesdays 6 and 13, Wednesdays 7 and 14 up to Thursday the 15th.
+    const APRIL = '2027-04';
+    const APR_TODAY = '2027-04-15';
+    const qa = (extra = '') => `period=${APRIL}${extra}`;
+
+    it('counts the stops of his seller route as his planned visits, in his team too', async () => {
+      const supC = await member(d, 'SUPERVISOR');
+      const vx = await member(d, 'SELLER', supC.id);
+      const px = await member(d, 'PREVENDEUR', supC.id);
+      const ca = await client('Avril A');
+      const cb = await client('Avril B');
+      const cp = await client('Avril pré-vente');
+      const tx = await truck(vx.id);
+      // The vendeur: his truck route, 2 clients on Tuesday and Wednesday, 4 days: 8 stops.
+      await route({ vehicleId: tx.id }, [ca.id, cb.id], seg1);
+      // The pré-vendeur: his own seller route (no truck), 1 client on Tuesday: 2 stops.
+      const own = (
+        await as(d)
+          .post(
+            '/routes',
+            { name: `Route ${++seq}`, weekdays: [2], segmentId: seg2, sellerId: px.id },
+            null,
+          )
+          .expect(201)
+      ).body as RouteDto;
+      await as(d).put(`/routes/${own.id}/stops`, { clientIds: [cp.id] }).expect(200);
+      await visit('2027-04-06', vx.id, ca.id, 'NO_SALE');
+      await visit('2027-04-06', vx.id, cb.id, 'NO_SALE');
+      await visit('2027-04-07', vx.id, ca.id, 'NO_SALE');
+      await visit('2027-04-06', px.id, cp.id, 'NO_SALE');
+      await visit('2027-04-13', px.id, cp.id, 'NO_SALE');
+
+      const mine = await objectives(px, qa(), APR_TODAY);
+      expect(mine.totals).toMatchObject({
+        visitsPlanned: '2',
+        visitsDone: '2',
+        coverage: '100.0',
+      });
+      const team = await objectives(supC, qa(), APR_TODAY);
+      expect(team.members.find((m) => m.id === vx.id)).toMatchObject({
+        visitsPlanned: '8',
+        visitsDone: '3',
+        coverage: '37.5',
+      });
+      expect(team.members.find((m) => m.id === px.id)).toMatchObject({
+        visitsPlanned: '2',
+        coverage: '100.0',
+      });
+      // 5 done of 10 planned.
+      expect(team.totals).toMatchObject({
+        visitsPlanned: '10',
+        visitsDone: '5',
+        coverage: '50.0',
+      });
+      // By truck, his stops are under "Sans camion"; the groups add up to the total.
+      const engine = t.app.get(StatsQueryService);
+      clock.set(APR_TODAY);
+      const byTruck = await tenantContext.run({ tenantId: d.tenantId }, () =>
+        engine.run({
+          range: { from: `${APRIL}-01`, to: `${APRIL}-30` },
+          measures: ['visitsPlanned'],
+          sets: [[], ['vehicle']],
+          filters: { supervisorIds: [supC.id] },
+          reach: { warehouseIds: null, defaultWarehouseId: null },
+          finance: false,
+        }),
+      );
+      const groups = new Map(byTruck.sets[1]!.map((r) => [r.keys[0], r.cells[0]!.value]));
+      expect(byTruck.sets[0]![0]!.cells[0]!.value).toBe('10');
+      expect(groups.get(tx.id)).toBe('8');
+      expect(groups.get(null)).toBe('2');
+    });
+  });
 });
