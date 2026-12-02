@@ -22,6 +22,7 @@ import {
   type CreatePlanInput,
   createPlanSchema,
   Feature,
+  Permission,
   type IncentivePlanDto,
   type IncentiveRunDetailDto,
   type IncentiveRunDto,
@@ -50,7 +51,7 @@ import {
   TEAM_LEAD_ROLES,
 } from '@erp/shared';
 import type { CurrentUserInfo } from '../auth/auth.types';
-import { CurrentUser, RequireFeature, Roles } from '../auth/decorators';
+import { CurrentUser, RequireFeature, RequirePermission, Roles } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { MANAGERS } from './incentive-common';
 import { ObjectivesService } from './objectives.service';
@@ -88,9 +89,10 @@ export class SalesTargetsController {
 }
 
 /**
- * The SVP targets grid (phase 40e): caisses and DA per member and column. Reading needs no
- * permission (anyone sees his own row); entering needs TARGETS_EDIT, checked in the service
- * against the caller's team (`ScopeService.targetEditScope`).
+ * The SVP targets grid (phase 40e): caisses and DA per member and column. Opening it needs
+ * TARGETS_VIEW, which TARGETS_EDIT always brings (owner decision); what is read keeps its
+ * scope (without TARGETS_EDIT his own row). Entering needs TARGETS_EDIT, checked in the
+ * service against the caller's team (`ScopeService.targetEditScope`).
  */
 @Controller('targets')
 @RequireFeature(Feature.INCENTIVES)
@@ -98,6 +100,7 @@ export class TargetsGridController {
   constructor(private readonly grid: TargetsGridService) {}
 
   @Get()
+  @RequirePermission(Permission.TARGETS_VIEW)
   get(
     @Query(new ZodValidationPipe(targetsGridQuerySchema)) query: TargetsGridQuery,
     @CurrentUser() user: CurrentUserInfo,

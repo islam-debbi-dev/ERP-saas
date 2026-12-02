@@ -12,6 +12,7 @@ import {
   type ObjectiveMemberRowDto,
   type ObjectiveScope,
   type ObjectivesDto,
+  Permission,
   Role,
 } from '@erp/shared';
 import { Amount } from '@/components/shared/amount';
@@ -24,7 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth } from '@/lib/auth';
+import { useAuth, usePermission } from '@/lib/auth';
 import { currentMonth } from '@/lib/incentives';
 import { formatFigure, useObjectives } from '@/lib/objectives';
 import { useSellers } from '@/lib/sales-force';
@@ -68,6 +69,7 @@ function Page() {
   const query = useObjectives(period, scope.scope, scope.id);
   const data = query.data;
   const isWide = role === Role.OWNER || role === Role.MANAGER;
+  const seesTargets = usePermission(Permission.TARGETS_VIEW);
   const drilled = scope.scope !== null;
 
   const options = useMemo(() => {
@@ -91,15 +93,20 @@ function Page() {
       <PageHeader
         title={t('trackTitle')}
         description={data?.subject ? data.subject.fullName : t('trackSubtitle')}
-        more={[
-          {
-            label: t('backToTargets'),
-            icon: ArrowLeft,
-            flipIcon: true,
-            tone: 'ghost',
-            href: '/objectifs',
-          },
-        ]}
+        more={
+          // The grid opens with TARGETS_VIEW only (phase 40e): no link to a refused page.
+          seesTargets
+            ? [
+                {
+                  label: t('backToTargets'),
+                  icon: ArrowLeft,
+                  flipIcon: true,
+                  tone: 'ghost',
+                  href: '/objectifs',
+                },
+              ]
+            : []
+        }
       />
 
       <Card className="grid gap-3 p-4 sm:grid-cols-2">

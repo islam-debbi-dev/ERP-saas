@@ -522,6 +522,51 @@ describe('targets grid (phase 40e)', () => {
       expect(g.rows.map((r) => r.id)).toEqual([sup2.id]);
       await as(d).put(`/users/${sup2.id}/permissions`, { grants: [], revokes: [] }).expect(200);
     });
+
+    it('opening the grid needs TARGETS_VIEW (or TARGETS_EDIT); what is read keeps its scope', async () => {
+      const relogin = async (who: Member, ip: string): Promise<Member> => {
+        const email = (
+          await asTenant(d.tenantId, () =>
+            t.prisma.db.user.findUniqueOrThrow({ where: { id: who.id } }),
+          )
+        ).email;
+        const res = await t
+          .http()
+          .post('/auth/login')
+          .set('X-Forwarded-For', ip)
+          .send({ email, password: 'Password123!' })
+          .expect(200);
+        return { id: who.id, auth: res.body as AuthResponse };
+      };
+      const keeper = await member(d, 'STOREKEEPER');
+      const livreur = await member(d, 'LIVREUR');
+      for (const who of [keeper, livreur]) {
+        const res = await as(who).get(`/targets?period=${APR}`);
+        expect(res.status).toBe(403);
+        expect((res.body as { code: string }).code).toBe('FORBIDDEN');
+      }
+      // Granted the view, the storekeeper reads his own row only.
+      await as(d)
+        .put(`/users/${keeper.id}/permissions`, { grants: ['TARGETS_VIEW'], revokes: [] })
+        .expect(200);
+      const viewer = await grid(await relogin(keeper, '10.48.250.3'), APR);
+      expect(viewer.canEdit).toBe(false);
+      expect(viewer.rows.map((r) => r.id)).toEqual([keeper.id]);
+      // A seller whose view is taken away is refused; a supervisor keeps it with the edit.
+      await as(d)
+        .put(`/users/${a2.id}/permissions`, { grants: [], revokes: ['TARGETS_VIEW'] })
+        .expect(200);
+      expect(
+        (await as(await relogin(a2, '10.48.250.4')).get(`/targets?period=${APR}`)).status,
+      ).toBe(403);
+      await as(d)
+        .put(`/users/${sup1.id}/permissions`, { grants: [], revokes: ['TARGETS_VIEW'] })
+        .expect(200);
+      expect((await grid(await relogin(sup1, '10.48.250.5'), APR)).canEdit).toBe(true);
+      for (const id of [a2.id, sup1.id]) {
+        await as(d).put(`/users/${id}/permissions`, { grants: [], revokes: [] }).expect(200);
+      }
+    });
   });
 
   describe('bulk write', () => {

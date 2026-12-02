@@ -18,7 +18,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildFixture, uniq, type Fixture } from '../api/fixture.ts';
-import { call, idemKey } from '../lib/http.ts';
+import { call, idemKey, request as rawRequest } from '../lib/http.ts';
 import { totp } from '../lib/totp.ts';
 import { expectNoHorizontalOverflow } from './mobile-helpers.ts';
 
@@ -32,6 +32,7 @@ const ADMIN_FILE = fileURLToPath(new URL('../.auth/admin.json', import.meta.url)
 type Locale = 'ar' | 'fr';
 type Words = Record<string, string>;
 interface Labels {
+  nav: Words;
   errors: Words;
   common: Words;
   objectives: Words;
@@ -70,6 +71,8 @@ interface Grid {
 let fixture: Fixture;
 let owner: Session;
 let sellerSession: Session;
+let keeperSession: Session;
+let keeper: Staff;
 let supervisor: Staff;
 let sellerA: Staff;
 let sellerB: Staff;
@@ -222,6 +225,8 @@ test.beforeAll(async ({ browser }, info) => {
   sellerB = await invite('SELLER', 'Vendeur Beta', supervisor.id);
   // No supervisor and no chef de zone: the office types his targets in its company view.
   loneSeller = await invite('SELLER', 'Vendeur Seul', null);
+  // A storekeeper holds neither TARGETS_VIEW nor TARGETS_EDIT.
+  keeper = await invite('STOREKEEPER', 'Magasinier', null);
   familyId = (await api<{ id: string }>('/categories', 'POST', { name: uniq('Boissons ') })).id;
   productOne = await api<{ id: string }>('/products', 'POST', productBody('Eau 1.5L', true));
   productTwo = await api<{ id: string }>('/products', 'POST', productBody('Jus 1L', true));
@@ -269,10 +274,11 @@ test.beforeAll(async ({ browser }, info) => {
 
   owner = await signIn(browser, fixture.session.email, info.project.use);
   sellerSession = await signIn(browser, sellerA.email, info.project.use);
+  keeperSession = await signIn(browser, keeper.email, info.project.use);
 });
 
 test.afterAll(async () => {
-  for (const s of [owner, sellerSession]) await s?.context.close();
+  for (const s of [owner, sellerSession, keeperSession]) await s?.context.close();
 });
 
 const accepting = new WeakSet<Page>();
@@ -459,6 +465,28 @@ for (const locale of ['ar', 'fr'] as const) {
       await check(page, 'grid-no-supervisor', locale);
     }
     await expect(cell(page, key, 'total', 'C')).toHaveValue('5.000');
+  });
+
+  test(`menu: no Objectifs entry and the page refused without the permission, ${locale}`, async () => {
+    const nav = labels(locale).nav;
+    const page = keeperSession.page;
+    await keeperSession.context.addCookies([{ name: 'NEXT_LOCALE', value: locale, url: WEB }]);
+    await page.goto('/objectifs');
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByText(nav['forbiddenTitle']!)).toBeVisible();
+    await expect(page.locator('a[href="/objectifs"]')).toHaveCount(0);
+    // The API refuses the grid too.
+    const res = await rawRequest<{ code: string }>(`/targets?period=${thisMonth()}`, {
+      token: keeper.token,
+    });
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('FORBIDDEN');
+    await check(page, 'forbidden', locale);
+    // The owner has the entry (on a computer the menu is on screen).
+    if (!isPhone(owner.page)) {
+      const own = await open(owner, locale, '/objectifs');
+      await expect(own.locator('a[href="/objectifs"]').first()).toBeVisible();
+    }
   });
 
   test(`grid: a seller reads his own row and cannot change it, ${locale}`, async () => {

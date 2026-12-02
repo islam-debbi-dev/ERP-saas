@@ -159,20 +159,14 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         feature: Feature.PROMOTIONS,
         roles: [...PLANNERS, Role.SELLER, Role.PREVENDEUR],
       },
-      // Phase 40e: the SVP targets. A team lead types them, a seller reads his own.
+      // Phase 40e: the SVP targets. A team lead types them, a seller reads his own. The
+      // menu follows the permission, not the role (TARGETS_EDIT brings TARGETS_VIEW).
       {
         key: 'objectives',
         url: '/objectifs',
         icon: Target,
         feature: Feature.INCENTIVES,
-        roles: [
-          Role.OWNER,
-          Role.MANAGER,
-          Role.AREA_MANAGER,
-          Role.SUPERVISOR,
-          Role.SELLER,
-          Role.PREVENDEUR,
-        ],
+        permission: Permission.TARGETS_VIEW,
       },
     ],
   },
@@ -300,6 +294,33 @@ export function currentNavItem(pathname: string): NavItem | undefined {
 }
 
 /**
+ * Pages under a menu item that keep their own rule instead of the item's. The follow-up of
+ * the targets has its own module and scope (phase 40e): the six roles that had it, whatever
+ * TARGETS_VIEW says.
+ */
+const OWN_RULE_PAGES: readonly NavItem[] = [
+  {
+    key: 'objectives',
+    url: '/objectifs/suivi',
+    icon: Target,
+    feature: Feature.DISTRIBUTION_STATS,
+    roles: [
+      Role.OWNER,
+      Role.MANAGER,
+      Role.AREA_MANAGER,
+      Role.SUPERVISOR,
+      Role.SELLER,
+      Role.PREVENDEUR,
+    ],
+  },
+];
+
+/** The item whose rule a path follows: an own-rule page first, else its menu item. */
+function ruleOf(pathname: string): NavItem | undefined {
+  return OWN_RULE_PAGES.find((p) => matches(pathname, p.url)) ?? currentNavItem(pathname);
+}
+
+/**
  * Whether a page is closed to this user: the menu item that owns the path is reserved to
  * other roles (`access` when the item has one, its `roles` otherwise), or needs a
  * permission he lacks. This is the menu's rule for a URL typed or kept from another
@@ -315,7 +336,7 @@ export function routeForbidden(
   role: Role,
   permissions: readonly Permission[],
 ): boolean {
-  const item = currentNavItem(pathname);
+  const item = ruleOf(pathname);
   if (!item) return false;
   if (item.feature && !features.includes(item.feature)) return false;
   const allowed = item.access ?? item.roles;

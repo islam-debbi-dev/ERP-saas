@@ -1704,6 +1704,10 @@
       "label": "Approve bonuses",
       "help": "Approve the month’s bonus calculation (the owner always can)."
     },
+    "TARGETS_VIEW": {
+      "label": "Open the targets in caisses and DA",
+      "help": "See the Objectifs menu and page: each user reads what his role allows (a seller his own targets). Entering targets always gives it."
+    },
     "TARGETS_EDIT": {
       "label": "Enter caisses and DA targets",
       "help": "Enter the monthly targets of the grid: a supervisor for his team, a chef de zone for his area, the manager for everyone."

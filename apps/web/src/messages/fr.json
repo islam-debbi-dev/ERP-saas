@@ -1704,6 +1704,10 @@
       "label": "Valider les primes",
       "help": "Valider le calcul des primes du mois (le gérant le peut toujours)."
     },
+    "TARGETS_VIEW": {
+      "label": "Ouvrir les objectifs en caisses et en DA",
+      "help": "Voir le menu et la page Objectifs : chacun y lit ce que son rôle permet (un vendeur ses propres objectifs). Saisir les objectifs le donne toujours."
+    },
     "TARGETS_EDIT": {
       "label": "Saisir les objectifs en caisses et en DA",
       "help": "Saisir les objectifs mensuels de la grille : le superviseur pour son équipe, le chef de zone pour sa zone, le gérant pour tous."
