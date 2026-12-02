@@ -980,9 +980,11 @@ describe('pré-vente QA (phase 40d, independent)', () => {
       await route(pre.id, 'Jeudi', [y, x], [weekdayOf(thu)]);
       const take = async (clientId: string, instant: string) => {
         clock.utc(instant);
-        const order = await draft(pre, clientId);
+        // Delivered on the Saturday the test reads, whatever day it is confirmed.
+        const order = await draft(pre, clientId, { requestedDate: addDays(wed, 3) });
         await takenAt(order.id, instant);
-        clock.set(thu, 300);
+        // Confirmed at that instant: the day taken is the confirmation day, else the
+        // creation day (owner decision, 40e).
         await confirm(supA, order.id);
         return order.id;
       };
@@ -1009,7 +1011,7 @@ describe('pré-vente QA (phase 40d, independent)', () => {
       ]);
     });
 
-    it('uses the changes of the day taken, not of the day confirmed', async () => {
+    it('uses the changes of the day taken, not of a later day', async () => {
       const s = await setup(13);
       const x = await s.take(s.x, `${s.wed}T09:00:00.000Z`);
       const y = await s.take(s.y, `${s.wed}T09:01:00.000Z`);

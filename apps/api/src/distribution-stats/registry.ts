@@ -1,6 +1,7 @@
 import { type StatDimension, type StatGroupBy, type StatMeasure } from '@erp/shared';
 import { Prisma } from '../generated/prisma/client';
 import { countedSale, within } from '../reports/reports-sql';
+import { commandeTakenAtColumn, commandeTakenAtSql } from '../tournees/commande-day.sql';
 import { plannedStopsSql } from '../tournees/planned-stops.sql';
 
 /**
@@ -31,6 +32,7 @@ export type FactKey =
   | 'visits'
   | 'noSale'
   | 'planned'
+  | 'workActivity'
   | 'orders'
   | 'openOrders'
   | 'deliveries'
@@ -47,6 +49,10 @@ export interface FactCtx {
   to: string;
   /** Today in Algiers: no stop is "planned and missed" on a day that has not come. */
   today: string;
+  /** The days of the period the company works (work calendar), as `YYYY-MM-DD`. */
+  workDays: string[];
+  /** Who drove each truck when (`VehiclesService.driverIntervalsSql`). */
+  driverIntervals: Prisma.Sql;
   /**
    * The truck a versement belongs to, on the alias `py` (payments): the joins it needs and
    * the expression (`VehiclesService.vehicleOfPayment`, which reads the driver history).
@@ -59,6 +65,11 @@ export interface FactHas {
   client: boolean;
   product: boolean;
   reason?: boolean;
+  /**
+   * The row carries the seller (`"sellerId"`), the frozen team (`"fSup"`, `"fArea"`, read
+   * only when `frozen`) and the route (`"routeId"`): see `saleTeamColumns`.
+   */
+  team?: boolean;
 }
 
 export interface FactDef {
@@ -82,7 +93,7 @@ const ALGIERS = Prisma.raw(`'Africa/Algiers'`);
  * - an order taken: the prévendeur's truck, else the order's dépôt; an order to deliver:
  *   its delivery truck, else its dépôt;
  * - a chargement: the truck it loads; a clôture: the session's truck; a planned stop: the
- *   route's truck.
+ *   route's truck (none on a seller route).
  */
 export function vehicleOfSql(fact: FactKey, ctx: FactCtx): Prisma.Sql {
   switch (fact) {
@@ -102,6 +113,8 @@ export function vehicleOfSql(fact: FactKey, ctx: FactCtx): Prisma.Sql {
       return Prisma.sql`v."vehicleId"`;
     case 'planned':
       return Prisma.sql`r."vehicleId"`;
+    case 'workActivity':
+      return Prisma.sql`x.wh`;
     case 'orders':
       return Prisma.sql`COALESCE(o."vehicleId", o."warehouseId")`;
     case 'openOrders':
@@ -137,11 +150,11 @@ function roundingRows(
   const d = Prisma.raw(on.doc);
   const raw = rawLineTtc(on.line, 's');
   return Prisma.sql`
-    SELECT x.at, x.wh, x."clientId", x."productId", x.ttc
+    SELECT x.at, x.wh, x."clientId", x."productId", x.ttc, ${teamOfX}
     FROM (
       SELECT ${Prisma.raw(on.at)} AS at, ${vehicleOfSql(fact, ctx)} AS wh, s."clientId",
              (MAX(ARRAY[${Prisma.raw(on.order)}, ${l}."productId"::text]))[2]::uuid AS "productId",
-             ${d}."totalTtc" - SUM(${raw}) AS ttc
+             ${d}."totalTtc" - SUM(${raw}) AS ttc, ${saleTeamColumns()}
       FROM ${on.lines}
       WHERE ${where}
       GROUP BY ${d}.id, s.id
@@ -154,12 +167,41 @@ const liveVisit = Prisma.sql`NOT EXISTS (SELECT 1 FROM visits c WHERE c."correct
 const algiersDate = (column: string) =>
   Prisma.sql`(${Prisma.raw(column)} AT TIME ZONE ${ALGIERS})::date`;
 
+/**
+ * The caisses of a line (phase 40e): the value frozen at validation, else quantity / the
+ * factor of the product's current caisse unit (an estimate, `cest`), else unknown (`cunk`).
+ * `su` is the product's caisse unit (`LEFT JOIN product_units su ON su.id = p0."statsUnitId"`).
+ */
+const caissesColumns = (line: string) => {
+  const l = Prisma.raw(line);
+  return Prisma.sql`COALESCE(${l}.caisses, ROUND(${l}."qtyBase" / su."factorToBase", 3)) AS cs,
+    (${l}.caisses IS NULL AND su.id IS NOT NULL) AS cest,
+    (${l}.caisses IS NULL AND su.id IS NULL) AS cunk`;
+};
+
+/**
+ * The team columns of a fact built on a sale (alias `s`): who made it, the supervisor and
+ * chef de zone frozen on it (valid when `frozen`: a sale from before phase 40e reads
+ * today's hierarchy instead, see `StatsQueryService.frame`), and its route. An old sale
+ * without a seller counts for its creator, as everywhere in the figures.
+ */
+const saleTeamColumns = (alias = 's') => {
+  const a = Prisma.raw(alias);
+  return Prisma.sql`COALESCE(${a}."sellerId", ${a}."createdBy") AS "sellerId",
+    ${a}."supervisorId" AS "fSup", ${a}."areaManagerId" AS "fArea",
+    (${a}."teamFrozenAt" IS NOT NULL) AS frozen, ${a}."routeId" AS "routeId"`;
+};
+/** The same columns, read back from a subquery `x` (`roundingRows`). */
+const teamOfX = Prisma.sql`x."sellerId", x."fSup", x."fArea", x.frozen, x."routeId"`;
+
 /** Distinct (truck, client, day) of the visits of the period, with "had a sale or an order". */
 function visitedSql(ctx: FactCtx): Prisma.Sql {
   return Prisma.sql`
     SELECT MIN(v."startedAt") AS at, ${vehicleOfSql('visits', ctx)} AS wh, v."clientId",
            ${algiersDate('v."startedAt"')} AS vday,
-           bool_or(v.outcome IN ('SALE', 'ORDER')) AS success
+           bool_or(v.outcome IN ('SALE', 'ORDER')) AS success,
+           (array_agg(v."sellerId" ORDER BY v."startedAt", v.id))[1] AS "sellerId",
+           (array_agg(v."routeId" ORDER BY v."startedAt", v.id))[1] AS "routeId"
     FROM visits v
     WHERE v."tenantId" = ${uuid(ctx.tenantId)} AND ${within('v."startedAt"', ctx.start, ctx.end)}
       AND ${liveVisit}
@@ -172,20 +214,20 @@ export const FACTS: Record<FactKey, FactDef> = {
    * each is then a plain scan PostgreSQL can run in parallel.
    */
   sales: {
-    has: { client: true, product: false },
+    has: { client: true, product: false, team: true },
     rows: (ctx) => Prisma.sql`
       SELECT s."validatedAt" AS at, ${vehicleOfSql('sales', ctx)} AS wh, s."clientId",
-             NULL::uuid AS "productId", s."totalTtc" AS ttc
+             NULL::uuid AS "productId", s."totalTtc" AS ttc, ${saleTeamColumns()}
       FROM sales s
       WHERE ${counted(ctx)} AND ${within('s."validatedAt"', ctx.start, ctx.end)}`,
   },
 
   /** The avoirs made in the period on sales that still count, one row per avoir. */
   saleReturns: {
-    has: { client: true, product: false },
+    has: { client: true, product: false, team: true },
     rows: (ctx) => Prisma.sql`
       SELECT r."createdAt" AS at, ${vehicleOfSql('saleReturns', ctx)} AS wh, s."clientId",
-             NULL::uuid AS "productId", r."totalTtc" AS ttc
+             NULL::uuid AS "productId", r."totalTtc" AS ttc, ${saleTeamColumns()}
       FROM sale_returns r JOIN sales s ON s.id = r."saleId"
       WHERE r."tenantId" = ${uuid(ctx.tenantId)} AND ${counted(ctx)}
         AND ${within('r."createdAt"', ctx.start, ctx.end)}`,
@@ -197,23 +239,25 @@ export const FACTS: Record<FactKey, FactDef> = {
    * (`est`), else unknown (`unk`). `ttc` is the line's own TTC: see `saleLineRounding`.
    */
   saleLines: {
-    has: { client: true, product: true },
+    has: { client: true, product: true, team: true },
     rows: (ctx) => Prisma.sql`
       SELECT s."validatedAt" AS at, ${vehicleOfSql('saleLines', ctx)} AS wh, s."clientId",
              l."productId", s.id AS "saleId", ${rawLineTtc('l', 's')} AS ttc,
              COALESCE(l."weightKg", ROUND(l."qtyBase" * p0."weightKg", 3)) AS kg,
              (l."weightKg" IS NULL AND p0."weightKg" IS NOT NULL) AS est,
-             (l."weightKg" IS NULL AND p0."weightKg" IS NULL) AS unk
+             (l."weightKg" IS NULL AND p0."weightKg" IS NULL) AS unk,
+             ${caissesColumns('l')}, ${saleTeamColumns()}
       FROM sale_lines l
       JOIN sales s ON s.id = l."saleId"
       JOIN products p0 ON p0.id = l."productId"
+      LEFT JOIN product_units su ON su.id = p0."statsUnitId"
       WHERE l."tenantId" = ${uuid(ctx.tenantId)} AND ${counted(ctx)}
         AND ${within('s."validatedAt"', ctx.start, ctx.end)}`,
   },
 
   /** The centimes between a sale's TTC and Σ of its lines' TTC (see `roundingRows`). */
   saleLineRounding: {
-    has: { client: true, product: true },
+    has: { client: true, product: true, team: true },
     rows: (ctx) =>
       roundingRows(
         ctx,
@@ -236,10 +280,10 @@ export const FACTS: Record<FactKey, FactDef> = {
    * the number of lines.
    */
   saleDuplicateLines: {
-    has: { client: true, product: true },
+    has: { client: true, product: true, team: true },
     rows: (ctx) => Prisma.sql`
       SELECT s."validatedAt" AS at, ${vehicleOfSql('saleDuplicateLines', ctx)} AS wh,
-             s."clientId", l."productId"
+             s."clientId", l."productId", ${saleTeamColumns()}
       FROM sale_lines l
       JOIN sales s ON s.id = l."saleId"
       WHERE l."tenantId" = ${uuid(ctx.tenantId)} AND ${counted(ctx)}
@@ -252,23 +296,25 @@ export const FACTS: Record<FactKey, FactDef> = {
 
   /** The lines of those avoirs: the weight and (per product) the CA that came back. */
   returnLines: {
-    has: { client: true, product: true },
+    has: { client: true, product: true, team: true },
     rows: (ctx) => Prisma.sql`
       SELECT r."createdAt" AS at, ${vehicleOfSql('returnLines', ctx)} AS wh, s."clientId",
              rl."productId", ${rawLineTtc('rl', 's')} AS ttc,
              COALESCE(rl."weightKg", ROUND(rl."qtyBase" * p0."weightKg", 3)) AS kg,
-             (rl."weightKg" IS NULL AND p0."weightKg" IS NOT NULL) AS est
+             (rl."weightKg" IS NULL AND p0."weightKg" IS NOT NULL) AS est,
+             ${caissesColumns('rl')}, ${saleTeamColumns()}
       FROM sale_return_lines rl
       JOIN sale_returns r ON r.id = rl."returnId"
       JOIN sales s ON s.id = r."saleId"
       JOIN products p0 ON p0.id = rl."productId"
+      LEFT JOIN product_units su ON su.id = p0."statsUnitId"
       WHERE rl."tenantId" = ${uuid(ctx.tenantId)} AND ${counted(ctx)}
         AND ${within('r."createdAt"', ctx.start, ctx.end)}`,
   },
 
   /** The centimes between an avoir's TTC and Σ of its lines' TTC. */
   returnLineRounding: {
-    has: { client: true, product: true },
+    has: { client: true, product: true, team: true },
     rows: (ctx) =>
       roundingRows(
         ctx,
@@ -300,43 +346,117 @@ export const FACTS: Record<FactKey, FactDef> = {
 
   /** One row per (truck, client, day) visited. */
   visits: {
-    has: { client: true, product: false },
+    has: { client: true, product: false, team: true },
     rows: (ctx) => Prisma.sql`
-      SELECT x.at, x.wh, x."clientId", NULL::uuid AS "productId", x.success
+      SELECT x.at, x.wh, x."clientId", NULL::uuid AS "productId", x.success,
+             x."sellerId", NULL::uuid AS "fSup", NULL::uuid AS "fArea", FALSE AS frozen,
+             x."routeId"
       FROM (${visitedSql(ctx)}) x`,
   },
 
   /** Visits that ended without a purchase, with their reason. */
   noSale: {
-    has: { client: true, product: false, reason: true },
+    has: { client: true, product: false, reason: true, team: true },
     rows: (ctx) => Prisma.sql`
       SELECT v."startedAt" AS at, ${vehicleOfSql('noSale', ctx)} AS wh, v."clientId",
-             NULL::uuid AS "productId", v.reason::text AS reason
+             NULL::uuid AS "productId", v.reason::text AS reason, v."sellerId",
+             NULL::uuid AS "fSup", NULL::uuid AS "fArea", FALSE AS frozen, v."routeId"
       FROM visits v
       WHERE v."tenantId" = ${uuid(ctx.tenantId)} AND ${within('v."startedAt"', ctx.start, ctx.end)}
         AND v.outcome = 'NO_SALE' AND ${liveVisit}`,
   },
 
   /**
-   * One row per (truck, day, client) planned: the plan of each day, up to today, of the
-   * trucks' routes. What "planned" means is `plannedStopsSql` (tournées, phase 40c);
-   * DISTINCT counts a client once per truck and day. Routes are not versioned: what was
-   * planned before a route or a stop was created is not known.
+   * One row per stop planned up to today. What "planned" means is `plannedStopsSql`
+   * (tournées, phase 40c). Routes are not versioned: what was planned before a route or a
+   * stop was created is not known.
+   * - a truck route: one row per (truck, day, client), a client counted once per truck and
+   *   day; visited when that truck visited the client that day (phase 37);
+   * - a seller route (no truck, the old routes of a pré-vendeur): one row per (seller, day,
+   *   client); visited when that seller visited the client that day, from any truck or none.
+   *   Its truck is none: the "Sans camion" group of the vehicle dimension.
    */
   planned: {
-    has: { client: true, product: false },
-    rows: (ctx) => Prisma.sql`
-      SELECT DISTINCT (r.day::timestamp AT TIME ZONE ${ALGIERS}) AS at,
-             ${vehicleOfSql('planned', ctx)} AS wh, r."clientId", NULL::uuid AS "productId",
-             (vis."clientId" IS NOT NULL) AS visited, COALESCE(vis.success, FALSE) AS success
-      FROM ${plannedStopsSql({
+    has: { client: true, product: false, team: true },
+    rows: (ctx) => {
+      const stops = plannedStopsSql({
         tenantId: ctx.tenantId,
         from: ctx.from,
         to: ctx.to < ctx.today ? ctx.to : ctx.today,
-      })} r
-      LEFT JOIN (${visitedSql(ctx)}) vis
-        ON vis.wh = r."vehicleId" AND vis."clientId" = r."clientId" AND vis.vday = r.day
-      WHERE r."vehicleId" IS NOT NULL`,
+      });
+      return Prisma.sql`
+      SELECT * FROM (
+        SELECT DISTINCT ON (r."vehicleId", r.day, r."clientId")
+               (r.day::timestamp AT TIME ZONE ${ALGIERS}) AS at,
+               ${vehicleOfSql('planned', ctx)} AS wh, r."clientId", NULL::uuid AS "productId",
+               (vis."clientId" IS NOT NULL) AS visited, COALESCE(vis.success, FALSE) AS success,
+               COALESCE(r."sellerId", drv."userId") AS "sellerId", NULL::uuid AS "fSup",
+               NULL::uuid AS "fArea", FALSE AS frozen, r."routeId" AS "routeId"
+        FROM ${stops} r
+        LEFT JOIN (${visitedSql(ctx)}) vis
+          ON vis.wh = r."vehicleId" AND vis."clientId" = r."clientId" AND vis.vday = r.day
+        LEFT JOIN (${ctx.driverIntervals}) drv ON drv."vehicleId" = r."vehicleId"
+          AND drv."fromAt" < ((r.day + 1)::timestamp AT TIME ZONE ${ALGIERS})
+          AND (drv."toAt" IS NULL OR drv."toAt" >= ((r.day + 1)::timestamp AT TIME ZONE ${ALGIERS}))
+        WHERE r."vehicleId" IS NOT NULL
+        ORDER BY r."vehicleId", r.day, r."clientId", r."routeId"
+      ) truck_stops
+      UNION ALL
+      SELECT * FROM (
+        SELECT DISTINCT ON (r."sellerId", r.day, r."clientId")
+               (r.day::timestamp AT TIME ZONE ${ALGIERS}) AS at,
+               ${vehicleOfSql('planned', ctx)} AS wh, r."clientId", NULL::uuid AS "productId",
+               (sv."clientId" IS NOT NULL) AS visited, COALESCE(sv.success, FALSE) AS success,
+               r."sellerId" AS "sellerId", NULL::uuid AS "fSup", NULL::uuid AS "fArea",
+               FALSE AS frozen, r."routeId" AS "routeId"
+        FROM ${stops} r
+        LEFT JOIN (
+          SELECT v."sellerId", v."clientId", ${algiersDate('v."startedAt"')} AS vday,
+                 bool_or(v.outcome IN ('SALE', 'ORDER')) AS success
+          FROM visits v
+          WHERE v."tenantId" = ${uuid(ctx.tenantId)}
+            AND ${within('v."startedAt"', ctx.start, ctx.end)} AND ${liveVisit}
+          GROUP BY 1, 2, 3
+        ) sv ON sv."sellerId" = r."sellerId" AND sv."clientId" = r."clientId" AND sv.vday = r.day
+        WHERE r."vehicleId" IS NULL AND r."sellerId" IS NOT NULL
+        ORDER BY r."sellerId", r.day, r."clientId", r."routeId"
+      ) seller_stops`;
+    },
+  },
+
+  /**
+   * What makes a day worked (phase 40e): the validated BL (and direct factures) and the
+   * visits that were not corrected, one row each, on the days the company works. The member
+   * is the seller of the sale or of the visit; `daysWorked` counts distinct (member, day).
+   * A BL is on its validation day, except the BL of a pré-vente commande: it is on the day
+   * the commande was taken (confirmed, else created, Algiers day), the day the pré-vendeur
+   * worked, never on the day it was delivered.
+   */
+  workActivity: {
+    has: { client: true, product: false, team: true },
+    rows: (ctx) => Prisma.sql`
+      SELECT x.* FROM (
+        SELECT s."validatedAt" AS at, s."warehouseId" AS wh, s."clientId",
+               NULL::uuid AS "productId", ${saleTeamColumns()}
+        FROM sales s
+        WHERE ${counted(ctx)} AND ${within('s."validatedAt"', ctx.start, ctx.end)}
+          AND NOT EXISTS (
+            SELECT 1 FROM orders o WHERE o."tenantId" = s."tenantId" AND o."saleId" = s.id)
+        UNION ALL
+        SELECT ${commandeTakenAtSql('o')}, s."warehouseId", s."clientId",
+               NULL::uuid, ${saleTeamColumns()}
+        FROM sales s
+        JOIN orders o ON o."tenantId" = s."tenantId" AND o."saleId" = s.id
+        WHERE ${counted(ctx)}
+          AND ${within(commandeTakenAtColumn('o'), ctx.start, ctx.end)}
+        UNION ALL
+        SELECT v."startedAt", v."vehicleId", v."clientId", NULL::uuid, v."sellerId",
+               NULL::uuid, NULL::uuid, FALSE, v."routeId"
+        FROM visits v
+        WHERE v."tenantId" = ${uuid(ctx.tenantId)}
+          AND ${within('v."startedAt"', ctx.start, ctx.end)} AND ${liveVisit}
+      ) x
+      WHERE (x.at AT TIME ZONE ${ALGIERS})::date = ANY(${ctx.workDays}::date[])`,
   },
 
   /** Bons de commande confirmed in the period and not cancelled, by the truck that took them. */
@@ -484,6 +604,7 @@ const count = (filter?: string) =>
   Prisma.raw(`COUNT(*)${filter ? ` FILTER (WHERE ${filter})` : ''}`);
 const distinct = (column: string) => Prisma.raw(`COUNT(DISTINCT f."${column}")`);
 const anyEstimated = Prisma.raw(`COALESCE(bool_or(f.est), FALSE)`);
+const anyCaisseEstimated = Prisma.raw(`COALESCE(bool_or(f.cest), FALSE)`);
 const add = (fact: FactKey, expr: Prisma.Sql, estimated?: Prisma.Sql): MeasureSource => ({
   fact,
   kind: 'sum',
@@ -522,6 +643,24 @@ export const MEASURE_SOURCES: Partial<Record<StatMeasure, readonly (readonly Mea
       [add('saleLines', sum('kg'), anyEstimated), add('returnLines', minus('kg'), anyEstimated)],
     ],
     weightUnknownLines: [[add('saleLines', count('f.unk'))]],
+    caisses: [
+      [
+        add('saleLines', sum('cs'), anyCaisseEstimated),
+        add('returnLines', minus('cs'), anyCaisseEstimated),
+      ],
+    ],
+    caisseUnknownLines: [[add('saleLines', count('f.cunk'))]],
+    daysWorked: [
+      [
+        {
+          fact: 'workActivity',
+          kind: 'distinct',
+          expr: Prisma.raw(
+            `COUNT(DISTINCT (COALESCE(f."sellerId"::text, '-') || '|' || (f.at AT TIME ZONE 'Africa/Algiers')::date::text))`,
+          ),
+        },
+      ],
+    ],
     versements: [[add('payments', sum('amount'))]],
     bcCount: [[add('orders', count())]],
     bcTtc: [[add('orders', sum('ttc'))]],
@@ -559,7 +698,7 @@ export const MEASURE_SOURCES: Partial<Record<StatMeasure, readonly (readonly Mea
 export type EngineDimension = StatDimension | StatGroupBy | 'noSaleReason';
 
 /** The join a dimension needs on a fact: `vehicle` and `time` are on every fact. */
-export type DimensionNeed = 'vehicle' | 'time' | 'client' | 'product' | 'reason';
+export type DimensionNeed = 'vehicle' | 'time' | 'client' | 'product' | 'reason' | 'team';
 
 export interface DimensionDef {
   needs: DimensionNeed;
@@ -582,6 +721,15 @@ export const DIMENSIONS: Record<EngineDimension, DimensionDef> = {
   segment: { needs: 'client', key: col('segmentId') },
   sector: { needs: 'client', key: col('sectorId') },
   client: { needs: 'client', key: col('clientId') },
+  /** Phase 40e: the seller, his frozen (or today's) supervisor and chef de zone, the route. */
+  member: { needs: 'team', key: col('memberId') },
+  supervisor: { needs: 'team', key: col('supervisorId') },
+  areaManager: { needs: 'team', key: col('areaManagerId') },
+  route: { needs: 'team', key: col('routeId') },
+  /** The route's segment, else the client's own segment. */
+  canal: { needs: 'team', key: col('canalId') },
+  /** The field zone holding the client's commune. */
+  zone: { needs: 'client', key: col('zoneId') },
   brand: { needs: 'product', key: col('brandId') },
   /** A family: the top of the two-level category tree. */
   category: { needs: 'product', key: col('familyId') },

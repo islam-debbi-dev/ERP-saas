@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   algiersDay,
   daysInMonth,
+  GRID_TARGET_METRICS,
   IncentiveMetric,
   IncentivePeriod,
   IncentivePlanStatus,
@@ -54,6 +55,8 @@ export class ObjectivesService {
     const targets = await this.prisma.db.salesTarget.findMany({
       where: {
         periodStart: fromDay(period.firstDay),
+        // The SVP grid targets (caisses, CA TTC) have their own figures (phase 40e).
+        metric: { notIn: [...GRID_TARGET_METRICS] },
         // A chef de zone also reads the team targets of the supervisors under him.
         OR: [{ userId: { in: team } }, { teamManagerId: { in: team } }],
       },

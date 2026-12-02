@@ -119,6 +119,12 @@ const productFields = {
     .transform(normalizeDecimal)
     .nullable()
     .optional(),
+  /**
+   * The product's "caisse" for the statistics (phase 40e): the catalog unit (as in
+   * `units[].unitId`) of one of its units. Omitted = unchanged on update (none on create);
+   * null clears it.
+   */
+  statsUnitId: id.nullable().optional(),
   active: z.boolean().default(true),
   units: z.array(productUnitInputSchema).min(1).max(10),
   prices: z.array(productPriceInputSchema).max(50).default([]),
@@ -225,6 +231,8 @@ export interface ProductDto {
   minStock: string;
   weightKg: string | null;
   volumeM3: string | null;
+  /** The unit that counts as one caisse (phase 40e); null = the product has none. */
+  statsUnit: ProductUnitDto | null;
   active: boolean;
   version: number;
   archivedAt: string | null;

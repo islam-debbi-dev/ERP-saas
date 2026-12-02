@@ -27,6 +27,17 @@ export const IncentiveMetric = {
   RECOUVREMENT_PCT: 'RECOUVREMENT_PCT',
   /** Flagged operations reviewed "not justified" (phase 17). */
   GEO_FLAGS: 'GEO_FLAGS',
+  /**
+   * Caisses sold minus returned (the frozen `sale_lines.caisses`, phase 40e). A target
+   * figure of the SVP grid only: Parked: CAISSES and CA_TTC in bonus rules.
+   */
+  CAISSES: 'CAISSES',
+  /**
+   * CA TTC of validated BL and factures minus avoirs (phase 40e): the DA objective of the
+   * SVP sheet. A target figure only; CA_HT stays the bonus figure. Parked: CAISSES and
+   * CA_TTC in bonus rules.
+   */
+  CA_TTC: 'CA_TTC',
 } as const;
 export type IncentiveMetric = (typeof IncentiveMetric)[keyof typeof IncentiveMetric];
 export const INCENTIVE_METRICS = Object.values(IncentiveMetric);
@@ -36,12 +47,15 @@ export const MONEY_METRICS: readonly IncentiveMetric[] = [
   IncentiveMetric.CA_HT,
   IncentiveMetric.ENCAISSEMENT,
   IncentiveMetric.MARGE,
+  IncentiveMetric.CA_TTC,
 ];
 /** Metrics that can be limited to a brand, a category or a product. */
 export const SCOPABLE_METRICS: readonly IncentiveMetric[] = [
   IncentiveMetric.CA_HT,
   IncentiveMetric.QTY,
   IncentiveMetric.MARGE,
+  IncentiveMetric.CAISSES,
+  IncentiveMetric.CA_TTC,
 ];
 /** Metrics a target can be set on (ratios and flags are gates, they do not add up). */
 export const TARGET_METRICS: readonly IncentiveMetric[] = [
@@ -51,7 +65,22 @@ export const TARGET_METRICS: readonly IncentiveMetric[] = [
   IncentiveMetric.MARGE,
   IncentiveMetric.NEW_CLIENTS,
   IncentiveMetric.VISITS,
+  IncentiveMetric.CAISSES,
+  IncentiveMetric.CA_TTC,
 ];
+/**
+ * The two figures of the SVP targets grid (phase 40e): caisses and DA (CA TTC). They live
+ * in the same table as the phase 18 targets but are not bonus figures: a rule or a gate on
+ * them is refused (Parked: CAISSES and CA_TTC in bonus rules).
+ */
+export const GRID_TARGET_METRICS: readonly IncentiveMetric[] = [
+  IncentiveMetric.CAISSES,
+  IncentiveMetric.CA_TTC,
+];
+/** Whether a bonus rule or gate may be measured on this figure (not the grid-only ones). */
+export const isBonusMetric = (m: IncentiveMetric): boolean => !GRID_TARGET_METRICS.includes(m);
+/** The figures a bonus rule can use: every one but the grid-only ones. */
+export const BONUS_METRICS: readonly IncentiveMetric[] = INCENTIVE_METRICS.filter(isBonusMetric);
 /** Percentages, not quantities. */
 export const PERCENT_METRICS: readonly IncentiveMetric[] = [
   IncentiveMetric.STRIKE_RATE,
@@ -60,7 +89,7 @@ export const PERCENT_METRICS: readonly IncentiveMetric[] = [
 
 /** Decimals a metric is shown and stored with. */
 export function metricDecimals(metric: IncentiveMetric): number {
-  if (metric === IncentiveMetric.QTY) return 3;
+  if (metric === IncentiveMetric.QTY || metric === IncentiveMetric.CAISSES) return 3;
   if (MONEY_METRICS.includes(metric) || PERCENT_METRICS.includes(metric)) return 2;
   return 0;
 }
@@ -221,8 +250,22 @@ function checkMetricScope(
 export const incentiveRuleParamsSchema = z
   .discriminatedUnion('type', [fixedOnTarget, tiers, commission, perUnit, managerOverride])
   .superRefine((p, ctx) => {
-    p.gates.forEach((g, i) => checkMetricScope(ctx, g.metric, g.scope, ['gates', i, 'scope']));
+    p.gates.forEach((g, i) => {
+      checkMetricScope(ctx, g.metric, g.scope, ['gates', i, 'scope']);
+      if (!isBonusMetric(g.metric)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'metric_not_for_bonus',
+          path: ['gates', i, 'metric'],
+        });
+      }
+    });
     if (p.type === IncentiveRuleType.PER_UNIT) return;
+    if (!isBonusMetric(p.metric)) {
+      // Parked: CAISSES and CA_TTC in bonus rules (they are grid targets only, phase 40e).
+      ctx.addIssue({ code: 'custom', message: 'metric_not_for_bonus', path: ['metric'] });
+      return;
+    }
     checkMetricScope(ctx, p.metric, p.scope, ['scope']);
     if (p.type !== IncentiveRuleType.COMMISSION && !TARGET_METRICS.includes(p.metric)) {
       ctx.addIssue({ code: 'custom', message: 'metric_has_no_target', path: ['metric'] });

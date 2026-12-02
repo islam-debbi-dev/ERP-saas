@@ -1,7 +1,8 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CalendarArrowDown, Loader2, Percent, Save } from 'lucide-react';
+import { ArrowLeft, CalendarArrowDown, Loader2, Percent, Save, Target } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -16,6 +17,7 @@ import {
   SCOPABLE_METRICS,
   scopeKey,
   TARGET_METRICS,
+  isBonusMetric,
   isTeamLead,
 } from '@erp/shared';
 import { FeatureGate } from '@/components/shared/feature-gate';
@@ -165,13 +167,22 @@ function Grid() {
     onError: (err) => toast.error(errorMessage(err)),
   });
 
-  const metrics = TARGET_METRICS.filter((m) => m !== 'MARGE' || seesCost);
+  // CAISSES and CA_TTC have their own grid (/objectifs).
+  const metrics = TARGET_METRICS.filter((m) => isBonusMetric(m) && (m !== 'MARGE' || seesCost));
 
   return (
     <>
       <PageHeader
         title={t('targetsTitle')}
         description={t('targetsSubtitle')}
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/objectifs">
+              <Target aria-hidden />
+              {t('svpLink')}
+            </Link>
+          </Button>
+        }
         more={[
           { label: t('back'), icon: ArrowLeft, flipIcon: true, tone: 'ghost', href: '/primes' },
         ]}

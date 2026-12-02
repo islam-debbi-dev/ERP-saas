@@ -9,7 +9,8 @@ import {
   evaluateRule,
   exampleMetrics,
   INCENTIVE_APPLIES_TO,
-  INCENTIVE_METRICS,
+  BONUS_METRICS,
+  isBonusMetric,
   INCENTIVE_RULE_TYPES,
   type IncentiveAppliesTo,
   type IncentiveMetric,
@@ -304,7 +305,8 @@ function RuleFormBody({
 
   const issue = parsed.success ? null : parsed.error.issues[0];
   const hasMetric = f.type !== 'PER_UNIT';
-  const metrics = f.type === 'COMMISSION' ? MONEY_METRICS : TARGET_METRICS;
+  // CAISSES and CA_TTC are grid targets (40e), never a bonus figure.
+  const metrics = (f.type === 'COMMISSION' ? MONEY_METRICS : TARGET_METRICS).filter(isBonusMetric);
   const managers = (sellers.data ?? []).filter(
     (u) => f.appliesTo !== 'TEAM_MANAGER' || u.role !== Role.SELLER,
   );
@@ -740,7 +742,7 @@ function Gates({ f, set }: { f: RuleForm; set: (p: Partial<RuleForm>) => void })
                 value={g.metric}
                 onChange={(e) => update(i, { metric: e.target.value as IncentiveMetric })}
               >
-                {INCENTIVE_METRICS.map((m) => (
+                {BONUS_METRICS.map((m) => (
                   <option key={m} value={m}>
                     {t(`metric.${m}`)}
                   </option>

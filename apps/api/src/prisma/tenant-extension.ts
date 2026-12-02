@@ -101,6 +101,8 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'AttendanceDay',
   'AttendanceMonthLock',
   'PublicHoliday',
+  'TenantHoliday',
+  'TenantWorkCalendarVersion',
   'LeaveRequest',
   'LeaveEntry',
   'ImportFile',

@@ -1,4 +1,5 @@
 import {
+  caissesOf,
   computeTotals,
   type DocumentTotals,
   ErrorCode,
@@ -193,4 +194,26 @@ export function carryPromotions(
       freeOfPosition: p.freeOfPosition,
     };
   });
+}
+
+/**
+ * The caisses of validated lines, frozen with them (phase 40e, rule 9): `qtyBase` over the
+ * factor of the product's caisse unit now. Same order as `lines`; null for a product with
+ * no caisse unit (or one that was archived), never 0.
+ */
+export async function freezeCaisses(
+  tx: Tx,
+  lines: readonly { productId: string; qtyBase: string }[],
+): Promise<(string | null)[]> {
+  const products = await tx.product.findMany({
+    where: { id: { in: [...new Set(lines.map((l) => l.productId))] } },
+    select: { id: true, statsUnit: { select: { factorToBase: true, deletedAt: true } } },
+  });
+  const factor = new Map(
+    products.map((p) => [
+      p.id,
+      p.statsUnit && !p.statsUnit.deletedAt ? p.statsUnit.factorToBase.toString() : null,
+    ]),
+  );
+  return lines.map((l) => caissesOf(l.qtyBase, factor.get(l.productId) ?? null));
 }

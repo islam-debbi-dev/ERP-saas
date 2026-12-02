@@ -126,3 +126,60 @@ describe('phase 40b roles', () => {
     expect(held).toContain('EXPORT_DATA');
   });
 });
+
+describe('TARGETS_EDIT (phase 40e)', () => {
+  it('is held by the supervisor, the chef de zone, the manager and the owner', () => {
+    for (const role of [Role.SUPERVISOR, Role.AREA_MANAGER, Role.MANAGER, Role.OWNER]) {
+      expect(effectivePermissions(role)).toContain(Permission.TARGETS_EDIT);
+    }
+  });
+
+  it('is not held by the other roles, but can be granted and revoked like the others', () => {
+    for (const role of [Role.SELLER, Role.PREVENDEUR, Role.STOREKEEPER, Role.LIVREUR]) {
+      expect(effectivePermissions(role)).not.toContain(Permission.TARGETS_EDIT);
+    }
+    expect(effectivePermissions(Role.STOREKEEPER, [Permission.TARGETS_EDIT])).toContain(
+      Permission.TARGETS_EDIT,
+    );
+    expect(effectivePermissions(Role.SUPERVISOR, [], [Permission.TARGETS_EDIT])).not.toContain(
+      Permission.TARGETS_EDIT,
+    );
+  });
+});
+
+describe('TARGETS_VIEW (phase 40e)', () => {
+  it('is held by the six roles of the grid and not by a storekeeper or a livreur', () => {
+    for (const role of [
+      Role.OWNER,
+      Role.MANAGER,
+      Role.AREA_MANAGER,
+      Role.SUPERVISOR,
+      Role.SELLER,
+      Role.PREVENDEUR,
+    ]) {
+      expect(effectivePermissions(role)).toContain(Permission.TARGETS_VIEW);
+    }
+    for (const role of [Role.STOREKEEPER, Role.LIVREUR]) {
+      expect(effectivePermissions(role)).not.toContain(Permission.TARGETS_VIEW);
+    }
+  });
+
+  it('is in the reports group, grantable and revocable', () => {
+    expect(PERMISSION_GROUPS.reports).toContain(Permission.TARGETS_VIEW);
+    expect(effectivePermissions(Role.LIVREUR, [Permission.TARGETS_VIEW])).toContain(
+      Permission.TARGETS_VIEW,
+    );
+    expect(effectivePermissions(Role.SELLER, [], [Permission.TARGETS_VIEW])).not.toContain(
+      Permission.TARGETS_VIEW,
+    );
+  });
+
+  it('comes with TARGETS_EDIT, even when revoked alone', () => {
+    expect(effectivePermissions(Role.STOREKEEPER, [Permission.TARGETS_EDIT])).toContain(
+      Permission.TARGETS_VIEW,
+    );
+    expect(effectivePermissions(Role.SUPERVISOR, [], [Permission.TARGETS_VIEW])).toContain(
+      Permission.TARGETS_VIEW,
+    );
+  });
+});

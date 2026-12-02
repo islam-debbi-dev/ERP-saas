@@ -193,6 +193,8 @@ export const ErrorCode = {
   // Objectifs & primes (phase 18)
   /** The period's bonuses are approved: its figures (seller, targets) are frozen. */
   PERIOD_APPROVED: 'PERIOD_APPROVED',
+  /** Someone else saved the same targets at the same moment (phase 40e): reload and retry. */
+  TARGETS_CHANGED: 'TARGETS_CHANGED',
   INCENTIVE_PLAN_NOT_DRAFT: 'INCENTIVE_PLAN_NOT_DRAFT',
   INCENTIVE_PLAN_NOT_ACTIVE: 'INCENTIVE_PLAN_NOT_ACTIVE',
   INCENTIVE_PLAN_EMPTY: 'INCENTIVE_PLAN_EMPTY',
@@ -298,6 +300,12 @@ export const ErrorCode = {
   STATS_FILTER_NOT_APPLICABLE: 'STATS_FILTER_NOT_APPLICABLE',
   /** A client segment with this code already exists. */
   CLIENT_SEGMENT_CODE_TAKEN: 'CLIENT_SEGMENT_CODE_TAKEN',
+  /** This day is already a holiday of the company (phase 40e). */
+  HOLIDAY_DATE_TAKEN: 'HOLIDAY_DATE_TAKEN',
+  /** The work calendar has no working day in the year ahead: no delivery date can be found. */
+  CALENDAR_NO_WORKING_DAY: 'CALENDAR_NO_WORKING_DAY',
+  /** The product's caisse unit is not one of its live units (phase 40e). */
+  STATS_UNIT_NOT_ON_PRODUCT: 'STATS_UNIT_NOT_ON_PRODUCT',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 

@@ -54,6 +54,13 @@ export const STAT_FILTER_KEYS = [
   'segmentIds',
   'sectorIds',
   'clientIds',
+  /** Phase 40e: the seller (member), his frozen supervisor / chef de zone, route, zone, canal. */
+  'memberIds',
+  'supervisorIds',
+  'areaManagerIds',
+  'routeIds',
+  'zoneIds',
+  'canalIds',
 ] as const;
 export type StatFilterKey = (typeof STAT_FILTER_KEYS)[number];
 
@@ -82,6 +89,12 @@ const filterFields = {
   segmentIds: list(id),
   sectorIds: list(id),
   clientIds: list(id),
+  memberIds: list(id),
+  supervisorIds: list(id),
+  areaManagerIds: list(id),
+  routeIds: list(id),
+  zoneIds: list(id),
+  canalIds: list(id),
 };
 
 const baseFields = {

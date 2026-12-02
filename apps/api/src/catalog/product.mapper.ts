@@ -27,6 +27,7 @@ export function toUnitDto(u: UnitRow): ProductUnitDto {
 
 export function toProductDto(p: ProductWithRelations): ProductDto {
   const unitIdByProductUnit = new Map(p.units.map((u) => [u.id, u.unitId]));
+  const statsUnit = p.units.find((u) => u.id === p.statsUnitId);
   return {
     id: p.id,
     reference: p.reference,
@@ -39,6 +40,7 @@ export function toProductDto(p: ProductWithRelations): ProductDto {
     minStock: toQtyString(p.minStock),
     weightKg: p.weightKg ? toQtyString(p.weightKg) : null,
     volumeM3: p.volumeM3?.toFixed(4) ?? null,
+    statsUnit: statsUnit ? toUnitDto(statsUnit) : null,
     active: p.active,
     version: p.version,
     archivedAt: p.deletedAt?.toISOString() ?? null,

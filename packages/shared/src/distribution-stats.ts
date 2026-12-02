@@ -77,6 +77,26 @@ export const STAT_MEASURES = {
   weightT: { unit: StatUnit.TONNE, additivity: 'sum' },
   /** Poids inconnu: sale lines of the period whose product has no weight. */
   weightUnknownLines: { unit: StatUnit.COUNT, additivity: 'sum' },
+  /**
+   * Caisses (SVP, phase 40e): Σ of the caisses frozen on the sale lines of the period
+   * (free units included), minus the caisses of the avoirs of the period. A line written
+   * before 40e has none: it uses quantity / the factor of the product's current caisse unit
+   * and marks the figure "estimé". A line whose product has no caisse unit is counted in
+   * `caisseUnknownLines`, never as 0 silently. Same counting rules as the CA.
+   */
+  caisses: { unit: StatUnit.QTY, additivity: 'sum' },
+  /** Caisses inconnues: sale lines of the period with no frozen caisses and no caisse unit. */
+  caisseUnknownLines: { unit: StatUnit.COUNT, additivity: 'sum' },
+  /** Drop size en caisses: caisses / Nb BL; null with 0 BL. */
+  dropCaisses: { unit: StatUnit.RATIO, additivity: 'ratio', of: ['caisses', 'nbBl'] },
+  /**
+   * Jours travaillés (SVP, phase 40e): distinct (member, working day) with at least one
+   * visit (not corrected) or one validated BL by the member. Only the days of the work
+   * calendar count (not a weekly off day, not a holiday). The BL of a pré-vente commande
+   * counts on the day the commande was taken, not on its delivery. Over several members it
+   * is the number of member-days.
+   */
+  daysWorked: { unit: StatUnit.COUNT, additivity: 'distinct' },
   /** Clients actifs (POS): distinct clients with ≥ 1 BL in the period. */
   activeClients: { unit: StatUnit.COUNT, additivity: 'distinct' },
   /**
@@ -208,6 +228,23 @@ export const STAT_DIMENSIONS = [
   'clientCommune',
   'segment',
   'sector',
+  /**
+   * Phase 40e. The seller who made the sale (or the visit): the creator of an old sale
+   * without a seller.
+   */
+  'member',
+  /**
+   * The seller's supervisor and chef de zone: frozen on the sale when its `teamFrozenAt` is
+   * set, else today's hierarchy. A visit has no frozen team: today's hierarchy (known limit).
+   */
+  'supervisor',
+  'areaManager',
+  /** The field zone that holds the client's commune (a city before an area); none = "Sans zone". */
+  'zone',
+  /** The route frozen on the sale (the visit's route); none = "Sans route". */
+  'route',
+  /** The route's segment, else the client's own segment; none = "Sans canal". */
+  'canal',
   'brand',
   'category',
   'subCategory',
@@ -378,6 +415,116 @@ export function deriveRatio(
     default:
       return v.toFixed(2);
   }
+}
+
+// ---------------------------------------------------------------- SVP figures (phase 40e)
+
+/**
+ * The figures of the SVP sheet, written once (docs/domain.md, "Objectifs SVP (phase 40e)").
+ * Every one takes decimal strings and gives a decimal string, rounded half-up only at the end
+ * (`decimals`: 3 for caisses, 2 for DA and averages, 1 for a percent); null when the base is
+ * 0, never 0 or NaN. Days come from the work calendar (`work-calendar.ts`): *écoulés* =
+ * working days before today, *restants* = today (if worked) and the working days after it.
+ *
+ * - % réalisation: `achievementPercent(réalisation, objectif)`, null without objectif;
+ * - moyenne / jour: `perWorkedDay(réalisation, jours travaillés)`;
+ * - reste à faire / jour: `remainingPerDay(objectif, réalisation, jours restants)`;
+ * - atterrissage: `landing(réalisation up to yesterday, écoulés, restants, decimals,
+ *   réalisation so far)`, always `estimated`;
+ * - taux de succès SVP: `successRateSvp(nb BL, visites réalisées)`;
+ * - visites productives %: `productiveVisitsRate(productives, réalisées)`;
+ * - couverture: `coverageRate(réalisées, programmées)`;
+ * - drop size: `dropSizeCaisses(caisses, nb BL)` (2 decimals) and `dropSize(CA, nb BL)` (DA, 2);
+ * - moyenne par format: `perFormat(caisses of the product, jours travaillés)`;
+ * - taux d'activation: `activationRate(clients actifs, univers)`;
+ * - poids par canal / par produit: `shareOf(part, total)`.
+ */
+
+/** Réalisation / jours travaillés; null when no day was worked. */
+export function perWorkedDay(
+  achieved: MoneyInput,
+  daysWorked: MoneyInput,
+  decimals = 2,
+): string | null {
+  return divide(achieved, daysWorked)?.toFixed(decimals) ?? null;
+}
+
+/**
+ * Reste à faire par jour: max(0, objectif − réalisation) / jours restants; null without an
+ * objectif or with no day left.
+ */
+export function remainingPerDay(
+  target: MoneyInput | null,
+  achieved: MoneyInput,
+  daysLeft: MoneyInput,
+  decimals = 2,
+): string | null {
+  if (target === null) return null;
+  const missing = dec(target).minus(dec(achieved));
+  return divide(missing.lt(0) ? 0 : missing, daysLeft)?.toFixed(decimals) ?? null;
+}
+
+/**
+ * Atterrissage (forecast): réalisation + réalisation / jours écoulés × jours restants, where
+ * the réalisation extrapolated (R, `achievedToYesterday`) is the one up to the end of
+ * yesterday: today is in the jours restants, so its partial sales are not counted twice.
+ * Then never below what is already sold this month (`achievedSoFar`, today included):
+ * max(R + R / écoulés × restants, réalisation so far). Rounded once, at the end. Always an
+ * estimate; null when no working day has elapsed (the 1st: nothing to extrapolate).
+ */
+export function landing(
+  achievedToYesterday: MoneyInput,
+  daysElapsed: MoneyInput,
+  daysLeft: MoneyInput,
+  decimals = 2,
+  achievedSoFar: MoneyInput = achievedToYesterday,
+): { value: string; estimated: true } | null {
+  const perDay = divide(achievedToYesterday, daysElapsed);
+  if (!perDay) return null;
+  const forecast = dec(achievedToYesterday).plus(perDay.times(dec(daysLeft)));
+  const floor = dec(achievedSoFar);
+  return {
+    value: (forecast.lt(floor) ? floor : forecast).toFixed(decimals),
+    estimated: true,
+  };
+}
+
+/** Taux de succès (SVP "Performances"): Nb BL / visites réalisées, in percent. */
+export function successRateSvp(nbBl: MoneyInput, visitsDone: MoneyInput): string | null {
+  return ratePercent(nbBl, visitsDone);
+}
+
+/** Visites productives %: visits with a sale or an order / visits done. */
+export function productiveVisitsRate(
+  productive: MoneyInput,
+  visitsDone: MoneyInput,
+): string | null {
+  return ratePercent(productive, visitsDone);
+}
+
+/** Couverture (SVP): visites réalisées / visites programmées (distinct client x day). */
+export function coverageRate(visitsDone: MoneyInput, visitsPlanned: MoneyInput): string | null {
+  return ratePercent(visitsDone, visitsPlanned);
+}
+
+/** Drop size en caisses: caisses / Nb BL, 2 decimals (12 433 / 1 969 = 6,31). */
+export function dropSizeCaisses(caisses: MoneyInput, nbBl: MoneyInput): string | null {
+  return divide(caisses, nbBl)?.toFixed(2) ?? null;
+}
+
+/** Moyenne par format: caisses of a product / jours travaillés, 2 decimals. */
+export function perFormat(caisses: MoneyInput, daysWorked: MoneyInput): string | null {
+  return perWorkedDay(caisses, daysWorked, 2);
+}
+
+/** Taux d'activation: clients actifs / univers clients, in percent. */
+export function activationRate(activeClients: MoneyInput, universe: MoneyInput): string | null {
+  return ratePercent(activeClients, universe);
+}
+
+/** Poids: a part's share of the total (per canal or per product), in percent. */
+export function shareOf(part: MoneyInput, total: MoneyInput): string | null {
+  return ratePercent(part, total);
 }
 
 // ---------------------------------------------------------------- periods

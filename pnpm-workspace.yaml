@@ -25,3 +25,8 @@ overrides:
   body-parser@2: ^2.4.0
   multer@2: ^2.5.0
   effect@3: 3.22.4
+  # cross-spawn < 7.1.0 (critical, command injection on Windows batch files), via argon2 >
+  # cross-env and prisma > @prisma/dev > foreground-child. ws < 8.23.0 (high, memory
+  # exhaustion via pong), via @google/genai and openai.
+  cross-spawn@7: ^7.1.0
+  ws@8: ^8.23.0

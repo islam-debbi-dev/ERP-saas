@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   AdjustmentReason,
+  algiersDay,
   type CreateSaleInput,
   ClientLedgerType,
   computeTotals,
@@ -28,9 +29,12 @@ import {
   type GeoCheckResultDto,
   GeoRefType,
   Role,
+  partCaisses,
+  type EarlierPart,
   partWeightKg,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
+import { ClockService } from '../clock/clock.service';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { requirePermission } from '../auth/permissions';
 import { ClientAccountService, type LedgerEntryInput } from '../clients/client-account.service';
@@ -46,10 +50,41 @@ import { ScopeService } from '../sales-force/scope.service';
 import { StockService } from '../stock/stock.service';
 import { timbreRuleOf } from '../tenants/timbre-rule';
 import { fromIsoDate } from './sale.mapper';
+import { RoutePlanService } from '../tournees/route-plan.service';
+import { teamOf } from './sale-team';
 import { PackagingLedgerService } from '../packaging/packaging-ledger.service';
-import { carryPromotions, type PromotionFields, snapshotSaleLines } from './sale-lines';
+import {
+  carryPromotions,
+  freezeCaisses,
+  type PromotionFields,
+  snapshotSaleLines,
+} from './sale-lines';
 import { lockSale, SalesService } from './sales.service';
 import { WarehousesService } from '../stock/warehouses.service';
+
+/**
+ * What the earlier returns of a sale line took, for the cumulative caisses share. A
+ * return line without caisses (made before they were frozen) is left out, quantity too,
+ * so the new one takes its plain pro rata share as before.
+ */
+function earlierPart(
+  returnLines: readonly { qtyBase: Prisma.Decimal; caisses: Prisma.Decimal | null }[],
+): EarlierPart {
+  let qtyBase = qty(0);
+  let caisses = qty(0);
+  for (const r of returnLines) {
+    if (r.caisses === null) continue;
+    qtyBase = qtyBase.plus(r.qtyBase.toString());
+    caisses = caisses.plus(r.caisses.toString());
+  }
+  return { qtyBase: qtyBase.toString(), caisses: caisses.toString() };
+}
+
+/** The value all of `items` share, else null. */
+function sharedBy<T, V>(items: readonly T[], pick: (item: T) => V | null): V | null {
+  const values = new Set(items.map(pick));
+  return values.size === 1 ? ([...values][0] ?? null) : null;
+}
 
 /**
  * The steps of a sale that have effects. Each runs in one transaction and takes
@@ -72,6 +107,8 @@ export class SaleWorkflowService {
     private readonly geo: GeoCheckService,
     private readonly packaging: PackagingLedgerService,
     private readonly scope: ScopeService,
+    private readonly clock: ClockService,
+    private readonly routePlan: RoutePlanService,
   ) {}
 
   async validate(
@@ -139,6 +176,8 @@ export class SaleWorkflowService {
       sellerId: string | null;
       collectedBy: string;
       promotions: PromotionFields[];
+      /** The Algiers day the commande was confirmed: the route of a pré-vendeur's BL (phase 40e). */
+      takenOn: string | null;
     },
   ): Promise<{
     saleId: string;
@@ -152,6 +191,7 @@ export class SaleWorkflowService {
     });
     const result = await this.validateInTx(tx, saleId, payment, user, {
       collectedBy: order.collectedBy,
+      takenOn: order.takenOn,
     });
     const geoCheck = await this.checkGeoInTx(tx, saleId, payment, user);
     return { saleId, ...result, geoCheck };
@@ -162,7 +202,7 @@ export class SaleWorkflowService {
     id: string,
     input: ValidateSaleInput,
     user: CurrentUserInfo,
-    opts: { collectedBy?: string } = {},
+    opts: { collectedBy?: string; takenOn?: string | null } = {},
   ): Promise<{ warnings: SaleWarning[]; change: string }> {
     const current = await lockSale(tx, id);
     if (current.status !== SaleStatus.DRAFT) {
@@ -275,6 +315,7 @@ export class SaleWorkflowService {
       tenantId,
       sale.type === SaleType.FACTURE ? DocType.FAC : DocType.BL,
     );
+    const caisses = await freezeCaisses(tx, lines);
     await tx.saleLine.deleteMany({ where: { saleId: id } });
     await tx.saleLine.createMany({
       data: lines.map((l, i) => ({
@@ -282,6 +323,7 @@ export class SaleWorkflowService {
         // Keep the list price seen when the line was entered (override audit).
         listPriceHt: sale.lines[i]?.listPriceHt?.toString() ?? l.listPriceHt,
         unitCostBase: levels.get(l.productId)?.avg.toString() ?? '0',
+        caisses: caisses[i] ?? null,
         tenantId,
         saleId: id,
       })),
@@ -348,11 +390,28 @@ export class SaleWorkflowService {
       });
     }
 
+    // Frozen with the sale (phase 40e): the seller's team now, and the route planned today
+    // with this client for the seller's truck (null = off plan).
+    const now = this.clock.now();
+    const counted = sale.sellerId ?? sale.createdBy;
+    const team = await teamOf(tx, counted);
+    // The BL of a pré-vente commande: the pré-vendeur's route of the day it was taken, even
+    // when that is none; any other sale: the plan of today for the seller's truck.
+    const preSaleRoute = opts.takenOn
+      ? await this.routePlan.routeOfPreSeller(tx, counted, sale.clientId, opts.takenOn)
+      : undefined;
+    const routeId =
+      preSaleRoute !== undefined
+        ? preSaleRoute
+        : await this.routePlan.routeOfClient(tx, counted, sale.clientId, algiersDay(now));
     await tx.sale.update({
       where: { id },
       data: {
         number,
         status: SaleStatus.VALIDATED,
+        ...team,
+        teamFrozenAt: now,
+        routeId,
         assujettiTva: tenant.assujettiTva,
         totalHt: totals.totalHt.toString(),
         totalTva: totals.totalTva.toString(),
@@ -379,7 +438,7 @@ export class SaleWorkflowService {
             }
           : {}),
         warehouseId,
-        validatedAt: new Date(),
+        validatedAt: now,
         validatedBy: user.id,
         version: { increment: 1 },
       },
@@ -396,6 +455,8 @@ export class SaleWorkflowService {
         credit: credit.toString(),
         creditOverride,
         warehouseId,
+        ...team,
+        routeId,
       },
     });
     return { warnings, change: toMoneyString(handed.minus(paid)) };
@@ -539,7 +600,7 @@ export class SaleWorkflowService {
         include: {
           lines: {
             include: {
-              returnLines: { select: { qtyBase: true, qty: true } },
+              returnLines: { select: { qtyBase: true, qty: true, caisses: true } },
               product: { select: { baseUnit: { select: { allowsDecimal: true } } } },
             },
           },
@@ -635,6 +696,14 @@ export class SaleWorkflowService {
           discountPct: p.line.discountPct.toString(),
           tvaRate: p.line.tvaRate.toString(),
           lineHt: totals.lines[i]?.lineHt.toString() ?? '0',
+          // The share of the caisses frozen on the sale line (phase 40e).
+          // Cumulative with the earlier returns of the line, so they never pass it.
+          caisses: partCaisses(
+            p.line.caisses?.toString() ?? null,
+            p.line.qtyBase.toString(),
+            p.qtyBase.toString(),
+            earlierPart(p.line.returnLines),
+          ),
           // The share of the weight frozen on the sale line (phase 37).
           weightKg: partWeightKg(
             p.line.weightKg?.toString() ?? null,
@@ -875,6 +944,11 @@ export class SaleWorkflowService {
           createdBy: user.id,
           // The BLs' seller when they share one; reports count the BLs, not the facture.
           sellerId: new Set(bls.map((b) => b.sellerId)).size === 1 ? first.sellerId : null,
+          // Their team and route when they share it (phase 40e); the figures count the BLs.
+          teamFrozenAt: bls.every((b) => b.teamFrozenAt) ? this.clock.now() : null,
+          supervisorId: sharedBy(bls, (b) => b.supervisorId),
+          areaManagerId: sharedBy(bls, (b) => b.areaManagerId),
+          routeId: sharedBy(bls, (b) => b.routeId),
           // No stock effect (the BLs moved it): their dépôt when they share one, else MAIN.
           warehouseId: factureWarehouseId,
           validatedBy: user.id,
@@ -904,6 +978,11 @@ export class SaleWorkflowService {
           tvaRate: l.tvaRate,
           lineHt: totals.lines[i]?.lineHt.toString() ?? l.lineHt,
           unitCostBase: l.unitCostBase,
+          caisses: partCaisses(
+            l.caisses?.toString() ?? null,
+            l.qtyBase.toString(),
+            keptBase.toString(),
+          ),
           weightKg: partWeightKg(
             l.weightKg?.toString() ?? null,
             l.qtyBase.toString(),

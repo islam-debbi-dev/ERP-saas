@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   algiersDay,
   ErrorCode,
+  type ObjectiveScope,
   Feature,
   OrderStatus,
   Permission,
@@ -19,6 +20,7 @@ import {
 } from '@erp/shared';
 import { type CurrentUserInfo } from '../auth/auth.types';
 import { FeaturesService } from '../billing/features.service';
+import { requirePermission } from '../auth/permissions';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { Prisma } from '../generated/prisma/client';
@@ -449,6 +451,98 @@ export class ScopeService {
       )
       SELECT id FROM team`;
     return rows.map((r) => r.id);
+  }
+
+  /**
+   * Whose targets a user may enter (phase 40e, TARGETS_EDIT): null = everyone's (OWNER and
+   * MANAGER); otherwise the ids of his team, himself included (a supervisor his team, a
+   * chef de zone his area: the supervisors under him and their members). The one place
+   * that decides "who may edit whom": a subject is a member (userId) or a lead whose team
+   * target it is (teamManagerId), and either must be in this list.
+   */
+  async targetEditScope(user: CurrentUserInfo, db: Db = this.prisma.db): Promise<string[] | null> {
+    requirePermission(user, Permission.TARGETS_EDIT, {
+      message: 'You may not enter targets',
+    });
+    if (user.role === Role.OWNER || user.role === Role.MANAGER) return null;
+    return this.teamIds(user.id, db);
+  }
+
+  async incentivesOn(tenantId: string): Promise<boolean> {
+    return (await this.features.of(tenantId)).features.includes(Feature.INCENTIVES);
+  }
+
+  /**
+   * Whose objectives figures a user may read (phase 40e, `GET /stats/objectives`): the one
+   * rule, decided here.
+   * - OWNER and MANAGER: the company, any area, team or member;
+   * - a SUPERVISOR or AREA_MANAGER: the people of his own team tree, himself included (a
+   *   chef de zone his area, or any team and member under him); never the company, never
+   *   another team (FORBIDDEN);
+   * - a SELLER or PREVENDEUR: himself only;
+   * - anyone else: FORBIDDEN.
+   * No `scope` gives the natural one: member for a field seller, team for a supervisor,
+   * area for a chef de zone, company for OWNER and MANAGER. A team needs a SUPERVISOR
+   * subject and an area an AREA_MANAGER one; a member may be any user of the company.
+   */
+  async objectivesSubject(
+    user: CurrentUserInfo,
+    scope: ObjectiveScope | undefined,
+    id: string | undefined,
+    db: Db = this.prisma.db,
+  ): Promise<{ scope: ObjectiveScope; id: string | null }> {
+    const office = user.role === Role.OWNER || user.role === Role.MANAGER;
+    const natural: ObjectiveScope = office
+      ? 'company'
+      : user.role === Role.AREA_MANAGER
+        ? 'area'
+        : user.role === Role.SUPERVISOR
+          ? 'team'
+          : 'member';
+    if (!office && !isTeamLead(user.role) && !isFieldSeller(user.role)) {
+      throw new AppException(ErrorCode.FORBIDDEN, 'The objectives are for the sales force');
+    }
+    const wanted = scope ?? natural;
+    if (wanted === 'company') {
+      if (!office)
+        throw new AppException(ErrorCode.FORBIDDEN, 'Company figures are for the office');
+      return { scope: 'company', id: null };
+    }
+    const subjectId = id ?? (office ? undefined : user.id);
+    if (!subjectId) {
+      throw new AppException(ErrorCode.VALIDATION_FAILED, 'This scope needs an id', {
+        issues: [{ path: 'id', message: 'required' }],
+      });
+    }
+    if (!office) {
+      const allowed = isTeamLead(user.role) ? await this.teamIds(user.id, db) : [user.id];
+      if (!allowed.includes(subjectId) || (isFieldSeller(user.role) && wanted !== 'member')) {
+        throw new AppException(ErrorCode.FORBIDDEN, 'These figures are outside your team');
+      }
+    }
+    const subject = await db.user.findFirst({
+      where: { id: subjectId },
+      select: { role: true },
+    });
+    if (!subject) throw new AppException(ErrorCode.NOT_FOUND, 'User not found');
+    const need = wanted === 'team' ? Role.SUPERVISOR : wanted === 'area' ? Role.AREA_MANAGER : null;
+    if (need && subject.role !== need) {
+      throw new AppException(ErrorCode.VALIDATION_FAILED, 'This user does not lead this scope', {
+        issues: [{ path: 'id', message: 'wrong_role' }],
+      });
+    }
+    return { scope: wanted, id: subjectId };
+  }
+
+  /** Refuses (FORBIDDEN) a target of someone outside the caller's reach. */
+  assertTargetSubjects(scope: readonly string[] | null, subjects: Iterable<string>): void {
+    if (scope === null) return;
+    const outside = [...new Set(subjects)].filter((id) => !scope.includes(id));
+    if (outside.length > 0) {
+      throw new AppException(ErrorCode.FORBIDDEN, 'These targets are outside your team', {
+        subjects: outside,
+      });
+    }
   }
 
   /** Whether the user sees only some clients (a livreur's own rule is not counted). */

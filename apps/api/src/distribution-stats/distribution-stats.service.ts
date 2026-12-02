@@ -565,6 +565,37 @@ export class DistributionStatsService {
           if (commune) out.set(key, commune.fr);
         });
         break;
+      case 'member':
+      case 'supervisor':
+      case 'areaManager': {
+        const rows = await db.user.findMany({
+          where: { id: { in: ids } },
+          select: { id: true, fullName: true },
+        });
+        rows.forEach((r) => out.set(r.id, r.fullName));
+        break;
+      }
+      case 'route':
+        named(
+          await db.route.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }),
+        );
+        break;
+      case 'canal':
+        named(
+          await db.clientSegment.findMany({
+            where: { id: { in: ids } },
+            select: { id: true, name: true },
+          }),
+        );
+        break;
+      case 'zone':
+        named(
+          await db.fieldZone.findMany({
+            where: { id: { in: ids } },
+            select: { id: true, name: true },
+          }),
+        );
+        break;
       // activity and the two wilayas: the web translates the enum / names the wilaya number.
       default:
         break;
@@ -855,6 +886,9 @@ export class DistributionStatsService {
       from: date,
       to: date,
       today: algiersDay(this.clock.now()),
+      // The recap of a truck's day reads documents, not the days worked.
+      workDays: [],
+      driverIntervals: this.vehicles.driverIntervalsSql(),
       vehicleOfPayment: this.vehicles.vehicleOfPayment('py'),
     };
     const db = this.prisma.db;

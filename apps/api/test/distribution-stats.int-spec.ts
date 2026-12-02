@@ -985,6 +985,13 @@ describe('statistiques distribution (phase 37)', () => {
         'segment',
         'sector',
         'client',
+        // Phase 40e: one document has one seller, one frozen team, one route, one zone.
+        'member',
+        'supervisor',
+        'areaManager',
+        'route',
+        'canal',
+        'zone',
         'day',
         'week',
         'month',
@@ -996,7 +1003,10 @@ describe('statistiques distribution (phase 37)', () => {
         'segment',
         'sector',
         'client',
+        'zone',
       ],
+      // Phase 40e: a member-day is one member's, one day's, one week's, one month's.
+      daysWorked: ['member', 'day', 'week', 'month'],
       activeVehicles: ['vehicle', 'vehicleType', 'activity', 'depot', 'vehicleWilaya'],
     };
 

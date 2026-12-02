@@ -1,6 +1,6 @@
 'use client';
 
-import { Bot, History, Laptop, Tags, Users } from 'lucide-react';
+import { Bot, CalendarDays, History, Laptop, Tags, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Feature, Permission, Role } from '@erp/shared';
@@ -26,6 +26,10 @@ export function AdminLinksCard() {
       : []),
     ...(vehicleTypes
       ? [{ href: '/parametres/types-vehicules', icon: Tags, key: 'vehicleTypes' as const }]
+      : []),
+    // Phase 40e: the weekly rest days and the holidays of the company.
+    ...(editor
+      ? [{ href: '/parametres/calendrier', icon: CalendarDays, key: 'calendar' as const }]
       : []),
     // { href: '/parametres/abonnement', icon: CreditCard, key: 'subscription' as const },
   ];

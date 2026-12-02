@@ -6,6 +6,7 @@ import { GeoModule } from '../geo/geo.module';
 import { PromotionsModule } from '../promotions/promotions.module';
 import { SalesForceModule } from '../sales-force/sales-force.module';
 import { StockModule } from '../stock/stock.module';
+import { TenantsModule } from '../tenants/tenants.module';
 import { DeliveriesService } from './deliveries.service';
 import { OrdersService } from './orders.service';
 import { RouteDaysService } from './route-days.service';
@@ -36,6 +37,7 @@ import { VisitsService } from './visits.service';
     SalesForceModule,
     GeoModule,
     PromotionsModule,
+    TenantsModule,
   ],
   controllers: [
     RoutesController,

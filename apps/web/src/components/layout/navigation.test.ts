@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Feature, Permission, Role, ROLE_PERMISSIONS } from '@erp/shared';
-import { routeForbidden } from './navigation';
+import { NAV_GROUPS, routeForbidden, visibleNavGroups } from './navigation';
 
 const ALL = Object.values(Feature);
 const closed = (path: string, role: Role, features: readonly Feature[] = ALL) =>
@@ -77,6 +77,42 @@ describe('routeForbidden', () => {
     );
     const noClients = ROLE_PERMISSIONS[Role.SELLER].filter((p) => p !== Permission.CLIENTS_VIEW);
     expect(routeForbidden('/clients/carte', ALL, Role.SELLER, noClients)).toBe(true);
+  });
+
+  it('opens /objectifs by TARGETS_VIEW or TARGETS_EDIT, not by the role (phase 40e)', () => {
+    for (const role of [
+      Role.OWNER,
+      Role.MANAGER,
+      Role.AREA_MANAGER,
+      Role.SUPERVISOR,
+      Role.SELLER,
+      Role.PREVENDEUR,
+    ]) {
+      expect(closed('/objectifs', role), role).toBe(false);
+    }
+    expect(closed('/objectifs', Role.STOREKEEPER)).toBe(true);
+    expect(closed('/objectifs', Role.LIVREUR)).toBe(true);
+    const keeper = (extra: Permission[]) => [...ROLE_PERMISSIONS[Role.STOREKEEPER], ...extra];
+    expect(
+      routeForbidden('/objectifs', ALL, Role.STOREKEEPER, keeper([Permission.TARGETS_VIEW])),
+    ).toBe(false);
+    const noView = ROLE_PERMISSIONS[Role.SELLER].filter((p) => p !== Permission.TARGETS_VIEW);
+    expect(routeForbidden('/objectifs', ALL, Role.SELLER, noView)).toBe(true);
+    // The menu shows it to a permission holder outside the six roles, and hides it otherwise.
+    const items = (role: Role, perms: readonly Permission[]) =>
+      visibleNavGroups(ALL, NAV_GROUPS, role, perms).flatMap((g) => g.items.map((i) => i.url));
+    expect(items(Role.STOREKEEPER, keeper([Permission.TARGETS_VIEW]))).toContain('/objectifs');
+    expect(items(Role.STOREKEEPER, ROLE_PERMISSIONS[Role.STOREKEEPER])).not.toContain('/objectifs');
+    expect(items(Role.SELLER, noView)).not.toContain('/objectifs');
+  });
+
+  it('keeps the follow-up /objectifs/suivi on its own rule: the six roles, whatever TARGETS_VIEW', () => {
+    const noView = ROLE_PERMISSIONS[Role.SELLER].filter((p) => p !== Permission.TARGETS_VIEW);
+    expect(routeForbidden('/objectifs/suivi', ALL, Role.SELLER, noView)).toBe(false);
+    expect(closed('/objectifs/suivi', Role.SUPERVISOR)).toBe(false);
+    expect(closed('/objectifs/suivi', Role.LIVREUR)).toBe(true);
+    // Its module gate is its own page.
+    expect(closed('/objectifs/suivi', Role.LIVREUR, [Feature.INCENTIVES])).toBe(false);
   });
 
   it('leaves a module the company lacks to its own "not in your edition" page', () => {

@@ -7,10 +7,12 @@ import {
   IncentiveRunsController,
   MyObjectivesController,
   SalesTargetsController,
+  TargetsGridController,
 } from './incentives.controllers';
 import { ObjectivesService } from './objectives.service';
 import { PlansService } from './plans.service';
 import { RunsService } from './runs.service';
+import { TargetsGridService } from './targets-grid.service';
 import { TargetsService } from './targets.service';
 
 /**
@@ -25,8 +27,16 @@ import { TargetsService } from './targets.service';
     IncentivePlansController,
     IncentiveRunsController,
     MyObjectivesController,
+    TargetsGridController,
   ],
-  providers: [IncentiveMetricsService, TargetsService, PlansService, RunsService, ObjectivesService],
-  exports: [RunsService],
+  providers: [
+    IncentiveMetricsService,
+    TargetsService,
+    TargetsGridService,
+    PlansService,
+    RunsService,
+    ObjectivesService,
+  ],
+  exports: [RunsService, TargetsGridService],
 })
 export class IncentivesModule {}
