@@ -30,6 +30,7 @@ import {
   GeoRefType,
   Role,
   partCaisses,
+  type EarlierPart,
   partWeightKg,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
@@ -62,6 +63,24 @@ import { lockSale, SalesService } from './sales.service';
 import { WarehousesService } from '../stock/warehouses.service';
 
 /** The value all of `items` share, else null. */
+/**
+ * What the earlier returns of a sale line took, for the cumulative caisses share. A
+ * return line without caisses (made before they were frozen) is left out, quantity too,
+ * so the new one takes its plain pro rata share as before.
+ */
+function earlierPart(
+  returnLines: readonly { qtyBase: Prisma.Decimal; caisses: Prisma.Decimal | null }[],
+): EarlierPart {
+  let qtyBase = qty(0);
+  let caisses = qty(0);
+  for (const r of returnLines) {
+    if (r.caisses === null) continue;
+    qtyBase = qtyBase.plus(r.qtyBase.toString());
+    caisses = caisses.plus(r.caisses.toString());
+  }
+  return { qtyBase: qtyBase.toString(), caisses: caisses.toString() };
+}
+
 function sharedBy<T, V>(items: readonly T[], pick: (item: T) => V | null): V | null {
   const values = new Set(items.map(pick));
   return values.size === 1 ? ([...values][0] ?? null) : null;
@@ -581,7 +600,7 @@ export class SaleWorkflowService {
         include: {
           lines: {
             include: {
-              returnLines: { select: { qtyBase: true, qty: true } },
+              returnLines: { select: { qtyBase: true, qty: true, caisses: true } },
               product: { select: { baseUnit: { select: { allowsDecimal: true } } } },
             },
           },
@@ -678,10 +697,12 @@ export class SaleWorkflowService {
           tvaRate: p.line.tvaRate.toString(),
           lineHt: totals.lines[i]?.lineHt.toString() ?? '0',
           // The share of the caisses frozen on the sale line (phase 40e).
+          // Cumulative with the earlier returns of the line, so they never pass it.
           caisses: partCaisses(
             p.line.caisses?.toString() ?? null,
             p.line.qtyBase.toString(),
             p.qtyBase.toString(),
+            earlierPart(p.line.returnLines),
           ),
           // The share of the weight frozen on the sale line (phase 37).
           weightKg: partWeightKg(

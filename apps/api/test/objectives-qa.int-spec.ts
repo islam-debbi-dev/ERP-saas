@@ -857,4 +857,27 @@ describe('objectives QA (phase 40e)', () => {
       expect(none.status).toBe(400);
     });
   });
+
+  describe('bugs found by the QA, fixed (task 07)', () => {
+    it('six avoirs of one piece on a 1 caisse line give back 1 caisse, not 1.002', async () => {
+      const sup = await member(d, 'SUPERVISOR');
+      const v = await member(d, 'SELLER', sup.id);
+      const s = await sell('2028-03-01', v.id, c1.id, [[p6, piece, '6']]);
+      for (let i = 0; i < 6; i++) {
+        clock.set('2028-03-02');
+        await as(d)
+          .post(`/sales/${s.sale.id}/returns`, {
+            disposition: 'RESTOCK',
+            reason: 'retour pièce',
+            lines: [{ saleLineId: s.sale.lines[0]!.id, qty: '1' }],
+          })
+          .expect(201);
+      }
+      await tamper(t)`UPDATE sale_returns SET "createdAt" = ${new Date('2028-03-02T09:00:00.000Z')}
+        WHERE "saleId" = ${s.sale.id}::uuid`;
+      const dto = await objectives(d, `period=2028-03&scope=member&id=${v.id}`, '2028-03-20');
+      // Everything came back: 0 caisses. Was -0.002 (each return line rounded on its own).
+      expect(dto.totals.caisses.realisation).toBe('0.000');
+    });
+  });
 });

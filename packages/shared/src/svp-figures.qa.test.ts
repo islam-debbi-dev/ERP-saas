@@ -158,4 +158,19 @@ describe('SVP QA: caisses', () => {
     const parts = ['1', '1', '1'].map((q) => partCaisses('1.000', '3', q)!);
     expect(money(parts[0]!).plus(parts[1]!).plus(parts[2]!).lte('1.000')).toBe(true);
   });
+
+  it('six partial returns of one piece never give back more caisses than the sale line', () => {
+    // Line: 6 pieces = 1.000 caisse. Six returns of 1 piece, each given what the earlier
+    // ones took (cumulative share): the sum is the line and the last one closes it.
+    let back = money(0);
+    const parts: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      const p = partCaisses('1.000', '6', '1', { qtyBase: String(i), caisses: back })!;
+      parts.push(p);
+      back = back.plus(p);
+    }
+    expect(back.toFixed(3)).toBe('1.000'); // was 1.002, each part rounded on its own
+    expect(back.lte('1.000')).toBe(true);
+    expect(parts).toEqual(['0.167', '0.166', '0.167', '0.167', '0.166', '0.167']);
+  });
 });

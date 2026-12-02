@@ -17,17 +17,32 @@ export function caissesOf(
   return money(qtyBase).div(factor).toFixed(3);
 }
 
+/** What the earlier return lines of the same sale line took (phase 40e). */
+export interface EarlierPart {
+  qtyBase: MoneyInput;
+  caisses: MoneyInput;
+}
+
 /**
  * The share of a line's frozen caisses for `partQtyBase` of its `lineQtyBase` (a return,
  * or the kept part of a BL line on a facture). Null when the line has none.
+ *
+ * With `earlier` (the quantity and caisses the earlier returns of this line already took)
+ * the share is cumulative: the line's caisses for everything returned so far, this part
+ * included, rounded once, minus what the earlier returns took. The returns then never add
+ * up to more than the line, and the last one closes it exactly. Never below 0.
  */
 export function partCaisses(
   lineCaisses: MoneyInput | null,
   lineQtyBase: MoneyInput,
   partQtyBase: MoneyInput,
+  earlier: EarlierPart = { qtyBase: 0, caisses: 0 },
 ): string | null {
   if (lineCaisses === null) return null;
   const whole = money(lineQtyBase);
   if (whole.isZero()) return null;
-  return money(lineCaisses).times(money(partQtyBase)).div(whole).toFixed(3);
+  const soFar = money(earlier.qtyBase).plus(money(partQtyBase));
+  const cumulative = money(money(lineCaisses).times(soFar).div(whole).toFixed(3));
+  const share = cumulative.minus(money(earlier.caisses));
+  return (share.isNegative() ? money(0) : share).toFixed(3);
 }
