@@ -4,6 +4,7 @@ import {
   activationRate,
   addDays,
   algiersDay,
+  workingDaysElapsedSince,
   coverageRate,
   daysInMonth,
   type DayRange,
@@ -135,7 +136,14 @@ export class ObjectivesStatsService {
     const cal = this.calendarOf(query.period, range, today, rules);
 
     const users = await this.prisma.db.user.findMany({
-      select: { id: true, fullName: true, role: true, managerId: true, deletedAt: true },
+      select: {
+        id: true,
+        fullName: true,
+        role: true,
+        managerId: true,
+        deletedAt: true,
+        createdAt: true,
+      },
     });
     const byId = new Map(users.map((u) => [u.id, u] as const));
     const live = users.filter((u) => u.deletedAt === null);
@@ -237,11 +245,17 @@ export class ObjectivesStatsService {
     for (const r of rowsOf) {
       if (r.kind === 'member' && r.id !== null) r.days = personDays.get(r.id) ?? 0;
     }
+    // A member's elapsed days count from the day his account was created (no hire date):
+    // the days before he existed are not lost (manager decision, 40e).
+    const elapsedOf = (id: string): number => {
+      const u = byId.get(id);
+      return u ? workingDaysElapsedSince(first, today, algiersDay(u.createdAt), rules) : 0;
+    };
     const lostOf = (ids: string[]): string | null => {
       const members = ids.filter(isLiveField);
       if (members.length === 0) return null;
       return String(
-        members.reduce((n, id) => n + Math.max(0, cal.elapsed - (workedElapsed.get(id) ?? 0)), 0),
+        members.reduce((n, id) => n + Math.max(0, elapsedOf(id) - (workedElapsed.get(id) ?? 0)), 0),
       );
     };
     const [book, universe] = await Promise.all([

@@ -4,6 +4,7 @@ import {
   isCompanyWorkingDay,
   nextWorkingDay,
   workingDaysElapsed,
+  workingDaysElapsedSince,
   workingDaysLeft,
   workingDaysOfMonth,
 } from './work-calendar';
@@ -151,5 +152,38 @@ describe('workingDaysElapsed and workingDaysLeft', () => {
         workingDaysOfMonth(day, calendar),
       );
     }
+  });
+});
+
+// April 2028: Fridays 7, 14, 21, 28 (default calendar).
+describe('workingDaysElapsedSince', () => {
+  it('counts from the day the account was created, that day included', () => {
+    // 15 to 23 April without Friday 21: 8 days before today the 24th.
+    expect(workingDaysElapsedSince('2028-04-01', '2028-04-24', '2028-04-15')).toBe(8);
+  });
+
+  it('is the month elapsed for an account created before the month', () => {
+    expect(workingDaysElapsedSince('2028-04-01', '2028-04-24', '2027-01-10')).toBe(
+      workingDaysElapsed('2028-04-24'),
+    );
+    expect(workingDaysElapsedSince('2028-04-01', '2028-04-24', '2028-04-01')).toBe(20);
+  });
+
+  it('is 0 for an account created after the month or from today on', () => {
+    expect(workingDaysElapsedSince('2028-04-01', '2028-04-24', '2028-05-02')).toBe(0);
+    expect(workingDaysElapsedSince('2028-04-01', '2028-04-24', '2028-04-24')).toBe(0);
+    expect(workingDaysElapsedSince('2028-04-01', '2028-04-24', '2028-04-27')).toBe(0);
+  });
+
+  it('counts to the end of a month already over, nothing of a month to come', () => {
+    // 15 to 30 April without Fridays 21 and 28: 14 days.
+    expect(workingDaysElapsedSince('2028-04-01', '2028-06-03', '2028-04-15')).toBe(14);
+    expect(workingDaysElapsedSince('2028-04-01', '2028-03-20', '2028-01-01')).toBe(0);
+  });
+
+  it('follows the company calendar', () => {
+    const calendar = { weeklyOffDays: [5, 6], holidays: ['2028-04-17'] };
+    // 15 to 23 April without Saturday 15, Monday 17 (holiday), Friday 21, Saturday 22: 5 days.
+    expect(workingDaysElapsedSince('2028-04-01', '2028-04-24', '2028-04-15', calendar)).toBe(5);
   });
 });

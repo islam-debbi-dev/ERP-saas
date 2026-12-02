@@ -59,6 +59,35 @@ export function workingDaysElapsed(today: string, calendar: WorkingDayRules = {}
 }
 
 /**
+ * Working days of the month of `monthDay` already passed as of `today` (like the month's
+ * elapsed days: today not counted, a month over is all passed, a month to come none),
+ * counted only from `since` on (an Algiers day, `since` included). Jours perdus of a
+ * member start the day his account was created: the app has no hire date.
+ */
+export function workingDaysElapsedSince(
+  monthDay: string,
+  today: string,
+  since: string,
+  calendar: WorkingDayRules = {},
+): number {
+  const month = monthDay.slice(0, 7);
+  const last = lastDayOf(monthDay);
+  const end =
+    today.slice(0, 7) > month
+      ? last
+      : today.slice(0, 7) < month
+        ? 0
+        : Number(today.slice(8, 10)) - 1;
+  const start =
+    since.slice(0, 7) < month
+      ? 1
+      : since.slice(0, 7) > month
+        ? last + 1
+        : Number(since.slice(8, 10));
+  return countIn(monthDay, start, end, calendar);
+}
+
+/**
  * Working days left in the month: today (when it is worked) and the working days after it.
  * Elapsed plus left is always the month's working days.
  */

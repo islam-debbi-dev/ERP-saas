@@ -879,5 +879,20 @@ describe('objectives QA (phase 40e)', () => {
       // Everything came back: 0 caisses. Was -0.002 (each return line rounded on its own).
       expect(dto.totals.caisses.realisation).toBe('0.000');
     });
+
+    it('a seller who joined on the 15th has no lost days before he joined', async () => {
+      // April 2028: Fridays 7, 14, 21, 28. Today Monday the 24th: 20 working days elapsed.
+      const sup = await member(d, 'SUPERVISOR');
+      const v = await member(d, 'SELLER', sup.id);
+      await tamper(t)`UPDATE users SET "createdAt" = ${new Date('2028-04-15T08:00:00.000Z')}
+        WHERE id = ${v.id}::uuid`;
+      await sell('2028-04-16', v.id, c1.id, [[p6, piece, '6']]);
+      await sell('2028-04-17', v.id, c1.id, [[p6, piece, '6']]);
+      const dto = await objectives(d, `period=2028-04&scope=member&id=${v.id}`, '2028-04-24');
+      expect(dto.calendar.elapsed).toBe(20);
+      // Since the 15th: 15, 16, 17, 18, 19, 20, 22, 23 = 8 working days, 2 worked: 6 lost.
+      // Was 18 (every elapsed day of the month, before he existed too).
+      expect(dto.totals.daysLost).toBe('6');
+    });
   });
 });
