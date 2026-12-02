@@ -894,5 +894,75 @@ describe('objectives QA (phase 40e)', () => {
       // Was 18 (every elapsed day of the month, before he existed too).
       expect(dto.totals.daysLost).toBe('6');
     });
+
+    it('refuses a team target on a seller and a target on a livreur, who are not grid rows', async () => {
+      const sup = await member(d, 'SUPERVISOR');
+      const v = await member(d, 'SELLER', sup.id);
+      const livreur = await member(d, 'LIVREUR', sup.id);
+      const teamOnSeller = await as(d).put('/targets?period=2028-05', {
+        cells: [{ teamManagerId: v.id, metric: 'CAISSES', scope: null, value: '50' }],
+      });
+      const onLivreur = await as(d).put('/targets?period=2028-05', {
+        cells: [{ userId: livreur.id, metric: 'CAISSES', scope: null, value: '40' }],
+      });
+      // And the livreur's hidden target was added to the team objectif.
+      const team = await objectives(d, `period=2028-05&scope=team&id=${sup.id}`, '2028-05-10');
+      expect({
+        teamOnSeller: teamOnSeller.status,
+        onLivreur: onLivreur.status,
+        teamObjectif: team.totals.caisses.objectif,
+      }).toEqual({ teamOnSeller: 400, onLivreur: 400, teamObjectif: null });
+    });
+
+    it('writes nothing of a PUT with one such cell, and a copy never creates one', async () => {
+      const sup = await member(d, 'SUPERVISOR');
+      const v = await member(d, 'SELLER', sup.id);
+      const livreur = await member(d, 'LIVREUR', sup.id);
+      const targetsOf = (month: string) =>
+        asTenant(d.tenantId, () =>
+          t.prisma.db.salesTarget.findMany({
+            where: {
+              periodStart: new Date(`${month}-01T00:00:00.000Z`),
+              userId: { in: [v.id, livreur.id] },
+            },
+          }),
+        );
+      // A valid cell with a refused one: all or nothing.
+      const mixed = await as(d).put('/targets?period=2028-06', {
+        cells: [
+          { userId: v.id, metric: 'CAISSES', scope: null, value: '30' },
+          { userId: livreur.id, metric: 'CAISSES', scope: null, value: '40' },
+        ],
+      });
+      expect({ status: mixed.status, code: errorOf(mixed).code }).toEqual({
+        status: 400,
+        code: ErrorCode.VALIDATION_FAILED,
+      });
+      expect(await targetsOf('2028-06')).toHaveLength(0);
+      // A livreur's cell left in June (written before the fix) is not copied to July.
+      await as(d)
+        .put('/targets?period=2028-06', {
+          cells: [{ userId: v.id, metric: 'CAISSES', scope: null, value: '30' }],
+        })
+        .expect(200);
+      await asTenant(d.tenantId, () =>
+        t.prisma.db.salesTarget.create({
+          data: {
+            tenantId: d.tenantId,
+            periodStart: new Date('2028-06-01T00:00:00.000Z'),
+            userId: livreur.id,
+            metric: 'CAISSES',
+            scopeKey: '',
+            targetValue: '40',
+          },
+        }),
+      );
+      const copy = await as(d)
+        .post('/targets/copy', { from: '2028-06', to: '2028-07', teamOf: sup.id }, null)
+        .expect(200);
+      expect(copy.body).toEqual({ copied: 1, skipped: 1 });
+      const july = await targetsOf('2028-07');
+      expect(july.map((r) => r.userId)).toEqual([v.id]);
+    });
   });
 });

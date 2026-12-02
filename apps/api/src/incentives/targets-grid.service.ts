@@ -260,6 +260,19 @@ export class TargetsGridService {
         tx,
         cells.map((c) => c.scope),
       );
+      const rows = await this.gridRows(tx);
+      const off = cells.find((c) => !(c.team ? rows.teams : rows.members).has(c.subject));
+      if (off) {
+        throw new AppException(ErrorCode.VALIDATION_FAILED, 'Not a row of the targets grid', {
+          issues: [
+            {
+              path: off.team ? 'teamManagerId' : 'userId',
+              message: off.team ? 'not_team_lead' : 'not_grid_member',
+            },
+          ],
+          subjectId: off.subject,
+        });
+      }
       const existing = await tx.salesTarget.findMany({
         where: {
           periodStart,
@@ -399,6 +412,7 @@ export class TargetsGridService {
         ).map((u) => u.id),
       );
       const live = await this.liveScopeIds(tx, rows);
+      const grid = await this.gridRows(tx);
 
       let copied = 0;
       let skipped = 0;
@@ -406,6 +420,7 @@ export class TargetsGridService {
         const subject = (r.userId ?? r.teamManagerId)!;
         const dead =
           !liveUsers.has(subject) ||
+          !(r.teamManagerId ? grid.teams : grid.members).has(subject) ||
           (r.brandId && !live.brands.has(r.brandId)) ||
           (r.categoryId && !live.categories.has(r.categoryId)) ||
           (r.productId && !live.products.has(r.productId));
@@ -534,6 +549,23 @@ export class TargetsGridService {
       ];
     }
     return users.filter(sellers).map((u) => ({ ...u, team: false }));
+  }
+
+  /**
+   * Who may have a cell: a team target on a live supervisor or chef de zone (the rows of
+   * the company view and a chef's supervisors); a personal target on a live vendeur or
+   * pré-vendeur (the member rows). Anyone else (a livreur, a lead's personal cell, a team
+   * target on a seller) would never be shown in the grid, yet could change a team's
+   * figures. A vendeur under no lead is accepted: his member view reads his objectif.
+   */
+  private async gridRows(db: Db): Promise<{ teams: Set<string>; members: Set<string> }> {
+    const live = await db.user.findMany({
+      where: { deletedAt: null, role: { in: [...TEAM_LEAD_ROLES, ...FIELD_SELLER_ROLES] } },
+      select: { id: true, role: true },
+    });
+    const of = (roles: readonly Role[]) =>
+      new Set(live.filter((u) => roles.includes(u.role)).map((u) => u.id));
+    return { teams: of(TEAM_LEAD_ROLES), members: of(FIELD_SELLER_ROLES) };
   }
 
   private async assertLiveUsers(db: Db, ids: readonly string[]): Promise<void> {
