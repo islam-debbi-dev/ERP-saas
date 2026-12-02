@@ -62,7 +62,6 @@ import {
 import { lockSale, SalesService } from './sales.service';
 import { WarehousesService } from '../stock/warehouses.service';
 
-/** The value all of `items` share, else null. */
 /**
  * What the earlier returns of a sale line took, for the cumulative caisses share. A
  * return line without caisses (made before they were frozen) is left out, quantity too,
@@ -81,6 +80,7 @@ function earlierPart(
   return { qtyBase: qtyBase.toString(), caisses: caisses.toString() };
 }
 
+/** The value all of `items` share, else null. */
 function sharedBy<T, V>(items: readonly T[], pick: (item: T) => V | null): V | null {
   const values = new Set(items.map(pick));
   return values.size === 1 ? ([...values][0] ?? null) : null;
