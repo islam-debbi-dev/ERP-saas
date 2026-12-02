@@ -63,7 +63,7 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
 
   const sticky = 'sticky start-0 z-10 bg-background';
   return (
-    <div className="overflow-x-auto rounded-xl border" data-testid="targets-table-wrap">
+    <div className="overflow-x-auto rounded-xl border" data-scroll-x data-testid="targets-table-wrap">
       <table className="w-max min-w-full border-collapse text-sm" data-testid="targets-table">
         <thead>
           <tr className="border-b bg-muted/50">

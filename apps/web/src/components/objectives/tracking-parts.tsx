@@ -99,7 +99,7 @@ export function FigTable<R>({
     );
   }
   return (
-    <div className="overflow-x-auto rounded-xl border">
+    <div className="overflow-x-auto rounded-xl border" data-scroll-x>
       <table className="w-full min-w-max border-collapse text-sm" data-testid={testId}>
         <thead>
           <tr className="border-b bg-muted/50">
