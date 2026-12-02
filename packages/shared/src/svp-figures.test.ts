@@ -71,6 +71,20 @@ describe('SVP figures: reste à faire par jour and atterrissage', () => {
     expect(landing('100', '3', '4')).toEqual({ value: '233.33', estimated: true });
     expect(landing('400', '4', '0')).toEqual({ value: '400.00', estimated: true });
   });
+  it('extrapolates the réalisation up to yesterday, never today twice (phase 40e fix)', () => {
+    // 400 up to yesterday in 4 days, 6 left (today included), 50 sold today: 400 + 100 x 6.
+    expect(landing('400', '4', '6', 2, '450')).toEqual({ value: '1000.00', estimated: true });
+    // 3 caisses: 2 before today in 6 days, 20 left: 2 + 2 / 6 x 20 = 8.667.
+    expect(landing('2', '6', '20', 3, '3')).toEqual({ value: '8.667', estimated: true });
+  });
+  it('is never below what is already sold this month', () => {
+    // 100 up to yesterday, 4 elapsed, 1 left: 125; but 500 are sold already (400 today).
+    expect(landing('100', '4', '1', 2, '500')).toEqual({ value: '500.00', estimated: true });
+    // Nothing before today, 5 sold today: the forecast is 5.
+    expect(landing('0', '6', '20', 3, '5')).toEqual({ value: '5.000', estimated: true });
+    // A month over: nothing left, the whole month is the réalisation.
+    expect(landing('400', '24', '0', 2, '400')).toEqual({ value: '400.00', estimated: true });
+  });
   it('has no forecast when no working day has elapsed (the 1st)', () => {
     expect(landing('0', '0', '26')).toBeNull();
   });

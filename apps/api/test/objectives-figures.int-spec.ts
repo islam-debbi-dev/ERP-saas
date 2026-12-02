@@ -1220,4 +1220,58 @@ describe('objectives figures (phase 40e)', () => {
       expect([own.totals.daysWorked, own.totals.daysLost]).toEqual(['5', '9']);
     });
   });
+
+  // ------------------------------------------------------------------ forecast with sales today
+
+  describe('the forecast on a day with sales today (July 2027)', () => {
+    // July 2027: Thursday 1; Friday 2 off. Today Thursday 8: 6 elapsed (1, 3 to 7), 20 left.
+    const JULY = '2027-07';
+    const JULY_TODAY = '2027-07-08';
+    const mineDto = (id: string) =>
+      objectives(d, `period=${JULY}&scope=member&id=${id}`, JULY_TODAY);
+    const mine = async (id: string) => (await mineDto(id)).totals;
+    let vj: Member;
+    let vk: Member;
+
+    beforeAll(async () => {
+      vj = await member(d, 'SELLER');
+      vk = await member(d, 'SELLER');
+      await as(d)
+        .put(`/targets?period=${JULY}`, {
+          cells: [
+            { userId: vj.id, metric: 'CAISSES', scope: null, value: '10' },
+            { userId: vj.id, metric: 'CA_TTC', scope: null, value: '50000' },
+          ],
+        })
+        .expect(200);
+      // vj: 2 caisses on the 1st, 1 today. vk: 5 caisses today, nothing before.
+      await sell('2027-07-01', vj.id, c3.id, [[p1, carton, '2']]);
+      await sell(JULY_TODAY, vj.id, c3.id, [[p1, carton, '1']]);
+      await sell(JULY_TODAY, vk.id, c3.id, [[p1, carton, '5']]);
+      clock.reset();
+    }, 60_000);
+
+    it('extrapolates the réalisation up to yesterday, and is never below what is sold', async () => {
+      const j = await mine(vj.id);
+      expect(j.caisses).toMatchObject({
+        realisation: '3.000',
+        // R = 2 (up to yesterday): 2 + 2 / 6 x 20 = 8.667, not 3 + 3 / 6 x 20 = 13.
+        landing: '8.667',
+        landingPercent: '86.7',
+      });
+      expect(j.da).toMatchObject({
+        realisation: '8568.00',
+        // 5 712 + 5 712 / 6 x 20 = 24 752.
+        landing: '24752.00',
+        landingPercent: '49.5',
+      });
+      // A product row follows the same rule: all of vj's caisses are P1.
+      const p1row = (await mineDto(vj.id)).products.find((p) => p.id === p1)!;
+      expect(p1row.caisses).toMatchObject({ realisation: '3.000', landing: '8.667' });
+      const k = await mine(vk.id);
+      // R = 0: the forecast is what is already sold, 5 caisses.
+      expect(k.caisses).toMatchObject({ realisation: '5.000', landing: '5.000' });
+      expect(k.da).toMatchObject({ realisation: '14280.00', landing: '14280.00' });
+    });
+  });
 });

@@ -262,7 +262,7 @@ The figures of the SVP sheet, written once in `packages/shared/src/distribution-
 | Jours travaillés (per member) | Working days with ≥ 1 visit or validated BL by the member. |
 | Moyenne / jour | Réalisation / jours travaillés (null when 0). |
 | Reste à faire / jour | max(0, objectif − réalisation) / jours restants (null when 0 days left). |
-| Atterrissage (forecast) | Réalisation + (réalisation / jours ouvrables écoulés) × jours restants; `estimated: true`; shown as "prévision". |
+| Atterrissage (forecast) | Réalisation + (réalisation / jours ouvrables écoulés) × jours restants; `estimated: true`; shown as "prévision". Precisely (manager decision, 40e): R = the réalisation up to the end of yesterday (today is in the jours restants, so its partial sales are not counted twice); atterrissage = max(R + (R / écoulés) × restants, réalisation of the month so far), so it is never below what is already sold. % atterrissage = that / objectif. |
 | Visites programmées / réalisées / productives | Phase 37 planned (now from `planOfDay`) / done / success. |
 | Taux de succès (SVP) | Nb BL / visites réalisées (the SVP sheet "Performances": factures ÷ visites). Show productives / réalisées next to it as "visites productives %". |
 | Couverture (SVP) | Visites réalisées / visites programmées (distinct client × day). |

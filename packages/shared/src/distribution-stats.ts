@@ -429,7 +429,8 @@ export function deriveRatio(
  * - % réalisation: `achievementPercent(réalisation, objectif)`, null without objectif;
  * - moyenne / jour: `perWorkedDay(réalisation, jours travaillés)`;
  * - reste à faire / jour: `remainingPerDay(objectif, réalisation, jours restants)`;
- * - atterrissage: `landing(réalisation, écoulés, restants)`, always `estimated`;
+ * - atterrissage: `landing(réalisation up to yesterday, écoulés, restants, decimals,
+ *   réalisation so far)`, always `estimated`;
  * - taux de succès SVP: `successRateSvp(nb BL, visites réalisées)`;
  * - visites productives %: `productiveVisitsRate(productives, réalisées)`;
  * - couverture: `coverageRate(réalisées, programmées)`;
@@ -464,21 +465,26 @@ export function remainingPerDay(
 }
 
 /**
- * Atterrissage (forecast): réalisation + réalisation / jours écoulés × jours restants. Always
- * an estimate; null when no working day has elapsed (the 1st: nothing to extrapolate).
+ * Atterrissage (forecast): réalisation + réalisation / jours écoulés × jours restants, where
+ * the réalisation extrapolated (R, `achievedToYesterday`) is the one up to the end of
+ * yesterday: today is in the jours restants, so its partial sales are not counted twice.
+ * Then never below what is already sold this month (`achievedSoFar`, today included):
+ * max(R + R / écoulés × restants, réalisation so far). Rounded once, at the end. Always an
+ * estimate; null when no working day has elapsed (the 1st: nothing to extrapolate).
  */
 export function landing(
-  achieved: MoneyInput,
+  achievedToYesterday: MoneyInput,
   daysElapsed: MoneyInput,
   daysLeft: MoneyInput,
   decimals = 2,
+  achievedSoFar: MoneyInput = achievedToYesterday,
 ): { value: string; estimated: true } | null {
-  const perDay = divide(achieved, daysElapsed);
+  const perDay = divide(achievedToYesterday, daysElapsed);
   if (!perDay) return null;
+  const forecast = dec(achievedToYesterday).plus(perDay.times(dec(daysLeft)));
+  const floor = dec(achievedSoFar);
   return {
-    value: dec(achieved)
-      .plus(perDay.times(dec(daysLeft)))
-      .toFixed(decimals),
+    value: (forecast.lt(floor) ? floor : forecast).toFixed(decimals),
     estimated: true,
   };
 }

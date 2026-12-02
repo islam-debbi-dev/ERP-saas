@@ -41,7 +41,10 @@ export interface ObjectiveLineDto {
   perDay: string | null;
   /** max(0, objectif - réalisation) / jours restants; null without objectif or day left. */
   remainingPerDay: string | null;
-  /** Atterrissage: always an estimate; null when no working day has elapsed. */
+  /**
+   * Atterrissage: max(R + R / écoulés x restants, réalisation so far), R = the réalisation up
+   * to the end of yesterday. Always an estimate; null when no working day has elapsed.
+   */
   landing: string | null;
   landingPercent: string | null;
   /** The réalisation used a current caisse unit for lines older than 40e. */

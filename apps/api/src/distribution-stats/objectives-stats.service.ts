@@ -170,11 +170,16 @@ export class ObjectivesStatsService {
       cal.elapsed > 0 && yesterday >= first
         ? { from: first, to: yesterday < range.to ? yesterday : range.to }
         : null;
-    const [main, days, items, canals] = await Promise.all([
+    // The atterrissage extrapolates the réalisation up to the end of yesterday (today is in
+    // the jours restants): the same figures over the 1st to yesterday.
+    const ITEM_SETS: EngineDimension[][] = [['product'], ['category'], ['subCategory']];
+    const [main, days, items, canals, priorMain, priorItems] = await Promise.all([
       run(CORE, [[], ...rowSets]),
       run(['daysWorked'], [['day'], ...teamSets.map((s): EngineDimension[] => [...s, 'day'])]),
-      run(['caisses', 'caTtc'], [['product'], ['category'], ['subCategory']]),
+      run(['caisses', 'caTtc'], ITEM_SETS),
       run(['caisses', 'caTtc', 'nbBl'], [['canal'], ['canal', 'product']]),
+      elapsedSpan ? run(['caisses', 'caTtc'], [[], ...rowSets], elapsedSpan) : null,
+      elapsedSpan ? run(['caisses', 'caTtc'], ITEM_SETS, elapsedSpan) : null,
     ]);
 
     const totalCells = main.sets[0]![0]!.cells;
@@ -243,6 +248,16 @@ export class ObjectivesStatsService {
       this.targetBook(first, live, targetsAvailable),
       this.universes(subject, rowsOf, byId, underOf, range),
     ]);
+    // The rows of the 1st to yesterday, matched by who they are (none: nothing sold then).
+    const priorOf = new Map<string, readonly StatCell[]>(
+      priorMain
+        ? this.rowSpecs(subject, priorMain, daysByRow, byId, live, underOf).map((r) => [
+            `${r.kind}:${r.id}`,
+            r.cells,
+          ])
+        : [],
+    );
+    const nothing: readonly StatCell[] = [];
     const members: ObjectiveMemberRowDto[] = rowsOf.map((r) => {
       const ids = r.id === null ? [] : r.kind === 'member' ? [r.id] : [r.id, ...underOf(r.id)];
       return {
@@ -251,6 +266,7 @@ export class ObjectivesStatsService {
         kind: r.kind,
         ...this.figures(r.cells, {
           cal,
+          prior: priorOf.get(`${r.kind}:${r.id}`) ?? nothing,
           days: r.days,
           lost: lostOf(ids),
           universe: r.id === null ? 0 : (universe.get(`${r.kind}:${r.id}`) ?? 0),
@@ -266,6 +282,7 @@ export class ObjectivesStatsService {
       subject.scope === 'company' ? 'company' : subject.scope === 'member' ? 'member' : 'lead';
     const totals = this.figures(totalCells, {
       cal,
+      prior: priorMain?.sets[0]![0]!.cells ?? nothing,
       days: daysOfScope,
       lost: lostOf(scopeIds),
       universe: universe.get('scope') ?? 0,
@@ -278,6 +295,7 @@ export class ObjectivesStatsService {
     const labels = await this.itemLabels(items, canals, book);
     const itemRows = this.itemRows(
       items,
+      priorItems,
       totalCells,
       daysOfScope,
       cal,
@@ -467,8 +485,10 @@ export class ObjectivesStatsService {
 
   // ------------------------------------------------------------------ figures
 
+  /** `prior`: the réalisation up to the end of yesterday, what the atterrissage extrapolates. */
   private line(
     real: string,
+    prior: string,
     objectif: string | null,
     decimals: number,
     days: number,
@@ -476,7 +496,7 @@ export class ObjectivesStatsService {
     estimated: boolean,
   ): ObjectiveLineDto {
     const realisation = fixed(real, decimals);
-    const forecast = landing(real, cal.elapsed, cal.left, decimals);
+    const forecast = landing(prior, cal.elapsed, cal.left, decimals, real);
     return {
       objectif: objectif === null ? null : fixed(objectif, decimals),
       realisation,
@@ -494,6 +514,8 @@ export class ObjectivesStatsService {
     cells: readonly StatCell[],
     o: {
       cal: ObjectivesCalendarDto;
+      /** The cells of the 1st to yesterday (caisses and CA TTC). */
+      prior: readonly StatCell[];
       days: number;
       lost: string | null;
       universe: number;
@@ -524,13 +546,22 @@ export class ObjectivesStatsService {
       ...activity,
       caisses: this.line(
         val(cells, 'caisses'),
+        val(o.prior, 'caisses'),
         o.objectifs.caisses,
         3,
         o.days,
         o.cal,
         cellOf(cells, 'caisses')?.estimated ?? false,
       ),
-      da: this.line(val(cells, 'caTtc'), o.objectifs.da, 2, o.days, o.cal, false),
+      da: this.line(
+        val(cells, 'caTtc'),
+        val(o.prior, 'caTtc'),
+        o.objectifs.da,
+        2,
+        o.days,
+        o.cal,
+        false,
+      ),
     };
   }
 
@@ -747,6 +778,7 @@ export class ObjectivesStatsService {
 
   private itemRows(
     items: StatsRunResult,
+    priorItems: StatsRunResult | null,
     totalCells: readonly StatCell[],
     days: number,
     cal: ObjectivesCalendarDto,
@@ -759,10 +791,16 @@ export class ObjectivesStatsService {
     const totalDa = val(totalCells, 'caTtc');
     const cellsByKey = (set: StatsRow[]) =>
       new Map(set.filter((r) => r.keys[0] !== null).map((r) => [r.keys[0]!, r.cells] as const));
+    const prior = (set: number) =>
+      priorItems ? cellsByKey(priorItems.sets[set]!) : new Map<string, StatCell[]>();
+    const priorProducts = prior(0);
+    const priorFamilies = prior(1);
+    const priorSubs = prior(2);
     const make = (
       key: string,
       scopeKey: string,
       cells: StatCell[] | undefined,
+      before: StatCell[] | undefined,
       label: string | null,
       familyId: string | null,
       isSubFamily: boolean,
@@ -777,13 +815,22 @@ export class ObjectivesStatsService {
         isSubFamily,
         caisses: this.line(
           caisses,
+          before ? val(before, 'caisses') : '0',
           book.of(kind, subjectId, CAISSES, scopeKey),
           3,
           days,
           cal,
           cells ? (cellOf(cells, 'caisses')?.estimated ?? false) : false,
         ),
-        da: this.line(da, book.of(kind, subjectId, CA_TTC, scopeKey), 2, days, cal, false),
+        da: this.line(
+          da,
+          before ? val(before, 'caTtc') : '0',
+          book.of(kind, subjectId, CA_TTC, scopeKey),
+          2,
+          days,
+          cal,
+          false,
+        ),
         perFormat: withFormat ? perFormat(caisses, days) : null,
         weightCaisses: shareOf(caisses, totalCaisses),
         weightDa: shareOf(da, totalDa),
@@ -808,6 +855,7 @@ export class ObjectivesStatsService {
           id,
           `p:${id}`,
           sold.get(id),
+          priorProducts.get(id),
           labels.products.get(id)?.label ?? null,
           familyOf(id),
           false,
@@ -833,6 +881,7 @@ export class ObjectivesStatsService {
         id,
         `c:${id}`,
         sub ? subs.get(id) : families.get(id),
+        sub ? priorSubs.get(id) : priorFamilies.get(id),
         info?.name ?? null,
         parentId ?? id,
         sub,
