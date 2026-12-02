@@ -210,10 +210,11 @@ export class ObjectivesStatsService {
       );
     };
 
-    const book = await this.targetBook(first, live, targetsAvailable);
-    const universe = await this.universes(subject, rowSets, main, byId, underOf, range);
-
     const rowsOf = this.rowSpecs(subject, main, daysByRow, byId, live, underOf);
+    const [book, universe] = await Promise.all([
+      this.targetBook(first, live, targetsAvailable),
+      this.universes(subject, rowsOf, byId, underOf, range),
+    ]);
     const members: ObjectiveMemberRowDto[] = rowsOf.map((r) => {
       const ids = r.id === null ? [] : r.kind === 'member' ? [r.id] : [r.id, ...underOf(r.id)];
       return {
@@ -597,43 +598,60 @@ export class ObjectivesStatsService {
    * of his routes (his own, and those of the trucks he drove in the month). A team or an
    * area: the live clients of the communes of its zones (the zones the lead answers for and
    * where his people are assigned). The company: every live client. `scope` is the total.
+   * Only the subjects of the answer (its rows and its scope) are counted, in parallel: a
+   * member is a live vendeur or pré-vendeur, a team a live supervisor, an area a live chef
+   * de zone; anyone else has no universe (0).
    */
   private async universes(
     subject: { scope: ObjectiveScope; id: string | null },
-    rowSets: EngineDimension[][],
-    main: StatsRunResult,
+    rows: { kind: RowSpec['kind']; id: string | null }[],
     byId: Map<string, UserRow>,
     underOf: (id: string) => string[],
     range: DayRange,
   ): Promise<Map<string, number>> {
-    const out = new Map<string, number>();
-    void rowSets;
-    void main;
     const db = this.prisma.db;
     const liveClients = { deletedAt: null, active: true };
     const forLead = async (id: string): Promise<number> => {
-      const codes = new Set([
-        ...(await responsibleCommunes(db, id)),
-        ...(await currentAssignmentCommunes(db, [id, ...underOf(id)])),
+      const [own, assigned] = await Promise.all([
+        responsibleCommunes(db, id),
+        currentAssignmentCommunes(db, [id, ...underOf(id)]),
       ]);
+      const codes = new Set([...own, ...assigned]);
       if (codes.size === 0) return 0;
       return db.client.count({ where: { ...liveClients, communeCode: { in: [...codes] } } });
     };
-    const members = [...byId.values()].filter((u) => u.deletedAt === null && isFieldSeller(u.role));
-    const memberCounts = await this.routeUniverses(
-      members.map((u) => u.id),
-      range,
-    );
-    for (const u of members) out.set(`member:${u.id}`, memberCounts.get(u.id) ?? 0);
-    for (const u of byId.values()) {
-      if (u.deletedAt === null && (u.role === Role.SUPERVISOR || u.role === Role.AREA_MANAGER)) {
-        out.set(`${u.role === Role.SUPERVISOR ? 'team' : 'area'}:${u.id}`, await forLead(u.id));
-      }
+    const counts = (kind: RowSpec['kind'], id: string): boolean => {
+      const u = byId.get(id);
+      if (!u || u.deletedAt !== null) return false;
+      if (kind === 'member') return isFieldSeller(u.role);
+      return u.role === (kind === 'team' ? Role.SUPERVISOR : Role.AREA_MANAGER);
+    };
+    const wanted = new Map<string, { kind: RowSpec['kind']; id: string }>();
+    const want = (kind: RowSpec['kind'], id: string | null) => {
+      if (id !== null && counts(kind, id)) wanted.set(`${kind}:${id}`, { kind, id });
+    };
+    for (const r of rows) want(r.kind, r.id);
+    if (subject.scope !== 'company') want(subject.scope, subject.id);
+    const all = [...wanted.values()];
+    const leads = all.filter((x) => x.kind !== 'member');
+
+    const [memberCounts, leadCounts, company] = await Promise.all([
+      this.routeUniverses(
+        all.filter((x) => x.kind === 'member').map((x) => x.id),
+        range,
+      ),
+      Promise.all(leads.map((x) => forLead(x.id))),
+      subject.scope === 'company' ? db.client.count({ where: liveClients }) : null,
+    ]);
+    const out = new Map<string, number>();
+    for (const x of all) {
+      if (x.kind === 'member') out.set(`member:${x.id}`, memberCounts.get(x.id) ?? 0);
     }
-    if (subject.scope === 'company')
-      out.set('scope', await db.client.count({ where: liveClients }));
-    else if (subject.scope === 'member') out.set('scope', out.get(`member:${subject.id}`) ?? 0);
-    else out.set('scope', out.get(`${subject.scope}:${subject.id}`) ?? 0);
+    leads.forEach((x, i) => out.set(`${x.kind}:${x.id}`, leadCounts[i]!));
+    out.set(
+      'scope',
+      company ?? (subject.id ? (out.get(`${subject.scope}:${subject.id}`) ?? 0) : 0),
+    );
     return out;
   }
 
