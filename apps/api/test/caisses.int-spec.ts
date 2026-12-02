@@ -145,7 +145,8 @@ describe('caisses (phase 40e)', () => {
     asTenant(who.tenantId, () =>
       t.prisma.db.saleReturnLine.findMany({
         where: { saleLine: { saleId } },
-        orderBy: { createdAt: 'asc' },
+        // Lines of one return share createdAt: the quantity breaks the tie.
+        orderBy: [{ createdAt: 'asc' }, { qtyBase: 'asc' }],
         select: { qtyBase: true, caisses: true },
       }),
     );
