@@ -302,6 +302,23 @@ for (const pause of [400, 0]) {
   });
 }
 
+test('/statistiques of a lead: a card is not a link to another figure, the buttons say whose', async () => {
+  const page = await open(lead, '/statistiques');
+  await page.getByTestId('stat-caTtc').waitFor();
+  await settled(page);
+  const toKpi = '[href^="/statistiques/kpi/"]';
+  await expect(
+    page.locator(`[data-testid^="stat-"] a${toKpi}, a[data-testid^="stat-"]${toKpi}`),
+  ).toHaveCount(0);
+  const buttons = page.locator('nav a[href^="/statistiques/kpi/"]');
+  await expect(buttons).toHaveCount(5);
+  await buttons.first().click();
+  await page.waitForURL(/\/statistiques\/kpi\/caTtc/);
+  await drawn(page);
+  // The subject line: these are the figures of his team.
+  await expect(page.locator('main')).toContainText(homes.supervisor.name);
+});
+
 // Last: it takes the module away from the company.
 test('a lead without the statistics module keeps the old home', async ({ browser }, info) => {
   test.setTimeout(180_000);

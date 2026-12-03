@@ -2,11 +2,14 @@
 
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
+  type AuthUser,
+  type DayRange,
   Feature,
   formatDA,
   isTeamLead,
   type KpiMeasure,
   type KpiPageDto,
+  monthRange,
   type MyRouteDayPage,
   type ObjectiveScope,
   Role,
@@ -108,6 +111,22 @@ export function useOpensKpiPages(): boolean {
   const { role } = state.user;
   return role === Role.OWNER || role === Role.MANAGER || isTeamLead(role);
 }
+
+/** A whole month, or the current one from the 1st to today: what a KPI page shows. */
+export function isMonthToDate({ from, to }: DayRange, today: string): boolean {
+  const month = monthRange(from);
+  return from === month.from && (to === month.to || (to === today && to <= month.to));
+}
+
+/**
+ * Whether /statistiques shows this user the same company as his KPI pages do. Those count every
+ * dépôt; a lead's count the team frozen on the sales, /statistiques the trucks and dépôts of
+ * today: another figure. `statsWarehouseIds` is null when the API gives him every dépôt.
+ */
+export const seesWholeCompany = (
+  user: Pick<AuthUser, 'role' | 'statsWarehouseIds'> | null,
+): boolean =>
+  (user?.role === Role.OWNER || user?.role === Role.MANAGER) && user.statsWarehouseIds === null;
 
 /** The figure alone, without its unit: `21 420,00`, `7,5`, `12`. */
 export function kpiNumber(value: string, unit: StatUnit): string {

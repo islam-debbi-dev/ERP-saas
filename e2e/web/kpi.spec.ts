@@ -485,6 +485,17 @@ for (const locale of ['ar', 'fr'] as const) {
     await page.getByTestId('stat-caTtc').click();
     await page.waitForURL(new RegExp(`/statistiques/kpi/caTtc\\?period=${period()}`));
     await expect(page.getByTestId('kpi-caTtc')).toBeVisible();
+    // Two days are not the month of the KPI page: the card keeps the list of those days.
+    page = await open(owner, locale, '/statistiques?period=custom&from=2026-01-02&to=2026-01-03');
+    await settled(page);
+    await expect(
+      page.locator('[data-testid^="stat-"] a, a[data-testid^="stat-"]').first(),
+    ).toBeVisible();
+    await expect(
+      page.locator(
+        '[data-testid^="stat-"] a[href*="/kpi/"], a[data-testid^="stat-"][href*="/kpi/"]',
+      ),
+    ).toHaveCount(0);
     // The KPI page knows no filter: with one, the card opens the list behind it, as before.
     page = await open(owner, locale, `/statistiques?clientCommunes=${COMMUNE.code}`);
     await settled(page);

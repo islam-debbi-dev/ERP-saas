@@ -37,6 +37,7 @@ import { KPI_ICONS } from '@/components/kpi/kpi-card';
 import { BigNumber, FigureCard, TREND_ICONS } from '@/components/kpi/kpi-parts';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/lib/auth';
 import {
   cellOf,
   downloadStats,
@@ -47,8 +48,9 @@ import {
   statsQuery,
   useStats,
 } from '@/lib/distribution-stats';
-import { kpiHref, useOpensKpiPages } from '@/lib/kpi';
+import { isMonthToDate, kpiHref, seesWholeCompany, useOpensKpiPages } from '@/lib/kpi';
 import { type CommunesModule, communeDisplay, dairaDisplay } from '@/lib/locations';
+import { todayInAlgiers } from '@/lib/purchases';
 import { useCommunes } from '@/lib/use-communes';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { type ChartRow, Num, RankBarChart, StatPanel, StatTable } from './stat-panel';
@@ -252,16 +254,16 @@ export function StatCard({
 }
 
 /**
- * The KPI page of a measure. That page is about a whole month and knows no filter: with a filter
- * on, or for a role without KPI pages, there is none.
+ * The KPI page of a measure, when it shows the same figure as the card: a month (to date), no
+ * filter, and a user who sees the whole company on both screens. Else there is none.
  */
 export function useKpiLink(state: StatsState): (measure: StatMeasure) => string | null {
-  const opensKpi = useOpensKpiPages();
+  const whole = seesWholeCompany(useAuth().state.user);
+  const same =
+    whole && filterCount(state.filters) === 0 && isMonthToDate(state.range, todayInAlgiers());
   return (measure) => {
     const kpi = KPI_MEASURES.find((m) => m === measure);
-    return kpi && opensKpi && filterCount(state.filters) === 0
-      ? kpiHref(kpi, state.range.to.slice(0, 7))
-      : null;
+    return kpi && same ? kpiHref(kpi, state.range.to.slice(0, 7)) : null;
   };
 }
 
