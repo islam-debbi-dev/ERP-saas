@@ -182,6 +182,7 @@ function Items({
             <p className="text-base text-muted-foreground">{empty}</p>
           ) : (
             <StatTable
+              wrapHead
               caption={title}
               head={head}
               rows={rows.map((r) => ({

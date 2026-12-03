@@ -139,8 +139,11 @@ export function StatTable({
   rows,
   foot,
   caption,
+  wrapHead = false,
 }: {
   head: string[];
+  /** Long titles go on several lines, so that a table with many columns fits a wide screen. */
+  wrapHead?: boolean;
   rows: { key: string; cells: ReactNode[] }[];
   foot?: ReactNode[];
   caption: string;
@@ -156,7 +159,8 @@ export function StatTable({
                 key={i}
                 scope="col"
                 className={cn(
-                  'px-3 py-2 font-medium whitespace-nowrap',
+                  'px-3 py-2 font-medium',
+                  wrapHead ? 'align-bottom' : 'whitespace-nowrap',
                   i === 0 ? 'sticky start-0 bg-muted text-start' : 'text-end',
                 )}
               >

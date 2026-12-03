@@ -354,6 +354,11 @@ for (const locale of ['ar', 'fr'] as const) {
     await expect(products.locator('tbody tr')).toHaveCount(2);
     if (page.viewportSize()!.width >= 768) {
       await expect(products.locator('thead')).toContainText(t['memberPage']!['caisses_leftPerDay']!);
+      // The last DA column is on the screen, not behind a scroll of the table.
+      const hidden = await products
+        .locator('[data-scroll-x]')
+        .evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(hidden, 'px of the table out of sight').toBeLessThanOrEqual(1);
     } else {
       // A card per product, with the name of each line.
       await expect(products.locator('thead')).not.toBeInViewport();
