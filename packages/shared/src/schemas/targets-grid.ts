@@ -37,11 +37,15 @@ export const targetsGridQuerySchema = z.object({
 });
 export type TargetsGridQuery = z.infer<typeof targetsGridQuerySchema>;
 
-/** One cell: the target of a member (userId) or of a lead's team (teamManagerId). */
+/**
+ * One cell: the target of a member (userId), of a lead's team (teamManagerId), or of the
+ * company itself (company: true, OWNER and MANAGER only, phase 40f). Exactly one of them.
+ */
 export const targetCellInputSchema = z
   .object({
     userId: z.uuid().optional(),
     teamManagerId: z.uuid().optional(),
+    company: z.literal(true).optional(),
     metric: gridMetric,
     /** Product, category, brand, or null for the whole figure. */
     scope: metricScopeSchema.nullable().default(null),
@@ -50,8 +54,9 @@ export const targetCellInputSchema = z
   })
   .strict()
   .superRefine((c, ctx) => {
-    if ((c.userId === undefined) === (c.teamManagerId === undefined)) {
-      ctx.addIssue({ code: 'custom', message: 'user_or_team', path: ['userId'] });
+    const subjects = [c.userId, c.teamManagerId, c.company].filter((s) => s !== undefined);
+    if (subjects.length !== 1) {
+      ctx.addIssue({ code: 'custom', message: 'one_subject', path: ['userId'] });
     }
     if (c.value === null) return;
     const ok = (c.metric === 'CAISSES' ? caissesValueString : daValueString).safeParse(c.value);
@@ -110,6 +115,11 @@ export interface TargetsRowDto {
    * him, shown in the office's company view under "Sans superviseur". null otherwise.
    */
   group: TargetsRowGroup | null;
+  /**
+   * Company view: the chef de zone of this view whose area target already holds this
+   * supervisor (see `companyRemaining`); null for any other row and in a team's grid.
+   */
+  under: string | null;
   /** Only the columns that hold a value. */
   cells: Record<string, TargetCellDto>;
 }
@@ -122,11 +132,16 @@ export interface TargetsGridDto {
   canEdit: boolean;
   columns: TargetsColumnDto[];
   rows: TargetsRowDto[];
-  /** "Objectif reçu de la société": the lead's team target per column; null without a lead. */
+  /**
+   * "Objectif reçu de la société": the lead's team target per column. In the company view of
+   * OWNER and MANAGER (`lead` null, phase 40f): the company's own target. null in any other
+   * view without a lead.
+   */
   received: Record<string, TargetCellDto> | null;
   /**
    * "Reste à répartir" per exact column: received minus the sum of the rows. May be
-   * negative. A figure without a received target is null. null without a lead.
+   * negative. A figure without a received target is null. For the company see
+   * `companyRemaining`. null when `received` is.
    */
   remaining: Record<string, TargetCellDto> | null;
 }

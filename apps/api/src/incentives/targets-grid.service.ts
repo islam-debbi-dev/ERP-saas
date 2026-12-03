@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  companyRemaining,
   type CopyTargets,
   type CopyTargetsResultDto,
   ErrorCode,
@@ -46,6 +47,21 @@ const TOTAL = 'total';
 const CAISSES = IncentiveMetric.CAISSES;
 const CA_TTC = IncentiveMetric.CA_TTC;
 const GRID_METRICS = [...GRID_TARGET_METRICS] as string[];
+
+/** Who a target row or cell is for: a member, a lead's team, or the company (no id). */
+const subjectKey = (r: { userId: string | null; teamManagerId: string | null }): string =>
+  r.userId ? `u${r.userId}` : r.teamManagerId ? `t${r.teamManagerId}` : 'company';
+
+interface Cell {
+  userId: string | null;
+  teamManagerId: string | null;
+  metric: IncentiveMetric;
+  scope: MetricScope | null;
+  key: string;
+  value: string | null;
+}
+const subjectsOf = (cells: readonly Cell[]): string[] =>
+  cells.map((c) => c.userId ?? c.teamManagerId).filter((id): id is string => id !== null);
 
 const columnKeyOf = (scopeKeyValue: string): string => scopeKeyValue || TOTAL;
 const fixed = (metric: IncentiveMetric, v: string): string =>
@@ -119,6 +135,7 @@ export class TargetsGridService {
             role: user.role,
             team,
             group: null,
+            under: null,
             cells: cellsOf(targets, () => true),
           },
         ],
@@ -134,6 +151,8 @@ export class TargetsGridService {
       this.scope.assertTargetSubjects(editScope, [leadId]);
       lead = await this.leadOf(db, leadId);
     }
+    // The company line: the office's own view only (OWNER, MANAGER, no team opened).
+    const company = lead === null && editScope === null;
 
     const rowUsers: {
       id: string;
@@ -141,6 +160,7 @@ export class TargetsGridService {
       role: Role;
       team: boolean;
       group: TargetsRowGroup | null;
+      managerId?: string | null;
     }[] = lead
       ? (await this.membersOf(db, lead)).map((u) => ({ ...u, group: null }))
       : [
@@ -151,7 +171,7 @@ export class TargetsGridService {
                 role: { in: [...TEAM_LEAD_ROLES] },
                 ...(editScope ? { id: { in: editScope } } : {}),
               },
-              select: { id: true, fullName: true, role: true },
+              select: { id: true, fullName: true, role: true, managerId: true },
               orderBy: [{ role: 'asc' }, { fullName: 'asc' }],
             })
           ).map((u) => ({ ...u, team: true, group: null })),
@@ -169,37 +189,49 @@ export class TargetsGridService {
         ...(memberIds.length ? [{ userId: { in: memberIds } }] : []),
         ...(teamIds.length ? [{ teamManagerId: { in: teamIds } }] : []),
         ...(lead ? [{ teamManagerId: lead.id }] : []),
+        ...(company ? [{ userId: null, teamManagerId: null }] : []),
       ],
     });
 
+    const chefs = new Set(
+      company ? rowUsers.filter((u) => u.role === Role.AREA_MANAGER).map((u) => u.id) : [],
+    );
     const rows: TargetsRowDto[] = rowUsers.map((u) => ({
       id: u.id,
       fullName: u.fullName,
       role: u.role,
       team: u.team,
       group: u.group,
+      under: u.managerId && chefs.has(u.managerId) ? u.managerId : null,
       cells: cellsOf(targets, (t) => (u.team ? t.teamManagerId === u.id : t.userId === u.id)),
     }));
 
     let received: Record<string, TargetCellDto> | null = null;
     let remaining: Record<string, TargetCellDto> | null = null;
-    if (lead) {
-      received = cellsOf(targets, (t) => t.teamManagerId === lead.id);
+    if (lead || company) {
+      received = cellsOf(targets, (t) =>
+        lead ? t.teamManagerId === lead.id : !t.userId && !t.teamManagerId,
+      );
       remaining = {};
+      const left = (key: string, fig: keyof TargetCellDto, total: string | null, dec: number) => {
+        const values = rows.map((r) => ({
+          id: r.id,
+          under: r.under,
+          value: r.cells[key]?.[fig] ?? null,
+        }));
+        return company
+          ? companyRemaining(total, values, dec)
+          : remainingToSplit(
+              total,
+              values.map((v) => v.value),
+              dec,
+            );
+      };
       for (const [key, cell] of Object.entries(received)) {
-        const out: TargetCellDto = {
-          caisses: remainingToSplit(
-            cell.caisses,
-            rows.map((r) => r.cells[key]?.caisses ?? null),
-            3,
-          ),
-          da: remainingToSplit(
-            cell.da,
-            rows.map((r) => r.cells[key]?.da ?? null),
-            2,
-          ),
+        remaining[key] = {
+          caisses: left(key, 'caisses', cell.caisses, 3),
+          da: left(key, 'da', cell.da, 2),
         };
-        remaining[key] = out;
       }
     }
     return {
@@ -225,9 +257,9 @@ export class TargetsGridService {
     const period = runPeriod(query.period, IncentivePeriod.MONTH);
     const periodStart = fromDay(period.firstDay);
 
-    const cells = input.cells.map((c) => ({
-      subject: (c.userId ?? c.teamManagerId)!,
-      team: c.userId === undefined,
+    const cells = input.cells.map((c): Cell => ({
+      userId: c.userId ?? null,
+      teamManagerId: c.teamManagerId ?? null,
       metric: c.metric,
       scope: c.scope,
       key: scopeKey(c.scope),
@@ -235,7 +267,7 @@ export class TargetsGridService {
     }));
     const seen = new Set<string>();
     for (const c of cells) {
-      const id = `${c.team ? 't' : 'u'}|${c.subject}|${c.metric}|${c.key}`;
+      const id = `${subjectKey(c)}|${c.metric}|${c.key}`;
       if (seen.has(id)) {
         throw new AppException(ErrorCode.VALIDATION_FAILED, 'The same cell is sent twice', {
           issues: [{ path: 'cells', message: 'duplicate_cell' }],
@@ -243,10 +275,10 @@ export class TargetsGridService {
       }
       seen.add(id);
     }
-    this.scope.assertTargetSubjects(
-      editScope,
-      cells.map((c) => c.subject),
-    );
+    if (editScope !== null && cells.some((c) => subjectKey(c) === 'company')) {
+      throw new AppException(ErrorCode.FORBIDDEN, 'The company target is for the office');
+    }
+    this.scope.assertTargetSubjects(editScope, subjectsOf(cells));
 
     return onceMoreOnClash(() => this.writeCells(query, period, periodStart, cells, user));
   }
@@ -255,38 +287,32 @@ export class TargetsGridService {
     query: TargetsPeriodQuery,
     period: ReturnType<typeof runPeriod>,
     periodStart: Date,
-    cells: {
-      subject: string;
-      team: boolean;
-      metric: IncentiveMetric;
-      scope: MetricScope | null;
-      key: string;
-      value: string | null;
-    }[],
+    cells: Cell[],
     user: CurrentUserInfo,
   ): Promise<PutTargetsResultDto> {
     const tenantId = requireTenant();
     return this.prisma.db.$transaction(async (tx) => {
       await assertPeriodOpen(tx, period.firstDay, period.lastDay);
-      await this.assertLiveUsers(
-        tx,
-        cells.map((c) => c.subject),
-      );
+      await this.assertLiveUsers(tx, subjectsOf(cells));
       await this.assertLiveScopes(
         tx,
         cells.map((c) => c.scope),
       );
       const rows = await this.gridRows(tx);
-      const off = cells.find((c) => !(c.team ? rows.teams : rows.members).has(c.subject));
+      const off = cells.find(
+        (c) =>
+          (c.userId !== null && !rows.members.has(c.userId)) ||
+          (c.teamManagerId !== null && !rows.teams.has(c.teamManagerId)),
+      );
       if (off) {
         throw new AppException(ErrorCode.VALIDATION_FAILED, 'Not a row of the targets grid', {
           issues: [
             {
-              path: off.team ? 'teamManagerId' : 'userId',
-              message: off.team ? 'not_team_lead' : 'not_grid_member',
+              path: off.teamManagerId ? 'teamManagerId' : 'userId',
+              message: off.teamManagerId ? 'not_team_lead' : 'not_grid_member',
             },
           ],
-          subjectId: off.subject,
+          subjectId: off.userId ?? off.teamManagerId,
         });
       }
       const existing = await tx.salesTarget.findMany({
@@ -295,15 +321,18 @@ export class TargetsGridService {
           metric: { in: GRID_METRICS },
           scopeKey: { in: [...new Set(cells.map((c) => c.key))] },
           OR: [
-            { userId: { in: cells.filter((c) => !c.team).map((c) => c.subject) } },
-            { teamManagerId: { in: cells.filter((c) => c.team).map((c) => c.subject) } },
+            { userId: { in: subjectsOf(cells.filter((c) => c.userId)) } },
+            { teamManagerId: { in: subjectsOf(cells.filter((c) => c.teamManagerId)) } },
+            { userId: null, teamManagerId: null },
           ],
         },
       });
       const result: PutTargetsResultDto = { created: 0, updated: 0, removed: 0 };
       const changes: {
-        subject: string;
+        /** null with `company: true` for the company's own target. */
+        subject: string | null;
         team: boolean;
+        company?: true;
         metric: string;
         scope: MetricScope | null;
         before: string | null;
@@ -311,10 +340,7 @@ export class TargetsGridService {
       }[] = [];
       for (const c of cells) {
         const row = existing.find(
-          (e) =>
-            e.metric === c.metric &&
-            e.scopeKey === c.key &&
-            (c.team ? e.teamManagerId === c.subject : e.userId === c.subject),
+          (e) => e.metric === c.metric && e.scopeKey === c.key && subjectKey(e) === subjectKey(c),
         );
         const before = row ? fixed(c.metric, row.targetValue.toString()) : null;
         const after = c.value === null ? null : fixed(c.metric, c.value);
@@ -333,8 +359,8 @@ export class TargetsGridService {
             data: {
               tenantId,
               periodStart,
-              userId: c.team ? null : c.subject,
-              teamManagerId: c.team ? c.subject : null,
+              userId: c.userId,
+              teamManagerId: c.teamManagerId,
               metric: c.metric,
               scopeKey: c.key,
               brandId: c.scope?.brandId ?? null,
@@ -348,8 +374,9 @@ export class TargetsGridService {
           result.created++;
         }
         changes.push({
-          subject: c.subject,
-          team: c.team,
+          subject: c.userId ?? c.teamManagerId,
+          team: c.teamManagerId !== null,
+          ...(subjectKey(c) === 'company' ? { company: true as const } : {}),
           metric: c.metric,
           scope: c.scope,
           before,
@@ -369,7 +396,8 @@ export class TargetsGridService {
 
   /**
    * Copies the cells of `from` that are empty in `to`, for the caller's scope (or one
-   * team). Never overwrites. Caisses and CA TTC only.
+   * team). Never overwrites. Caisses and CA TTC only. The company's own target is copied with
+   * the whole scope of OWNER and MANAGER only (`allowed` null).
    */
   async copy(input: CopyTargets, user: CurrentUserInfo): Promise<CopyTargetsResultDto> {
     const editScope = await this.scope.targetEditScope(user);
@@ -415,10 +443,14 @@ export class TargetsGridService {
         teamManagerId: string | null;
         metric: string;
         scopeKey: string;
-      }) => `${r.userId ? `u${r.userId}` : `t${r.teamManagerId}`}|${r.metric}|${r.scopeKey}`;
+      }) => `${subjectKey(r)}|${r.metric}|${r.scopeKey}`;
       const filled = new Set(taken.map(idOf));
 
-      const subjects = [...new Set(rows.map((r) => (r.userId ?? r.teamManagerId)!))];
+      const subjects = [
+        ...new Set(
+          rows.map((r) => r.userId ?? r.teamManagerId).filter((id): id is string => id !== null),
+        ),
+      ];
       const liveUsers = new Set(
         (
           await tx.user.findMany({
@@ -433,10 +465,11 @@ export class TargetsGridService {
       let copied = 0;
       let skipped = 0;
       for (const r of rows) {
-        const subject = (r.userId ?? r.teamManagerId)!;
+        const subject = r.userId ?? r.teamManagerId;
         const dead =
-          !liveUsers.has(subject) ||
-          !(r.teamManagerId ? grid.teams : grid.members).has(subject) ||
+          (subject !== null &&
+            (!liveUsers.has(subject) ||
+              !(r.teamManagerId ? grid.teams : grid.members).has(subject))) ||
           (r.brandId && !live.brands.has(r.brandId)) ||
           (r.categoryId && !live.categories.has(r.categoryId)) ||
           (r.productId && !live.products.has(r.productId));

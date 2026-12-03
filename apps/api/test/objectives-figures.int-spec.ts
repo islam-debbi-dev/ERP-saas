@@ -1067,6 +1067,33 @@ describe('objectives figures (phase 40e)', () => {
   });
 
   // ------------------------------------------------------------------ the team frozen on a visit
+  describe('the company objectif (phase 40f)', () => {
+    it('is the typed company line when there is one, else the sum of the tops as before', async () => {
+      const read = async () => (await objectives(d, q())).totals.caisses.objectif;
+      const summed = await read();
+      expect(summed).toBe('112.000');
+      const type = (value: string | null, scope: object | null = null) =>
+        as(d)
+          .put(`/targets?period=${PERIOD}`, {
+            cells: [{ company: true, metric: 'CAISSES', scope, value }],
+          })
+          .expect(200);
+      const areaBefore = (await objectives(chef, q())).totals.caisses.objectif;
+      await type('500');
+      await type('50', { productId: p1 });
+      const all = await objectives(d, q());
+      expect(all.totals.caisses).toMatchObject({ objectif: '500.000', percent: '1.5' });
+      expect(all.products.find((p) => p.id === p1)!.caisses.objectif).toBe('50.000');
+      expect(all.totals.da.objectif).toBe('60000.00');
+      // Nobody else's objectif moves.
+      expect((await objectives(chef, q())).totals.caisses.objectif).toBe(areaBefore);
+      expect(all.members.find((m) => m.id === chef.id)!.caisses.objectif).toBe(areaBefore);
+      await type(null);
+      await type(null, { productId: p1 });
+      expect(await read()).toBe(summed);
+    });
+  });
+
   describe('visits freeze the team (phase 40f, August 2027)', () => {
     // August 2027: Tuesday 3, Wednesday 4, Thursday 5; the Fridays are off.
     const qa = (extra = '') => `period=2027-08${extra}`;

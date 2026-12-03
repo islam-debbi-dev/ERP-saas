@@ -2,11 +2,13 @@ import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import {
   Activity,
+  algiersDay,
   type ApiError,
   type AuthResponse,
   type CopyTargetsResultDto,
   ErrorCode,
   type IncentivePlanDto,
+  type IncentiveRunDetailDto,
   type MyObjectivesDto,
   type PutTargetsResultDto,
   type Role,
@@ -116,11 +118,12 @@ describe('targets grid (phase 40e)', () => {
     as(who).put(`/targets?period=${period}`, { cells });
 
   const cell = (
-    subject: { userId: string } | { teamManagerId: string },
+    subject: { userId: string } | { teamManagerId: string } | { company: true },
     metric: 'CAISSES' | 'CA_TTC',
     value: string | null,
     scope: object | null = null,
   ) => ({ ...subject, metric, scope, value });
+  const company = { company: true } as const;
   const u = (m: Member) => ({ userId: m.id });
   const team = (m: Member) => ({ teamManagerId: m.id });
 
@@ -354,8 +357,9 @@ describe('targets grid (phase 40e)', () => {
     it('the owner sees the leads of the company, and opens one team with teamOf', async () => {
       const all = await grid(d, MAR);
       expect(all.lead).toBeNull();
-      expect(all.received).toBeNull();
-      expect(all.remaining).toBeNull();
+      // The company line is there (phase 40f), empty until someone types it.
+      expect(all.received).toEqual({});
+      expect(all.remaining).toEqual({});
       expect(all.rows.map((r) => r.id).sort()).toEqual([chef.id, sup1.id, sup2.id, sup3.id].sort());
       const one = await grid(d, MAR, sup3.id);
       expect(one.rows.map((r) => r.id)).toEqual([x1.id]);
@@ -834,6 +838,210 @@ describe('targets grid (phase 40e)', () => {
       const copied = await stored(d.tenantId, period);
       expect(copied.length).toBeGreaterThan(0);
       expect(said).toBe(copied.length);
+    });
+  });
+
+  describe('the company target (phase 40f)', () => {
+    const P = '2028-01';
+    const companyRows = async (tenantId: string, period: string) =>
+      (await stored(tenantId, period)).filter((r) => !r.userId && !r.teamManagerId);
+
+    it('is typed by OWNER and MANAGER, audited, and the reste counts no row twice', async () => {
+      const manager = await member(d, 'MANAGER');
+      await put(d, P, [
+        cell(company, 'CAISSES', '1000'),
+        cell(company, 'CA_TTC', '500000', { categoryId: family }),
+        cell(team(chef), 'CAISSES', '600'),
+        cell(team(sup1), 'CAISSES', '400'),
+        cell(team(sup2), 'CAISSES', '300'),
+        cell(team(sup3), 'CAISSES', '100'),
+        cell(team(sup1), 'CA_TTC', '200000', { categoryId: family }),
+      ]).expect(200);
+      const g = await grid(d, P);
+      expect(g.received).toMatchObject({
+        total: { caisses: '1000.000', da: null },
+        [`c:${family}`]: { caisses: null, da: '500000.00' },
+      });
+      // 1000 - 600 (the chef, who holds sup1 and sup2) - 100 (sup3).
+      expect(g.remaining!['total']).toMatchObject({ caisses: '300.000', da: null });
+      // The chef has no family target: his supervisor's counts.
+      expect(g.remaining![`c:${family}`]).toMatchObject({ caisses: null, da: '300000.00' });
+      expect(g.rows.find((r) => r.id === sup1.id)!.under).toBe(chef.id);
+      expect([chef, sup3].map((m) => g.rows.find((r) => r.id === m.id)!.under)).toEqual([
+        null,
+        null,
+      ]);
+      // A manager too; a difference never blocks.
+      await put(manager, P, [cell(company, 'CAISSES', '50')]).expect(200);
+      expect((await grid(manager, P)).remaining!['total']!.caisses).toBe('-650.000');
+      const log = (await audits(d.tenantId, 'TARGETS_GRID_SAVED')).at(-1)!;
+      expect(log.userId).toBe(manager.id);
+      expect(JSON.stringify(log.after)).toContain('"company":true');
+      // One team opened keeps its own received line, not the company's.
+      expect((await grid(d, P, sup1.id)).received!['total']!.caisses).toBe('400.000');
+      await put(d, P, [cell(company, 'CAISSES', null)]).expect(200);
+      expect((await companyRows(d.tenantId, P)).map((r) => r.metric)).toEqual(['CA_TTC']);
+      await put(d, P, [cell(company, 'CAISSES', '1000')]).expect(200);
+    });
+
+    it('is FORBIDDEN to every other role, in PUT and in the copy, and not shown to them', async () => {
+      const before = await stored(d.tenantId, P);
+      for (const who of [chef, sup1, a1, prevendeur]) {
+        const res = await put(who, P, [cell(company, 'CAISSES', '1')]);
+        expect([res.status, errorOf(res).code]).toEqual([403, ErrorCode.FORBIDDEN]);
+      }
+      // Mixed with a cell he may write: nothing is written.
+      expect(
+        (await put(sup1, P, [cell(u(a1), 'CAISSES', '1'), cell(company, 'CAISSES', '1')])).status,
+      ).toBe(403);
+      expect(await stored(d.tenantId, P)).toEqual(before);
+      expect((await grid(chef, P)).received!['total']!.caisses).toBe('600.000');
+      await as(chef).post('/targets/copy', { from: P, to: '2028-02' }).expect(200);
+      expect(await companyRows(d.tenantId, '2028-02')).toEqual([]);
+      // One subject per cell.
+      expect((await put(d, P, [{ ...cell(company, 'CAISSES', '1'), userId: a1.id }])).status).toBe(
+        400,
+      );
+    });
+
+    it('is copied by the office into empty cells only, never by a team copy', async () => {
+      await put(d, '2028-03', [cell(company, 'CAISSES', '7')]).expect(200);
+      await as(d).post('/targets/copy', { from: P, to: '2028-03', teamOf: sup1.id }).expect(200);
+      expect(await companyRows(d.tenantId, '2028-03')).toHaveLength(1);
+      await as(d).post('/targets/copy', { from: P, to: '2028-03' }).expect(200);
+      const rows = await companyRows(d.tenantId, '2028-03');
+      expect(rows.map((r) => [r.metric, r.scopeKey, r.targetValue.toString()]).sort()).toEqual([
+        ['CAISSES', '', '7'],
+        ['CA_TTC', `c:${family}`, '500000'],
+      ]);
+      const again = await as(d).post('/targets/copy', { from: P, to: '2028-03' }).expect(200);
+      expect((again.body as CopyTargetsResultDto).copied).toBe(0);
+    });
+
+    it('two writers leave one row, and the database refuses a second one', async () => {
+      for (let i = 0; i < 4; i++) {
+        const period = `2028-0${i + 4}`;
+        const answers = await Promise.all([
+          put(d, period, [cell(company, 'CAISSES', '5')]),
+          put(d, period, [cell(company, 'CAISSES', '5')]),
+        ]);
+        for (const res of answers) expect([200, 409]).toContain(res.status);
+        expect(answers.some((res) => res.status === 200)).toBe(true);
+        expect(await companyRows(d.tenantId, period)).toHaveLength(1);
+      }
+      await expect(
+        asTenant(d.tenantId, () =>
+          t.prisma.db.salesTarget.create({
+            data: {
+              tenantId: d.tenantId,
+              periodStart: new Date('2028-04-01T00:00:00.000Z'),
+              metric: 'CAISSES',
+              targetValue: '9',
+            },
+          }),
+        ),
+      ).rejects.toMatchObject({ code: 'P2002' });
+      await expect(
+        asTenant(d.tenantId, () =>
+          t.prisma.db.salesTarget.create({
+            data: {
+              tenantId: d.tenantId,
+              periodStart: new Date('2028-04-01T00:00:00.000Z'),
+              userId: a1.id,
+              teamManagerId: sup1.id,
+              metric: 'CAISSES',
+              targetValue: '9',
+            },
+          }),
+        ),
+      ).rejects.toThrow(/sales_targets_subject_check/);
+    });
+
+    it('stays in its company', async () => {
+      const g = await grid(other, P);
+      expect([g.received, g.remaining]).toEqual([{}, {}]);
+      await put(other, P, [cell(company, 'CAISSES', '3')]).expect(200);
+      expect((await grid(d, P)).received!['total']!.caisses).toBe('1000.000');
+      expect(await companyRows(other.tenantId, P)).toHaveLength(1);
+    });
+
+    it('changes no bonus, no phase 18 target and no "mes objectifs"', async () => {
+      const month = '2028-09';
+      const plan = (
+        await as(d)
+          .post('/incentive-plans', { name: 'Société', period: 'MONTH', validFrom: '2028-09-01' })
+          .expect(201)
+      ).body as IncentivePlanDto;
+      for (const [appliesTo, roleOrUserId] of [
+        ['ROLE', 'SELLER'],
+        ['TEAM_MANAGER', sup1.id],
+      ]) {
+        await as(d)
+          .post(`/incentive-plans/${plan.id}/rules`, {
+            name: `Prime ${appliesTo}`,
+            appliesTo,
+            roleOrUserId,
+            params: {
+              type: 'FIXED_ON_TARGET',
+              metric: 'CA_HT',
+              minPct: '0',
+              amount: '1000',
+              gates: [],
+            },
+          })
+          .expect(201);
+      }
+      await as(d)
+        .post(`/incentive-plans/${plan.id}/activate`)
+        .expect((r) => {
+          expect([200, 201]).toContain(r.status);
+        });
+      await as(d)
+        .put('/sales-targets/bulk', {
+          period: month,
+          metric: 'CA_HT',
+          rows: [{ userId: a1.id, value: '5000' }],
+        })
+        .expect(200);
+      // "Mes objectifs" reads the current month: a target and company rows there too.
+      const current = algiersDay().slice(0, 7);
+      await as(d)
+        .put('/sales-targets/bulk', {
+          period: current,
+          metric: 'CA_HT',
+          rows: [{ userId: a1.id, value: '7000' }],
+        })
+        .expect(200);
+      const read = async () => {
+        const run = await as(d).post('/incentive-runs', { planId: plan.id, period: month });
+        expect([200, 201]).toContain(run.status);
+        const { users, total } = run.body as IncentiveRunDetailDto;
+        return {
+          total,
+          lines: users.map((x) => `${x.user.id} ${x.total}`).sort(),
+          list: (await as(d).get(`/sales-targets?period=${month}`).expect(200)).body as unknown,
+          mine: (await as(a1).get('/me/objectives').expect(200)).body as unknown,
+        };
+      };
+      const before = await read();
+      expect(before.lines.length).toBeGreaterThan(0);
+      expect(Number(before.total)).toBeGreaterThan(0);
+      expect((before.mine as MyObjectivesDto).items).toHaveLength(1);
+      for (const m of [month, current]) {
+        await put(d, m, [cell(company, 'CAISSES', '1'), cell(company, 'CA_TTC', '1')]).expect(200);
+      }
+      // Even a company row on a bonus figure (no screen writes one) is nobody's target.
+      await asTenant(d.tenantId, () =>
+        t.prisma.db.salesTarget.createMany({
+          data: [month, current].map((m) => ({
+            tenantId: d.tenantId,
+            periodStart: new Date(`${m}-01T00:00:00.000Z`),
+            metric: 'CA_HT',
+            targetValue: '1',
+          })),
+        }),
+      );
+      expect(await read()).toEqual(before);
     });
   });
 

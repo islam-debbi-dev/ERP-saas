@@ -50,6 +50,8 @@ export class TargetsService {
         periodStart: fromDay(`${query.period}-01`),
         // The SVP grid figures (caisses, CA TTC) have their own endpoint (phase 40e).
         metric: query.metric ?? { notIn: [...GRID_TARGET_METRICS] },
+        // A company row (phase 40f) is nobody's target here.
+        NOT: { userId: null, teamManagerId: null },
         ...(team ? { OR: [{ userId: { in: team } }, { teamManagerId: { in: team } }] } : {}),
       },
       orderBy: [{ metric: 'asc' }, { scopeKey: 'asc' }, { createdAt: 'asc' }],

@@ -583,8 +583,9 @@ export class ObjectivesStatsService {
    * The targets of the month as a lookup. A member's own cell is what was typed for him.
    * A lead's team target is the one typed for his team; without it, the sum of what is
    * typed below him (his own cell, and for each person under him his team target when he
-   * has one, else his own cell), as in phase 18. The company is the sum of the people at
-   * the top (those whose manager is not a lead). Nothing typed anywhere: null.
+   * has one, else his own cell), as in phase 18. The company is its own typed line (phase
+   * 40f); without one on that figure and column, the sum of the people at the top (those
+   * whose manager is not a lead). Nothing typed anywhere: null.
    * With the INCENTIVES module off nothing is read: every objectif is null.
    */
   private async targetBook(
@@ -594,14 +595,18 @@ export class ObjectivesStatsService {
   ): Promise<TargetBook> {
     const personal = new Map<string, string>();
     const team = new Map<string, string>();
+    const company = new Map<string, string>();
     const keys = new Set<string>();
     if (available) {
       const rows = await this.prisma.db.salesTarget.findMany({
         where: { periodStart: new Date(`${first}T00:00:00.000Z`), metric: { in: GRID_METRICS } },
       });
       for (const t of rows) {
-        const id = `${t.userId ?? t.teamManagerId}|${t.metric}|${t.scopeKey}`;
-        (t.userId ? personal : team).set(id, t.targetValue.toString());
+        const figure = `${t.metric}|${t.scopeKey}`;
+        const value = t.targetValue.toString();
+        if (t.userId) personal.set(`${t.userId}|${figure}`, value);
+        else if (t.teamManagerId) team.set(`${t.teamManagerId}|${figure}`, value);
+        else company.set(figure, value);
         keys.add(t.scopeKey);
       }
     }
@@ -644,6 +649,8 @@ export class ObjectivesStatsService {
         if (!available) return null;
         if (kind === 'member') return personal.get(`${id}|${metric}|${key}`) ?? null;
         if (kind === 'lead') return effective(id!, metric, key);
+        const typed = company.get(`${metric}|${key}`);
+        if (typed !== undefined) return typed;
         return sum(
           tops.map((u) =>
             lead(u.role)

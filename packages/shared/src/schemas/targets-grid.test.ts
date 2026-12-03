@@ -15,11 +15,16 @@ describe('putTargetsSchema', () => {
     ).toBe(true);
   });
 
-  it('wants exactly one of userId and teamManagerId', () => {
+  it('wants exactly one of userId, teamManagerId and company', () => {
     expect(cell({ metric: 'CAISSES', value: '1' }).success).toBe(false);
     expect(cell({ userId: USER, teamManagerId: USER, metric: 'CAISSES', value: '1' }).success).toBe(
       false,
     );
+    expect(cell({ company: true, metric: 'CAISSES', value: '1' }).success).toBe(true);
+    expect(cell({ company: true, userId: USER, metric: 'CAISSES', value: '1' }).success).toBe(
+      false,
+    );
+    expect(cell({ company: false, metric: 'CAISSES', value: '1' }).success).toBe(false);
   });
 
   it('keeps 3 decimals for caisses and 2 for DA', () => {
