@@ -12,6 +12,7 @@ import {
   type KpiCardDto,
   type KpiPageDto,
   money,
+  type MyRouteDayPage,
   type ObjectivesDto,
   type ProductDto,
   type Role,
@@ -117,6 +118,8 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
   let c4: ClientDto;
   let c5: ClientDto;
   let c6: ClientDto;
+  let route1: RouteDto;
+  let route3: RouteDto;
 
   const as = (who: { auth: { accessToken: string } }) => ({
     get: (url: string) =>
@@ -331,8 +334,8 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
         },
       }),
     );
-    await truckRoute(v1, [c1.id, c4.id]);
-    await truckRoute(v3, [c3.id]);
+    route1 = await truckRoute(v1, [c1.id, c4.id]);
+    route3 = await truckRoute(v3, [c3.id]);
 
     const p1x = (n: string): [string, string, string] => [p1, carton, n];
     await sell('2027-01-05', v1, c1, [p1x('2')]);
@@ -736,6 +739,38 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
       const obj = await objectives(supA, `&scope=member&id=${v1.id}`);
       expect(dto.products).toEqual(obj.products);
       expect(dto.families).toEqual(obj.families);
+    });
+
+    it('lists his dated routes to his own lead, with the days the 40c endpoint opens', async () => {
+      const url = (m: Member) => `/users/${m.id}/routes?from=2027-02-01&to=2027-02-10`;
+      for (const who of [supA, chef, d, manager]) {
+        const list = await read<MyRouteDayPage>(who, url(v1));
+        expect(list.items.map((x) => x.date)).toEqual([
+          '2027-02-10',
+          '2027-02-09',
+          '2027-02-03',
+          '2027-02-02',
+        ]);
+        expect(list.items[3]).toMatchObject({
+          planned: 2,
+          visited: 1,
+          routes: [{ id: route1.id }],
+        });
+        await read(who, `/routes/${route1.id}/days/2027-02-02`);
+      }
+      expect(await read(v1, url(v1))).toEqual(
+        await read(v1, '/me/routes?from=2027-02-01&to=2027-02-10'),
+      );
+      expect(await refused(supB, url(v1))).toBe(ErrorCode.FORBIDDEN);
+      expect(await refused(v2, url(v1))).toBe(ErrorCode.FORBIDDEN);
+      expect(await refused(livreur, url(v1))).toBe(ErrorCode.FORBIDDEN);
+      expect(await refused(other, url(v1), 404)).toBe(ErrorCode.NOT_FOUND);
+      // A supervisor with no dépôt access reaches his team's trucks only: the 40c rule.
+      await tamper(t)`DELETE FROM user_warehouse_access WHERE "userId" = ${supA.id}::uuid`;
+      await refused(supA, `/routes/${route3.id}/days/2027-02-02`, 404);
+      await read(supA, `/routes/${route1.id}/days/2027-02-02`);
+      expect((await read<MyRouteDayPage>(supA, url(v1))).items).toHaveLength(4);
+      await grantAllWarehouses(t, supA.id);
     });
   });
 

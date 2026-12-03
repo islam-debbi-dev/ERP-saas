@@ -14,6 +14,7 @@ import { RoutesService } from './routes.service';
 import { SellerSessionsService } from './seller-sessions.service';
 import { TourneeReportsService } from './tournee-reports.service';
 import {
+  MemberRoutesController,
   MeTodayController,
   OrdersController,
   RoutesController,
@@ -42,6 +43,7 @@ import { VisitsService } from './visits.service';
   controllers: [
     RoutesController,
     MeTodayController,
+    MemberRoutesController,
     VisitsController,
     OrdersController,
     SellerSessionsController,
