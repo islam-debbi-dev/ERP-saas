@@ -62,7 +62,10 @@ export function KpiBreakdowns({
     if (step === 0) return;
     e.preventDefault();
     const count = KPI_BREAKDOWNS.length;
-    const next = KPI_BREAKDOWNS[(KPI_BREAKDOWNS.indexOf(value) + step + count) % count]!;
+    // From the tab that has the focus: `value` comes from the URL, so after a quick press.
+    const focused = (e.target as HTMLElement).closest('[role="tab"]')?.id;
+    const at = KPI_BREAKDOWNS.findIndex((d) => `kpi-tab-${d}` === focused);
+    const next = KPI_BREAKDOWNS[(at + step + count) % count]!;
     onChange(next);
     document.getElementById(`kpi-tab-${next}`)?.focus();
   };

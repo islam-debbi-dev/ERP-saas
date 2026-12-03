@@ -289,6 +289,19 @@ test('a seller who types an address is refused in words, with no figure of anybo
   }
 });
 
+for (const pause of [400, 0]) {
+  test(`tabs of the KPI page: ArrowRight twice, ${pause} ms apart, moves two tabs`, async () => {
+    const page = await open(lead, '/statistiques/kpi/caTtc');
+    await drawn(page);
+    await page.locator('#kpi-tab-member').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(pause);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#kpi-tab-category')).toBeFocused();
+    await expect(page.locator('#kpi-tab-category')).toHaveAttribute('aria-selected', 'true');
+  });
+}
+
 // Last: it takes the module away from the company.
 test('a lead without the statistics module keeps the old home', async ({ browser }, info) => {
   test.setTimeout(180_000);
