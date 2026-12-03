@@ -718,8 +718,11 @@ export const MEASURE_SOURCES: Partial<Record<StatMeasure, readonly (readonly Mea
 
 // ---------------------------------------------------------------- dimensions
 
-/** Everything `run()` can group by: the public dimensions, time buckets, and the reason. */
-export type EngineDimension = StatDimension | StatGroupBy | 'noSaleReason';
+/**
+ * Everything `run()` can group by: the public dimensions, time buckets, the reason, and the
+ * client's first day.
+ */
+export type EngineDimension = StatDimension | StatGroupBy | 'noSaleReason' | 'clientFirstDay';
 
 /** The join a dimension needs on a fact: `vehicle` and `time` are on every fact. */
 export type DimensionNeed = 'vehicle' | 'time' | 'client' | 'product' | 'reason' | 'team';
@@ -767,6 +770,11 @@ export const DIMENSIONS: Record<EngineDimension, DimensionDef> = {
   },
   month: { needs: 'time', key: Prisma.sql`to_char(${day}, 'YYYY-MM-01')` },
   noSaleReason: { needs: 'reason', key: col('reason') },
+  /** The first day the client has in the run's own rows (its range, filters and reach). */
+  clientFirstDay: {
+    needs: 'client',
+    key: Prisma.sql`to_char(MIN(${day}) OVER (PARTITION BY f."clientId"), 'YYYY-MM-DD')`,
+  },
 };
 
 /** Whether a fact's rows can carry a dimension (or a filter of that kind). */

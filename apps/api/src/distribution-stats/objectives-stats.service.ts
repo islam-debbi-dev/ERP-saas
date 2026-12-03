@@ -320,7 +320,7 @@ export class ObjectivesStatsService {
 
     const totalCells = main.sets[0]![0]!.cells;
     const daysOfScope = days.sets[0]!.filter((r) => Number(val(r.cells, 'daysWorked')) > 0).length;
-    const daysByRow = this.distinctDays(days, rowSets, teamSets);
+    const daysByRow = this.distinctDays(days, teamSets);
 
     const isLiveField = (id: string) => {
       const u = byId.get(id);
@@ -473,11 +473,7 @@ export class ObjectivesStatsService {
   }
 
   /** For each team row (`['supervisor']`...), the number of distinct days a member worked. */
-  private distinctDays(
-    days: StatsRunResult,
-    rowSets: EngineDimension[][],
-    teamSets: EngineDimension[][],
-  ): Map<string, number> {
+  private distinctDays(days: StatsRunResult, teamSets: EngineDimension[][]): Map<string, number> {
     const out = new Map<string, number>();
     teamSets.forEach((set, i) => {
       const result = days.sets[i + 1] ?? [];
@@ -489,7 +485,6 @@ export class ObjectivesStatsService {
       }
       counted.forEach((n, key) => out.set(key, n));
     });
-    void rowSets;
     return out;
   }
 

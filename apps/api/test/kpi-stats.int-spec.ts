@@ -28,6 +28,7 @@ import {
 } from '@erp/shared';
 import { findCommune } from '@erp/shared/communes';
 import { ClockService } from '../src/clock/clock.service';
+import { StatsQueryService } from '../src/distribution-stats/stats-query.service';
 import {
   asTenant,
   bearer,
@@ -501,6 +502,17 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
       expect(days.slice(0, 5).map((x) => x.value)).toEqual(['0', '2', '2', '0', '1']);
       expect(days.slice(0, 5).map((x) => x.cumulative)).toEqual(['0', '2', '3', '3', '3']);
       expect(days[9]!.cumulative).toBe(card.value);
+    });
+
+    it('reads the curve of the clients by day, never one row per client', async () => {
+      const spy = jest.spyOn(StatsQueryService.prototype, 'run');
+      try {
+        await kpi(supA, 'activeClients');
+        expect(spy).toHaveBeenCalled();
+        expect(spy.mock.calls.flatMap(([input]) => input.sets.flat())).not.toContain('client');
+      } finally {
+        spy.mockRestore();
+      }
     });
 
     it('adds up to the total on every additive breakdown, "Sans ..." included', async () => {

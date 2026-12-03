@@ -157,30 +157,21 @@ export class KpiStatsService {
 
   /** Each day of the month: the figure alone, and since the 1st. */
   private async days(measure: KpiMeasure, ctx: ObjectivesContext): Promise<KpiDayDto[]> {
-    const [byDay, clients] = await Promise.all([
-      ctx.run([measure], [['day']]),
-      // One row per client and day he bought: his first day is where he enters the line.
-      measure === 'activeClients' ? ctx.run(['nbBl'], [['day', 'client']]) : null,
+    const byKey = async (key: 'day' | 'clientFirstDay') =>
+      new Map(
+        (await ctx.run([measure], [[key]])).sets[0]!.map((r) => [r.keys[0], val(r.cells, measure)]),
+      );
+    const [values, entering] = await Promise.all([
+      byKey('day'),
+      // A client counts once since the 1st: he enters the line on his first day.
+      measure === 'activeClients' ? byKey('clientFirstDay') : null,
     ]);
-    const values = new Map(byDay.sets[0]!.map((r) => [r.keys[0], val(r.cells, measure)]));
-    let entering: Map<string, number> | null = null;
-    if (clients) {
-      const first = new Map<string, string>();
-      for (const { keys } of clients.sets[0]!) {
-        const [day, client] = keys;
-        if (!day || !client) continue;
-        const had = first.get(client);
-        if (!had || day < had) first.set(client, day);
-      }
-      entering = new Map();
-      for (const day of first.values()) entering.set(day, (entering.get(day) ?? 0) + 1);
-    }
     let total = money(0);
     return statBuckets(ctx.range, 'day').map(({ bucket: day }) => {
       const worked = isCompanyWorkingDay(day, ctx.rules);
       if (day > ctx.today) return { day, worked, value: null, cumulative: null, objectif: null };
       const value = money(values.get(day) ?? '0');
-      total = total.plus(entering ? (entering.get(day) ?? 0) : value);
+      total = total.plus(entering ? (entering.get(day) ?? '0') : value);
       const decimals = DECIMALS[measure];
       return {
         day,
