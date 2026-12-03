@@ -179,6 +179,8 @@ function Figures({
   onOpen: (m: { kind: ObjectiveScope; id: string | null }) => void;
 }) {
   const t = useTranslations('objectives');
+  // The API of before phase 40f sends no line of the factures: a web deployed first leaves it out.
+  const factures: ObjectiveLineDto | undefined = data.totals.factures;
   return (
     <>
       {!data.targetsAvailable ? (
@@ -190,13 +192,11 @@ function Figures({
       <div className="grid gap-4 lg:grid-cols-2">
         <TotalCard kind="caisses" line={data.totals.caisses} calendarLeft={data.calendar.left} />
         <TotalCard kind="da" line={data.totals.da} calendarLeft={data.calendar.left} />
-        <div className="lg:col-span-2">
-          <TotalCard
-            kind="factures"
-            line={data.totals.factures}
-            calendarLeft={data.calendar.left}
-          />
-        </div>
+        {factures ? (
+          <div className="lg:col-span-2">
+            <TotalCard kind="factures" line={factures} calendarLeft={data.calendar.left} />
+          </div>
+        ) : null}
       </div>
       <Activity totals={data.totals} />
       {data.members.length > 0 ? <Members members={data.members} onOpen={onOpen} /> : null}

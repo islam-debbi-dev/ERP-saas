@@ -319,6 +319,42 @@ test('/statistiques of a lead: a card is not a link to another figure, the butto
   await expect(page.locator('main')).toContainText(homes.supervisor.name);
 });
 
+test('the API of before 40f: the old home, and the follow-up without the factures', async () => {
+  const { page } = lead;
+  await page.route(/\/stats\/home/, (r) =>
+    r.fulfill({
+      status: 404,
+      contentType: 'application/json',
+      headers: {
+        'Access-Control-Allow-Origin': WEB,
+        'Access-Control-Allow-Credentials': 'true',
+      },
+      body: JSON.stringify({ code: 'NOT_FOUND', message: 'Cannot GET /stats/home' }),
+    }),
+  );
+  await page.route(/\/stats\/objectives/, async (r) => {
+    const response = await r.fetch();
+    const body = (await response.json()) as {
+      totals: Record<string, unknown>;
+      members: Record<string, unknown>[];
+    };
+    for (const row of [body.totals, ...body.members]) delete row['factures'];
+    await r.fulfill({ response, json: body });
+  });
+  try {
+    await open(lead, '/tableau-de-bord');
+    await expect(
+      page.getByRole('button', { name: fr['dashboard']!['organise']!, exact: true }),
+    ).toBeVisible();
+    await expect(page.getByTestId('lead-home')).toHaveCount(0);
+    await open(lead, '/objectifs/suivi');
+    await expect(page.getByTestId('total-da')).toBeVisible();
+    await expect(page.getByTestId('total-factures')).toHaveCount(0);
+  } finally {
+    await page.unrouteAll({ behavior: 'wait' });
+  }
+});
+
 // Last: it takes the module away from the company.
 test('a lead without the statistics module keeps the old home', async ({ browser }, info) => {
   test.setTimeout(180_000);

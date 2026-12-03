@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { type AreaHomeDto, statsMonthQuerySchema, type TeamHomeDto } from '@erp/shared';
-import { SalesFigures } from '@/components/dashboard/dashboard-page';
+import { DashboardPage, SalesFigures } from '@/components/dashboard/dashboard-page';
 import { PullToRefresh, UpdatedBar } from '@/components/dashboard/live-bar';
 import { MyVehicleCard } from '@/components/dashboard/my-vehicle-card';
 import { OnboardingCard } from '@/components/dashboard/onboarding-card';
@@ -22,6 +22,7 @@ import { ErrorState } from '@/components/shared/error-state';
 import { PageHeader } from '@/components/shared/page-header';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ApiError } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { useHasDistributionStats } from '@/lib/distribution-stats';
 import { currentMonth } from '@/lib/incentives';
@@ -52,6 +53,8 @@ export function LeadHome() {
     void queryClient.invalidateQueries({ queryKey: todoKeys.all });
   };
   const { data } = home;
+  // The API of before phase 40f has no /stats/home: a web deployed first keeps the old home.
+  if (home.error instanceof ApiError && home.error.status === 404) return <DashboardPage />;
   let body: ReactNode;
   if (home.isError) {
     body = <ErrorState icon={ChartColumn} error={home.error} onRetry={() => void home.refetch()} />;
