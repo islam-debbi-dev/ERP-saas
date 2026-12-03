@@ -391,6 +391,45 @@ When the owner approves `docs/review/communes-59-69.md` and the release that ope
 
 **Contract release (later):** `apps/api/prisma/contract/phase-40-locations-contract.sql` drops the old text columns. It refuses to run while a text has no code.
 
+### Visit teams and company target (phase 40f: migrate before the merge, **back up first**, no backfill)
+
+Phase 40f freezes the supervisor and the chef de zone on each visit, and lets OWNER and MANAGER type a target for the whole company. The migration (`20261203090000_visit_team_company_target`) adds three empty columns and two indexes to `visits`, replaces a check on `sales_targets` by a looser one, and adds a unique index for the company rows. No existing row changes.
+
+**Order:** back up, `db:deploy` on Neon, merge, the API live, then the web.
+
+1. **Outside working hours.** Creating the indexes blocks writes to `visits`, the foreign keys also lock `users` against writes for a moment, and the check locks `sales_targets`. There is no `lock_timeout`. The time it takes on the production data was not measured.
+2. Back up, check that the dump opens, then migrate:
+
+   ```bash
+   NEON_OWNER='postgresql://<owner>:<password>@<neon-direct-host>/<db>?sslmode=require'
+   NEON_APP='postgresql://<erp_app>:<password>@<neon-host>/<db>?sslmode=require'
+
+   # no backup, no migration
+   STAMP=$(date +%Y%m%d-%H%M%S); mkdir -p ~/backups/erp-neon/$STAMP
+   pg_dump "$NEON_OWNER" -Fc -f ~/backups/erp-neon/$STAMP/erp.dump
+   ls -lh ~/backups/erp-neon/$STAMP/erp.dump
+   pg_restore --list ~/backups/erp-neon/$STAMP/erp.dump | grep -c 'TABLE DATA'
+
+   DATABASE_URL_MIGRATE="$NEON_OWNER" DATABASE_URL="$NEON_APP" pnpm --filter @erp/api db:deploy
+   ```
+
+3. Check in the Neon SQL editor:
+
+   ```sql
+   SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY finished_at DESC LIMIT 3;
+   -- 20261203090000_visit_team_company_target is there, with a finished_at
+   ```
+
+4. Merge soon after. The visits recorded by the previous API in between have no frozen team: they are read with today's hierarchy and stay marked "estimé". They are not repaired later.
+5. **API before web.** If the web is live first, a lead keeps the old home and /objectifs/suivi leaves out the factures card; the KPI pages and the new parts of the member page show an error until the API is live.
+
+**Without the migration** the phase 40f API fails on every visit (create, read, correct) and on every statistic that reads visits or days worked (`/stats/home`, `/stats/kpi`, `/stats/members`, `/stats/objectives`, the visits view of /statistiques). Saving a company target is refused by the old check. Sales do not use the new columns.
+
+**Rollback.** Put the previous API and web back and leave the migration in place: it is additive. This was read in the code, not run:
+- new visits again have no frozen team (same as step 4);
+- a company target stays in `sales_targets` but the previous version does not show it: the company figure is again the sum of the teams;
+- the company copy of a month that has a company target ("Copier le mois dernier" for the whole company) most likely answers 500. A team copy works. Do not delete the row by hand: it is the user's target, and it comes back with phase 40f. Until then, copy team by team.
+
 ## Database roles
 
 | Role | Used by | RLS |
