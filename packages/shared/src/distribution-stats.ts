@@ -527,6 +527,98 @@ export function shareOf(part: MoneyInput, total: MoneyInput): string | null {
   return ratePercent(part, total);
 }
 
+// ---------------------------------------------------------------- KPI cards (phase 40f)
+
+/** The state of a card: "en avance", "dans les temps", "en retard" (owner decision, 40f). */
+export const KpiState = { AHEAD: 'AHEAD', ON_TRACK: 'ON_TRACK', LATE: 'LATE' } as const;
+export type KpiState = (typeof KpiState)[keyof typeof KpiState];
+
+/** In percent: from the first one on it is ahead, from the second one on it is on track. */
+export const KPI_AHEAD_FROM = 105;
+export const KPI_ON_TRACK_FROM = 95;
+
+/** 2, 1 or 0: where `value / base` falls, on the exact decimals; null with no base. */
+function band(value: MoneyInput, base: MoneyInput): 0 | 1 | 2 | null {
+  const b = dec(base);
+  if (b.lte(0)) return null;
+  const scaled = dec(value).times(100);
+  if (scaled.gte(b.times(KPI_AHEAD_FROM))) return 2;
+  return scaled.gte(b.times(KPI_ON_TRACK_FROM)) ? 1 : 0;
+}
+
+/**
+ * The state of a card: prévision / objectif. Read from the two values, never from the
+ * rounded percentage. null without an objectif, with an objectif of 0, or without a
+ * prévision (the 1st working day).
+ */
+export function kpiState(forecast: MoneyInput | null, target: MoneyInput | null): KpiState | null {
+  if (forecast === null || target === null) return null;
+  const at = band(forecast, target);
+  if (at === null) return null;
+  return at === 2 ? KpiState.AHEAD : at === 1 ? KpiState.ON_TRACK : KpiState.LATE;
+}
+
+/** The colour of a commune: réalisé against the same days of last month (no objectif exists). */
+export const CommuneLevel = { ABOVE: 'ABOVE', NEAR: 'NEAR', BELOW: 'BELOW' } as const;
+export type CommuneLevel = (typeof CommuneLevel)[keyof typeof CommuneLevel];
+
+/** Same thresholds as the state of a card; null when last month is 0 (or negative). */
+export function communeLevel(current: MoneyInput, previous: MoneyInput): CommuneLevel | null {
+  const at = band(current, previous);
+  if (at === null) return null;
+  return at === 2 ? CommuneLevel.ABOVE : at === 1 ? CommuneLevel.NEAR : CommuneLevel.BELOW;
+}
+
+export interface KpiTrend {
+  /** The figure over the same days of last month. */
+  previous: string;
+  /** Change in percent (1 decimal); null when last month is 0 (or negative). */
+  percent: string | null;
+  direction: 'up' | 'down' | 'flat';
+}
+
+export function kpiTrend(current: string, previous: string): KpiTrend {
+  const diff = dec(current).comparedTo(dec(previous));
+  return {
+    previous,
+    percent: trendPercent(current, previous),
+    direction: diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat',
+  };
+}
+
+/**
+ * The same days of last month as the month to date: the 1st to today's day number (all the
+ * days of a month over), capped to the length of last month. null for a month to come.
+ */
+export function sameDaysOfLastMonth(month: string, today: string): DayRange | null {
+  const range = monthRange(month);
+  if (today < range.from) return null;
+  const before = monthRange(previousMonthStart(range.from));
+  const days = ymd(today < range.to ? today : range.to).d;
+  const to = `${before.from.slice(0, 7)}-${pad(days)}`;
+  return { from: before.from, to: to < before.to ? to : before.to };
+}
+
+/**
+ * The cumulative objective of each day of `days` (the whole month): the objectif spread
+ * evenly over the working days, flat on a day off, the objectif itself on the last day.
+ * Each point is rounded on its own. null without a positive objectif or a working day.
+ */
+export function objectiveLine(
+  target: MoneyInput | null,
+  days: readonly string[],
+  isWorked: (day: string) => boolean,
+  decimals = 2,
+): string[] | null {
+  const worked = days.filter(isWorked).length;
+  if (target === null || dec(target).lte(0) || worked === 0) return null;
+  let n = 0;
+  return days.map((day) => {
+    if (isWorked(day)) n++;
+    return dec(target).times(n).div(worked).toFixed(decimals);
+  });
+}
+
 // ---------------------------------------------------------------- periods
 
 const pad = (n: number) => String(n).padStart(2, '0');
