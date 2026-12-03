@@ -31,7 +31,7 @@ export interface ObjectivesCalendarDto {
   today: string;
 }
 
-/** One figure (caisses or DA): réalisation against objectif. */
+/** One figure (caisses, DA or Nb BL): réalisation against objectif. */
 export interface ObjectiveLineDto {
   objectif: string | null;
   realisation: string;
@@ -58,6 +58,11 @@ export interface ObjectiveActivityDto {
   visitsDone: string;
   /** Visits with a sale or an order. */
   visitsProductive: string;
+  /**
+   * Visits from before phase 40f (no frozen team) are in this team's or area's visits or days
+   * worked, counted by today's hierarchy. Always false for a member alone and the company.
+   */
+  visitsEstimated: boolean;
   /** Nb BL / visites réalisées (SVP "taux de succès"). */
   successRate: string | null;
   /** Productives / réalisées. */
@@ -82,6 +87,8 @@ export interface ObjectiveActivityDto {
 export interface ObjectiveFiguresDto extends ObjectiveActivityDto {
   caisses: ObjectiveLineDto;
   da: ObjectiveLineDto;
+  /** Nb BL against its objectif (phase 40f): whole numbers, the two per-day figures 2 decimals. */
+  factures: ObjectiveLineDto;
 }
 
 export interface ObjectiveMemberRowDto extends ObjectiveFiguresDto {

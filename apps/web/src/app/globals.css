@@ -211,6 +211,30 @@
   .stack-table td:empty {
     display: none;
   }
+
+  /* The statistics (phase 40f): one line per column, label and figure side by side, 14 px up. */
+  .stack-rows > tbody > tr,
+  .stack-rows > tfoot > tr {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .stack-rows > tbody > tr > [data-label]:not(:empty),
+  .stack-rows > tfoot > tr > [data-label]:not(:empty) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    text-align: end;
+  }
+  .stack-rows [data-label]::before {
+    font-size: 0.875rem;
+    text-align: start;
+  }
+  .stack-rows > tbody > tr > [data-cell='main'],
+  .stack-rows > tfoot > tr > [data-cell='main'] {
+    font-size: 1rem;
+    font-weight: 600;
+  }
 }
 
 @layer base {

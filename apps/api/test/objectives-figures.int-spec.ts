@@ -12,6 +12,7 @@ import {
   type Role,
   type RouteDto,
   type SaleResultDto,
+  type VisitDto,
   type StatsOverviewDto,
   type StatsTimelineDto,
   type StatsVisitsDto,
@@ -1062,6 +1063,174 @@ describe('objectives figures (phase 40e)', () => {
       // The company counts each sale once.
       const company = await objectives(d, qm(), MAR_TODAY);
       expect(company.totals.da.realisation).toBe('8568.00');
+    });
+  });
+
+  // ------------------------------------------------------------------ the team frozen on a visit
+  describe('the company objectif (phase 40f)', () => {
+    it('is the typed company line when there is one, else the sum of the tops as before', async () => {
+      const read = async () => (await objectives(d, q())).totals.caisses.objectif;
+      const summed = await read();
+      expect(summed).toBe('112.000');
+      const type = (value: string | null, scope: object | null = null) =>
+        as(d)
+          .put(`/targets?period=${PERIOD}`, {
+            cells: [{ company: true, metric: 'CAISSES', scope, value }],
+          })
+          .expect(200);
+      const areaBefore = (await objectives(chef, q())).totals.caisses.objectif;
+      await type('500');
+      await type('50', { productId: p1 });
+      const all = await objectives(d, q());
+      expect(all.totals.caisses).toMatchObject({ objectif: '500.000', percent: '1.5' });
+      expect(all.products.find((p) => p.id === p1)!.caisses.objectif).toBe('50.000');
+      expect(all.totals.da.objectif).toBe('60000.00');
+      // Nobody else's objectif moves.
+      expect((await objectives(chef, q())).totals.caisses.objectif).toBe(areaBefore);
+      expect(all.members.find((m) => m.id === chef.id)!.caisses.objectif).toBe(areaBefore);
+      await type(null);
+      await type(null, { productId: p1 });
+      expect(await read()).toBe(summed);
+    });
+  });
+
+  describe('Nb BL against its objectif (phase 40f)', () => {
+    it('gives objectif, %, reste par jour and prévision on a fixed day, and null without a target', async () => {
+      const before = (await objectives(d, q())).totals.factures;
+      expect(before).toMatchObject({ objectif: null, percent: null, realisation: '6' });
+      const type = (v1Value: string | null, companyValue: string | null) =>
+        as(d)
+          .put(`/targets?period=${PERIOD}`, {
+            cells: [
+              { userId: v1.id, metric: 'NB_BL', value: v1Value },
+              { company: true, metric: 'NB_BL', value: companyValue },
+            ],
+          })
+          .expect(200);
+      await type('10', '60');
+      // v1: 2 BL in 2 days worked; 8 working days elapsed, 16 left.
+      const own = await objectives(v1, q());
+      expect(own.totals.factures).toEqual({
+        objectif: '10',
+        realisation: own.totals.nbBl,
+        percent: '20.0',
+        perDay: '1.00',
+        remainingPerDay: '0.50',
+        landing: '6',
+        landingPercent: '60.0',
+        estimated: false,
+      });
+      const a = await objectives(supA, q());
+      expect(rowOf(a, v1.id).factures).toEqual(own.totals.factures);
+      // No team target: the sum of the members, like caisses.
+      expect(a.totals.factures).toMatchObject({ objectif: '10', realisation: '3' });
+      const all = await objectives(d, q());
+      expect(all.totals.factures).toMatchObject({
+        objectif: '60',
+        realisation: '6',
+        percent: '10.0',
+        remainingPerDay: '3.38',
+        landing: '18',
+        landingPercent: '30.0',
+      });
+      await type(null, null);
+    });
+  });
+
+  describe('visits freeze the team (phase 40f, August 2027)', () => {
+    // August 2027: Tuesday 3, Wednesday 4, Thursday 5; the Fridays are off.
+    const qa = (extra = '') => `period=2027-08${extra}`;
+    const AUG_TODAY = '2027-08-12';
+    const move = (id: string, managerId: string) =>
+      asTenant(d.tenantId, () => t.prisma.db.user.update({ where: { id }, data: { managerId } }));
+    const teamOfVisit = (id: string) =>
+      asTenant(d.tenantId, () =>
+        t.prisma.db.visit.findUniqueOrThrow({
+          where: { id },
+          select: { supervisorId: true, areaManagerId: true, teamFrozenAt: true },
+        }),
+      );
+    const unfreeze = (id: string) => tamper(t)`UPDATE visits SET "teamFrozenAt" = NULL,
+      "supervisorId" = NULL, "areaManagerId" = NULL WHERE id = ${id}::uuid`;
+    /** A team's visits done, productive, days worked, and whether they are estimated. */
+    const team = async (who: Member) => {
+      const { totals } = await objectives(who, qa(), AUG_TODAY);
+      return [
+        totals.visitsDone,
+        totals.visitsProductive,
+        totals.daysWorked,
+        totals.visitsEstimated,
+      ];
+    };
+
+    it('keeps the old visits of a moved member on the old team; an old visit reads today and is estimated; a correction keeps the team', async () => {
+      const vm = await member(d, 'SELLER', supA.id);
+      clock.set('2027-08-03');
+      const kept = (await visit('2027-08-03', vm.id, c1.id, 'NO_SALE')).body as VisitDto;
+      const old = (await visit('2027-08-04', vm.id, c1.id, 'NO_SALE')).body as VisitDto;
+      expect(await teamOfVisit(kept.id)).toEqual({
+        supervisorId: supA.id,
+        areaManagerId: chef.id,
+        teamFrozenAt: expect.any(Date) as Date,
+      });
+      expect(await team(supA)).toEqual(['2', '0', '2', false]);
+
+      await unfreeze(old.id);
+      expect(await team(supA)).toEqual(['2', '0', '2', true]);
+      await move(vm.id, supB.id);
+      await visit('2027-08-05', vm.id, c1.id, 'NO_SALE');
+      // The frozen one stays with A; the old one follows him to B, marked; the new one is B's.
+      expect(await team(supA)).toEqual(['1', '0', '1', false]);
+      expect(await team(supB)).toEqual(['2', '0', '2', true]);
+
+      // Corrections made after the move: the frozen one stays with A, the old one stays old.
+      const fixKept = (
+        await visit('2027-08-03', vm.id, c1.id, 'NO_SALE', { correctsVisitId: kept.id })
+      ).body as VisitDto;
+      const fixOld = (
+        await visit('2027-08-04', vm.id, c1.id, 'NO_SALE', { correctsVisitId: old.id })
+      ).body as VisitDto;
+      expect(await teamOfVisit(fixKept.id)).toEqual(await teamOfVisit(kept.id));
+      expect(await teamOfVisit(fixOld.id)).toEqual({
+        supervisorId: null,
+        areaManagerId: null,
+        teamFrozenAt: null,
+      });
+      expect(await team(supA)).toEqual(['1', '0', '1', false]);
+      expect(await team(supB)).toEqual(['2', '0', '2', true]);
+
+      // His own figures and the company total read no hierarchy: nothing estimated there.
+      const own = await objectives(d, qa(`&scope=member&id=${vm.id}`), AUG_TODAY);
+      expect([own.totals.visitsDone, own.totals.visitsEstimated]).toEqual(['3', false]);
+      const company = await objectives(d, qa(), AUG_TODAY);
+      expect([company.totals.visitsDone, company.totals.visitsEstimated]).toEqual(['3', false]);
+      expect(company.members.find((m) => m.id === chef.id)).toMatchObject({
+        visitsDone: '3',
+        visitsEstimated: true,
+      });
+
+      // Additive on the team dimensions, with frozen and old visits mixed.
+      const engine = t.app.get(StatsQueryService);
+      const run = await tenantContext.run({ tenantId: d.tenantId }, () =>
+        engine.run({
+          range: { from: '2027-08-01', to: '2027-08-31' },
+          measures: ['visitsDone', 'visitsSuccess', 'visitsNoSale', 'visitsPlanned'],
+          sets: [[], ['supervisor'], ['areaManager']],
+          filters: {},
+          reach: { warehouseIds: null, defaultWarehouseId: null },
+          finance: false,
+        }),
+      );
+      for (const set of run.sets.slice(1)) {
+        run.sets[0]![0]!.cells.forEach((whole, i) => {
+          const sum = set.reduce((n, r) => n + Number(r.cells[i]!.value), 0);
+          expect([whole.measure, sum]).toEqual([whole.measure, Number(whole.value)]);
+        });
+      }
+      const noSale = (id: string) =>
+        run.sets[1]!.find((r) => r.keys[0] === id)!.cells.find((c) => c.measure === 'visitsNoSale');
+      expect(noSale(supA.id)).toMatchObject({ value: '1', estimated: false });
+      expect(noSale(supB.id)).toMatchObject({ value: '2', estimated: true });
     });
   });
 

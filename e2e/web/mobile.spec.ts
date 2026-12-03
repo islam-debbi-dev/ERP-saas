@@ -719,6 +719,7 @@ function resolve(pattern: string, v: Ids): string {
       .replace('/tournees/[id]', `/tournees/${v.routeId}`)
       // Phase 40b: any user of the tenant; the owner's own history is empty.
       .replace('/equipe/[userId]', `/equipe/${fixture().session.userId}`)
+      .replace('/statistiques/kpi/[measure]', '/statistiques/kpi/caTtc')
       .replace('/commandes/[id]', `/commandes/${v.orderId}`)
       .replace('/livraisons/[id]', `/livraisons/${v.orderId}`)
       .replace('/primes/plans/[id]', `/primes/plans/${v.planId}`)

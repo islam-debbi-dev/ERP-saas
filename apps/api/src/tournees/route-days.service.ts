@@ -114,6 +114,37 @@ export class RouteDaysService {
   /** The caller's dates with a route in `[from, to]`, newest first, with their counts. */
   async myRoutes(query: MyRoutesQuery, user: CurrentUserInfo): Promise<MyRouteDayPage> {
     const routesOn = await this.routesOfUser(user, query.from, query.to);
+    return this.datedRoutes(query, routesOn, (visits, planned) =>
+      this.visibility(user, visits, planned),
+    );
+  }
+
+  /**
+   * The dated routes of a member, for his page (phase 40f). Whose: the objectives rule (a
+   * lead his own people, the office everyone, a seller himself). A lead or the office gets
+   * the routes they reach, without zone cut, so each line opens on `routeDay`.
+   */
+  async memberRoutes(
+    userId: string,
+    query: MyRoutesQuery,
+    user: CurrentUserInfo,
+  ): Promise<MyRouteDayPage> {
+    await this.scope.objectivesSubject(user, 'member', userId);
+    if (userId === user.id) return this.myRoutes(query, user);
+    const reach = await tourneeRouteReach(this.scope, this.vehicles, user);
+    const all = await this.routesOfUser({ id: userId }, query.from, query.to);
+    return this.datedRoutes(
+      query,
+      (day) => all(day).filter((r) => routeVisible(reach, r)),
+      () => Promise.resolve(SEES_ALL),
+    );
+  }
+
+  private async datedRoutes(
+    query: MyRoutesQuery,
+    routesOn: (day: string) => DayRouteRow[],
+    visibilityOf: (visits: DayVisit[], plannedIds: string[]) => Promise<Visibility>,
+  ): Promise<MyRouteDayPage> {
     const dates: string[] = [];
     for (let day = query.to; day >= query.from; day = addDays(day, -1)) {
       if ((!query.cursor || day < query.cursor) && routesOn(day).length > 0) dates.push(day);
@@ -138,8 +169,7 @@ export class RouteDaysService {
         })),
       };
     });
-    const see = await this.visibility(
-      user,
+    const see = await visibilityOf(
       visits,
       built.flatMap((d) => d.routes.flatMap((r) => r.day.stops.map((s) => s.clientId))),
     );
@@ -187,7 +217,7 @@ export class RouteDaysService {
    * drove during that day (today and later: the truck he drives now); only those that run.
    */
   private async routesOfUser(
-    user: CurrentUserInfo,
+    user: Pick<CurrentUserInfo, 'id'>,
     from: string,
     to: string,
   ): Promise<(day: string) => DayRouteRow[]> {

@@ -194,13 +194,26 @@ const saleTeamColumns = (alias = 's') => {
 /** The same columns, read back from a subquery `x` (`roundingRows`). */
 const teamOfX = Prisma.sql`x."sellerId", x."fSup", x."fArea", x.frozen, x."routeId"`;
 
-/** Distinct (truck, client, day) of the visits of the period, with "had a sale or an order". */
+/**
+ * The team columns of a visit (alias `v`), frozen when it was recorded (phase 40f) like a
+ * sale's: a visit from before has no `teamFrozenAt` and reads today's hierarchy.
+ */
+const visitTeamColumns = Prisma.sql`v."supervisorId" AS "fSup", v."areaManagerId" AS "fArea",
+  (v."teamFrozenAt" IS NOT NULL) AS frozen`;
+
+/**
+ * Distinct (truck, client, day) of the visits of the period, with "had a sale or an order".
+ * The seller, his frozen team and the route are those of the first visit.
+ */
 function visitedSql(ctx: FactCtx): Prisma.Sql {
   return Prisma.sql`
     SELECT MIN(v."startedAt") AS at, ${vehicleOfSql('visits', ctx)} AS wh, v."clientId",
            ${algiersDate('v."startedAt"')} AS vday,
            bool_or(v.outcome IN ('SALE', 'ORDER')) AS success,
            (array_agg(v."sellerId" ORDER BY v."startedAt", v.id))[1] AS "sellerId",
+           (array_agg(v."supervisorId" ORDER BY v."startedAt", v.id))[1] AS "fSup",
+           (array_agg(v."areaManagerId" ORDER BY v."startedAt", v.id))[1] AS "fArea",
+           (array_agg(v."teamFrozenAt" IS NOT NULL ORDER BY v."startedAt", v.id))[1] AS frozen,
            (array_agg(v."routeId" ORDER BY v."startedAt", v.id))[1] AS "routeId"
     FROM visits v
     WHERE v."tenantId" = ${uuid(ctx.tenantId)} AND ${within('v."startedAt"', ctx.start, ctx.end)}
@@ -349,8 +362,7 @@ export const FACTS: Record<FactKey, FactDef> = {
     has: { client: true, product: false, team: true },
     rows: (ctx) => Prisma.sql`
       SELECT x.at, x.wh, x."clientId", NULL::uuid AS "productId", x.success,
-             x."sellerId", NULL::uuid AS "fSup", NULL::uuid AS "fArea", FALSE AS frozen,
-             x."routeId"
+             x."sellerId", x."fSup", x."fArea", x.frozen, x."routeId"
       FROM (${visitedSql(ctx)}) x`,
   },
 
@@ -360,7 +372,7 @@ export const FACTS: Record<FactKey, FactDef> = {
     rows: (ctx) => Prisma.sql`
       SELECT v."startedAt" AS at, ${vehicleOfSql('noSale', ctx)} AS wh, v."clientId",
              NULL::uuid AS "productId", v.reason::text AS reason, v."sellerId",
-             NULL::uuid AS "fSup", NULL::uuid AS "fArea", FALSE AS frozen, v."routeId"
+             ${visitTeamColumns}, v."routeId"
       FROM visits v
       WHERE v."tenantId" = ${uuid(ctx.tenantId)} AND ${within('v."startedAt"', ctx.start, ctx.end)}
         AND v.outcome = 'NO_SALE' AND ${liveVisit}`,
@@ -369,7 +381,8 @@ export const FACTS: Record<FactKey, FactDef> = {
   /**
    * One row per stop planned up to today. What "planned" means is `plannedStopsSql`
    * (tournées, phase 40c). Routes are not versioned: what was planned before a route or a
-   * stop was created is not known.
+   * stop was created is not known. A stop has no row of its own, so no frozen team: it counts
+   * for today's supervisor and chef de zone of its seller (or of the truck's driver that day).
    * - a truck route: one row per (truck, day, client), a client counted once per truck and
    *   day; visited when that truck visited the client that day (phase 37);
    * - a seller route (no truck, the old routes of a pré-vendeur): one row per (seller, day,
@@ -451,7 +464,7 @@ export const FACTS: Record<FactKey, FactDef> = {
           AND ${within(commandeTakenAtColumn('o'), ctx.start, ctx.end)}
         UNION ALL
         SELECT v."startedAt", v."vehicleId", v."clientId", NULL::uuid, v."sellerId",
-               NULL::uuid, NULL::uuid, FALSE, v."routeId"
+               ${visitTeamColumns}, v."routeId"
         FROM visits v
         WHERE v."tenantId" = ${uuid(ctx.tenantId)}
           AND ${within('v."startedAt"', ctx.start, ctx.end)} AND ${liveVisit}
@@ -595,6 +608,11 @@ export interface MeasureSource {
   expr: Prisma.Sql;
   /** True when the value used an estimated weight. */
   estimated?: Prisma.Sql;
+  /**
+   * True when a row has no frozen team (a visit from before phase 40f): the figure is then an
+   * estimate wherever it is read by supervisor or chef de zone, and nowhere else.
+   */
+  teamEstimated?: Prisma.Sql;
 }
 
 const sum = (column: string, filter?: string) =>
@@ -610,6 +628,11 @@ const add = (fact: FactKey, expr: Prisma.Sql, estimated?: Prisma.Sql): MeasureSo
   kind: 'sum',
   expr,
   ...(estimated ? { estimated } : {}),
+});
+const anyUnfrozen = Prisma.raw(`COALESCE(bool_or(NOT f.frozen), FALSE)`);
+const addVisits = (fact: FactKey, expr: Prisma.Sql): MeasureSource => ({
+  ...add(fact, expr),
+  teamEstimated: anyUnfrozen,
 });
 const uniq = (fact: FactKey, column: string): MeasureSource => ({
   fact,
@@ -658,6 +681,7 @@ export const MEASURE_SOURCES: Partial<Record<StatMeasure, readonly (readonly Mea
           expr: Prisma.raw(
             `COUNT(DISTINCT (COALESCE(f."sellerId"::text, '-') || '|' || (f.at AT TIME ZONE 'Africa/Algiers')::date::text))`,
           ),
+          teamEstimated: anyUnfrozen,
         },
       ],
     ],
@@ -687,15 +711,18 @@ export const MEASURE_SOURCES: Partial<Record<StatMeasure, readonly (readonly Mea
     visitsPlanned: [[add('planned', count())]],
     plannedVisited: [[add('planned', count('f.visited'))]],
     plannedSuccess: [[add('planned', count('f.success'))]],
-    visitsDone: [[add('visits', count())]],
-    visitsSuccess: [[add('visits', count('f.success'))]],
-    visitsNoSale: [[add('noSale', count())]],
+    visitsDone: [[addVisits('visits', count())]],
+    visitsSuccess: [[addVisits('visits', count('f.success'))]],
+    visitsNoSale: [[addVisits('noSale', count())]],
   };
 
 // ---------------------------------------------------------------- dimensions
 
-/** Everything `run()` can group by: the public dimensions, time buckets, and the reason. */
-export type EngineDimension = StatDimension | StatGroupBy | 'noSaleReason';
+/**
+ * Everything `run()` can group by: the public dimensions, time buckets, the reason, and the
+ * client's first day.
+ */
+export type EngineDimension = StatDimension | StatGroupBy | 'noSaleReason' | 'clientFirstDay';
 
 /** The join a dimension needs on a fact: `vehicle` and `time` are on every fact. */
 export type DimensionNeed = 'vehicle' | 'time' | 'client' | 'product' | 'reason' | 'team';
@@ -743,6 +770,11 @@ export const DIMENSIONS: Record<EngineDimension, DimensionDef> = {
   },
   month: { needs: 'time', key: Prisma.sql`to_char(${day}, 'YYYY-MM-01')` },
   noSaleReason: { needs: 'reason', key: col('reason') },
+  /** The first day the client has in the run's own rows (its range, filters and reach). */
+  clientFirstDay: {
+    needs: 'client',
+    key: Prisma.sql`to_char(MIN(${day}) OVER (PARTITION BY f."clientId"), 'YYYY-MM-DD')`,
+  },
 };
 
 /** Whether a fact's rows can carry a dimension (or a filter of that kind). */

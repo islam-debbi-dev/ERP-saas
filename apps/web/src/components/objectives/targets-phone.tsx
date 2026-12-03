@@ -6,9 +6,9 @@ import { useMemo, useState } from 'react';
 import type { TargetsGridDto } from '@erp/shared';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { type ColumnNode, columnTree, rowKeyOf } from '@/lib/objectives';
+import { type ColumnNode, columnTree, figuresOf, rowKeyOf, topRowOf } from '@/lib/objectives';
 import { cn } from '@/lib/utils';
-import { FigureInput, type GridState, Remaining } from './figure-inputs';
+import { FIGURE_LABEL, FigureInput, type GridState, Remaining } from './figure-inputs';
 
 interface Pick {
   key: string;
@@ -24,13 +24,14 @@ export function TargetsPhone({ grid, state }: { grid: TargetsGridDto; state: Gri
   const t = useTranslations('objectives');
   const tRoles = useTranslations('roles');
   const tree = useMemo(() => columnTree(grid.columns), [grid.columns]);
+  const topKey = topRowOf(grid);
   const picks: Pick[] = [
-    ...(grid.lead
+    ...(topKey
       ? [
           {
-            key: `t:${grid.lead.id}`,
-            name: t('received'),
-            detail: grid.lead.fullName,
+            key: topKey,
+            name: t(grid.lead ? 'received' : 'companyTarget'),
+            detail: grid.lead ? grid.lead.fullName : t('teamAll'),
             received: true,
             groupStart: false,
           },
@@ -112,7 +113,7 @@ export function TargetsPhone({ grid, state }: { grid: TargetsGridDto; state: Gri
           rowKey={current.key}
           rowName={current.name}
           state={state}
-          showRemaining={grid.lead !== null}
+          showRemaining={topKey !== null}
         />
       ) : null}
       {tree.roots.map((n) => (
@@ -122,7 +123,7 @@ export function TargetsPhone({ grid, state }: { grid: TargetsGridDto; state: Gri
           rowKey={current.key}
           rowName={current.name}
           state={state}
-          showRemaining={grid.lead !== null}
+          showRemaining={topKey !== null}
         />
       ))}
     </div>
@@ -152,12 +153,12 @@ function ColumnCard({
   const hasChildren = node.children.length > 0;
   const body = (
     <div className="grid grid-cols-2 gap-3">
-      {(['C', 'D'] as const).map((fig) => (
+      {figuresOf(col).map((fig) => (
         <div key={fig} className="space-y-1">
-          <p className="text-sm font-medium">{fig === 'C' ? t('caisses') : t('da')}</p>
+          <p className="text-sm font-medium">{t(FIGURE_LABEL[fig])}</p>
           <FigureInput
             testId={`cell-${rowKey}-${col.key}-${fig}`}
-            label={`${rowName}, ${label}, ${fig === 'C' ? t('caisses') : t('da')}`}
+            label={`${rowName}, ${label}, ${t(FIGURE_LABEL[fig])}`}
             value={state.valueOf(rowKey, col.key, fig)}
             fig={fig}
             editable={state.editable}

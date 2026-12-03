@@ -326,34 +326,36 @@ model User {
   createdAt          DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime  @updatedAt @db.Timestamptz(3)
 
-  tenant                 Tenant                  @relation(fields: [tenantId], references: [id])
+  tenant                 Tenant                      @relation(fields: [tenantId], references: [id])
   sessions               Session[]
   invitations            UserInvitation[]
-  manager                User?                   @relation("UserManager", fields: [managerId], references: [id], onDelete: Restrict)
-  members                User[]                  @relation("UserManager")
-  clients                Client[]                @relation("ClientSeller")
-  sales                  Sale[]                  @relation("SaleSeller")
-  collected              Payment[]               @relation("PaymentCollector")
-  vehicles               Warehouse[]             @relation("WarehouseDriver")
-  linkedVehicle          Warehouse?              @relation("UserLinkedVehicle", fields: [linkedVehicleId], references: [id], onDelete: Restrict)
-  vehicleAssignments     VehicleAssignment[]     @relation("VehicleAssignmentUser")
-  vehicleAssignmentsSet  VehicleAssignment[]     @relation("VehicleAssignmentSetter")
-  routes                 Route[]                 @relation("RouteSeller")
-  visits                 Visit[]                 @relation("VisitSeller")
-  orders                 Order[]                 @relation("OrderSeller")
-  deliveries             Order[]                 @relation("OrderLivreur")
-  sellerDays             SellerSession[]         @relation("SessionSeller")
-  managedWarehouses      Warehouse[]             @relation("WarehouseManager")
-  warehouseAccess        UserWarehouseAccess[]   @relation("AccessUser")
+  manager                User?                       @relation("UserManager", fields: [managerId], references: [id], onDelete: Restrict)
+  members                User[]                      @relation("UserManager")
+  clients                Client[]                    @relation("ClientSeller")
+  sales                  Sale[]                      @relation("SaleSeller")
+  collected              Payment[]                   @relation("PaymentCollector")
+  vehicles               Warehouse[]                 @relation("WarehouseDriver")
+  linkedVehicle          Warehouse?                  @relation("UserLinkedVehicle", fields: [linkedVehicleId], references: [id], onDelete: Restrict)
+  vehicleAssignments     VehicleAssignment[]         @relation("VehicleAssignmentUser")
+  vehicleAssignmentsSet  VehicleAssignment[]         @relation("VehicleAssignmentSetter")
+  routes                 Route[]                     @relation("RouteSeller")
+  visits                 Visit[]                     @relation("VisitSeller")
+  orders                 Order[]                     @relation("OrderSeller")
+  deliveries             Order[]                     @relation("OrderLivreur")
+  sellerDays             SellerSession[]             @relation("SessionSeller")
+  managedWarehouses      Warehouse[]                 @relation("WarehouseManager")
+  warehouseAccess        UserWarehouseAccess[]       @relation("AccessUser")
   assistantConversations AssistantConversation[]
   employee               Employee?
-  responsibleZones       FieldZone[]             @relation("ZoneResponsible")
-  zoneAssignments        SellerZoneAssignment[]  @relation("ZoneAssignee")
-  zoneAssignmentsMade    SellerZoneAssignment[]  @relation("ZoneAssigner")
-  routeDayOverrides      RouteDayOverride[]      @relation("RouteDayCreator")
-  supervisedSales        Sale[]                  @relation("SaleSupervisor")
-  areaSales              Sale[]                  @relation("SaleAreaManager")
-  holidaysAdded          TenantHoliday[]         @relation("HolidayCreator")
+  responsibleZones       FieldZone[]                 @relation("ZoneResponsible")
+  zoneAssignments        SellerZoneAssignment[]      @relation("ZoneAssignee")
+  zoneAssignmentsMade    SellerZoneAssignment[]      @relation("ZoneAssigner")
+  routeDayOverrides      RouteDayOverride[]          @relation("RouteDayCreator")
+  supervisedSales        Sale[]                      @relation("SaleSupervisor")
+  areaSales              Sale[]                      @relation("SaleAreaManager")
+  supervisedVisits       Visit[]                     @relation("VisitSupervisor")
+  areaVisits             Visit[]                     @relation("VisitAreaManager")
+  holidaysAdded          TenantHoliday[]             @relation("HolidayCreator")
   workCalendarVersions   TenantWorkCalendarVersion[] @relation("WorkCalendarVersionCreator")
 
   @@index([tenantId, role])
@@ -2300,6 +2302,12 @@ model Visit {
   orderId         String?       @db.Uuid
   paymentId       String?       @db.Uuid
   correctsVisitId String?       @unique @db.Uuid
+  /// The team the visit counts for, frozen when it is recorded (phase 40f, like a sale): the
+  /// seller's supervisor and chef de zone then. Read only when `teamFrozenAt` is set; an
+  /// older visit reads today's hierarchy.
+  supervisorId    String?       @db.Uuid
+  areaManagerId   String?       @db.Uuid
+  teamFrozenAt    DateTime?     @db.Timestamptz(3)
   createdBy       String?       @db.Uuid
   createdAt       DateTime      @default(now()) @db.Timestamptz(3)
 
@@ -2310,7 +2318,11 @@ model Visit {
   vehicle     Warehouse? @relation("VisitVehicle", fields: [vehicleId], references: [id], onDelete: Restrict)
   corrects    Visit?     @relation("VisitCorrection", fields: [correctsVisitId], references: [id])
   correctedBy Visit?     @relation("VisitCorrection")
+  supervisor  User?      @relation("VisitSupervisor", fields: [supervisorId], references: [id], onDelete: Restrict)
+  areaManager User?      @relation("VisitAreaManager", fields: [areaManagerId], references: [id], onDelete: Restrict)
 
+  @@index([tenantId, supervisorId])
+  @@index([tenantId, areaManagerId])
   @@index([tenantId, sellerId, startedAt])
   @@index([tenantId, vehicleId, startedAt])
   @@index([tenantId, clientId, startedAt])
@@ -2603,6 +2615,8 @@ model SalesTarget {
   tenantId      String   @db.Uuid
   /// First day of the month (Algiers).
   periodStart   DateTime @db.Date
+  /// A seller's target, or a lead's team target; both null = the company's own target
+  /// (phase 40f). Never both (check); unique indexes are hand-written in the migrations.
   userId        String?  @db.Uuid
   teamManagerId String?  @db.Uuid
   /// IncentiveMetric (packages/shared/incentives.ts).

@@ -44,6 +44,9 @@ import {
   pct,
 } from './tracking-parts';
 
+/** The message key of each figure's name. */
+const KIND_LABEL = { caisses: 'caisses', da: 'da', factures: 'nbBl' } as const;
+
 interface Scope {
   scope: ObjectiveScope | null;
   id: string | null;
@@ -176,6 +179,8 @@ function Figures({
   onOpen: (m: { kind: ObjectiveScope; id: string | null }) => void;
 }) {
   const t = useTranslations('objectives');
+  // The API of before phase 40f sends no line of the factures: a web deployed first leaves it out.
+  const factures: ObjectiveLineDto | undefined = data.totals.factures;
   return (
     <>
       {!data.targetsAvailable ? (
@@ -187,6 +192,11 @@ function Figures({
       <div className="grid gap-4 lg:grid-cols-2">
         <TotalCard kind="caisses" line={data.totals.caisses} calendarLeft={data.calendar.left} />
         <TotalCard kind="da" line={data.totals.da} calendarLeft={data.calendar.left} />
+        {factures ? (
+          <div className="lg:col-span-2">
+            <TotalCard kind="factures" line={factures} calendarLeft={data.calendar.left} />
+          </div>
+        ) : null}
       </div>
       <Activity totals={data.totals} />
       {data.members.length > 0 ? <Members members={data.members} onOpen={onOpen} /> : null}
@@ -252,7 +262,7 @@ function TotalCard({
   calendarLeft: number;
 }) {
   const t = useTranslations('objectives');
-  const title = kind === 'caisses' ? t('caisses') : t('da');
+  const title = t(KIND_LABEL[kind]);
   const rows: { id: string; label: string; value: string | null; hint?: string }[] = [
     { id: 'objectif', label: t('objectif'), value: line.objectif },
     { id: 'perDay', label: t('perDay'), value: line.perDay },
@@ -343,9 +353,12 @@ function Activity({ totals }: { totals: ObjectiveFiguresDto }) {
       id: 'visits',
       label: t('visits'),
       value: (
-        <Num>
-          {formatFigure(totals.visitsDone, 0)} / {formatFigure(totals.visitsPlanned, 0)}
-        </Num>
+        <>
+          <Num>
+            {formatFigure(totals.visitsDone, 0)} / {formatFigure(totals.visitsPlanned, 0)}
+          </Num>
+          {totals.visitsEstimated ? <Estimated /> : null}
+        </>
       ),
     },
     { id: 'success', label: t('successRate'), value: <Num>{pct(totals.successRate)}</Num> },
@@ -362,7 +375,12 @@ function Activity({ totals }: { totals: ObjectiveFiguresDto }) {
     {
       id: 'daysWorked',
       label: t('daysWorked'),
-      value: <Num>{formatFigure(totals.daysWorked, 0)}</Num>,
+      value: (
+        <>
+          <Num>{formatFigure(totals.daysWorked, 0)}</Num>
+          {totals.visitsEstimated ? <Estimated /> : null}
+        </>
+      ),
     },
     {
       id: 'dropCaisses',
@@ -399,7 +417,9 @@ function Activity({ totals }: { totals: ObjectiveFiguresDto }) {
   );
 }
 
-function LineCell<R extends { caisses: ObjectiveLineDto; da: ObjectiveLineDto }>({
+type Lines = { caisses: ObjectiveLineDto; da: ObjectiveLineDto; factures?: ObjectiveLineDto };
+
+function LineCell<R extends Lines>({
   row,
   kind,
   part,
@@ -409,6 +429,7 @@ function LineCell<R extends { caisses: ObjectiveLineDto; da: ObjectiveLineDto }>
   part: 'realisation' | 'objectif' | 'percent';
 }) {
   const l = row[kind];
+  if (!l) return null;
   if (part === 'percent') return <Num>{pct(l.percent)}</Num>;
   return (
     <>
@@ -418,8 +439,10 @@ function LineCell<R extends { caisses: ObjectiveLineDto; da: ObjectiveLineDto }>
   );
 }
 
-function lineCols<R extends { caisses: ObjectiveLineDto; da: ObjectiveLineDto }>(
+/** `kinds`: a person has an objectif factures too; a family or a product has none. */
+function lineCols<R extends Lines>(
   t: ReturnType<typeof useTranslations>,
+  kinds: readonly FigureKind[] = ['caisses', 'da'],
 ): Col<R>[] {
   const make = (
     kind: FigureKind,
@@ -427,18 +450,15 @@ function lineCols<R extends { caisses: ObjectiveLineDto; da: ObjectiveLineDto }>
     header: string,
   ): Col<R> => ({
     id: `${kind}-${part}`,
-    header: `${kind === 'caisses' ? t('caisses') : t('da')}: ${header}`,
+    header: `${t(KIND_LABEL[kind])}: ${header}`,
     end: true,
     cell: (row) => <LineCell row={row} kind={kind} part={part} />,
   });
-  return [
-    make('caisses', 'realisation', t('realised')),
-    make('caisses', 'objectif', t('objectif')),
-    make('caisses', 'percent', t('percent')),
-    make('da', 'realisation', t('realised')),
-    make('da', 'objectif', t('objectif')),
-    make('da', 'percent', t('percent')),
-  ];
+  return kinds.flatMap((kind) => [
+    make(kind, 'realisation', t('realised')),
+    make(kind, 'objectif', t('objectif')),
+    make(kind, 'percent', t('percent')),
+  ]);
 }
 
 function Members({
@@ -472,7 +492,7 @@ function Members({
         </span>
       ),
     },
-    ...lineCols<ObjectiveMemberRowDto>(t),
+    ...lineCols<ObjectiveMemberRowDto>(t, ['caisses', 'da', 'factures']),
   ];
   return (
     <section className="space-y-2" data-testid="members-section">

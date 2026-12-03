@@ -16,7 +16,9 @@ export interface ClientsMapPoint {
   number?: number;
   /** Visited today: the number becomes a check mark. */
   checked?: boolean;
-  /** Read by screen readers on numbered markers. */
+  /** A sign and its colour in a round marker, in place of the number (phase 40f). */
+  sign?: { text: string; color: string };
+  /** Read by screen readers on numbered and sign markers. */
   title?: string;
 }
 
@@ -34,6 +36,8 @@ export interface ClientsMapProps {
   focus?: { lat: number; lng: number; zoom?: number } | null;
   onBoundsChange?: (b: MapBounds) => void;
   labels?: { stop: string };
+  /** The closest zoom, and so the closest tiles asked; no limit by default. */
+  maxZoom?: number;
   className?: string;
 }
 

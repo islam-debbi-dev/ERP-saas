@@ -38,6 +38,11 @@ export const IncentiveMetric = {
    * CA_TTC in bonus rules.
    */
   CA_TTC: 'CA_TTC',
+  /**
+   * Nb BL, the "objectif factures" of the SVP sheet (phase 40f): a whole number on the total
+   * only (no product, family or brand). A target figure only, never in bonus rules.
+   */
+  NB_BL: 'NB_BL',
 } as const;
 export type IncentiveMetric = (typeof IncentiveMetric)[keyof typeof IncentiveMetric];
 export const INCENTIVE_METRICS = Object.values(IncentiveMetric);
@@ -67,15 +72,17 @@ export const TARGET_METRICS: readonly IncentiveMetric[] = [
   IncentiveMetric.VISITS,
   IncentiveMetric.CAISSES,
   IncentiveMetric.CA_TTC,
+  IncentiveMetric.NB_BL,
 ];
 /**
- * The two figures of the SVP targets grid (phase 40e): caisses and DA (CA TTC). They live
+ * The figures of the SVP targets grid: caisses and DA (CA TTC, phase 40e), Nb BL (40f). They live
  * in the same table as the phase 18 targets but are not bonus figures: a rule or a gate on
  * them is refused (Parked: CAISSES and CA_TTC in bonus rules).
  */
 export const GRID_TARGET_METRICS: readonly IncentiveMetric[] = [
   IncentiveMetric.CAISSES,
   IncentiveMetric.CA_TTC,
+  IncentiveMetric.NB_BL,
 ];
 /** Whether a bonus rule or gate may be measured on this figure (not the grid-only ones). */
 export const isBonusMetric = (m: IncentiveMetric): boolean => !GRID_TARGET_METRICS.includes(m);

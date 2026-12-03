@@ -13,12 +13,14 @@ import {
   type StatsVehicleDayDto,
   type StatsVisitsDto,
 } from '@erp/shared';
+import { KpiGrid } from '@/components/kpi/kpi-parts';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   cellOf,
   downloadStats,
+  formatCompact,
   formatStat,
   plotValue,
   type StatsState,
@@ -28,7 +30,16 @@ import {
 } from '@/lib/distribution-stats';
 import { useVehicles } from '@/lib/vehicles';
 import { cn } from '@/lib/utils';
-import { DimensionBlock, Empty, ErrorBlock, LoadingBlock, MetaNote, useStatLabels } from './common';
+import {
+  DimensionBlock,
+  Empty,
+  ErrorBlock,
+  LoadingBlock,
+  MetaNote,
+  StatCard,
+  useKpiLink,
+  useStatLabels,
+} from './common';
 import { type ChartRow, DonutChart, Num, RankBarChart, StatPanel, StatTable } from './stat-panel';
 
 /** Chips to pick one dimension (wrap on a phone, never scroll sideways). */
@@ -118,7 +129,7 @@ export function ProductsView({ state }: { state: StatsState }) {
         value={dimension}
         onChange={setDimension}
       />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="space-y-4">
         <DimensionBlock
           key={`${dimension}-ca`}
           state={state}
@@ -146,7 +157,7 @@ export function ClientsView({ state }: { state: StatsState }) {
   const lost = useStats<StatsLostClientsDto>('lost-clients', statsQuery(state));
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="space-y-4">
         <DimensionBlock
           state={state}
           dimension="segment"
@@ -179,7 +190,7 @@ export function ClientsView({ state }: { state: StatsState }) {
                   ] as const
                 ).map(([k, v]) => (
                   <div key={k} className="rounded-lg border p-2">
-                    <dt className="text-xs text-muted-foreground">{t(k)}</dt>
+                    <dt className="text-sm text-muted-foreground">{t(k)}</dt>
                     <dd className="text-lg font-semibold">
                       <Num>{formatStat(String(v), 'COUNT')}</Num>
                     </dd>
@@ -221,6 +232,7 @@ export function VisitsView({ state }: { state: StatsState }) {
   const router = useRouter();
   const query = statsQuery(state);
   const res = useStats<StatsVisitsDto>('visits', query);
+  const visitsLink = useKpiLink(state)('visitsDone');
   if (res.isError) return <ErrorBlock error={res.error} />;
   const dto = res.data;
   if (!dto) return <LoadingBlock />;
@@ -239,24 +251,29 @@ export function VisitsView({ state }: { state: StatsState }) {
   const rates: StatMeasure[] = ['visitRate', 'successPlannedRate', 'successRate'];
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {[...FUNNEL, ...rates].map((m) => (
-          <div key={m} className="rounded-xl border bg-card p-3">
-            <p className="text-xs font-medium text-muted-foreground">{labels.measure(m)}</p>
-            <p className="text-lg font-semibold">
-              <Num>{text(dto.totals, m)}</Num>
-            </p>
-          </div>
-        ))}
-      </div>
+      <KpiGrid>
+        {[...FUNNEL, ...rates].map((m) => {
+          const c = cellOf(dto.totals, m);
+          return (
+            <StatCard
+              key={m}
+              measure={m}
+              value={c?.value ?? null}
+              unit={c?.unit ?? 'COUNT'}
+              estimated={c?.estimated}
+              link={m === 'visitsDone' ? visitsLink : null}
+            />
+          );
+        })}
+      </KpiGrid>
       {dto.planningKnownFrom === null || dto.planningKnownFrom > state.range.from ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {dto.planningKnownFrom === null
             ? t('planningNone')
             : t('planningFrom', { day: dto.planningKnownFrom })}
         </p>
       ) : null}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="space-y-4">
         <StatPanel
           title={t('visitFunnel')}
           definition={labels.definition('visitsDone')}
@@ -362,66 +379,89 @@ export function DispersionView({ state }: { state: StatsState }) {
         dto.rows.length === 0 ? (
           <Empty />
         ) : (
-          <div data-scroll-x="" className="max-w-full overflow-x-auto rounded-md border">
-            <table className="text-xs">
-              <caption className="sr-only">{t('dispersionTitle')}</caption>
-              <thead className="bg-muted/50 text-muted-foreground">
-                <tr>
-                  <th scope="col" className="sticky start-0 bg-muted px-2 py-2 text-start">
-                    {t('colVehicle')}
-                  </th>
-                  {dto.days.map((d) => (
-                    <th key={d} scope="col" className="px-2 py-2 font-medium whitespace-nowrap">
-                      <Num>{d.slice(8)}</Num>
-                    </th>
-                  ))}
-                  <th scope="col" className="px-2 py-2 text-end">
-                    {t('total')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {dto.rows.map((r) => (
-                  <tr key={r.vehicle?.id ?? '∅'} className="border-t">
-                    <th
-                      scope="row"
-                      className="sticky start-0 max-w-32 truncate bg-card px-2 py-1.5 text-start font-medium"
-                    >
+          <>
+            {/* Phone: one card per truck, one box per day. */}
+            <ul className="space-y-3 md:hidden">
+              {dto.rows.map((r) => (
+                <li key={r.vehicle?.id ?? '∅'} className="space-y-2 rounded-lg border p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="min-w-0 text-base font-medium break-words">
                       {labels.vehicle(r.vehicle)}
-                    </th>
+                    </p>
+                    <Num className="font-semibold">{formatStat(r.caTtc, 'DA')}</Num>
+                  </div>
+                  <ol className="grid grid-cols-4 gap-1 text-sm">
                     {r.cells.map((c, i) => (
-                      <td
+                      <li
                         key={dto.days[i]}
-                        className={cn(
-                          'num px-2 py-1.5 text-end whitespace-nowrap',
-                          shades[level(c.caTtc)],
-                        )}
-                        title={`${formatStat(c.caTtc, 'DA')} · ${c.nbBl} BL`}
+                        className={cn('rounded-md border p-1 text-center', shades[level(c.caTtc)])}
                       >
-                        <Num>{c.nbBl === 0 ? '·' : formatCompact(c.caTtc)}</Num>
-                      </td>
+                        <Num className="block">{dto.days[i]!.slice(8)}</Num>
+                        <Num className="block font-medium">
+                          {c.nbBl === 0 ? '·' : formatCompact(c.caTtc)}
+                        </Num>
+                      </li>
                     ))}
-                    <td className="num px-2 py-1.5 text-end font-semibold whitespace-nowrap">
-                      <Num>{formatStat(r.caTtc, 'DA')}</Num>
-                    </td>
+                  </ol>
+                </li>
+              ))}
+            </ul>
+            <div
+              data-scroll-x=""
+              className="hidden max-w-full overflow-x-auto rounded-md border md:block"
+            >
+              <table className="text-sm">
+                <caption className="sr-only">{t('dispersionTitle')}</caption>
+                <thead className="bg-muted/50 text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="sticky start-0 bg-muted px-2 py-2 text-start">
+                      {t('colVehicle')}
+                    </th>
+                    {dto.days.map((d) => (
+                      <th key={d} scope="col" className="px-2 py-2 font-medium whitespace-nowrap">
+                        <Num>{d.slice(8)}</Num>
+                      </th>
+                    ))}
+                    <th scope="col" className="px-2 py-2 text-end">
+                      {t('total')}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {dto.rows.map((r) => (
+                    <tr key={r.vehicle?.id ?? '∅'} className="border-t">
+                      <th
+                        scope="row"
+                        className="sticky start-0 max-w-32 truncate bg-card px-2 py-1.5 text-start font-medium"
+                      >
+                        {labels.vehicle(r.vehicle)}
+                      </th>
+                      {r.cells.map((c, i) => (
+                        <td
+                          key={dto.days[i]}
+                          className={cn(
+                            'num px-2 py-1.5 text-end whitespace-nowrap',
+                            shades[level(c.caTtc)],
+                          )}
+                          title={`${formatStat(c.caTtc, 'DA')} · ${c.nbBl} BL`}
+                        >
+                          <Num>{c.nbBl === 0 ? '·' : formatCompact(c.caTtc)}</Num>
+                        </td>
+                      ))}
+                      <td className="num px-2 py-1.5 text-end font-semibold whitespace-nowrap">
+                        <Num>{formatStat(r.caTtc, 'DA')}</Num>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )
       }
       note={t('dispersionNote')}
     />
   );
-}
-
-/** "12,4 k" for a cell of the heat table; the full amount is in the export and the total. */
-function formatCompact(ca: string): string {
-  const v = Number(ca) || 0;
-  if (Math.abs(v) >= 1_000_000) return `${(v / 1_000_000).toFixed(1).replace('.', ',')} M`;
-  if (Math.abs(v) >= 1_000) return `${(v / 1_000).toFixed(1).replace('.', ',')} k`;
-  return String(Math.round(v));
 }
 
 // ---------------------------------------------------------------- 10. Journée véhicule
@@ -512,12 +552,12 @@ export function DayView({
                   {dto.drivers.map((d) => d.fullName).join(', ')}
                 </p>
               ) : null}
-              <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                 {dto.cells
                   .filter((c) => c.value !== null)
                   .map((c) => (
                     <div key={c.measure} className="rounded-lg border p-2">
-                      <dt className="text-xs text-muted-foreground">{labels.measure(c.measure)}</dt>
+                      <dt className="text-sm text-muted-foreground">{labels.measure(c.measure)}</dt>
                       <dd className="font-semibold">
                         <Num>{formatStat(c.value, c.unit)}</Num>
                       </dd>
@@ -526,10 +566,10 @@ export function DayView({
               </dl>
               <section className="space-y-1">
                 <h3 className="text-sm font-semibold">{t('cash')}</h3>
-                <dl className="grid grid-cols-3 gap-2 text-sm">
+                <dl className="grid gap-2 text-sm sm:grid-cols-3">
                   {(['expected', 'handed', 'ecart'] as const).map((k) => (
                     <div key={k} className="rounded-lg border p-2">
-                      <dt className="text-xs text-muted-foreground">{t(`cash_${k}`)}</dt>
+                      <dt className="text-sm text-muted-foreground">{t(`cash_${k}`)}</dt>
                       <dd>
                         <Num>{formatStat(dto.cash[k], 'DA')}</Num>
                       </dd>
@@ -537,7 +577,7 @@ export function DayView({
                   ))}
                 </dl>
                 {!dto.cash.closed ? (
-                  <p className="text-xs text-muted-foreground">{t('cashOpen')}</p>
+                  <p className="text-sm text-muted-foreground">{t('cashOpen')}</p>
                 ) : null}
               </section>
               {docs(t('loads'), dto.loads)}

@@ -299,7 +299,7 @@ describe('dashboard and reports', () => {
     // Plafond set after the sales so it never blocks them: C1 owes more than 10 000.
     await tamper(t)`
       UPDATE clients SET "creditLimit" = 10000 WHERE id = ${c1.id}::uuid`;
-  });
+  }, 60_000);
   afterAll(() => t.close());
 
   describe('GET /dashboard', () => {

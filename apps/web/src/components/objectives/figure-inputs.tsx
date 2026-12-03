@@ -6,6 +6,10 @@ import { Input } from '@/components/ui/input';
 import { DECIMALS, type Figure, formatFigure } from '@/lib/objectives';
 import { cn } from '@/lib/utils';
 
+/** The message keys of a figure: its name, and its unit next to a number. */
+export const FIGURE_LABEL = { C: 'caisses', D: 'da', N: 'nbBl' } as const;
+export const FIGURE_UNIT = { C: 'unitCaisses', D: 'unitDa', N: 'unitBl' } as const;
+
 /** The shared props of the desktop grid and the phone cards. */
 export interface GridState {
   editable: boolean;
@@ -18,7 +22,7 @@ export interface GridState {
   problemOf: (row: string, col: string, fig: Figure) => string | null;
 }
 
-/** One number box (caisses or DA). Read only: plain text, so nothing looks editable. */
+/** One number box (caisses, DA or Nb BL). Read only: plain text, so nothing looks editable. */
 export function FigureInput({
   testId,
   label,
@@ -59,7 +63,7 @@ export function FigureInput({
         aria-label={label}
         aria-invalid={problem ? true : undefined}
         title={problem ?? undefined}
-        inputMode="decimal"
+        inputMode={fig === 'N' ? 'numeric' : 'decimal'}
         dir="ltr"
         autoComplete="off"
         placeholder={placeholder}
@@ -116,9 +120,7 @@ export function Remaining({
       <bdi dir="ltr" className="num whitespace-nowrap">
         {shown}
       </bdi>
-      {withUnit ? (
-        <span className="font-normal">{fig === 'C' ? t('unitCaisses') : t('unitDa')}</span>
-      ) : null}
+      {withUnit ? <span className="font-normal">{t(FIGURE_UNIT[fig])}</span> : null}
       {over ? <span>{t('over')}</span> : null}
     </span>
   );

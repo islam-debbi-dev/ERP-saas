@@ -6,7 +6,6 @@ import {
   algiersDay,
   workingDaysElapsedSince,
   coverageRate,
-  daysInMonth,
   type DayRange,
   GRID_TARGET_METRICS,
   IncentiveMetric,
@@ -31,6 +30,7 @@ import {
   productiveVisitsRate,
   remainingPerDay,
   Role,
+  sameDaysOfLastMonth,
   shareOf,
   successRateSvp,
   type StatCell,
@@ -44,16 +44,22 @@ import {
 import { type CurrentUserInfo } from '../auth/auth.types';
 import { ClockService } from '../clock/clock.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { currentAssignmentCommunes, responsibleCommunes } from '../sales-force/zone-cover';
+import { coveredCommunes } from '../sales-force/zone-cover';
 import { ScopeService } from '../sales-force/scope.service';
 import { VehiclesService } from '../stock/vehicles.service';
 import { WorkCalendarService } from '../tenants/work-calendar.service';
 import { tenantContext } from '../common/tenant-context';
 import { type EngineDimension } from './registry';
-import { StatsQueryService, type StatsRow, type StatsRunResult } from './stats-query.service';
+import {
+  type StatsReach,
+  StatsQueryService,
+  type StatsRow,
+  type StatsRunResult,
+} from './stats-query.service';
 
 const CAISSES = IncentiveMetric.CAISSES;
 const CA_TTC = IncentiveMetric.CA_TTC;
+const NB_BL = IncentiveMetric.NB_BL;
 const GRID_METRICS = [...GRID_TARGET_METRICS] as string[];
 
 /** Every measure the scope totals and the rows show. */
@@ -83,6 +89,52 @@ interface UserRow {
   managerId: string | null;
   deletedAt: Date | null;
 }
+export type ObjectivesUser = UserRow & { createdAt: Date };
+
+export interface ObjectivesSubject {
+  scope: ObjectiveScope;
+  id: string | null;
+}
+
+/** What every figure of a month and a scope is read with. */
+export interface ObjectivesContext {
+  subject: ObjectivesSubject;
+  scopeKind: 'member' | 'lead' | 'company';
+  range: DayRange;
+  today: string;
+  rules: WorkingDayRules;
+  cal: ObjectivesCalendarDto;
+  targetsAvailable: boolean;
+  byId: Map<string, ObjectivesUser>;
+  live: ObjectivesUser[];
+  book: TargetBook;
+  /** The scope as engine filters. */
+  filters: StatFilters;
+  /** The engine on the scope's filter and month, unless told otherwise. */
+  run: (
+    measures: readonly StatMeasure[],
+    sets: EngineDimension[][],
+    span?: DayRange,
+    only?: StatFilters,
+    reach?: StatsReach,
+  ) => Promise<StatsRunResult>;
+  /** The 1st to yesterday; null when no working day has elapsed. */
+  elapsedSpan: DayRange | null;
+  /** The live people under a user, any depth. */
+  underOf: (id: string) => string[];
+}
+
+export interface ObjectivesPeople {
+  totals: ObjectiveFiguresDto;
+  members: ObjectiveMemberRowDto[];
+  totalCells: readonly StatCell[];
+  daysOfScope: number;
+}
+
+interface ItemRuns {
+  items: StatsRunResult;
+  prior: StatsRunResult | null;
+}
 
 /** One person or team of the answer, before its figures are written. */
 interface RowSpec {
@@ -95,7 +147,7 @@ interface RowSpec {
 }
 
 /** What the targets of a month give, for any member or lead and any column. */
-interface TargetBook {
+export interface TargetBook {
   /** The objectif of a member (`personal`), a lead (his team) or the company. */
   of(
     kind: 'member' | 'lead' | 'company',
@@ -125,15 +177,54 @@ export class ObjectivesStatsService {
   ) {}
 
   async get(query: ObjectivesQuery, user: CurrentUserInfo): Promise<ObjectivesDto> {
-    const tenantId = tenantContext.requireTenantId();
     const subject = await this.scope.objectivesSubject(user, query.scope, query.id);
-    const targetsAvailable = await this.scope.incentivesOn(tenantId);
+    const ctx = await this.context(subject, query.period);
+    const [people, itemRuns, canals] = await Promise.all([
+      this.people(ctx),
+      this.itemRuns(ctx),
+      ctx.run(['caisses', 'caTtc', 'nbBl'], [['canal'], ['canal', 'product']]),
+    ]);
+    const { totalCells } = people;
+    const labels = await this.itemLabels(itemRuns.items, canals, ctx.book);
+    const rows = this.itemRows(ctx, itemRuns, people, labels);
+    const canalRows = this.canalRows(canals, totalCells, labels);
+    const comparisons = await this.comparisons(
+      query.period,
+      ctx.range,
+      ctx.today,
+      totalCells,
+      ctx.run,
+    );
+    return {
+      period: query.period,
+      scope: subject.scope,
+      subject: this.subjectRef(ctx),
+      calendar: ctx.cal,
+      targetsAvailable: ctx.targetsAvailable,
+      totals: people.totals,
+      members: subject.scope === 'member' ? [] : people.members,
+      products: rows.products,
+      families: rows.families,
+      canals: canalRows,
+      comparisons,
+    };
+  }
 
-    const first = `${query.period}-01`;
+  /** Who the figures are about; null for the company. */
+  subjectRef(ctx: ObjectivesContext): { id: string; fullName: string; role: Role } | null {
+    const who = ctx.subject.id ? ctx.byId.get(ctx.subject.id) : null;
+    return who ? { id: who.id, fullName: who.fullName, role: who.role } : null;
+  }
+
+  /** What every figure of a month and a scope is read with (the KPI pages and homes too). */
+  async context(subject: ObjectivesSubject, period: string): Promise<ObjectivesContext> {
+    const tenantId = tenantContext.requireTenantId();
+    const targetsAvailable = await this.scope.incentivesOn(tenantId);
+    const first = `${period}-01`;
     const range = monthRange(first);
     const today = algiersDay(this.clock.now());
     const rules = await this.calendar.rules();
-    const cal = this.calendarOf(query.period, range, today, rules);
+    const cal = this.calendarOf(period, range, today, rules);
 
     const users = await this.prisma.db.user.findMany({
       select: {
@@ -145,8 +236,8 @@ export class ObjectivesStatsService {
         createdAt: true,
       },
     });
-    const byId = new Map(users.map((u) => [u.id, u] as const));
     const live = users.filter((u) => u.deletedAt === null);
+    const book = await this.targetBook(first, live, targetsAvailable);
 
     const filters: StatFilters =
       subject.scope === 'member'
@@ -156,43 +247,28 @@ export class ObjectivesStatsService {
           : subject.scope === 'area'
             ? { areaManagerIds: [subject.id!] }
             : {};
-    const run = (
-      measures: readonly StatMeasure[],
-      sets: EngineDimension[][],
-      span: DayRange = range,
-      only: StatFilters = filters,
+    const everywhere: StatsReach = { warehouseIds: null, defaultWarehouseId: null };
+    const run: ObjectivesContext['run'] = (
+      measures,
+      sets,
+      span = range,
+      only = filters,
+      reach = everywhere,
     ) =>
       this.engine.run({
         range: span,
         measures,
         sets,
         filters: only,
-        reach: { warehouseIds: null, defaultWarehouseId: null },
+        reach,
         finance: false,
       });
 
-    const rowSets = this.rowSets(subject.scope);
-    const teamSets = rowSets.filter((s) => s[s.length - 1] !== 'member');
     const yesterday = addDays(today, -1);
     const elapsedSpan: DayRange | null =
       cal.elapsed > 0 && yesterday >= first
         ? { from: first, to: yesterday < range.to ? yesterday : range.to }
         : null;
-    // The atterrissage extrapolates the réalisation up to the end of yesterday (today is in
-    // the jours restants): the same figures over the 1st to yesterday.
-    const ITEM_SETS: EngineDimension[][] = [['product'], ['category'], ['subCategory']];
-    const [main, days, items, canals, priorMain, priorItems] = await Promise.all([
-      run(CORE, [[], ...rowSets]),
-      run(['daysWorked'], [['day'], ...teamSets.map((s): EngineDimension[] => [...s, 'day'])]),
-      run(['caisses', 'caTtc'], ITEM_SETS),
-      run(['caisses', 'caTtc', 'nbBl'], [['canal'], ['canal', 'product']]),
-      elapsedSpan ? run(['caisses', 'caTtc'], [[], ...rowSets], elapsedSpan) : null,
-      elapsedSpan ? run(['caisses', 'caTtc'], ITEM_SETS, elapsedSpan) : null,
-    ]);
-
-    const totalCells = main.sets[0]![0]!.cells;
-    const daysOfScope = days.sets[0]!.filter((r) => Number(val(r.cells, 'daysWorked')) > 0).length;
-    const daysByRow = this.distinctDays(days, rowSets, teamSets);
 
     const children = new Map<string, string[]>();
     for (const u of live) {
@@ -209,6 +285,43 @@ export class ObjectivesStatsService {
       walk(id);
       return out;
     };
+    return {
+      subject,
+      scopeKind:
+        subject.scope === 'company' ? 'company' : subject.scope === 'member' ? 'member' : 'lead',
+      range,
+      today,
+      rules,
+      cal,
+      targetsAvailable,
+      byId: new Map(users.map((u) => [u.id, u] as const)),
+      live,
+      book,
+      filters,
+      run,
+      elapsedSpan,
+      underOf,
+    };
+  }
+
+  /** The totals of the scope and one row per person or team. */
+  async people(ctx: ObjectivesContext): Promise<ObjectivesPeople> {
+    const { subject, range, today, rules, cal, byId, live, book, run, elapsedSpan, underOf } = ctx;
+    const first = range.from;
+    const rowSets = this.rowSets(subject.scope);
+    const teamSets = rowSets.filter((s) => s[s.length - 1] !== 'member');
+    // The atterrissage extrapolates the réalisation up to the end of yesterday (today is in
+    // the jours restants): the same figures over the 1st to yesterday.
+    const [main, days, priorMain] = await Promise.all([
+      run(CORE, [[], ...rowSets]),
+      run(['daysWorked'], [['day'], ...teamSets.map((s): EngineDimension[] => [...s, 'day'])]),
+      elapsedSpan ? run(['caisses', 'caTtc', 'nbBl'], [[], ...rowSets], elapsedSpan) : null,
+    ]);
+
+    const totalCells = main.sets[0]![0]!.cells;
+    const daysOfScope = days.sets[0]!.filter((r) => Number(val(r.cells, 'daysWorked')) > 0).length;
+    const daysByRow = this.distinctDays(days, teamSets);
+
     const isLiveField = (id: string) => {
       const u = byId.get(id);
       return Boolean(u && u.deletedAt === null && isFieldSeller(u.role));
@@ -253,10 +366,7 @@ export class ObjectivesStatsService {
         members.reduce((n, id) => n + Math.max(0, elapsedOf(id) - (workedElapsed.get(id) ?? 0)), 0),
       );
     };
-    const [book, universe] = await Promise.all([
-      this.targetBook(first, live, targetsAvailable),
-      this.universes(subject, rowsOf, byId, underOf, range),
-    ]);
+    const universe = await this.universes(subject, rowsOf, byId, underOf, range);
     // The rows of the 1st to yesterday, matched by who they are (none: nothing sold then).
     const priorOf = new Map<string, readonly StatCell[]>(
       priorMain
@@ -282,13 +392,12 @@ export class ObjectivesStatsService {
           objectifs: {
             caisses: book.of(r.kind === 'member' ? 'member' : 'lead', r.id, CAISSES, ''),
             da: book.of(r.kind === 'member' ? 'member' : 'lead', r.id, CA_TTC, ''),
+            factures: book.of(r.kind === 'member' ? 'member' : 'lead', r.id, NB_BL, ''),
           },
         }),
       };
     });
 
-    const scopeKind =
-      subject.scope === 'company' ? 'company' : subject.scope === 'member' ? 'member' : 'lead';
     const totals = this.figures(totalCells, {
       cal,
       prior: priorMain?.sets[0]![0]!.cells ?? nothing,
@@ -296,40 +405,31 @@ export class ObjectivesStatsService {
       lost: lostOf(scopeIds),
       universe: universe.get('scope') ?? 0,
       objectifs: {
-        caisses: book.of(scopeKind, subject.id, CAISSES, ''),
-        da: book.of(scopeKind, subject.id, CA_TTC, ''),
+        caisses: book.of(ctx.scopeKind, subject.id, CAISSES, ''),
+        da: book.of(ctx.scopeKind, subject.id, CA_TTC, ''),
+        factures: book.of(ctx.scopeKind, subject.id, NB_BL, ''),
       },
     });
+    return { totals, members, totalCells, daysOfScope };
+  }
 
-    const labels = await this.itemLabels(items, canals, book);
-    const itemRows = this.itemRows(
-      items,
-      priorItems,
-      totalCells,
-      daysOfScope,
-      cal,
-      book,
-      scopeKind,
-      subject.id,
-      labels,
-    );
-    const canalRows = this.canalRows(canals, totalCells, labels);
-    const comparisons = await this.comparisons(query.period, range, today, totalCells, run);
+  /** The figures of each product and family, with those of the 1st to yesterday. */
+  async itemRuns(ctx: ObjectivesContext): Promise<ItemRuns> {
+    const sets: EngineDimension[][] = [['product'], ['category'], ['subCategory']];
+    const [items, prior] = await Promise.all([
+      ctx.run(['caisses', 'caTtc'], sets),
+      ctx.elapsedSpan ? ctx.run(['caisses', 'caTtc'], sets, ctx.elapsedSpan) : null,
+    ]);
+    return { items, prior };
+  }
 
-    const who = subject.id ? byId.get(subject.id) : null;
-    return {
-      period: query.period,
-      scope: subject.scope,
-      subject: who ? { id: who.id, fullName: who.fullName, role: who.role } : null,
-      calendar: cal,
-      targetsAvailable,
-      totals,
-      members: subject.scope === 'member' ? [] : members,
-      products: itemRows.products,
-      families: itemRows.families,
-      canals: canalRows,
-      comparisons,
-    };
+  /** The product and family tables alone (the member page). */
+  async itemTables(
+    ctx: ObjectivesContext,
+    people: ObjectivesPeople,
+    runs: ItemRuns,
+  ): Promise<{ products: ObjectiveItemRowDto[]; families: ObjectiveItemRowDto[] }> {
+    return this.itemRows(ctx, runs, people, await this.itemLabels(runs.items, null, ctx.book));
   }
 
   // ------------------------------------------------------------------ calendar
@@ -373,11 +473,7 @@ export class ObjectivesStatsService {
   }
 
   /** For each team row (`['supervisor']`...), the number of distinct days a member worked. */
-  private distinctDays(
-    days: StatsRunResult,
-    rowSets: EngineDimension[][],
-    teamSets: EngineDimension[][],
-  ): Map<string, number> {
+  private distinctDays(days: StatsRunResult, teamSets: EngineDimension[][]): Map<string, number> {
     const out = new Map<string, number>();
     teamSets.forEach((set, i) => {
       const result = days.sets[i + 1] ?? [];
@@ -389,7 +485,6 @@ export class ObjectivesStatsService {
       }
       counted.forEach((n, key) => out.set(key, n));
     });
-    void rowSets;
     return out;
   }
 
@@ -503,6 +598,7 @@ export class ObjectivesStatsService {
     days: number,
     cal: ObjectivesCalendarDto,
     estimated: boolean,
+    perDayDecimals = decimals,
   ): ObjectiveLineDto {
     const realisation = fixed(real, decimals);
     const forecast = landing(prior, cal.elapsed, cal.left, decimals, real);
@@ -510,8 +606,8 @@ export class ObjectivesStatsService {
       objectif: objectif === null ? null : fixed(objectif, decimals),
       realisation,
       percent: objectif === null ? null : achievementPercent(real, objectif),
-      perDay: perWorkedDay(real, days, decimals),
-      remainingPerDay: remainingPerDay(objectif, real, cal.left, decimals),
+      perDay: perWorkedDay(real, days, perDayDecimals),
+      remainingPerDay: remainingPerDay(objectif, real, cal.left, perDayDecimals),
       landing: forecast?.value ?? null,
       landingPercent:
         forecast && objectif !== null ? achievementPercent(forecast.value, objectif) : null,
@@ -523,12 +619,12 @@ export class ObjectivesStatsService {
     cells: readonly StatCell[],
     o: {
       cal: ObjectivesCalendarDto;
-      /** The cells of the 1st to yesterday (caisses and CA TTC). */
+      /** The cells of the 1st to yesterday (caisses, CA TTC and Nb BL). */
       prior: readonly StatCell[];
       days: number;
       lost: string | null;
       universe: number;
-      objectifs: { caisses: string | null; da: string | null };
+      objectifs: { caisses: string | null; da: string | null; factures: string | null };
     },
   ): ObjectiveFiguresDto {
     const nbBl = val(cells, 'nbBl');
@@ -538,6 +634,9 @@ export class ObjectivesStatsService {
       visitsPlanned: val(cells, 'visitsPlanned'),
       visitsDone: done,
       visitsProductive: val(cells, 'visitsSuccess'),
+      visitsEstimated: (['visitsDone', 'visitsSuccess', 'daysWorked'] as const).some(
+        (m) => cellOf(cells, m)?.estimated,
+      ),
       successRate: successRateSvp(nbBl, done),
       productiveRate: productiveVisitsRate(val(cells, 'visitsSuccess'), done),
       coverage: coverageRate(done, val(cells, 'visitsPlanned')),
@@ -571,6 +670,16 @@ export class ObjectivesStatsService {
         o.cal,
         false,
       ),
+      factures: this.line(
+        nbBl,
+        val(o.prior, 'nbBl'),
+        o.objectifs.factures,
+        0,
+        o.days,
+        o.cal,
+        false,
+        2,
+      ),
     };
   }
 
@@ -580,8 +689,9 @@ export class ObjectivesStatsService {
    * The targets of the month as a lookup. A member's own cell is what was typed for him.
    * A lead's team target is the one typed for his team; without it, the sum of what is
    * typed below him (his own cell, and for each person under him his team target when he
-   * has one, else his own cell), as in phase 18. The company is the sum of the people at
-   * the top (those whose manager is not a lead). Nothing typed anywhere: null.
+   * has one, else his own cell), as in phase 18. The company is its own typed line (phase
+   * 40f); without one on that figure and column, the sum of the people at the top (those
+   * whose manager is not a lead). Nothing typed anywhere: null.
    * With the INCENTIVES module off nothing is read: every objectif is null.
    */
   private async targetBook(
@@ -591,14 +701,18 @@ export class ObjectivesStatsService {
   ): Promise<TargetBook> {
     const personal = new Map<string, string>();
     const team = new Map<string, string>();
+    const company = new Map<string, string>();
     const keys = new Set<string>();
     if (available) {
       const rows = await this.prisma.db.salesTarget.findMany({
         where: { periodStart: new Date(`${first}T00:00:00.000Z`), metric: { in: GRID_METRICS } },
       });
       for (const t of rows) {
-        const id = `${t.userId ?? t.teamManagerId}|${t.metric}|${t.scopeKey}`;
-        (t.userId ? personal : team).set(id, t.targetValue.toString());
+        const figure = `${t.metric}|${t.scopeKey}`;
+        const value = t.targetValue.toString();
+        if (t.userId) personal.set(`${t.userId}|${figure}`, value);
+        else if (t.teamManagerId) team.set(`${t.teamManagerId}|${figure}`, value);
+        else company.set(figure, value);
         keys.add(t.scopeKey);
       }
     }
@@ -641,6 +755,8 @@ export class ObjectivesStatsService {
         if (!available) return null;
         if (kind === 'member') return personal.get(`${id}|${metric}|${key}`) ?? null;
         if (kind === 'lead') return effective(id!, metric, key);
+        const typed = company.get(`${metric}|${key}`);
+        if (typed !== undefined) return typed;
         return sum(
           tops.map((u) =>
             lead(u.role)
@@ -673,15 +789,6 @@ export class ObjectivesStatsService {
   ): Promise<Map<string, number>> {
     const db = this.prisma.db;
     const liveClients = { deletedAt: null, active: true };
-    const forLead = async (id: string): Promise<number> => {
-      const [own, assigned] = await Promise.all([
-        responsibleCommunes(db, id),
-        currentAssignmentCommunes(db, [id, ...underOf(id)]),
-      ]);
-      const codes = new Set([...own, ...assigned]);
-      if (codes.size === 0) return 0;
-      return db.client.count({ where: { ...liveClients, communeCode: { in: [...codes] } } });
-    };
     const counts = (kind: RowSpec['kind'], id: string): boolean => {
       const u = byId.get(id);
       if (!u || u.deletedAt !== null) return false;
@@ -702,19 +809,38 @@ export class ObjectivesStatsService {
         all.filter((x) => x.kind === 'member').map((x) => x.id),
         range,
       ),
-      Promise.all(leads.map((x) => forLead(x.id))),
+      this.zoneUniverses(leads.map((x) => ({ id: x.id, people: [x.id, ...underOf(x.id)] }))),
       subject.scope === 'company' ? db.client.count({ where: liveClients }) : null,
     ]);
     const out = new Map<string, number>();
     for (const x of all) {
       if (x.kind === 'member') out.set(`member:${x.id}`, memberCounts.get(x.id) ?? 0);
     }
-    leads.forEach((x, i) => out.set(`${x.kind}:${x.id}`, leadCounts[i]!));
+    for (const x of leads) out.set(`${x.kind}:${x.id}`, leadCounts.get(x.id) ?? 0);
     out.set(
       'scope',
       company ?? (subject.id ? (out.get(`${subject.scope}:${subject.id}`) ?? 0) : 0),
     );
     return out;
+  }
+
+  /** Per lead, the live clients in the communes of his zones: all the leads in one go. */
+  private async zoneUniverses(
+    leads: { id: string; people: string[] }[],
+  ): Promise<Map<string, number>> {
+    const db = this.prisma.db;
+    const covered = await coveredCommunes(db, leads);
+    const codes = [...new Set([...covered.values()].flat())];
+    if (codes.length === 0) return new Map();
+    const rows = await db.client.groupBy({
+      by: ['communeCode'],
+      where: { deletedAt: null, active: true, communeCode: { in: codes } },
+      _count: { _all: true },
+    });
+    const perCommune = new Map(rows.map((r) => [r.communeCode, r._count._all]));
+    return new Map(
+      [...covered].map(([id, own]) => [id, own.reduce((n, c) => n + (perCommune.get(c) ?? 0), 0)]),
+    );
   }
 
   /** Per user, the distinct live clients on the stops of his routes. */
@@ -748,7 +874,7 @@ export class ObjectivesStatsService {
 
   private async itemLabels(
     items: StatsRunResult,
-    canals: StatsRunResult,
+    canals: StatsRunResult | null,
     book: TargetBook,
   ): Promise<{
     products: Map<string, { label: string; categoryId: string | null }>;
@@ -758,7 +884,7 @@ export class ObjectivesStatsService {
     const db = this.prisma.db;
     const productIds = new Set<string>();
     const keyOf = (k: string | null) => (k ? k : null);
-    for (const set of [items.sets[0]!, canals.sets[1]!]) {
+    for (const set of [items.sets[0]!, canals?.sets[1] ?? []]) {
       for (const r of set) {
         const id = keyOf(r.keys[r.keys.length - 1] ?? null);
         if (id) productIds.add(id);
@@ -786,16 +912,13 @@ export class ObjectivesStatsService {
   }
 
   private itemRows(
-    items: StatsRunResult,
-    priorItems: StatsRunResult | null,
-    totalCells: readonly StatCell[],
-    days: number,
-    cal: ObjectivesCalendarDto,
-    book: TargetBook,
-    kind: 'member' | 'lead' | 'company',
-    subjectId: string | null,
+    ctx: ObjectivesContext,
+    { items, prior: priorItems }: ItemRuns,
+    { totalCells, daysOfScope: days }: ObjectivesPeople,
     labels: Awaited<ReturnType<ObjectivesStatsService['itemLabels']>>,
   ): { products: ObjectiveItemRowDto[]; families: ObjectiveItemRowDto[] } {
+    const { cal, book, scopeKind: kind } = ctx;
+    const subjectId = ctx.subject.id;
     const totalCaisses = val(totalCells, 'caisses');
     const totalDa = val(totalCells, 'caTtc');
     const cellsByKey = (set: StatsRow[]) =>
@@ -974,16 +1097,8 @@ export class ObjectivesStatsService {
     // Month to date against the same days of last month.
     const dayCount =
       today < range.from ? 0 : Number((today < range.to ? today : range.to).slice(8, 10));
-    const prevFirst = previousMonthStart(range.from);
-    const prevLength = daysInMonth(Number(prevFirst.slice(0, 4)), Number(prevFirst.slice(5, 7)));
-    const prevDays = Math.min(dayCount, prevLength);
-    const previous =
-      prevDays > 0
-        ? pair(
-            (await run(MEASURES, [[]], { from: prevFirst, to: addDays(prevFirst, prevDays - 1) }))
-              .sets[0]![0]!.cells,
-          )
-        : zero;
+    const before = sameDaysOfLastMonth(range.from, today);
+    const previous = before ? pair((await run(MEASURES, [[]], before)).sets[0]![0]!.cells) : zero;
 
     // The monthly average of last year's October to December.
     const year = Number(period.slice(0, 4)) - 1;

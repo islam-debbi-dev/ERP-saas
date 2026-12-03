@@ -287,6 +287,23 @@ export class MeTodayController {
   }
 }
 
+/** The dated routes of a member, for his page (phase 40f). One day: `routes/:id/days/:date`. */
+@Controller('users')
+@RequireFeature(Feature.TOURNEES)
+export class MemberRoutesController {
+  constructor(private readonly days: RouteDaysService) {}
+
+  @Get(':userId/routes')
+  @Roles(...SELLERS)
+  memberRoutes(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Query(new ZodValidationPipe(myRoutesQuerySchema)) query: MyRoutesQuery,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<MyRouteDayPage> {
+    return this.days.memberRoutes(userId, query, user);
+  }
+}
+
 @Controller('visits')
 @RequireFeature(Feature.TOURNEES)
 export class VisitsController {

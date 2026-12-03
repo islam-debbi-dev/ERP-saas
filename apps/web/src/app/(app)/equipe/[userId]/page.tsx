@@ -1,9 +1,15 @@
-import { MemberZonePage } from '@/components/zones/member-zone-page';
+import { Suspense } from 'react';
+import { MemberPage } from '@/components/team/member-page';
 import { titled } from '@/lib/page-metadata';
 
-export const generateMetadata = titled('memberZone.title');
+export const generateMetadata = titled('memberPage.title');
 
 export default async function Page({ params }: { params: Promise<{ userId: string }> }) {
   const { userId } = await params;
-  return <MemberZonePage userId={userId} />;
+  // The month is in the URL (useSearchParams needs a Suspense boundary).
+  return (
+    <Suspense>
+      <MemberPage userId={userId} />
+    </Suspense>
+  );
 }

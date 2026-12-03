@@ -31,4 +31,5 @@ export * from './payroll';
 export * from './assistant';
 export * from './distribution-stats';
 export * from './objectives-stats';
+export * from './kpi-stats';
 export * from './work-calendar';

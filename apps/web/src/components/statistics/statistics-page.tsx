@@ -242,7 +242,7 @@ function FilterBar({
           {t('filters', { count })}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         <bdi dir="ltr" className="num">
           {state.range.from === state.range.to
             ? state.range.from

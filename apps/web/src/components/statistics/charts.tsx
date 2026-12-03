@@ -17,6 +17,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
   Label,
   Line,
   Pie,
@@ -32,6 +33,8 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { formatCompact } from '@/lib/distribution-stats';
 
 export const SERIES_COLORS = [
   'var(--chart-1)',
@@ -60,7 +63,8 @@ function useRtl(): boolean {
   return useLocale() === 'ar';
 }
 
-const shortLabel = (s: string, max = 14) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
+const shortLabel = (s: string, max = 14) =>
+  s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
 
 export interface ChartSeries {
   key: string;
@@ -103,8 +107,9 @@ export function RankBarChart({
 }) {
   const animate = useFirstAnimation();
   const rtl = useRtl();
+  const phone = useIsMobile();
   const data = rows.map((r) => ({ id: r.id, label: r.label, ...r.values, _display: r.display }));
-  const height = horizontal ? Math.max(160, rows.length * (series.length * 14 + 14) + 40) : 260;
+  const height = horizontal ? Math.max(160, rows.length * (series.length * 18 + 18) + 40) : 260;
   return (
     <ChartContainer config={configOf(series)} className="aspect-auto w-full" style={{ height }}>
       <BarChart
@@ -121,11 +126,11 @@ export function RankBarChart({
             <YAxis
               type="category"
               dataKey="label"
-              width={96}
+              width={phone ? 112 : 200}
               tickLine={false}
               axisLine={false}
               orientation={rtl ? 'right' : 'left'}
-              tickFormatter={(v: string) => shortLabel(v)}
+              tickFormatter={(v: string) => shortLabel(v, phone ? 14 : 26)}
             />
           </>
         ) : (
@@ -159,6 +164,7 @@ export function RankBarChart({
             dataKey={s.key}
             fill={`var(--color-${s.key})`}
             radius={4}
+            maxBarSize={28}
             isAnimationActive={animate}
             animationDuration={400}
             animationEasing="ease-out"
@@ -239,6 +245,124 @@ export function TimeAreaChart({
   );
 }
 
+export interface MonthPoint {
+  /** YYYY-MM-DD. */
+  id: string;
+  /** The day of the month, on the axis. */
+  label: string;
+  off: boolean;
+  /** Plot values (display only); null after today, or with no objectif. */
+  cumulative: number | null;
+  objectif: number | null;
+  /** The API's texts, shown in the tooltip. */
+  display: { day: string; cumulative: string; objectif: string };
+}
+
+/**
+ * The month since the 1st: the total as a line, the objectif as a dashed line, the days off as
+ * grey bands. One axis.
+ */
+export function MonthChart({
+  points,
+  labels,
+}: {
+  points: MonthPoint[];
+  labels: { day: string; cumulative: string; objectif: string; off: string };
+}) {
+  const rtl = useRtl();
+  const animate = useFirstAnimation();
+  const hasLine = points.some((p) => p.objectif !== null);
+  const plotted = points.flatMap((p) => [p.cumulative ?? 0, p.objectif ?? 0]);
+  const top = Math.max(...plotted, 1);
+  const bottom = Math.min(...plotted, 0);
+  const config: ChartConfig = {
+    off: { label: labels.off, color: 'var(--border)' },
+    cumulative: { label: labels.cumulative, color: 'var(--chart-1)' },
+    ...(hasLine ? { objectif: { label: labels.objectif, color: 'var(--foreground)' } } : {}),
+  };
+  const data = points.map((p) => ({ ...p, off: p.off ? top : null, isOff: p.off }));
+  return (
+    <ChartContainer config={config} className="aspect-auto h-72 w-full md:h-80">
+      <ComposedChart
+        accessibilityLayer
+        data={data}
+        margin={{ left: 4, right: 4, top: 8 }}
+        barCategoryGap={0}
+      >
+        <CartesianGrid vertical={false} />
+        <XAxis
+          dataKey="label"
+          tickLine={false}
+          axisLine={false}
+          reversed={rtl}
+          minTickGap={16}
+          interval="preserveStartEnd"
+        />
+        <YAxis
+          domain={[bottom, top]}
+          tickCount={4}
+          width={64}
+          tickLine={false}
+          axisLine={false}
+          orientation={rtl ? 'right' : 'left'}
+          tickFormatter={(v: number) => formatCompact(v)}
+        />
+        <ChartTooltip
+          content={({ active, payload }) => {
+            const p = payload?.[0]?.payload as (MonthPoint & { isOff: boolean }) | undefined;
+            if (!active || !p) return null;
+            return (
+              <div
+                dir={rtl ? 'rtl' : 'ltr'}
+                className="grid gap-1 rounded-lg border bg-background px-3 py-2 text-sm shadow-xl"
+              >
+                <p className="font-medium">
+                  <bdi dir="ltr">{p.id}</bdi>
+                  {p.isOff ? ` · ${labels.off}` : null}
+                </p>
+                {(['day', 'cumulative', 'objectif'] as const).map((k) =>
+                  k === 'objectif' && !hasLine ? null : (
+                    <p key={k} className="flex justify-between gap-4">
+                      <span className="text-muted-foreground">{labels[k]}</span>
+                      <bdi dir="ltr" className="num font-medium whitespace-nowrap">
+                        {p.display[k]}
+                      </bdi>
+                    </p>
+                  ),
+                )}
+              </div>
+            );
+          }}
+        />
+        <ChartLegend content={<ChartLegendContent />} />
+        <Bar dataKey="off" fill="var(--color-off)" isAnimationActive={false} />
+        {hasLine ? (
+          <Line
+            dataKey="objectif"
+            type="linear"
+            stroke="var(--color-objectif)"
+            strokeWidth={2}
+            strokeDasharray="6 4"
+            dot={false}
+            isAnimationActive={false}
+          />
+        ) : null}
+        <Line
+          dataKey="cumulative"
+          type="linear"
+          stroke="var(--color-cumulative)"
+          strokeWidth={3}
+          dot={false}
+          activeDot={{ r: 5 }}
+          isAnimationActive={animate}
+          animationDuration={400}
+          animationEasing="ease-out"
+        />
+      </ComposedChart>
+    </ChartContainer>
+  );
+}
+
 export interface DonutSlice {
   id: string;
   label: string;
@@ -267,7 +391,7 @@ export function DonutChart({
   );
   return (
     <div className="space-y-3">
-      <ChartContainer config={config} className="mx-auto aspect-square max-h-56">
+      <ChartContainer config={config} className="mx-auto aspect-square max-h-64">
         <PieChart>
           <ChartTooltip
             cursor={false}
@@ -311,10 +435,10 @@ export function DonutChart({
                     dominantBaseline="middle"
                     className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
                   >
-                    <tspan x={cx} y={cy - 6} className="fill-foreground text-sm font-semibold">
+                    <tspan x={cx} y={cy - 8} className="fill-foreground text-lg font-semibold">
                       {centre}
                     </tspan>
-                    <tspan x={cx} y={cy + 12} className="fill-muted-foreground text-[10px]">
+                    <tspan x={cx} y={cy + 14} className="fill-muted-foreground text-sm">
                       {centreLabel}
                     </tspan>
                   </text>

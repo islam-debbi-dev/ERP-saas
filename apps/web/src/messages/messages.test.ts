@@ -34,6 +34,10 @@ describe('messages files', () => {
     expect(empty).toEqual([]);
   });
 
+  it('says client with one word in Arabic (زبون)', () => {
+    expect(JSON.stringify(ar).match(/عميل|عملاء|عملائ/g)).toBeNull();
+  });
+
   it('translates every API error code', () => {
     for (const code of Object.values(ErrorCode)) {
       expect(Object.keys(fr.errors)).toContain(code);

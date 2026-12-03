@@ -15,11 +15,26 @@ describe('putTargetsSchema', () => {
     ).toBe(true);
   });
 
-  it('wants exactly one of userId and teamManagerId', () => {
+  it('wants exactly one of userId, teamManagerId and company', () => {
     expect(cell({ metric: 'CAISSES', value: '1' }).success).toBe(false);
     expect(cell({ userId: USER, teamManagerId: USER, metric: 'CAISSES', value: '1' }).success).toBe(
       false,
     );
+    expect(cell({ company: true, metric: 'CAISSES', value: '1' }).success).toBe(true);
+    expect(cell({ company: true, userId: USER, metric: 'CAISSES', value: '1' }).success).toBe(
+      false,
+    );
+    expect(cell({ company: false, metric: 'CAISSES', value: '1' }).success).toBe(false);
+  });
+
+  it('takes NB_BL as a whole number on the total only (phase 40f)', () => {
+    expect(cell({ userId: USER, metric: 'NB_BL', value: '120' }).success).toBe(true);
+    expect(cell({ company: true, metric: 'NB_BL', value: null }).success).toBe(true);
+    expect(cell({ userId: USER, metric: 'NB_BL', value: '12.5' }).success).toBe(false);
+    for (const scope of [{ productId: PRODUCT }, { categoryId: PRODUCT }, { brandId: PRODUCT }]) {
+      expect(cell({ userId: USER, metric: 'NB_BL', scope, value: '1' }).success).toBe(false);
+      expect(cell({ userId: USER, metric: 'NB_BL', scope, value: null }).success).toBe(false);
+    }
   });
 
   it('keeps 3 decimals for caisses and 2 for DA', () => {

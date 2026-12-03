@@ -278,3 +278,11 @@ export function plotValue(cell: StatCell | undefined): number {
   const n = Number(cell.value);
   return Number.isFinite(n) ? n : 0;
 }
+
+/** "12,4 k" for a cell of the heat table or an axis; the full amount is in the table. */
+export function formatCompact(value: string | number): string {
+  const v = Number(value) || 0;
+  if (Math.abs(v) >= 1_000_000) return `${(v / 1_000_000).toFixed(1).replace('.', ',')} M`;
+  if (Math.abs(v) >= 1_000) return `${(v / 1_000).toFixed(1).replace('.', ',')} k`;
+  return String(Math.round(v));
+}

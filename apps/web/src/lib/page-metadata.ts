@@ -3,13 +3,14 @@ import { getTranslations } from 'next-intl/server';
 
 type TitleKey =
   | 'zones.title'
-  | 'memberZone.title'
+  | 'memberPage.title'
   | 'withoutCommune.title'
   | 'vehicles.title'
   | 'vehicleTypes.title'
   | 'workCalendar.title'
   | 'objectives.title'
   | 'objectives.trackTitle'
+  | 'kpi.links'
   | 'nav.treasury'
   | 'nav.overview'
   | 'nav.statistics'

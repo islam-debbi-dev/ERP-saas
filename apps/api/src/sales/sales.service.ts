@@ -31,7 +31,7 @@ import { type Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
 import { WarehousesService } from '../stock/warehouses.service';
-import { teamOf } from './sale-team';
+import { teamOf } from '../sales-force/team-of';
 import { fromIsoDate, saleInclude, toIsoDate, toSaleDto } from './sale.mapper';
 import { PackagingLedgerService } from '../packaging/packaging-ledger.service';
 import { PricingService } from '../promotions/pricing.service';

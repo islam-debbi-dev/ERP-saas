@@ -111,9 +111,9 @@ const FILTER_NEED: Record<StatFilterKey, DimensionNeed> = {
 /**
  * The supervisor and the chef de zone a row counts for, over the aliases `r` (the fact's
  * row), `tu` (the seller), `tb` (his manager) and `tb2` (the manager's manager).
- * A frozen sale (`teamFrozenAt` set) reads its own columns, even when they are null; any
- * other row (a sale from before phase 40e, a visit) reads today's hierarchy, with the rule
- * of `teamOf` in `sales/sale-team.ts`: a chef de zone has no supervisor and is his own chef,
+ * A frozen sale or visit (`teamFrozenAt` set) reads its own columns, even when they are null; any
+ * other row (a sale from before phase 40e, a visit from before 40f, a planned stop) reads today's hierarchy, with the rule
+ * of `teamOf` in `sales-force/team-of.ts`: a chef de zone has no supervisor and is his own chef,
  * a supervisor is his own supervisor under his chef, anyone else takes his manager when
  * that is a supervisor (and that supervisor's chef) or a chef de zone.
  */
@@ -253,6 +253,12 @@ export class StatsQueryService {
         })
       : [];
 
+    // The old visits counted by today's hierarchy make a figure an estimate only where the
+    // hierarchy is read: a group or a filter by supervisor or chef de zone.
+    const readsTeam = (set: readonly EngineDimension[]) =>
+      filters.some((f) => f === 'supervisorIds' || f === 'areaManagerIds') ||
+      set.some((x) => x === 'supervisor' || x === 'areaManager');
+
     // Merge the facts on the keys of each grouping set.
     const n = dims.length;
     const maskOf = (set: readonly EngineDimension[]) =>
@@ -270,7 +276,7 @@ export class StatsQueryService {
         for (const [key, raw] of Object.entries(row.v)) {
           const had = entry.v[key];
           if (raw === null) continue;
-          if (key.endsWith('~est'))
+          if (key.endsWith('~est') || key.endsWith('~team'))
             entry.v[key] = had === 'true' || raw === 'true' ? 'true' : 'false';
           else entry.v[key] = had == null ? raw : money(had).plus(raw).toString();
         }
@@ -284,10 +290,12 @@ export class StatsQueryService {
       }
     });
 
-    empty.sets = merged.map((group) =>
+    empty.sets = merged.map((group, index) =>
       [...group.values()].map(({ keys, v }) => ({
         keys,
-        cells: input.measures.map((m) => this.cell(m, v, unserved, input.finance)),
+        cells: input.measures.map((m) =>
+          this.cell(m, v, unserved, input.finance, readsTeam(sets[index]!)),
+        ),
       })),
     );
     return empty;
@@ -319,10 +327,13 @@ export class StatsQueryService {
     v: Values,
     unserved: ReadonlySet<StatMeasure>,
     finance: boolean,
+    readsTeam = false,
   ): StatCell {
     const def: StatMeasureDef = STAT_MEASURES[measure];
     const parts = components(measure);
-    const estimated = parts.some((p) => v[`${p}~est`] === 'true');
+    const estimated = parts.some(
+      (p) => v[`${p}~est`] === 'true' || (readsTeam && v[`${p}~team`] === 'true'),
+    );
     const cell = (value: string | null): StatCell => ({
       measure,
       unit: def.unit,
@@ -433,6 +444,9 @@ export class StatsQueryService {
         const inner = sums.flatMap(({ source }, i) => [
           Prisma.sql`${source.expr} AS ${Prisma.raw(`m${i}`)}`,
           ...(source.estimated ? [Prisma.sql`${source.estimated} AS ${Prisma.raw(`e${i}`)}`] : []),
+          ...(source.teamEstimated
+            ? [Prisma.sql`${source.teamEstimated} AS ${Prisma.raw(`t${i}`)}`]
+            : []),
         ]);
         const outer = sums.flatMap(({ measure, source }, i) => [
           Prisma.sql`${measure}::text, COALESCE(SUM(a.${Prisma.raw(`m${i}`)}), 0)::text`,
@@ -440,6 +454,12 @@ export class StatsQueryService {
             ? [
                 Prisma.sql`${`${measure}~est`}::text,
                   COALESCE(bool_or(a.${Prisma.raw(`e${i}`)}), FALSE)::text`,
+              ]
+            : []),
+          ...(source.teamEstimated
+            ? [
+                Prisma.sql`${`${measure}~team`}::text,
+                  COALESCE(bool_or(a.${Prisma.raw(`t${i}`)}), FALSE)::text`,
               ]
             : []),
         ]);
@@ -453,9 +473,12 @@ export class StatsQueryService {
           ${groupingSets}`);
       }
       if (distincts.length > 0) {
-        const values = distincts.map(
-          ({ measure, source }) => Prisma.sql`${measure}::text, (${source.expr})::text`,
-        );
+        const values = distincts.flatMap(({ measure, source }) => [
+          Prisma.sql`${measure}::text, (${source.expr})::text`,
+          ...(source.teamEstimated
+            ? [Prisma.sql`${`${measure}~team`}::text, (${source.teamEstimated})::text`]
+            : []),
+        ]);
         selects.push(Prisma.sql`${head(fact)}, jsonb_build_object(${Prisma.join(values)}) AS v
           FROM ${keyed(name)}
           ${groupingSets}`);
