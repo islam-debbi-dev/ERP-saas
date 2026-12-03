@@ -7,6 +7,9 @@ import {
   type TargetsGridDto,
 } from '@erp/shared';
 import { findCommune } from '@erp/shared/communes';
+import { TargetsGridService } from '../src/incentives/targets-grid.service';
+import type { CurrentUserInfo } from '../src/auth/auth.types';
+import { tenantContext } from '../src/common/tenant-context';
 import { asTenant, type RegisteredTenant, registerTenant, tamper } from './helpers';
 import { cardOf, createKit, errorOf, type Kit, type Line, type Member } from './kpi-qa-kit';
 
@@ -209,6 +212,69 @@ describe('QA 40f: the rules', () => {
         const left = (await rows(k.d.tenantId)).filter((r) => r.periodStart.getTime() === start);
         expect(left.map((r) => r.metric).sort()).toEqual(['CA_TTC', 'NB_BL']);
       }
+    });
+
+    it('two PUTs that clear the same company cell at once never answer 500', async () => {
+      const month = '2029-02';
+      const statuses: number[] = [];
+      for (let i = 0; i < 12; i++) {
+        const put = (value: string | null) =>
+          k.targets(k.d, month, [k.cell(company, 'CAISSES', value)]);
+        await put('5').expect(200);
+        const answers = await Promise.all([put(null), put(null), put(null), put('6')]);
+        statuses.push(...answers.map((r) => r.status));
+      }
+      expect([...new Set(statuses)].filter((s) => s !== 200 && s !== 409)).toEqual([]);
+    });
+
+    it('the same on a member cell, and a save that clashes writes all of its cells or none', async () => {
+      const month = '2029-03';
+      const v = await k.member('SELLER');
+      const others = [await k.member('SELLER'), await k.member('SELLER'), await k.member('SELLER')];
+      const service = k.t.app.get(TargetsGridService);
+      const owner = {
+        id: k.d.auth.user.id,
+        tenantId: k.d.tenantId,
+        role: 'OWNER',
+        permissions: ['TARGETS_EDIT', 'TARGETS_VIEW'],
+      };
+      const codes = new Set<string>();
+      for (let i = 0; i < 12; i++) {
+        await k
+          .targets(k.d, month, [
+            { userId: v.id, metric: 'CAISSES', value: '5' },
+            ...others.map((o) => ({ userId: o.id, metric: 'CA_TTC', value: null })),
+          ])
+          .expect(200);
+        // Each writer sets a cell of his own, then clears the shared one.
+        const run = (userId: string) =>
+          tenantContext.run({ tenantId: k.d.tenantId }, () =>
+            service.put(
+              { period: month },
+              {
+                cells: [
+                  { userId, metric: 'CA_TTC', scope: null, value: '100' },
+                  { userId: v.id, metric: 'CAISSES', scope: null, value: null },
+                ],
+              },
+              owner as unknown as CurrentUserInfo,
+            ),
+          );
+        const answers = await Promise.allSettled(others.map((o) => run(o.id)));
+        for (const r of answers) {
+          if (r.status === 'rejected') codes.add((r.reason as { code?: string }).code ?? 'none');
+        }
+        const rows = await asTenant(k.d.tenantId, () =>
+          k.t.prisma.db.salesTarget.findMany({
+            where: { periodStart: new Date(`${month}-01T00:00:00.000Z`) },
+          }),
+        );
+        const saved = others.filter((_, n) => answers[n]!.status === 'fulfilled');
+        expect(rows.map((r) => [r.userId, r.metric]).sort()).toEqual(
+          saved.map((o) => [o.id, 'CA_TTC']).sort(),
+        );
+      }
+      expect([...codes].filter((c) => c !== ErrorCode.TARGETS_CHANGED)).toEqual([]);
     });
 
     it('is above or below the teams without blocking: the reste goes negative', async () => {

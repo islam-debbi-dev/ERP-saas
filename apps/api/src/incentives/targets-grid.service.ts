@@ -70,24 +70,27 @@ const fixed = (metric: IncentiveMetric, v: string): string =>
 
 type Lead = { id: string; fullName: string; role: Role };
 
-const isUniqueClash = (err: unknown): boolean =>
-  err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
+/** Another writer created the same cell first (P2002), or removed the one being written (P2025). */
+const isCellClash = (err: unknown): boolean =>
+  err instanceof Prisma.PrismaClientKnownRequestError &&
+  (err.code === 'P2002' || err.code === 'P2025');
 
 /**
- * Runs a grid write; when another writer created the same cell in between (the unique
- * index of `sales_targets`), runs it once more on the rows as they are now. A second
- * clash is a clean `TARGETS_CHANGED` (409), never a 500.
+ * Runs a grid write; when another writer created or cleared the same cell in between (the
+ * unique index of `sales_targets`, a row that is gone), runs it once more on the rows as they
+ * are now: the first transaction left nothing. A second clash is a clean `TARGETS_CHANGED`
+ * (409), never a 500.
  */
 async function onceMoreOnClash<T>(write: () => Promise<T>): Promise<T> {
   try {
     return await write();
   } catch (err) {
-    if (!isUniqueClash(err)) throw err;
+    if (!isCellClash(err)) throw err;
   }
   try {
     return await write();
   } catch (err) {
-    if (!isUniqueClash(err)) throw err;
+    if (!isCellClash(err)) throw err;
     throw new AppException(
       ErrorCode.TARGETS_CHANGED,
       'Someone else saved the same targets at the same moment',
