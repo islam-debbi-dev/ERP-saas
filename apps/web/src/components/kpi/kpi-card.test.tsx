@@ -192,12 +192,18 @@ describe('KpiCard', () => {
     expect(text(within(el).getByTestId('kpi-number'))).toBe('7,5 caisses');
   });
 
-  it('is one link when there is a link, and nothing to click without one', () => {
+  it('has one link with a short name over the whole card, and nothing to click without one', () => {
     const el = card({ ...ca, link: '/statistiques/kpi/caTtc?period=2027-02' });
-    expect(el.tagName).toBe('A');
-    expect(el.getAttribute('href')).toBe('/statistiques/kpi/caTtc?period=2027-02');
-    expect(text(el)).toContain(fr.kpi.openDetail);
-    expect(el.querySelector('a, button')).toBeNull();
+    expect(el.tagName).toBe('DIV');
+    expect(el.querySelectorAll('a, button')).toHaveLength(1);
+    const link = within(el).getByRole('link', {
+      name: `${fr.kpi.openDetail} : ${fr.kpi.m_caTtc}`,
+    });
+    expect(link.getAttribute('href')).toBe('/statistiques/kpi/caTtc?period=2027-02');
+    // Stretched from the card itself: nothing positioned or contained in between.
+    expect(link.parentElement).toBe(el);
+    expect(el.className).toContain('relative');
+    expect(link.className).toContain('after:inset-0');
     cleanup();
     const list = card({ ...ca, link: '/ventes?status=VALIDATED' });
     expect(text(list)).toContain(fr.kpi.openList);

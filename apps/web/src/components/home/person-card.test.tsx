@@ -183,14 +183,15 @@ describe('PersonCard', () => {
     }
   });
 
-  it('is one link to his page, and nothing to click without one', () => {
+  it('has one link to his page, named after him, and nothing to click without one', () => {
     const el = card(member);
-    expect(el.tagName).toBe('A');
-    expect(el.getAttribute('href')).toBe('/equipe/m1?period=2027-02');
-    expect(text(el)).toContain(fr.home.openMember);
-    expect(el.querySelector('a, button')).toBeNull();
+    expect(el.querySelectorAll('a, button')).toHaveLength(1);
+    const link = within(el).getByRole('link', {
+      name: `${fr.home.openMember} : Vendeur Alpha`,
+    });
+    expect(link.getAttribute('href')).toBe('/equipe/m1?period=2027-02');
     cleanup();
-    expect(card({ ...member, link: null }).tagName).toBe('DIV');
+    expect(card({ ...member, link: null }).querySelector('a, button')).toBeNull();
   });
 
   it('opens the KPI page of a team, with its own words', () => {
@@ -221,7 +222,7 @@ describe.each(['fr', 'ar'] as const)('CounterCard (%s)', (locale) => {
     const busy = show(12);
     expect(text(within(busy).getByTestId('kpi-number'))).toBe('12');
     expect(text(busy)).toContain(t[`${kind}Help`]);
-    expect(busy.getAttribute('href')).toBe('/x');
+    expect(within(busy).getByRole('link').getAttribute('href')).toBe('/x');
     expect(busy.className).toContain('border-amber');
     cleanup();
     const calm = show(0);

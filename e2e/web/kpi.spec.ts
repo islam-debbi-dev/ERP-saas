@@ -499,7 +499,10 @@ for (const locale of ['ar', 'fr'] as const) {
     // The KPI page knows no filter: with one, the card opens the list behind it, as before.
     page = await open(owner, locale, `/statistiques?clientCommunes=${COMMUNE.code}`);
     await settled(page);
-    await expect(page.getByTestId('stat-caTtc')).toHaveAttribute('href', /^\/ventes\?/);
+    await expect(page.getByTestId('stat-caTtc').locator('a')).toHaveAttribute(
+      'href',
+      /^\/ventes\?/,
+    );
 
     for (const view of [
       'vehicles',

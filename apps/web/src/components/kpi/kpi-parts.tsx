@@ -185,10 +185,14 @@ export function BigNumber({
   );
 }
 
-/** The frame of every figure card: icon and word on top; one whole link when there is a list. */
+/**
+ * The frame of every figure card: icon and word on top. With a link, the last line is the one
+ * link of the card, with a short name, and it is stretched over the whole card.
+ */
 export function FigureCard({
   icon: Icon,
   label,
+  name,
   badge,
   link,
   linkLabel,
@@ -198,6 +202,8 @@ export function FigureCard({
 }: {
   icon: LucideIcon;
   label: ReactNode;
+  /** What the link is about, for a screen reader: the figure or the person. */
+  name: string;
   badge?: ReactNode;
   link: string | null;
   /** What the link says; by default the detail of a KPI page, or the list behind a figure. */
@@ -208,44 +214,41 @@ export function FigureCard({
   children: ReactNode;
 }) {
   const t = useTranslations('kpi');
-  const body = (
-    <div className="@container flex min-w-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex min-w-0 items-center gap-2 text-base font-semibold">
-          <span className="rounded-lg bg-muted p-2">
-            <Icon className="size-5" aria-hidden />
-          </span>
-          <span className="min-w-0 break-words">{label}</span>
-        </p>
-        {badge}
-      </div>
-      {children}
-      {link ? (
-        <p className="mt-auto flex min-h-11 items-center gap-1 border-t pt-2 text-base font-medium text-primary">
-          {linkLabel ?? (link.startsWith('/statistiques/kpi/') ? t('openDetail') : t('openList'))}
-          <ChevronRight className="size-5 rtl:rotate-180" aria-hidden />
-        </p>
-      ) : null}
-    </div>
-  );
-  const box = cn(
-    'flex min-w-0 flex-col rounded-xl border bg-card p-4 text-start text-card-foreground shadow-sm',
-    attention && 'border-amber-500',
-  );
-  return link ? (
-    <Link
-      href={link}
+  return (
+    <div
       data-testid={testId}
       className={cn(
-        box,
-        'hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none active:bg-accent',
+        'relative flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 text-start text-card-foreground shadow-sm',
+        attention && 'border-amber-500',
+        link &&
+          'hover:bg-accent active:bg-accent has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring',
       )}
     >
-      {body}
-    </Link>
-  ) : (
-    <div data-testid={testId} className={box}>
-      {body}
+      <div className="@container flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="flex min-w-0 items-center gap-2 text-base font-semibold">
+            <span className="rounded-lg bg-muted p-2">
+              <Icon className="size-5" aria-hidden />
+            </span>
+            <span className="min-w-0 break-words">{label}</span>
+          </p>
+          {badge}
+        </div>
+        {children}
+      </div>
+      {/* Outside the container, so that it stretches over the padding of the card too. */}
+      {link ? (
+        <Link
+          href={link}
+          className="flex min-h-11 items-center gap-1 border-t pt-2 text-base font-medium text-primary outline-none after:absolute after:inset-0 after:rounded-xl"
+        >
+          <span>
+            {linkLabel ?? (link.startsWith('/statistiques/kpi/') ? t('openDetail') : t('openList'))}{' '}
+            <span className="sr-only">{`: ${name}`}</span>
+          </span>
+          <ChevronRight className="size-5 rtl:rotate-180" aria-hidden />
+        </Link>
+      ) : null}
     </div>
   );
 }

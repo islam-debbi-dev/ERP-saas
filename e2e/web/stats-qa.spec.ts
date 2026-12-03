@@ -97,9 +97,15 @@ async function tabTo(page: Page, selector: string, limit = 120): Promise<void> {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
       const style = getComputedStyle(el);
+      // The ring of a card link is drawn around its card.
+      const card = el.closest('[data-testid="person-card"], [data-testid^="kpi-"]');
       return {
         there: el.matches(s),
-        shown: style.outlineStyle !== 'none' || style.boxShadow !== 'none',
+        shown:
+          style.outlineStyle !== 'none' ||
+          style.boxShadow !== 'none' ||
+          // Tailwind's ring: a spread of 3 px with no offset and no blur.
+          (!!card && / 0px 0px 0px 3px/.test(getComputedStyle(card).boxShadow)),
       };
     }, selector);
     if (at?.there) {
@@ -353,6 +359,25 @@ test('the API of before 40f: the old home, and the follow-up without the facture
   } finally {
     await page.unrouteAll({ behavior: 'wait' });
   }
+});
+
+test('a card is one link with a short name, and a click anywhere on it opens the page', async () => {
+  const page = await open(lead, '/tableau-de-bord');
+  const card = page.getByTestId('person-card').filter({ hasText: homes.alpha.name });
+  const link = card.getByRole('link');
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAccessibleName(`${fr['home']!['openMember']!} : ${homes.alpha.name}`);
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await link.focus();
+  await page.keyboard.press('Shift+Tab');
+  const ring = () => card.evaluate((el) => getComputedStyle(el).boxShadow);
+  const without = await ring();
+  await page.keyboard.press('Tab');
+  await expect(link).toBeFocused();
+  expect(await ring()).not.toBe(without);
+  // Its first corner, in the padding of the card.
+  await card.click({ position: { x: 6, y: 6 } });
+  await page.waitForURL(new RegExp(`/equipe/${homes.alpha.id}`));
 });
 
 // Last: it takes the module away from the company.

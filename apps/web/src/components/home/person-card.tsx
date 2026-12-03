@@ -45,6 +45,7 @@ export function PersonCard({ person }: { person: HomePersonDto | HomeMemberDto }
           ) : null}
         </>
       }
+      name={person.fullName}
       badge={target.state ? <KpiStateBadge state={target.state} /> : null}
       link={person.link}
       linkLabel={person.kind === 'member' ? t('openMember') : undefined}
@@ -158,6 +159,7 @@ export function CounterCard({
     <FigureCard
       icon={kind === 'ordersToAssign' ? ClipboardList : UsersRound}
       label={t(kind)}
+      name={t(kind)}
       link={link}
       testId={`counter-${kind}`}
       attention={count > 0}

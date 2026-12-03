@@ -232,6 +232,7 @@ export function StatCard({
     <FigureCard
       icon={MEASURE_ICONS[measure] ?? ChartColumn}
       label={label ?? labels.measure(measure)}
+      name={label ?? labels.measure(measure)}
       link={link}
       testId={`stat-${label ? 'other' : measure}`}
     >

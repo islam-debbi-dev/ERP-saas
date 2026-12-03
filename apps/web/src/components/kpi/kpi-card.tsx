@@ -32,7 +32,7 @@ export const KPI_ICONS: Record<KpiMeasure, LucideIcon> = {
 
 /**
  * One KPI (phase 40f), the same on every screen. The API computed every figure, percent and
- * state; a missing one is said in words. With `card.link` the whole card is one link.
+ * state; a missing one is said in words. With `card.link` the whole card opens it.
  */
 export function KpiCard({ card, hero = false }: { card: KpiCardDto; hero?: boolean }) {
   const t = useTranslations('kpi');
@@ -55,6 +55,7 @@ export function KpiCard({ card, hero = false }: { card: KpiCardDto; hero?: boole
     <FigureCard
       icon={KPI_ICONS[measure]}
       label={t(`m_${measure}`)}
+      name={t(`m_${measure}`)}
       badge={state ? <KpiStateBadge state={state} /> : null}
       link={card.link}
       testId={`kpi-${measure}`}
