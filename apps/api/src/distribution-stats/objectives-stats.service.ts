@@ -129,8 +129,6 @@ export interface ObjectivesPeople {
   members: ObjectiveMemberRowDto[];
   totalCells: readonly StatCell[];
   daysOfScope: number;
-  /** The people the scope is about today. */
-  scopeIds: string[];
 }
 
 interface ItemRuns {
@@ -412,7 +410,7 @@ export class ObjectivesStatsService {
         factures: book.of(ctx.scopeKind, subject.id, NB_BL, ''),
       },
     });
-    return { totals, members, totalCells, daysOfScope, scopeIds };
+    return { totals, members, totalCells, daysOfScope };
   }
 
   /** The figures of each product and family, with those of the 1st to yesterday. */

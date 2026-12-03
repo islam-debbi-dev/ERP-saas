@@ -425,13 +425,14 @@ export class KpiStatsService {
     people: ObjectivesPeople,
     user: CurrentUserInfo,
   ): Promise<Pick<TeamHomeDto, 'members' | 'counters'>> {
-    const [withProducts, counters] = await Promise.all([
+    const [withProducts, counters, reach] = await Promise.all([
       this.withProducts(ctx),
       this.counters(user),
+      this.scope.objectivesReach(user),
     ]);
     return {
       members: people.members
-        .map((m) => withProducts(this.person(ctx, people, m)))
+        .map((m) => withProducts(this.person(ctx, reach, m)))
         .sort(
           byRatio(
             1,
@@ -472,10 +473,11 @@ export class KpiStatsService {
           val(r.cells, 'caTtc'),
         ]),
       );
-    const [current, previous, geoCheck] = await Promise.all([
+    const [current, previous, geoCheck, reach] = await Promise.all([
       byCommune(ctx.range),
       before ? byCommune(before) : new Map<string | null, string>(),
       this.scope.geoCheckOn(user.tenantId),
+      this.scope.objectivesReach(user),
     ]);
     const keys = [...new Set([...current.keys(), ...previous.keys()])];
     // The rights of the client map (phase 35).
@@ -504,7 +506,7 @@ export class KpiStatsService {
       .filter((c) => !money(c.current).isZero() || !money(c.previous).isZero());
     return {
       ranking: people.members
-        .map((m) => this.person(ctx, people, m))
+        .map((m) => this.person(ctx, reach, m))
         .sort(
           byRatio(
             -1,
@@ -575,12 +577,13 @@ export class KpiStatsService {
     };
   }
 
+  /** `reach`: whose page the caller may open (`ScopeService.objectivesReach`). */
   private person(
     ctx: ObjectivesContext,
-    people: Pick<ObjectivesPeople, 'scopeIds'>,
+    reach: readonly string[] | null,
     row: ObjectiveMemberRowDto,
   ): HomePersonDto {
-    const reachable = row.id !== null && people.scopeIds.includes(row.id);
+    const reachable = row.id !== null && (reach === null || reach.includes(row.id));
     return {
       id: row.id,
       fullName: row.fullName,
@@ -655,18 +658,19 @@ export class KpiStatsService {
   async member(userId: string, period: string, user: CurrentUserInfo): Promise<StatsMemberDto> {
     const subject = await this.scope.objectivesSubject(user, 'member', userId);
     const ctx = await this.objectives.context(subject, period);
-    const [people, previous, runs, withProducts] = await Promise.all([
+    const [people, previous, runs, withProducts, reach] = await Promise.all([
       this.objectives.people(ctx),
       this.previousCells(ctx),
       this.objectives.itemRuns(ctx),
       this.withProducts(ctx),
+      this.scope.objectivesReach(user),
     ]);
     const who = this.objectives.subjectRef(ctx)!;
     const tables = await this.objectives.itemTables(ctx, people, runs);
     return {
       period,
       member: withProducts(
-        this.person(ctx, people, {
+        this.person(ctx, reach, {
           ...people.totals,
           id: who.id,
           fullName: who.fullName,

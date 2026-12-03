@@ -194,7 +194,9 @@ describe('QA 40f: rights, counters, long lists and map', () => {
     );
     const home = await at().team(supA);
     expect(cardOf(home.strip, 'caTtc').value).toBe(before);
-    expect(home.members.find((m) => m.id === gone.id)!.nbBl).toBe('1');
+    const card = home.members.find((m) => m.id === gone.id)!;
+    expect(card.nbBl).toBe('1');
+    expect(card.link).toBe(`/equipe/${gone.id}?period=${P}`);
     expect(await status(supA, urls.member(gone))).toBe('200');
     expect(await status(supB, urls.member(gone))).toBe(FORBIDDEN);
     expect((await status(gone, urls.member(gone))).slice(0, 3)).not.toBe('200');

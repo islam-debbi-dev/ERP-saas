@@ -477,6 +477,18 @@ export class ScopeService {
   }
 
   /**
+   * The people whose figures a user may open: null = everyone (OWNER and MANAGER), a lead's
+   * team tree (himself and deactivated members included), a field seller himself.
+   */
+  async objectivesReach(
+    user: Pick<CurrentUserInfo, 'id' | 'role'>,
+    db: Db = this.prisma.db,
+  ): Promise<string[] | null> {
+    if (user.role === Role.OWNER || user.role === Role.MANAGER) return null;
+    return isTeamLead(user.role) ? this.teamIds(user.id, db) : [user.id];
+  }
+
+  /**
    * Whose objectives figures a user may read (phase 40e, `GET /stats/objectives`): the one
    * rule, decided here.
    * - OWNER and MANAGER: the company, any area, team or member;
@@ -518,11 +530,12 @@ export class ScopeService {
         issues: [{ path: 'id', message: 'required' }],
       });
     }
-    if (!office) {
-      const allowed = isTeamLead(user.role) ? await this.teamIds(user.id, db) : [user.id];
-      if (!allowed.includes(subjectId) || (isFieldSeller(user.role) && wanted !== 'member')) {
-        throw new AppException(ErrorCode.FORBIDDEN, 'These figures are outside your team');
-      }
+    const reach = await this.objectivesReach(user, db);
+    if (
+      reach &&
+      (!reach.includes(subjectId) || (isFieldSeller(user.role) && wanted !== 'member'))
+    ) {
+      throw new AppException(ErrorCode.FORBIDDEN, 'These figures are outside your team');
     }
     const subject = await db.user.findFirst({
       where: { id: subjectId },
