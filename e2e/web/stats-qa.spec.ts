@@ -91,9 +91,8 @@ async function open(s: Session, path: string): Promise<Page> {
 
 /** Presses Tab until the focus is in `selector`; the focus must be visible on the way. */
 async function tabTo(page: Page, selector: string, limit = 120): Promise<void> {
-  for (let i = 0; i < limit; i++) {
-    await page.keyboard.press('Tab');
-    const at = await page.evaluate((s) => {
+  const look = () =>
+    page.evaluate((s) => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
       const style = getComputedStyle(el);
@@ -108,10 +107,14 @@ async function tabTo(page: Page, selector: string, limit = 120): Promise<void> {
           (!!card && / 0px 0px 0px 3px/.test(getComputedStyle(card).boxShadow)),
       };
     }, selector);
-    if (at?.there) {
-      expect(at.shown, `${selector}: the focus is visible`).toBe(true);
-      return;
-    }
+  for (let i = 0; i < limit; i++) {
+    await page.keyboard.press('Tab');
+    if (!(await look())?.there) continue;
+    // With reduced motion the app gives every change 0.01 ms: the ring is there a frame later.
+    await expect
+      .poll(async () => (await look())?.shown, { message: `${selector}: the focus is visible` })
+      .toBe(true);
+    return;
   }
   throw new Error(`${selector} is not reached with ${limit} Tab`);
 }
