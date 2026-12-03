@@ -105,6 +105,13 @@ describe.each(['fr', 'ar'] as const)('PersonCard (%s)', (locale) => {
     expect(row('person-days')).toBe(`${t.daysWorked} 6`);
   });
 
+  it('says it in words when nobody is in his univers, never "3 / 0"', () => {
+    const el = card({ ...member, universe: '0' }, locale);
+    expect(text(within(el).getByTestId('person-clients'))).toBe(
+      `${tk.m_activeClients} 3${tk.noUniverse}`,
+    );
+  });
+
   it('reads the % on the caisses when the API says so', () => {
     const el = card(
       {
@@ -141,7 +148,7 @@ describe.each(['fr', 'ar'] as const)('PersonCard (%s)', (locale) => {
     expect(products).toHaveLength(2);
     expect(text(products[0]!)).toContain('P1 jus');
     expect(text(products[0]!)).toContain('83,3 %');
-    expect(text(products[0]!)).toContain(`5${t.of}6 ${t.caisses}`);
+    expect(text(products[0]!)).toContain(`5${t.of}6 ${locale === 'fr' ? 'caisses' : 'صناديق'}`);
     expect(within(products[0]!).getByRole('progressbar').getAttribute('aria-valuenow')).toBe(
       '83.3',
     );

@@ -128,6 +128,9 @@ export const seesWholeCompany = (
 ): boolean =>
   (user?.role === Role.OWNER || user?.role === Role.MANAGER) && user.statsWarehouseIds === null;
 
+/** Only to choose between "visite" and "visites": the figure shown is the API's string. */
+export const unitCount = (value: string): number => Number(value) || 0;
+
 /** The figure alone, without its unit: `21 420,00`, `7,5`, `12`. */
 export function kpiNumber(value: string, unit: StatUnit): string {
   if (unit === 'DA') return formatDA(value, { currency: false });

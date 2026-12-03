@@ -3,10 +3,11 @@ import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { KpiCardDto } from '@erp/shared';
 import ar from '@/messages/ar.json';
+import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
 import { KpiCard } from './kpi-card';
 
-const LOCALES = { ar, fr } as const;
+const LOCALES = { ar, en, fr } as const;
 type Locale = keyof typeof LOCALES;
 
 const ca: KpiCardDto = {
@@ -106,7 +107,9 @@ describe.each(['fr', 'ar'] as const)('KpiCard (%s)', (locale) => {
 
   it('shows the visits done over the planned ones, with no prévision', () => {
     const el = card(visits, locale);
-    expect(text(within(el).getByTestId('kpi-number'))).toBe(`6 ${t.unit_visitsDone}`);
+    expect(text(within(el).getByTestId('kpi-number'))).toBe(
+      `6 ${locale === 'fr' ? 'visites' : 'زيارات'}`,
+    );
     expect(text(within(el).getByTestId('kpi-base'))).toBe(`${t.planned} 8`);
     expect(text(within(el).getByTestId('kpi-percent'))).toBe(`75,0 % ${t.done_planned}`);
     expect(within(el).queryByTestId('kpi-landing')).toBeNull();
@@ -190,6 +193,30 @@ describe('KpiCard', () => {
   it('drops the useless decimals of the caisses and names the unit', () => {
     const el = card({ ...ca, measure: 'caisses', unit: 'QTY', value: '7.500' });
     expect(text(within(el).getByTestId('kpi-number'))).toBe('7,5 caisses');
+  });
+
+  it.each([
+    ['fr', 'visitsDone', '0', '0 visite'],
+    ['fr', 'visitsDone', '1', '1 visite'],
+    ['fr', 'visitsDone', '2', '2 visites'],
+    ['fr', 'caisses', '1.500', '1,5 caisse'],
+    ['fr', 'caisses', '7.500', '7,5 caisses'],
+    ['fr', 'activeClients', '1', '1 client'],
+    ['fr', 'nbBl', '1', '1 BL'],
+    ['en', 'visitsDone', '1', '1 visit'],
+    ['en', 'visitsDone', '0', '0 visits'],
+    ['en', 'caisses', '1.000', '1 case'],
+    ['en', 'caisses', '1.500', '1,5 cases'],
+    ['ar', 'visitsDone', '1', '1 زيارة'],
+    ['ar', 'visitsDone', '2', '2 زيارتان'],
+    ['ar', 'visitsDone', '3', '3 زيارات'],
+    ['ar', 'activeClients', '11', '11 زبونًا'],
+    ['ar', 'activeClients', '100', '100 زبون'],
+    ['ar', 'caisses', '5.000', '5 صناديق'],
+  ] as const)('the unit word follows the number (%s, %s, %s)', (locale, measure, value, shown) => {
+    const unit = measure === 'caisses' ? 'QTY' : 'COUNT';
+    const el = card({ ...visits, measure, unit, value }, locale);
+    expect(text(within(el).getByTestId('kpi-number'))).toBe(shown);
   });
 
   it('has one link with a short name over the whole card, and nothing to click without one', () => {

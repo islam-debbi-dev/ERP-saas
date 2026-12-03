@@ -12,7 +12,7 @@ import {
   KpiStateBadge,
 } from '@/components/kpi/kpi-parts';
 import { formatStat } from '@/lib/distribution-stats';
-import { kpiNumber, kpiText } from '@/lib/kpi';
+import { kpiNumber, kpiText, unitCount } from '@/lib/kpi';
 
 const UNIT = { CA_TTC: 'DA', CAISSES: 'QTY' } as const satisfies Record<HomeTargetBasis, string>;
 
@@ -101,11 +101,20 @@ export function PersonCard({ person }: { person: HomePersonDto | HomeMemberDto }
           </Figure>
           {estimated}
         </FigureRow>
-        <FigureRow label={t('clients')} testId="person-clients">
-          <Figure>
-            {count(person.activeClients)} / {count(person.universe)}
-          </Figure>
-        </FigureRow>
+        {Number(person.universe) > 0 ? (
+          <FigureRow label={t('clients')} testId="person-clients">
+            <Figure>
+              {count(person.activeClients)} / {count(person.universe)}
+            </Figure>
+          </FigureRow>
+        ) : (
+          <div data-testid="person-clients">
+            <FigureRow label={tk('m_activeClients')} testId="person-active-clients">
+              <Figure>{count(person.activeClients)}</Figure>
+            </FigureRow>
+            <p className="text-base text-muted-foreground">{tk('noUniverse')}</p>
+          </div>
+        )}
         <FigureRow label={tk('m_nbBl')} testId="person-bl">
           <Figure>{count(person.nbBl)}</Figure>
         </FigureRow>
@@ -137,7 +146,9 @@ function ProductBar({ product }: { product: HomeProductDto }) {
         <span>{t('of')}</span>
         <span>
           <Figure>{kpiText(product.objectif, unit)}</Figure>
-          {product.basis === 'CAISSES' ? ` ${t('caisses')}` : null}
+          {product.basis === 'CAISSES'
+            ? ` ${t('caisses', { count: unitCount(product.objectif) })}`
+            : null}
         </span>
       </p>
     </div>

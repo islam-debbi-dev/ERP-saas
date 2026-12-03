@@ -11,7 +11,7 @@ import {
 import { useTranslations } from 'next-intl';
 import type { KpiCardDto, KpiMeasure } from '@erp/shared';
 import { formatStat } from '@/lib/distribution-stats';
-import { kpiNumber, kpiText } from '@/lib/kpi';
+import { kpiNumber, kpiText, unitCount } from '@/lib/kpi';
 import {
   BigNumber,
   Figure,
@@ -64,7 +64,9 @@ export function KpiCard({ card, hero = false }: { card: KpiCardDto; hero?: boole
         <BigNumber
           number={kpiNumber(card.value, unit)}
           suffix={unit === 'DA' ? 'DA' : undefined}
-          unit={measure === 'caTtc' ? undefined : t(`unit_${measure}`)}
+          unit={
+            measure === 'caTtc' ? undefined : t(`unit_${measure}`, { count: unitCount(card.value) })
+          }
           hero={hero}
         />
         {card.estimated ? (
