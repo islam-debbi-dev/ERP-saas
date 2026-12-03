@@ -1,14 +1,17 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   Feature,
   formatDA,
   isTeamLead,
   type KpiMeasure,
   type KpiPageDto,
+  type MyRouteDayPage,
   type ObjectiveScope,
   Role,
+  type StatsHomeDto,
+  type StatsMemberDto,
   type StatUnit,
 } from '@erp/shared';
 import { api } from './api-client';
@@ -19,6 +22,10 @@ import { formatFigure } from './objectives';
 /** KPI cards and KPI pages (phase 40f). Every figure comes from the API; this only formats. */
 export const kpiKeys = {
   page: (measure: KpiMeasure, query: string) => ['kpi', 'page', measure, query] as const,
+  home: (period: string) => ['kpi', 'home', period] as const,
+  member: (userId: string, period: string) => ['kpi', 'member', userId, period] as const,
+  memberRoutes: (userId: string, from: string, to: string) =>
+    ['kpi', 'member-routes', userId, from, to] as const,
 };
 
 export function kpiQueryString(q: {
@@ -43,6 +50,54 @@ export function useKpiPage(measure: KpiMeasure, query: string) {
     enabled: useFeature(Feature.DISTRIBUTION_STATS),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
+  });
+}
+
+/** The team leads whose home is the one of phase 40f (`GET /stats/home`). */
+export function useHasLeadHome(): boolean {
+  const on = useFeature(Feature.DISTRIBUTION_STATS);
+  const role = useAuth().state.user?.role;
+  return on && !!role && isTeamLead(role);
+}
+
+/**
+ * The map points of the answer may be a client's own position: they stay in this memory
+ * cache, and are never logged, stored or put in a URL.
+ */
+export function useStatsHome(period: string) {
+  return useQuery({
+    queryKey: kpiKeys.home(period),
+    queryFn: ({ signal }) => api.request<StatsHomeDto>(`/stats/home?period=${period}`, { signal }),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}
+
+export function useStatsMember(userId: string, period: string) {
+  return useQuery({
+    queryKey: kpiKeys.member(userId, period),
+    queryFn: ({ signal }) =>
+      api.request<StatsMemberDto>(`/stats/members/${userId}?period=${period}`, { signal }),
+    enabled: useFeature(Feature.DISTRIBUTION_STATS),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}
+
+/** The dated routes of a member, newest first, as the API sends them. */
+export function useMemberRoutes(userId: string, from: string, to: string) {
+  return useInfiniteQuery({
+    queryKey: kpiKeys.memberRoutes(userId, from, to),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, signal }) => {
+      const params = new URLSearchParams({ from, to, limit: '14' });
+      if (pageParam) params.set('cursor', pageParam);
+      return api.request<MyRouteDayPage>(`/users/${userId}/routes?${params.toString()}`, {
+        signal,
+      });
+    },
+    getNextPageParam: (last) => last.nextCursor,
+    enabled: useFeature(Feature.TOURNEES),
   });
 }
 

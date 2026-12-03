@@ -38,6 +38,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { z } from 'zod';
 import { Feature, orderByNearest, type RouteDto, type UpdateRouteInput } from '@erp/shared';
 import { ClientPicker } from '@/components/sales/client-picker';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -62,10 +63,13 @@ import { useErrorMessage } from '@/lib/use-error-message';
 import { useVehicles } from '@/lib/vehicles';
 import { cn } from '@/lib/utils';
 import { todayInAlgiers } from '@/lib/purchases';
+import { useUrlFilters } from '@/lib/url-filters';
 import { CanalSelect } from './canal-select';
 import { RouteDay } from './route-day';
 import { type Stop, RouteMapSheet } from './route-map-sheet';
 import { WeekdayPicker } from './weekdays';
+
+const URL_FILTERS = { jour: z.iso.date() };
 
 /** Tournées > one route: its seller and days, and the ordered list of its clients. */
 export function RouteEditor({ id }: { id: string }) {
@@ -81,8 +85,10 @@ function Editor({ id }: { id: string }) {
   const errorMessage = useErrorMessage();
   const route = useRoute(id);
   // Kept here: saving the stops remounts the editor below, not the view or the date.
-  const [view, setView] = useState<RouteView>('stops');
-  const [date, setDate] = useState(todayInAlgiers);
+  // `?jour=2027-02-10` opens that day (the routes of the member page, phase 40f).
+  const [{ jour }] = useUrlFilters(URL_FILTERS);
+  const [view, setView] = useState<RouteView>(jour ? 'day' : 'stops');
+  const [date, setDate] = useState(() => jour || todayInAlgiers());
   if (route.isError) {
     return (
       <Alert variant="destructive">

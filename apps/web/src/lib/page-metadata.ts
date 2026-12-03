@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 
 type TitleKey =
   | 'zones.title'
-  | 'memberZone.title'
+  | 'memberPage.title'
   | 'withoutCommune.title'
   | 'vehicles.title'
   | 'vehicleTypes.title'

@@ -29,6 +29,7 @@ import {
 } from '@erp/shared';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
+import { ErrorState } from '@/components/shared/error-state';
 import { PageHeader } from '@/components/shared/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -230,6 +231,32 @@ export function DashboardPage() {
       {/* Not while organising: it would cover the rows' buttons. */}
       {organising ? null : <QuickActionFab />}
     </>
+  );
+}
+
+/**
+ * The sales figures of this dashboard, for the home of a team lead (phase 40f): the day, the
+ * curve, the best products and clients, and the clients who stopped buying.
+ */
+export function SalesFigures() {
+  const [filters, setFilters] = useState<FigureFilters>({ sellerId: '', teamOf: '', brandId: '' });
+  const [period, setPeriod] = useState(DEFAULT_PERIOD);
+  const { data: d, isError, error, refetch } = useDashboard(filters, period);
+  if (isError) {
+    return <ErrorState icon={ChartPie} error={error} onRetry={() => void refetch()} />;
+  }
+  if (!d) return <Skeleton className="h-96 w-full" aria-busy />;
+  return (
+    <div className="min-w-0 space-y-4">
+      <GreetingLine fact={d.greeting} />
+      {d.sales ? (
+        <PeriodSwitcher value={period} range={d.sales.period} onChange={setPeriod} />
+      ) : null}
+      <FigureFilterBar value={filters} onChange={setFilters} />
+      {DATA_CARDS.map((id) => (
+        <Sections key={id} d={d} filters={filters} only={id} />
+      ))}
+    </div>
   );
 }
 

@@ -1,19 +1,17 @@
 'use client';
 
-import { ArrowLeft, ArrowRightLeft, History, Loader2, ShieldAlert } from 'lucide-react';
+import { ArrowRightLeft, History, Loader2 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
-  Feature,
   isFieldSeller,
   isTeamLead,
   Role,
+  type SellerOptionDto,
   type SellerZoneAssignmentDto,
 } from '@erp/shared';
 import { EmptyState } from '@/components/shared/empty-state';
-import { FeatureGate } from '@/components/shared/feature-gate';
-import { PageHeader } from '@/components/shared/page-header';
 import { LinkedTruckCard } from '@/components/vehicles/linked-truck';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -31,45 +29,27 @@ import {
 } from '@/components/ui/responsive-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth';
-import { useSellers } from '@/lib/sales-force';
 import { useCommunes } from '@/lib/use-communes';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { cn } from '@/lib/utils';
-import { leadsOrOffice, useAssignZone, useZoneAssignments, useZones } from '@/lib/zones';
+import { useAssignZone, useZoneAssignments, useZones } from '@/lib/zones';
 import { PlaceNames } from './place-names';
 import { CommuneSetPicker } from './place-set-pickers';
 import { ZoneError } from './zone-error';
 
-/** Where a seller or pré-vendeur works (phase 40b): now, a move, and the history. */
-export function MemberZonePage({ userId }: { userId: string }) {
-  return (
-    <FeatureGate feature={Feature.SALES_FORCE}>
-      <Member userId={userId} />
-    </FeatureGate>
-  );
-}
-
-function Member({ userId }: { userId: string }) {
-  const role = useAuth().state.user?.role;
-  const tn = useTranslations('nav');
-  if (!leadsOrOffice(role)) {
-    return (
-      <EmptyState
-        icon={ShieldAlert}
-        title={tn('forbiddenTitle')}
-        description={tn('forbiddenBody')}
-      />
-    );
-  }
-  return <MemberZone userId={userId} />;
-}
-
-function MemberZone({ userId }: { userId: string }) {
+/**
+ * Where a seller or pré-vendeur works (phase 40b): now, a move, and the history. A section of
+ * the member page since phase 40f. `member` is his row of the sellers list, when he is there.
+ */
+export function MemberZoneSection({
+  userId,
+  member,
+}: {
+  userId: string;
+  member: SellerOptionDto | undefined;
+}) {
   const t = useTranslations('memberZone');
-  const tr = useTranslations('roles');
   const errorMessage = useErrorMessage();
-  const sellers = useSellers({ orderTakers: true });
-  const member = sellers.data?.find((u) => u.id === userId);
   const history = useZoneAssignments(userId);
   const [moving, setMoving] = useState(false);
   const current = history.data?.pages[0]?.current ?? null;
@@ -77,22 +57,16 @@ function MemberZone({ userId }: { userId: string }) {
   const canMove = !!member && isFieldSeller(member.role) && history.isSuccess;
 
   return (
-    <>
-      <PageHeader
-        title={member?.fullName ?? t('title')}
-        description={member ? `${t('title')} · ${tr(member.role)}` : undefined}
-        more={[
-          { label: t('back'), icon: ArrowLeft, flipIcon: true, tone: 'ghost', href: '/zones' },
-        ]}
-        actions={
-          canMove ? (
-            <Button onClick={() => setMoving(true)}>
-              <ArrowRightLeft aria-hidden />
-              {t('move')}
-            </Button>
-          ) : undefined
-        }
-      />
+    <section className="min-w-0 space-y-3" data-testid="member-zone">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">{t('title')}</h2>
+        {canMove ? (
+          <Button className="min-h-11 text-base" onClick={() => setMoving(true)}>
+            <ArrowRightLeft aria-hidden />
+            {t('move')}
+          </Button>
+        ) : null}
+      </div>
 
       {history.isError ? (
         <Alert variant="destructive">
@@ -110,7 +84,7 @@ function MemberZone({ userId }: { userId: string }) {
           ) : null}
           <Card className="gap-3 py-4" data-testid="current-zone">
             <CardHeader>
-              <CardTitle role="heading" aria-level={2} className="text-base">
+              <CardTitle role="heading" aria-level={3} className="text-base">
                 {t('current')}
               </CardTitle>
             </CardHeader>
@@ -124,7 +98,7 @@ function MemberZone({ userId }: { userId: string }) {
           </Card>
           <Card className="gap-3 py-4" data-testid="zone-history">
             <CardHeader>
-              <CardTitle role="heading" aria-level={2} className="text-base">
+              <CardTitle role="heading" aria-level={3} className="text-base">
                 {t('history')}
               </CardTitle>
             </CardHeader>
@@ -160,7 +134,7 @@ function MemberZone({ userId }: { userId: string }) {
       )}
 
       {moving ? <MoveDialog userId={userId} onClose={() => setMoving(false)} /> : null}
-    </>
+    </section>
   );
 }
 

@@ -9,11 +9,18 @@ import {
   UsersRound,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
 import type { KpiCardDto, KpiMeasure } from '@erp/shared';
 import { formatStat } from '@/lib/distribution-stats';
 import { kpiNumber, kpiText } from '@/lib/kpi';
-import { BigNumber, FigureCard, KpiBar, KpiStateBadge, TREND_ICONS } from './kpi-parts';
+import {
+  BigNumber,
+  Figure,
+  FigureCard,
+  FigureRow,
+  KpiBar,
+  KpiStateBadge,
+  TREND_ICONS,
+} from './kpi-parts';
 
 export const KPI_ICONS: Record<KpiMeasure, LucideIcon> = {
   caTtc: Banknote,
@@ -22,27 +29,6 @@ export const KPI_ICONS: Record<KpiMeasure, LucideIcon> = {
   visitsDone: MapPinCheck,
   activeClients: UsersRound,
 };
-
-/** A number kept left to right inside Arabic text. */
-function Figure({ children }: { children: ReactNode }) {
-  return (
-    <bdi dir="ltr" className="num font-semibold whitespace-nowrap">
-      {children}
-    </bdi>
-  );
-}
-
-/** A label and its figure on one line; the figure goes under the label when it is long. */
-function Row({ label, children, testId }: { label: string; children: ReactNode; testId: string }) {
-  return (
-    <p
-      data-testid={testId}
-      className="flex flex-wrap items-baseline justify-between gap-x-3 text-base"
-    >
-      <span className="text-muted-foreground">{label}</span> <span>{children}</span>
-    </p>
-  );
-}
 
 /**
  * One KPI (phase 40f), the same on every screen. The API computed every figure, percent and
@@ -86,9 +72,9 @@ export function KpiCard({ card, hero = false }: { card: KpiCardDto; hero?: boole
       </p>
       <div className="space-y-2">
         {base && !missing ? (
-          <Row label={t(base.kind)} testId="kpi-base">
+          <FigureRow label={t(base.kind)} testId="kpi-base">
             <Figure>{kpiText(base.value, unit)}</Figure>
-          </Row>
+          </FigureRow>
         ) : (
           <p className="text-base text-muted-foreground">{missing}</p>
         )}

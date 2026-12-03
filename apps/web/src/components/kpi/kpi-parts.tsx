@@ -18,40 +18,88 @@ import { cn } from '@/lib/utils';
 
 const NBSP = String.fromCharCode(160);
 
-/** The state in colour, icon and word. Same look wherever a state is shown. */
-const STATES: Record<KpiState, { icon: LucideIcon; badge: string; bar: string }> = {
-  AHEAD: {
-    icon: TrendingUp,
-    badge: 'border-emerald-600/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
-    bar: 'bg-emerald-600 dark:bg-emerald-400',
-  },
-  ON_TRACK: {
-    icon: CircleCheck,
-    badge: 'border-sky-600/40 bg-sky-500/10 text-sky-800 dark:text-sky-300',
-    bar: 'bg-sky-600 dark:bg-sky-400',
-  },
-  LATE: {
-    icon: Clock3,
-    badge: 'border-red-600/40 bg-red-500/10 text-red-800 dark:text-red-300',
-    bar: 'bg-red-600 dark:bg-red-400',
-  },
-};
+const CHIP_TONES = {
+  good: 'border-emerald-600/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
+  near: 'border-sky-600/40 bg-sky-500/10 text-sky-800 dark:text-sky-300',
+  bad: 'border-red-600/40 bg-red-500/10 text-red-800 dark:text-red-300',
+  none: 'bg-muted text-muted-foreground',
+} as const;
 
-export function KpiStateBadge({ state }: { state: KpiState }) {
-  const t = useTranslations('kpi');
-  const { icon: Icon, badge } = STATES[state];
+/** A level in colour, icon and word: never colour alone. */
+export function KpiChip({
+  tone,
+  icon: Icon,
+  testId,
+  state,
+  children,
+}: {
+  tone: keyof typeof CHIP_TONES;
+  icon: LucideIcon;
+  testId: string;
+  state: string;
+  children: ReactNode;
+}) {
   return (
     <span
-      data-testid="kpi-state"
+      data-testid={testId}
       data-state={state}
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold whitespace-nowrap',
-        badge,
+        CHIP_TONES[tone],
       )}
     >
       <Icon className="size-4 shrink-0" aria-hidden />
-      {t(`state_${state}`)}
+      {children}
     </span>
+  );
+}
+
+/** The state of a figure. Same look wherever a state is shown. */
+const STATES = {
+  AHEAD: { icon: TrendingUp, tone: 'good', bar: 'bg-emerald-600 dark:bg-emerald-400' },
+  ON_TRACK: { icon: CircleCheck, tone: 'near', bar: 'bg-sky-600 dark:bg-sky-400' },
+  LATE: { icon: Clock3, tone: 'bad', bar: 'bg-red-600 dark:bg-red-400' },
+} as const satisfies Record<
+  KpiState,
+  { icon: LucideIcon; tone: keyof typeof CHIP_TONES; bar: string }
+>;
+
+export function KpiStateBadge({ state }: { state: KpiState }) {
+  const t = useTranslations('kpi');
+  const { icon, tone } = STATES[state];
+  return (
+    <KpiChip tone={tone} icon={icon} testId="kpi-state" state={state}>
+      {t(`state_${state}`)}
+    </KpiChip>
+  );
+}
+
+/** A number kept left to right inside Arabic text. */
+export function Figure({ children }: { children: ReactNode }) {
+  return (
+    <bdi dir="ltr" className="num font-semibold whitespace-nowrap">
+      {children}
+    </bdi>
+  );
+}
+
+/** A label and its figure on one line; the figure goes under the label when it is long. */
+export function FigureRow({
+  label,
+  children,
+  testId,
+}: {
+  label: string;
+  children: ReactNode;
+  testId: string;
+}) {
+  return (
+    <p
+      data-testid={testId}
+      className="flex flex-wrap items-baseline justify-between gap-x-3 text-base"
+    >
+      <span className="text-muted-foreground">{label}</span> <span>{children}</span>
+    </p>
   );
 }
 
@@ -143,14 +191,20 @@ export function FigureCard({
   label,
   badge,
   link,
+  linkLabel,
   testId,
+  attention = false,
   children,
 }: {
   icon: LucideIcon;
-  label: string;
+  label: ReactNode;
   badge?: ReactNode;
   link: string | null;
+  /** What the link says; by default the detail of a KPI page, or the list behind a figure. */
+  linkLabel?: string;
   testId: string;
+  /** Something waits behind the figure; the words of the card say it too. */
+  attention?: boolean;
   children: ReactNode;
 }) {
   const t = useTranslations('kpi');
@@ -168,14 +222,16 @@ export function FigureCard({
       {children}
       {link ? (
         <p className="mt-auto flex min-h-11 items-center gap-1 border-t pt-2 text-base font-medium text-primary">
-          {link.startsWith('/statistiques/kpi/') ? t('openDetail') : t('openList')}
+          {linkLabel ?? (link.startsWith('/statistiques/kpi/') ? t('openDetail') : t('openList'))}
           <ChevronRight className="size-5 rtl:rotate-180" aria-hidden />
         </p>
       ) : null}
     </div>
   );
-  const box =
-    'flex min-w-0 flex-col rounded-xl border bg-card p-4 text-start text-card-foreground shadow-sm';
+  const box = cn(
+    'flex min-w-0 flex-col rounded-xl border bg-card p-4 text-start text-card-foreground shadow-sm',
+    attention && 'border-amber-500',
+  );
   return link ? (
     <Link
       href={link}

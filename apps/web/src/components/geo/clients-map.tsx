@@ -37,6 +37,7 @@ export default function ClientsMap({
   focus,
   onBoundsChange,
   labels,
+  maxZoom,
   className,
 }: ClientsMapProps) {
   const bounds = useMemo(() => {
@@ -46,12 +47,12 @@ export default function ClientsMap({
     // Refit only when the caller says the set changed (not on every refetch of the view).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
-  const plain = points.filter((p) => p.number === undefined);
+  const plain = points.filter((p) => p.number === undefined && !p.sign);
   // Canvas above SVG_MAX points (smooth on a cheap phone); SVG below, where each point is
   // its own element (`cp-<id>`), reachable by tests and assistive tools.
   const big = plain.length > SVG_MAX;
   const renderer = useMemo(() => (big ? canvas() : svg()), [big]);
-  const numbered = points.filter((p) => p.number !== undefined);
+  const numbered = points.filter((p) => p.number !== undefined || p.sign);
   return (
     <MapContainer
       className={className}
@@ -59,6 +60,7 @@ export default function ClientsMap({
       zoom={11}
       bounds={bounds}
       boundsOptions={{ padding: [32, 32], maxZoom: 16 }}
+      maxZoom={maxZoom}
       preferCanvas
       attributionControl
     >
@@ -108,7 +110,11 @@ export default function ClientsMap({
         <Marker
           key={p.id}
           position={[p.lat, p.lng]}
-          icon={stopIcon(p.number!, p.checked === true, p.id === selectedId, labels?.stop)}
+          icon={
+            p.sign
+              ? signIcon(p.sign, p.id === selectedId)
+              : stopIcon(p.number!, p.checked === true, p.id === selectedId, labels?.stop)
+          }
           eventHandlers={{ click: () => onSelect?.(p.id) }}
           keyboard
           title={p.title}
@@ -127,6 +133,18 @@ function stopIcon(n: number, checked: boolean, selected: boolean, label?: string
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     html: `<span aria-label="${label ? `${label} ${n}` : n}" style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:9999px;background:${checked ? '#15803d' : '#1e3a8a'};color:#fff;font:600 13px/1 system-ui,sans-serif;border:2px solid ${selected ? '#0f172a' : '#fff'};box-shadow:0 1px 3px rgb(0 0 0 / .35);font-variant-numeric:tabular-nums">${text}</span>`,
+  });
+}
+
+/** A sign in a colour. The marker's `title` says both in words. `sign` is written by the app. */
+function signIcon(sign: { text: string; color: string }, selected: boolean) {
+  // 44 px to tap, a smaller disc to see.
+  const disc = selected ? 40 : 32;
+  return divIcon({
+    className: '',
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
+    html: `<span aria-hidden="true" style="display:flex;align-items:center;justify-content:center;width:44px;height:44px"><span style="display:flex;align-items:center;justify-content:center;width:${disc}px;height:${disc}px;border-radius:9999px;background:${sign.color};color:#fff;font:700 16px/1 system-ui,sans-serif;border:${selected ? '3px solid #0f172a' : '2px solid #fff'};box-shadow:0 1px 3px rgb(0 0 0 / .35)">${sign.text}</span></span>`,
   });
 }
 

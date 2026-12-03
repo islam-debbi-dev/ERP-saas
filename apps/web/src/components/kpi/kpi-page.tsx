@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  ArrowLeft,
-  ChartColumn,
-  ChevronLeft,
-  ChevronRight,
-  SearchX,
-  ShieldAlert,
-} from 'lucide-react';
+import { ArrowLeft, ChartColumn, SearchX, ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -20,19 +13,14 @@ import {
   kpiMeasureSchema,
   type KpiPageDto,
   kpiQuerySchema,
-  nextMonth,
   type ObjectiveScope,
-  previousMonth,
 } from '@erp/shared';
 import { MonthChart, Num, StatPanel, StatTable } from '@/components/statistics/stat-panel';
 import { EmptyState } from '@/components/shared/empty-state';
 import { ErrorState } from '@/components/shared/error-state';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api-client';
 import { useHasDistributionStats } from '@/lib/distribution-stats';
@@ -41,6 +29,7 @@ import { kpiQueryString, kpiText, useKpiPage } from '@/lib/kpi';
 import { useUrlFilters } from '@/lib/url-filters';
 import { KpiBreakdowns } from './kpi-breakdowns';
 import { KpiCard } from './kpi-card';
+import { MonthPicker, NoTargets } from './month-picker';
 
 const URL_FILTERS = {
   period: kpiQuerySchema.shape.period,
@@ -130,51 +119,6 @@ function Page({ measure }: { measure: KpiMeasure }) {
       <MonthPicker period={period} onChange={(p) => setUrl({ period: p })} />
       {body}
     </>
-  );
-}
-
-function NoTargets() {
-  const t = useTranslations('objectives');
-  return (
-    <Alert role="status">
-      <AlertDescription>{t('noTargetsModule')}</AlertDescription>
-    </Alert>
-  );
-}
-
-function MonthPicker({ period, onChange }: { period: string; onChange: (p: string) => void }) {
-  const t = useTranslations('kpi');
-  return (
-    <div className="flex max-w-md items-end gap-2">
-      <Button
-        variant="outline"
-        size="icon"
-        className="size-11 shrink-0"
-        aria-label={t('previousMonth')}
-        onClick={() => onChange(previousMonth(period))}
-      >
-        <ChevronLeft className="rtl:rotate-180" aria-hidden />
-      </Button>
-      <div className="min-w-0 flex-1 space-y-1">
-        <Label htmlFor="kpi-month">{t('month')}</Label>
-        <Input
-          id="kpi-month"
-          type="month"
-          className="h-11 text-base md:h-11 md:text-base"
-          value={period}
-          onChange={(e) => e.target.value && onChange(e.target.value)}
-        />
-      </div>
-      <Button
-        variant="outline"
-        size="icon"
-        className="size-11 shrink-0"
-        aria-label={t('nextMonth')}
-        onClick={() => onChange(nextMonth(period))}
-      >
-        <ChevronRight className="rtl:rotate-180" aria-hidden />
-      </Button>
-    </div>
   );
 }
 
