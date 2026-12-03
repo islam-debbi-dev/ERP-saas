@@ -510,6 +510,44 @@ for (const locale of ['ar', 'fr'] as const) {
     }
   });
 
+  test(`dark mode: the text of the charts stays readable, ${locale}`, async () => {
+    const page = await open(owner, locale, kpi('caisses'));
+    await page.evaluate(() => localStorage.setItem('theme', 'dark'));
+    try {
+      await open(owner, locale, kpi('caisses'));
+      await settled(page);
+      await expect(page.locator('html')).toHaveClass(/dark/);
+      await expect(page.locator('#kpi-split .recharts-bar-rectangle').first()).toBeVisible();
+      await check(page, 'dark-page', locale);
+      const ratios = await page.evaluate(() => {
+        const ctx = document
+          .createElement('canvas')
+          .getContext('2d', { willReadFrequently: true })!;
+        const light = (color: string) => {
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 1, 1);
+          const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => {
+            const c = v / 255;
+            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          }) as [number, number, number];
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        return [...document.querySelectorAll('[data-slot="chart"] svg text')].map((el) => {
+          const card = getComputedStyle(el.closest('[data-slot="card"]')!).backgroundColor;
+          const [a, b] = [light(getComputedStyle(el).fill), light(card)];
+          return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        });
+      });
+      expect(ratios.length).toBeGreaterThan(4);
+      expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
+      await open(owner, locale, '/statistiques');
+      await settled(page);
+      await check(page, 'dark-stats', locale);
+    } finally {
+      await page.evaluate(() => localStorage.setItem('theme', 'light'));
+    }
+  });
+
   test(`no access and an unknown measure are said in words, ${locale}`, async () => {
     const t = labels(locale).kpi;
     let page = await open(keeper, locale, kpi('caTtc'));

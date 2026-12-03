@@ -120,7 +120,7 @@ export function BigNumber({
         {suffix ? (
           <>
             <wbr />
-            <span className="text-base font-semibold">
+            <span className="text-base font-semibold tracking-normal">
               {NBSP}
               {suffix}
             </span>
@@ -128,7 +128,7 @@ export function BigNumber({
         ) : null}
       </bdi>
       {unit ? (
-        <span className="text-base font-semibold">
+        <span className="text-base font-semibold tracking-normal">
           {NBSP}
           {unit}
         </span>
