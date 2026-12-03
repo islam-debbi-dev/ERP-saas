@@ -25,7 +25,11 @@ export const DonutChart = dynamic(() => import('./charts').then((m) => m.DonutCh
   ssr: false,
   loading,
 });
-export type { ChartRow, ChartSeries, DonutSlice } from './charts';
+export const MonthChart = dynamic(() => import('./charts').then((m) => m.MonthChart), {
+  ssr: false,
+  loading,
+});
+export type { ChartRow, ChartSeries, DonutSlice, MonthPoint } from './charts';
 
 /**
  * One block of the statistics: a title, its definition behind an info button (a tap, not
@@ -117,7 +121,7 @@ export function StatPanel({
             {definition}
           </p>
         ) : null}
-        {note ? <div className="text-xs text-muted-foreground">{note}</div> : null}
+        {note ? <div className="text-sm text-muted-foreground">{note}</div> : null}
         <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
           {asTable || !chart ? table : chart}
         </div>
@@ -126,23 +130,26 @@ export function StatPanel({
   );
 }
 
-/** A table that scrolls inside its own box on a phone, first column sticky (docs/ui.md 2). */
+/**
+ * A table from `md` up (it scrolls inside its own box, first column sticky); on a phone one
+ * card per row with a line per column (docs/ui.md 2). `head` names the lines of the cards.
+ */
 export function StatTable({
   head,
   rows,
   foot,
   caption,
 }: {
-  head: ReactNode[];
+  head: string[];
   rows: { key: string; cells: ReactNode[] }[];
   foot?: ReactNode[];
   caption: string;
 }) {
   return (
-    <div data-scroll-x="" className="max-w-full overflow-x-auto rounded-md border">
-      <table className="w-full text-sm">
+    <div data-scroll-x="" className="max-w-full rounded-md border md:overflow-x-auto">
+      <table className="stack-table stack-rows w-full text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-muted/50 text-xs text-muted-foreground">
+        <thead className="bg-muted/50 text-sm text-muted-foreground">
           <tr>
             {head.map((h, i) => (
               <th
@@ -166,12 +173,17 @@ export function StatTable({
                   <th
                     key={i}
                     scope="row"
-                    className="sticky start-0 max-w-40 truncate bg-card px-3 py-2 text-start font-medium"
+                    data-cell="main"
+                    className="bg-card px-3 py-2 text-start font-medium md:sticky md:start-0 md:max-w-60 md:truncate"
                   >
                     {c}
                   </th>
                 ) : (
-                  <td key={i} className="num px-3 py-2 text-end whitespace-nowrap">
+                  <td
+                    key={i}
+                    data-label={head[i]}
+                    className="num px-3 py-2 text-end whitespace-nowrap"
+                  >
                     {c}
                   </td>
                 ),
@@ -184,11 +196,20 @@ export function StatTable({
             <tr>
               {foot.map((c, i) =>
                 i === 0 ? (
-                  <th key={i} scope="row" className="sticky start-0 bg-card px-3 py-2 text-start">
+                  <th
+                    key={i}
+                    scope="row"
+                    data-cell="main"
+                    className="bg-card px-3 py-2 text-start md:sticky md:start-0"
+                  >
                     {c}
                   </th>
                 ) : (
-                  <td key={i} className="num px-3 py-2 text-end whitespace-nowrap">
+                  <td
+                    key={i}
+                    data-label={head[i]}
+                    className="num px-3 py-2 text-end whitespace-nowrap"
+                  >
                     {c}
                   </td>
                 ),

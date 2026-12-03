@@ -17,6 +17,7 @@ import {
   VEHICLE_TARGET_METRICS,
   type VehicleTargetMetric,
 } from '@erp/shared';
+import { KpiGrid } from '@/components/kpi/kpi-parts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -39,8 +40,10 @@ import {
   Empty,
   ErrorBlock,
   LoadingBlock,
+  KpiLinks,
   MetaNote,
-  StatTile,
+  OverviewCard,
+  PreviousDayCard,
   useStatLabels,
 } from './common';
 import {
@@ -144,32 +147,25 @@ export function GlobalView({ state }: { state: StatsState }) {
     <div className="space-y-4">
       {o ? (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <KpiGrid>
             {o.tiles.map((tile) => (
-              <StatTile key={tile.measure} tile={tile} />
+              <OverviewCard key={tile.measure} tile={tile} state={state} />
             ))}
-            <div className="flex min-h-28 flex-col gap-1 rounded-xl border bg-card p-3">
-              <p className="text-xs font-medium text-muted-foreground">{t('bcPreviousDay')}</p>
-              <p className="text-lg font-semibold">
-                <Num>{formatStat(o.bcPreviousDay.count.value, o.bcPreviousDay.count.unit)}</Num>
-              </p>
-              <p className="text-xs text-muted-foreground">
-                <Num>{formatStat(o.bcPreviousDay.ttc.value, o.bcPreviousDay.ttc.unit)}</Num>
-              </p>
-            </div>
-          </div>
-          <div className="text-xs text-muted-foreground">
+            <PreviousDayCard bc={o.bcPreviousDay} />
+          </KpiGrid>
+          <KpiLinks period={state.range.to.slice(0, 7)} />
+          <div className="text-sm text-muted-foreground">
             <MetaNote meta={o} cells={o.tiles} />
           </div>
         </>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {Array.from({ length: 8 }, (_, i) => (
-            <Skeleton key={i} className="h-28" />
+        <KpiGrid>
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-48" />
           ))}
-        </div>
+        </KpiGrid>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="space-y-4">
         {timeline.data ? (
           <TimelinePanel dto={timeline.data} query={statsQuery(state, { measure: 'caTtc' })} />
         ) : timeline.isError ? (
@@ -293,16 +289,18 @@ export function VehiclesView({ state }: { state: StatsState }) {
             <ul className="space-y-2 md:hidden">
               {sorted.map((r) => (
                 <li key={r.vehicle?.id ?? '∅'} className="rounded-lg border p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="min-w-0 truncate font-medium">{labels.vehicle(r.vehicle)}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="min-w-0 text-base font-medium break-words">
+                      {labels.vehicle(r.vehicle)}
+                    </p>
                     <Num className="font-semibold">{text(r, 'caTtc')}</Num>
                   </div>
-                  <p className="truncate text-xs text-muted-foreground">
+                  <p className="truncate text-sm text-muted-foreground">
                     {[r.vehicle?.type?.name, r.vehicle?.depot?.name, drivers(r)]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
-                  <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                  <dl className="mt-2 grid gap-1 text-sm">
                     {(
                       [
                         'nbBl',
@@ -341,7 +339,7 @@ export function VehiclesView({ state }: { state: StatsState }) {
                   id="stats-sort"
                   value={sort}
                   onChange={(e) => setSort(e.target.value as StatMeasure)}
-                  className="h-9 rounded-md border bg-background px-2"
+                  className="h-11 rounded-md border bg-background px-2 text-base"
                 >
                   {SORTABLE.map((m) => (
                     <option key={m} value={m}>
@@ -404,7 +402,7 @@ export function VehiclesView({ state }: { state: StatsState }) {
           </>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="space-y-4">
         <VehicleBars
           dto={dto}
           title={t('caVersementsByVehicle')}
@@ -443,25 +441,15 @@ export function OrdersView({ state }: { state: StatsState }) {
   );
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <KpiGrid>
         {tiles ? (
-          tiles.map((tile) => <StatTile key={tile.measure} tile={tile} />)
+          tiles.map((tile) => <OverviewCard key={tile.measure} tile={tile} state={state} />)
         ) : (
-          <Skeleton className="col-span-full h-28" />
+          <Skeleton className="col-span-full h-48" />
         )}
-        {overview.data ? (
-          <div className="flex min-h-28 flex-col gap-1 rounded-xl border bg-card p-3">
-            <p className="text-xs font-medium text-muted-foreground">{t('bcPreviousDay')}</p>
-            <p className="text-lg font-semibold">
-              <Num>{formatStat(overview.data.bcPreviousDay.count.value, 'COUNT')}</Num>
-            </p>
-            <p className="text-xs text-muted-foreground">
-              <Num>{formatStat(overview.data.bcPreviousDay.ttc.value, 'DA')}</Num>
-            </p>
-          </div>
-        ) : null}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+        {overview.data ? <PreviousDayCard bc={overview.data.bcPreviousDay} /> : null}
+      </KpiGrid>
+      <div className="space-y-4">
         <VehicleBars dto={res.data} title={t('bcByVehicle')} measures={['bcTtc']} query={query} />
         <VehicleBars
           dto={res.data}
@@ -523,7 +511,7 @@ export function TargetsView({ state }: { state: StatsState }) {
                       const pct = o.pct === null ? 0 : Math.min(100, Number(o.pct));
                       return (
                         <div key={o.metric} className="space-y-1">
-                          <div className="flex flex-wrap justify-between gap-2 text-xs">
+                          <div className="flex flex-wrap justify-between gap-2 text-sm">
                             <span>{t(`metric_${o.metric}`)}</span>
                             <Num>
                               {formatNumber(o.achieved)}
@@ -643,7 +631,7 @@ function TargetEditor({
                     const id = `target-${k}`;
                     return (
                       <div key={m} className="space-y-1">
-                        <label htmlFor={id} className="text-xs text-muted-foreground">
+                        <label htmlFor={id} className="text-sm text-muted-foreground">
                           {t(`metric_${m}`)}
                           {m === 'POIDS_KG' ? ' (kg)' : m === 'CA_TTC' ? ' (DA)' : ''}
                         </label>

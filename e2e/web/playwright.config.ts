@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
  * - `mobile`: the phone checks of mobile.spec.ts on a Pixel 5 (393 × 851);
  * - `mobile-360`: the same phone checks on the smallest phone we support.
  * locations.spec.ts (phase 40a), zones.spec.ts (phase 40b), route-days.spec.ts
- * (phase 40c), prevente.spec.ts (phase 40d) and objectifs.spec.ts (phase 40e) run in all three.
+ * (phase 40c), prevente.spec.ts (phase 40d), objectifs.spec.ts (phase 40e) and kpi.spec.ts
+ * (phase 40f) run in all three.
  */
 const stateFile = fileURLToPath(new URL('../.auth/state.json', import.meta.url));
 
@@ -36,17 +37,17 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      testMatch: /(web|locations|zones|route-days|prevente|objectifs)\.spec\.ts/,
+      testMatch: /(web|locations|zones|route-days|prevente|objectifs|kpi)\.spec\.ts/,
       use: { viewport: { width: 1280, height: 800 } },
     },
     {
       name: 'mobile',
-      testMatch: /(mobile|locations|zones|route-days|prevente|objectifs)\.spec\.ts/,
+      testMatch: /(mobile|locations|zones|route-days|prevente|objectifs|kpi)\.spec\.ts/,
       use: { ...devices['Pixel 5'] },
     },
     {
       name: 'mobile-360',
-      testMatch: /(mobile|locations|zones|route-days|prevente|objectifs)\.spec\.ts/,
+      testMatch: /(mobile|locations|zones|route-days|prevente|objectifs|kpi)\.spec\.ts/,
       use: {
         ...devices['Pixel 5'],
         viewport: { width: 360, height: 640 },

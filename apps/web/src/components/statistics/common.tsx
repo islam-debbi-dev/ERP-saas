@@ -1,35 +1,56 @@
 'use client';
 
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
+import {
+  Boxes,
+  CalendarCheck,
+  ChartColumn,
+  ChevronRight,
+  ClipboardList,
+  Clock3,
+  HandCoins,
+  type LucideIcon,
+  PackageCheck,
+  Percent,
+  ShoppingCart,
+  Truck,
+  Weight,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import {
+  KPI_MEASURES,
   type StatCell,
   type StatDimension,
   type StatMeasure,
   type StatsByDimensionDto,
   type StatsMetaDto,
+  type StatsOverviewDto,
   type StatTileDto,
+  type StatUnit,
   type StatVehicleRef,
   type VehicleActivity,
   wilayaLabel,
 } from '@erp/shared';
+import { KPI_ICONS } from '@/components/kpi/kpi-card';
+import { BigNumber, FigureCard, TREND_ICONS } from '@/components/kpi/kpi-parts';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   cellOf,
   downloadStats,
+  filterCount,
   formatStat,
   plotValue,
   type StatsState,
   statsQuery,
   useStats,
 } from '@/lib/distribution-stats';
+import { kpiHref, useOpensKpiPages } from '@/lib/kpi';
 import { type CommunesModule, communeDisplay, dairaDisplay } from '@/lib/locations';
 import { useCommunes } from '@/lib/use-communes';
 import { useErrorMessage } from '@/lib/use-error-message';
-import { cn } from '@/lib/utils';
 import { type ChartRow, Num, RankBarChart, StatPanel, StatTable } from './stat-panel';
 
 /** Measures that have a written definition in the messages (`stats.def_<measure>`). */
@@ -120,7 +141,7 @@ export function MetaNote({ meta, cells }: { meta: StatsMetaDto; cells?: StatCell
 
 export function LoadingBlock() {
   return (
-    <div className="grid gap-4 md:grid-cols-2" aria-busy>
+    <div className="space-y-4" aria-busy>
       <Skeleton className="h-64" />
       <Skeleton className="h-64" />
     </div>
@@ -138,7 +159,7 @@ export function ErrorBlock({ error }: { error: unknown }) {
 
 /** A tiny line of the period (decorative: the value and the trend are written beside it). */
 function Spark({ values }: { values: number[] }) {
-  if (values.length < 2) return null;
+  if (values.length < 2 || values.every((v) => v === 0)) return null;
   const max = Math.max(...values, 0);
   const min = Math.min(...values, 0);
   const span = max - min || 1;
@@ -166,26 +187,100 @@ function Spark({ values }: { values: number[] }) {
   );
 }
 
-/** One KPI tile: value, trend against the comparison (in words and an arrow), sparkline. */
-export function StatTile({ tile }: { tile: StatTileDto }) {
+const MEASURE_ICONS: Partial<Record<StatMeasure, LucideIcon>> = {
+  ...KPI_ICONS,
+  dropSize: ShoppingCart,
+  skuPerBl: Boxes,
+  weightT: Weight,
+  versements: HandCoins,
+  recouvrement: Percent,
+  bcCount: ClipboardList,
+  bcTtc: ClipboardList,
+  deliveryRate: PackageCheck,
+  openOrders: Clock3,
+  activeVehicles: Truck,
+  visitsPlanned: CalendarCheck,
+};
+const SUFFIXES: Partial<Record<StatUnit, string>> = { DA: 'DA', TONNE: 't', PERCENT: '%' };
+
+/** One figure with the look of a `KpiCard`, for the measures that have no objectif here. */
+export function StatCard({
+  measure,
+  label,
+  value,
+  unit,
+  estimated = false,
+  link = null,
+  children,
+}: {
+  measure: StatMeasure;
+  label?: string;
+  value: string | null;
+  unit: StatUnit;
+  estimated?: boolean;
+  link?: string | null;
+  children?: ReactNode;
+}) {
   const t = useTranslations('stats');
+  const tk = useTranslations('kpi');
   const labels = useStatLabels();
-  const Arrow =
-    tile.trend === 'up' ? ArrowUpRight : tile.trend === 'down' ? ArrowDownRight : ArrowRight;
-  const body = (
-    <>
-      <p className="text-xs font-medium text-muted-foreground">{labels.measure(tile.measure)}</p>
-      <p className="text-lg font-semibold">
-        <Num>{formatStat(tile.value, tile.unit)}</Num>
-        {tile.estimated ? (
-          <span className="ms-1 text-xs font-normal text-muted-foreground">
-            {t('estimatedShort')}
-          </span>
+  const suffix = value === null ? undefined : SUFFIXES[unit];
+  const text = formatStat(value, unit);
+  return (
+    <FigureCard
+      icon={MEASURE_ICONS[measure] ?? ChartColumn}
+      label={label ?? labels.measure(measure)}
+      link={link}
+      testId={`stat-${label ? 'other' : measure}`}
+    >
+      <p data-testid="kpi-value" className="min-w-0">
+        {value === null ? (
+          <span className="text-base text-muted-foreground">{tk('noFigure')}</span>
+        ) : (
+          <BigNumber
+            number={suffix ? text.slice(0, -suffix.length).trimEnd() : text}
+            suffix={suffix}
+          />
+        )}
+        {estimated ? (
+          <span className="ms-2 text-base text-muted-foreground">{t('estimatedShort')}</span>
         ) : null}
       </p>
-      {tile.trend ? (
-        <p className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Arrow className="size-3.5 rtl:-scale-x-100" aria-hidden />
+      {children}
+    </FigureCard>
+  );
+}
+
+/**
+ * The KPI page of a measure. That page is about a whole month and knows no filter: with a filter
+ * on, or for a role without KPI pages, there is none.
+ */
+export function useKpiLink(state: StatsState): (measure: StatMeasure) => string | null {
+  const opensKpi = useOpensKpiPages();
+  return (measure) => {
+    const kpi = KPI_MEASURES.find((m) => m === measure);
+    return kpi && opensKpi && filterCount(state.filters) === 0
+      ? kpiHref(kpi, state.range.to.slice(0, 7))
+      : null;
+  };
+}
+
+/** A figure of the overview: a tap opens its KPI page, else the list behind the figure. */
+export function OverviewCard({ tile, state }: { tile: StatTileDto; state: StatsState }) {
+  const t = useTranslations('stats');
+  const link = useKpiLink(state)(tile.measure) ?? tile.link;
+  const Arrow = tile.trend ? TREND_ICONS[tile.trend] : null;
+  return (
+    <StatCard
+      measure={tile.measure}
+      value={tile.value}
+      unit={tile.unit}
+      estimated={tile.estimated}
+      link={link}
+    >
+      {tile.trend && Arrow ? (
+        <p className="flex items-start gap-1.5 text-base text-muted-foreground">
+          <Arrow className="mt-0.5 size-5 shrink-0 rtl:-scale-x-100" aria-hidden />
           <span>
             {tile.changePct !== null
               ? t(`trend_${tile.trend}`, { pct: formatStat(tile.changePct, 'PERCENT') })
@@ -194,16 +289,52 @@ export function StatTile({ tile }: { tile: StatTileDto }) {
         </p>
       ) : null}
       {tile.spark ? <Spark values={tile.spark.map((s) => Number(s.value) || 0)} /> : null}
-    </>
+    </StatCard>
   );
-  const box =
-    'flex min-h-28 flex-col gap-1 rounded-xl border bg-card p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
-  return tile.link ? (
-    <Link href={tile.link} className={cn(box, 'hover:bg-accent active:bg-accent')}>
-      {body}
-    </Link>
-  ) : (
-    <div className={box}>{body}</div>
+}
+
+/** "BC J-1": the orders of the day before the end of the period. */
+export function PreviousDayCard({ bc }: { bc: StatsOverviewDto['bcPreviousDay'] }) {
+  const t = useTranslations('stats');
+  return (
+    <StatCard
+      measure="bcCount"
+      label={t('bcPreviousDay')}
+      value={bc.count.value}
+      unit={bc.count.unit}
+    >
+      <p className="text-base text-muted-foreground">
+        <Num>{formatStat(bc.ttc.value, bc.ttc.unit)}</Num>
+      </p>
+    </StatCard>
+  );
+}
+
+/** Big buttons to the five KPI pages of the month, for who may open them. */
+export function KpiLinks({ period }: { period: string }) {
+  const t = useTranslations('kpi');
+  if (!useOpensKpiPages()) return null;
+  return (
+    <nav aria-label={t('links')} className="space-y-2">
+      <h2 className="text-base font-semibold">{t('links')}</h2>
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+        {KPI_MEASURES.map((m) => {
+          const Icon = KPI_ICONS[m];
+          return (
+            <li key={m}>
+              <Link
+                href={kpiHref(m, period)}
+                className="flex min-h-12 items-center gap-3 rounded-lg border bg-card px-3 py-2 text-base font-medium hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <Icon className="size-5 shrink-0" aria-hidden />
+                <span className="min-w-0 flex-1">{t(`m_${m}`)}</span>
+                <ChevronRight className="size-5 shrink-0 rtl:rotate-180" aria-hidden />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 

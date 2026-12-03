@@ -15,7 +15,7 @@ export function FilterGroup({
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-medium">
         <span>{title}</span>
         {count > 0 ? (
-          <span className="rounded-full bg-primary px-2 text-xs text-primary-foreground">
+          <span className="rounded-full bg-primary px-2 text-sm text-primary-foreground">
             <bdi dir="ltr">{count}</bdi>
           </span>
         ) : null}

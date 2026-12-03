@@ -632,6 +632,7 @@ export const WEB_ROUTES: readonly string[] = [
   "/rh/paie/reglages",
   "/rh/paie/taux",
   "/statistiques",
+  "/statistiques/kpi/[measure]",
   "/stock",
   "/stock/[productId]",
   "/stock/depots",

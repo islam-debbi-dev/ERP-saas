@@ -10,6 +10,7 @@ type TitleKey =
   | 'workCalendar.title'
   | 'objectives.title'
   | 'objectives.trackTitle'
+  | 'kpi.links'
   | 'nav.treasury'
   | 'nav.overview'
   | 'nav.statistics'
