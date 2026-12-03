@@ -50,7 +50,12 @@ import { VehiclesService } from '../stock/vehicles.service';
 import { WorkCalendarService } from '../tenants/work-calendar.service';
 import { tenantContext } from '../common/tenant-context';
 import { type EngineDimension } from './registry';
-import { StatsQueryService, type StatsRow, type StatsRunResult } from './stats-query.service';
+import {
+  type StatsReach,
+  StatsQueryService,
+  type StatsRow,
+  type StatsRunResult,
+} from './stats-query.service';
 
 const CAISSES = IncentiveMetric.CAISSES;
 const CA_TTC = IncentiveMetric.CA_TTC;
@@ -103,12 +108,15 @@ export interface ObjectivesContext {
   byId: Map<string, ObjectivesUser>;
   live: ObjectivesUser[];
   book: TargetBook;
+  /** The scope as engine filters. */
+  filters: StatFilters;
   /** The engine on the scope's filter and month, unless told otherwise. */
   run: (
     measures: readonly StatMeasure[],
     sets: EngineDimension[][],
     span?: DayRange,
     only?: StatFilters,
+    reach?: StatsReach,
   ) => Promise<StatsRunResult>;
   /** The 1st to yesterday; null when no working day has elapsed. */
   elapsedSpan: DayRange | null;
@@ -241,13 +249,20 @@ export class ObjectivesStatsService {
           : subject.scope === 'area'
             ? { areaManagerIds: [subject.id!] }
             : {};
-    const run: ObjectivesContext['run'] = (measures, sets, span = range, only = filters) =>
+    const everywhere: StatsReach = { warehouseIds: null, defaultWarehouseId: null };
+    const run: ObjectivesContext['run'] = (
+      measures,
+      sets,
+      span = range,
+      only = filters,
+      reach = everywhere,
+    ) =>
       this.engine.run({
         range: span,
         measures,
         sets,
         filters: only,
-        reach: { warehouseIds: null, defaultWarehouseId: null },
+        reach,
         finance: false,
       });
 
@@ -284,6 +299,7 @@ export class ObjectivesStatsService {
       byId: new Map(users.map((u) => [u.id, u] as const)),
       live,
       book,
+      filters,
       run,
       elapsedSpan,
       underOf,

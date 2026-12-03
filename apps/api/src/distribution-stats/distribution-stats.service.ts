@@ -20,7 +20,6 @@ import {
   type StatBucket,
   statBuckets,
   type StatCell,
-  type StatDimension,
   type StatDimensionRowDto,
   type StatDocumentRef,
   type StatFilterKey,
@@ -54,7 +53,6 @@ import {
   type VehicleTargetMetric,
   WarehouseType,
 } from '@erp/shared';
-import { communeByCode, dairaByKey } from '@erp/shared/communes';
 import { type CurrentUserInfo } from '../auth/auth.types';
 import { can } from '../auth/permissions';
 import { ClockService } from '../clock/clock.service';
@@ -66,6 +64,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { fromIsoDate } from '../sales/sale.mapper';
 import { VehiclesService } from '../stock/vehicles.service';
 import { type EngineDimension, type FactCtx, vehicleOfSql } from './registry';
+import { statLabels } from './stats-labels';
 import { dimensionLink, measureLink, salesLink } from './stats-links';
 import {
   activeFilters,
@@ -454,7 +453,8 @@ export class DistributionStatsService {
     });
     const top = ranked.slice(0, STAT_TOP_ROWS);
     const rest = ranked.slice(STAT_TOP_ROWS);
-    const labels = await this.labels(
+    const labels = await statLabels(
+      this.prisma.db,
       dimension,
       top.map((r) => r.keys[0] ?? null),
     );
@@ -476,131 +476,6 @@ export class DistributionStatsService {
         : null,
       totals: shown(totals),
     };
-  }
-
-  /** The names of the values of a dimension; a key the web names itself has no label. */
-  private async labels(
-    dimension: StatDimension | 'vehicle',
-    keys: (string | null)[],
-  ): Promise<Map<string, string>> {
-    const ids = keys.filter((k): k is string => k !== null);
-    const out = new Map<string, string>();
-    if (ids.length === 0) return out;
-    const db = this.prisma.db;
-    const named = (rows: { id: string; name: string }[]) =>
-      rows.forEach((r) => out.set(r.id, r.name));
-    switch (dimension) {
-      case 'vehicle':
-      case 'depot': {
-        const rows = await db.warehouse.findMany({
-          where: { id: { in: ids } },
-          select: { id: true, name: true, code: true },
-        });
-        rows.forEach((r) => out.set(r.id, r.code ? `${r.code} · ${r.name}` : r.name));
-        break;
-      }
-      case 'vehicleType': {
-        const rows = await db.vehicleType.findMany({
-          where: { id: { in: ids } },
-          select: { id: true, code: true, name: true },
-        });
-        rows.forEach((r) => out.set(r.id, `${r.code} · ${r.name}`));
-        break;
-      }
-      case 'segment':
-        named(
-          await db.clientSegment.findMany({
-            where: { id: { in: ids } },
-            select: { id: true, name: true },
-          }),
-        );
-        break;
-      case 'sector':
-        named(
-          await db.sector.findMany({
-            where: { id: { in: ids } },
-            select: { id: true, name: true },
-          }),
-        );
-        break;
-      case 'brand':
-        named(
-          await db.brand.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }),
-        );
-        break;
-      case 'category':
-      case 'subCategory':
-        named(
-          await db.category.findMany({
-            where: { id: { in: ids } },
-            select: { id: true, name: true },
-          }),
-        );
-        break;
-      case 'product': {
-        const rows = await db.product.findMany({
-          where: { id: { in: ids } },
-          select: { id: true, reference: true, designation: true },
-        });
-        rows.forEach((r) => out.set(r.id, `${r.reference} · ${r.designation}`));
-        break;
-      }
-      case 'client':
-        named(
-          await db.client.findMany({
-            where: { id: { in: ids } },
-            select: { id: true, name: true },
-          }),
-        );
-        break;
-      case 'clientDaira':
-        ids.forEach((key) => {
-          const daira = dairaByKey(key);
-          if (daira) out.set(key, daira.fr);
-        });
-        break;
-      case 'clientCommune':
-        ids.forEach((key) => {
-          const commune = communeByCode(Number(key));
-          if (commune) out.set(key, commune.fr);
-        });
-        break;
-      case 'member':
-      case 'supervisor':
-      case 'areaManager': {
-        const rows = await db.user.findMany({
-          where: { id: { in: ids } },
-          select: { id: true, fullName: true },
-        });
-        rows.forEach((r) => out.set(r.id, r.fullName));
-        break;
-      }
-      case 'route':
-        named(
-          await db.route.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }),
-        );
-        break;
-      case 'canal':
-        named(
-          await db.clientSegment.findMany({
-            where: { id: { in: ids } },
-            select: { id: true, name: true },
-          }),
-        );
-        break;
-      case 'zone':
-        named(
-          await db.fieldZone.findMany({
-            where: { id: { in: ids } },
-            select: { id: true, name: true },
-          }),
-        );
-        break;
-      // activity and the two wilayas: the web translates the enum / names the wilaya number.
-      default:
-        break;
-    }
-    return out;
   }
 
   // ---------------------------------------------------------------- timeline
@@ -650,7 +525,7 @@ export class DistributionStatsService {
         .sort((a, b) => num(b.cells, measure).comparedTo(num(a.cells, measure)))
         .slice(0, STAT_MAX_SPLIT);
       const keys = ranked.map((r) => r.keys[0] ?? null);
-      const labels = await this.labels(splitBy, keys);
+      const labels = await statLabels(this.prisma.db, splitBy, keys);
       const cellsOf = new Map(
         current.sets[3]!.map((r) => [`${r.keys[0]}|${r.keys[1] ?? ''}`, r.cells]),
       );
@@ -774,7 +649,8 @@ export class DistributionStatsService {
       .filter((r) => !current.has(r.keys[0]))
       .sort((a, b) => num(b.cells, 'caTtc').comparedTo(num(a.cells, 'caTtc')));
     const top = lost.slice(0, STAT_TOP_ROWS);
-    const names = await this.labels(
+    const names = await statLabels(
+      this.prisma.db,
       'client',
       top.map((r) => r.keys[0] ?? null),
     );

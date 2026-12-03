@@ -1,12 +1,16 @@
 import { Module } from '@nestjs/common';
+import { ClientsModule } from '../clients/clients.module';
 import { SalesForceModule } from '../sales-force/sales-force.module';
 import { StockModule } from '../stock/stock.module';
 import { TenantsModule } from '../tenants/tenants.module';
+import { TourneesModule } from '../tournees/tournees.module';
 import {
   DistributionStatsController,
   VehicleTargetsController,
 } from './distribution-stats.controller';
 import { DistributionStatsService } from './distribution-stats.service';
+import { KpiStatsController } from './kpi-stats.controller';
+import { KpiStatsService } from './kpi-stats.service';
 import { ObjectivesStatsController } from './objectives-stats.controller';
 import { ObjectivesStatsService } from './objectives-stats.service';
 import { StatsQueryService } from './stats-query.service';
@@ -20,10 +24,16 @@ import { VehicleTargetsService } from './vehicle-targets.service';
  * (`ScopeService`, `VehiclesService`), never another module's internals.
  */
 @Module({
-  imports: [SalesForceModule, StockModule, TenantsModule],
-  controllers: [DistributionStatsController, VehicleTargetsController, ObjectivesStatsController],
+  imports: [ClientsModule, SalesForceModule, StockModule, TenantsModule, TourneesModule],
+  controllers: [
+    DistributionStatsController,
+    VehicleTargetsController,
+    ObjectivesStatsController,
+    KpiStatsController,
+  ],
   providers: [
     DistributionStatsService,
+    KpiStatsService,
     ObjectivesStatsService,
     StatsQueryService,
     StatsScopeService,

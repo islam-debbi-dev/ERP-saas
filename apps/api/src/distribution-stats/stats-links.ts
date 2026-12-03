@@ -1,4 +1,10 @@
-import { type DayRange, type StatDimension, type StatFilters, type StatMeasure } from '@erp/shared';
+import {
+  type DayRange,
+  type ObjectiveScope,
+  type StatDimension,
+  type StatFilters,
+  type StatMeasure,
+} from '@erp/shared';
 
 /**
  * The list behind a figure (phase 37 drill-down): a path of the web app with the filters
@@ -26,6 +32,9 @@ const SALES: readonly StatMeasure[] = [
   'skuPerBl',
   'weightT',
   'weightUnknownLines',
+  'caisses',
+  'caisseUnknownLines',
+  'dropCaisses',
   'activeClients',
   'activeVehicles',
   'damagedQty',
@@ -60,6 +69,9 @@ type SalesOn = {
   clientId?: string;
   brandId?: string;
   segmentId?: string;
+  sellerId?: string;
+  /** The sales of this user's team as it is today. */
+  teamOf?: string;
 };
 
 /** The sales list as the statistics count it: validated in the period, with its total. */
@@ -176,4 +188,22 @@ export function dimensionLink(
     case 'canal':
       return null;
   }
+}
+
+/** The page of a KPI card (phase 40f), on a scope. */
+export function kpiLink(
+  measure: StatMeasure,
+  period: string,
+  subject: { scope: ObjectiveScope; id: string | null },
+): string {
+  return path(`/statistiques/kpi/${measure}`, {
+    period,
+    scope: subject.scope,
+    id: subject.id ?? undefined,
+  });
+}
+
+/** The page of a member (phase 40f). */
+export function memberLink(userId: string, period: string): string {
+  return path(`/equipe/${userId}`, { period });
 }

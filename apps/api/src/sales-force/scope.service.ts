@@ -405,6 +405,10 @@ export class ScopeService {
     return (await this.features.of(tenantId)).features.includes(Feature.TOURNEES);
   }
 
+  async geoCheckOn(tenantId: string): Promise<boolean> {
+    return (await this.features.of(tenantId)).features.includes(Feature.GEO_CHECK);
+  }
+
   async salesForceOn(tenantId: string): Promise<boolean> {
     return (await this.features.of(tenantId)).features.includes(Feature.SALES_FORCE);
   }
