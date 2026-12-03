@@ -46,11 +46,11 @@ const grid: TargetsGridDto = {
       team: false,
       group: null,
       under: null,
-      cells: { total: { caisses: '100.000', da: '500000.00' } },
+      cells: { total: { caisses: '100.000', da: '500000.00', nbBl: null } },
     },
     { id: B, fullName: 'Bob', role: 'SELLER', team: false, group: null, under: null, cells: {} },
   ],
-  received: { total: { caisses: '300.000', da: '1000000.00' } },
+  received: { total: { caisses: '300.000', da: '1000000.00', nbBl: null } },
   remaining: null,
 };
 

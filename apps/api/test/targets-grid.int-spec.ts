@@ -119,7 +119,7 @@ describe('targets grid (phase 40e)', () => {
 
   const cell = (
     subject: { userId: string } | { teamManagerId: string } | { company: true },
-    metric: 'CAISSES' | 'CA_TTC',
+    metric: 'CAISSES' | 'CA_TTC' | 'NB_BL',
     value: string | null,
     scope: object | null = null,
   ) => ({ ...subject, metric, scope, value });
@@ -185,7 +185,7 @@ describe('targets grid (phase 40e)', () => {
           .post('/incentive-plans', { name: 'Primes', period: 'MONTH', validFrom: '2027-01-01' })
           .expect(201)
       ).body as IncentivePlanDto;
-      for (const metric of ['CAISSES', 'CA_TTC']) {
+      for (const metric of ['CAISSES', 'CA_TTC', 'NB_BL']) {
         const rule = await as(d).post(`/incentive-plans/${plan.id}/rules`, {
           name: `Prime ${metric}`,
           appliesTo: 'ROLE',
@@ -306,16 +306,24 @@ describe('targets grid (phase 40e)', () => {
 
       const g = await grid(sup1, MAR);
       expect(g.received).toEqual({
-        total: { caisses: '200.000', da: '1000000.00' },
-        [`c:${family}`]: { caisses: '50.000', da: null },
+        total: { caisses: '200.000', da: '1000000.00', nbBl: null },
+        [`c:${family}`]: { caisses: '50.000', da: null, nbBl: null },
       });
       expect(g.remaining).toEqual({
-        total: { caisses: '40.000', da: '599999.50' },
-        [`c:${family}`]: { caisses: '30.000', da: null },
+        total: { caisses: '40.000', da: '599999.50', nbBl: null },
+        [`c:${family}`]: { caisses: '30.000', da: null, nbBl: null },
       });
       const row = (id: string) => g.rows.find((r) => r.id === id)!;
-      expect(row(a1.id).cells['total']).toEqual({ caisses: '100.000', da: '400000.50' });
-      expect(row(a2.id).cells[`c:${subFamily}`]).toEqual({ caisses: '5.000', da: null });
+      expect(row(a1.id).cells['total']).toEqual({
+        caisses: '100.000',
+        da: '400000.50',
+        nbBl: null,
+      });
+      expect(row(a2.id).cells[`c:${subFamily}`]).toEqual({
+        caisses: '5.000',
+        da: null,
+        nbBl: null,
+      });
       expect(row(prevendeur.id).cells).toEqual({});
 
       // More given than received: negative, accepted, never blocking.
@@ -327,8 +335,8 @@ describe('targets grid (phase 40e)', () => {
       // The team target removed: no remaining on that column.
       await put(d, MAR, [cell(team(sup1), 'CAISSES', null)]).expect(200);
       const after = await grid(sup1, MAR);
-      expect(after.received!['total']).toEqual({ caisses: null, da: '1000000.00' });
-      expect(after.remaining!['total']).toEqual({ caisses: null, da: '599999.50' });
+      expect(after.received!['total']).toEqual({ caisses: null, da: '1000000.00', nbBl: null });
+      expect(after.remaining!['total']).toEqual({ caisses: null, da: '599999.50', nbBl: null });
     });
 
     it('a chef de zone sees the supervisors of his area with their team target', async () => {
@@ -395,6 +403,7 @@ describe('targets grid (phase 40e)', () => {
       expect(back.rows.find((r) => r.id === lone.id)!.cells['total']).toEqual({
         caisses: '12.000',
         da: null,
+        nbBl: null,
       });
       // A supervisor's grid never shows them.
       expect((await grid(sup1, SEP)).rows.map((r) => r.id)).not.toContain(lone.id);
@@ -405,6 +414,7 @@ describe('targets grid (phase 40e)', () => {
       expect(oct.rows.find((r) => r.id === loneP.id)!.cells['total']).toEqual({
         caisses: null,
         da: '30000.00',
+        nbBl: null,
       });
     });
   });
@@ -465,7 +475,7 @@ describe('targets grid (phase 40e)', () => {
       expect(g.canEdit).toBe(false);
       expect(g.lead).toBeNull();
       expect(g.rows.map((r) => r.id)).toEqual([a1.id]);
-      expect(g.rows[0]!.cells['total']).toEqual({ caisses: '11.000', da: null });
+      expect(g.rows[0]!.cells['total']).toEqual({ caisses: '11.000', da: null, nbBl: null });
       expect(g.received).toBeNull();
       const w = await put(a1, APR, [cell(u(a1), 'CAISSES', '999')]);
       expect(w.status).toBe(403);
@@ -1042,6 +1052,33 @@ describe('targets grid (phase 40e)', () => {
         }),
       );
       expect(await read()).toEqual(before);
+    });
+  });
+
+  describe('NB_BL, the objectif factures (phase 40f)', () => {
+    it('is typed on the total, read, split and copied; a scope or a decimal is refused', async () => {
+      const P = '2028-10';
+      await put(d, P, [
+        cell(company, 'NB_BL', '500'),
+        cell(team(sup1), 'NB_BL', '200'),
+        cell(u(a1), 'NB_BL', '120'),
+        cell(u(a2), 'NB_BL', '90'),
+      ]).expect(200);
+      for (const scope of [{ productId: p1 }, { categoryId: family }]) {
+        expect((await put(d, P, [cell(u(a1), 'NB_BL', '1', scope)])).status).toBe(400);
+      }
+      expect((await put(d, P, [cell(u(a1), 'NB_BL', '1.5')])).status).toBe(400);
+      const g = await grid(sup1, P);
+      expect(g.received!['total']).toEqual({ caisses: null, da: null, nbBl: '200' });
+      expect(g.remaining!['total']).toEqual({ caisses: null, da: null, nbBl: '-10' });
+      expect(g.rows.find((r) => r.id === a1.id)!.cells['total']!.nbBl).toBe('120');
+      const all = await grid(d, P);
+      expect([all.received!['total']!.nbBl, all.remaining!['total']!.nbBl]).toEqual(['500', '300']);
+      const res = await as(d).post('/targets/copy', { from: P, to: '2028-11' }).expect(200);
+      expect((res.body as CopyTargetsResultDto).copied).toBe(4);
+      expect((await grid(d, '2028-11')).received!['total']!.nbBl).toBe('500');
+      const list = (await as(d).get(`/sales-targets?period=${P}`).expect(200)).body as unknown[];
+      expect(list).toEqual([]);
     });
   });
 

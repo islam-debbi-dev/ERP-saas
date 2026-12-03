@@ -54,6 +54,7 @@ import { StatsQueryService, type StatsRow, type StatsRunResult } from './stats-q
 
 const CAISSES = IncentiveMetric.CAISSES;
 const CA_TTC = IncentiveMetric.CA_TTC;
+const NB_BL = IncentiveMetric.NB_BL;
 const GRID_METRICS = [...GRID_TARGET_METRICS] as string[];
 
 /** Every measure the scope totals and the rows show. */
@@ -186,7 +187,7 @@ export class ObjectivesStatsService {
       run(['daysWorked'], [['day'], ...teamSets.map((s): EngineDimension[] => [...s, 'day'])]),
       run(['caisses', 'caTtc'], ITEM_SETS),
       run(['caisses', 'caTtc', 'nbBl'], [['canal'], ['canal', 'product']]),
-      elapsedSpan ? run(['caisses', 'caTtc'], [[], ...rowSets], elapsedSpan) : null,
+      elapsedSpan ? run(['caisses', 'caTtc', 'nbBl'], [[], ...rowSets], elapsedSpan) : null,
       elapsedSpan ? run(['caisses', 'caTtc'], ITEM_SETS, elapsedSpan) : null,
     ]);
 
@@ -282,6 +283,7 @@ export class ObjectivesStatsService {
           objectifs: {
             caisses: book.of(r.kind === 'member' ? 'member' : 'lead', r.id, CAISSES, ''),
             da: book.of(r.kind === 'member' ? 'member' : 'lead', r.id, CA_TTC, ''),
+            factures: book.of(r.kind === 'member' ? 'member' : 'lead', r.id, NB_BL, ''),
           },
         }),
       };
@@ -298,6 +300,7 @@ export class ObjectivesStatsService {
       objectifs: {
         caisses: book.of(scopeKind, subject.id, CAISSES, ''),
         da: book.of(scopeKind, subject.id, CA_TTC, ''),
+        factures: book.of(scopeKind, subject.id, NB_BL, ''),
       },
     });
 
@@ -503,6 +506,7 @@ export class ObjectivesStatsService {
     days: number,
     cal: ObjectivesCalendarDto,
     estimated: boolean,
+    perDayDecimals = decimals,
   ): ObjectiveLineDto {
     const realisation = fixed(real, decimals);
     const forecast = landing(prior, cal.elapsed, cal.left, decimals, real);
@@ -510,8 +514,8 @@ export class ObjectivesStatsService {
       objectif: objectif === null ? null : fixed(objectif, decimals),
       realisation,
       percent: objectif === null ? null : achievementPercent(real, objectif),
-      perDay: perWorkedDay(real, days, decimals),
-      remainingPerDay: remainingPerDay(objectif, real, cal.left, decimals),
+      perDay: perWorkedDay(real, days, perDayDecimals),
+      remainingPerDay: remainingPerDay(objectif, real, cal.left, perDayDecimals),
       landing: forecast?.value ?? null,
       landingPercent:
         forecast && objectif !== null ? achievementPercent(forecast.value, objectif) : null,
@@ -523,12 +527,12 @@ export class ObjectivesStatsService {
     cells: readonly StatCell[],
     o: {
       cal: ObjectivesCalendarDto;
-      /** The cells of the 1st to yesterday (caisses and CA TTC). */
+      /** The cells of the 1st to yesterday (caisses, CA TTC and Nb BL). */
       prior: readonly StatCell[];
       days: number;
       lost: string | null;
       universe: number;
-      objectifs: { caisses: string | null; da: string | null };
+      objectifs: { caisses: string | null; da: string | null; factures: string | null };
     },
   ): ObjectiveFiguresDto {
     const nbBl = val(cells, 'nbBl');
@@ -573,6 +577,16 @@ export class ObjectivesStatsService {
         o.days,
         o.cal,
         false,
+      ),
+      factures: this.line(
+        nbBl,
+        val(o.prior, 'nbBl'),
+        o.objectifs.factures,
+        0,
+        o.days,
+        o.cal,
+        false,
+        2,
       ),
     };
   }

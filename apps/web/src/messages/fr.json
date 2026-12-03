@@ -2887,7 +2887,8 @@
       "RECOUVREMENT_PCT": "Taux de recouvrement",
       "GEO_FLAGS": "Opérations non justifiées",
       "CAISSES": "Caisses vendues",
-      "CA_TTC": "CA TTC (objectif en DA)"
+      "CA_TTC": "CA TTC (objectif en DA)",
+      "NB_BL": "Factures (objectif)"
     },
     "scope": "Limiter à (facultatif)",
     "scopeRequired": "Limiter à (obligatoire)",

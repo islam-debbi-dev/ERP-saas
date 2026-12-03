@@ -1094,6 +1094,49 @@ describe('objectives figures (phase 40e)', () => {
     });
   });
 
+  describe('Nb BL against its objectif (phase 40f)', () => {
+    it('gives objectif, %, reste par jour and prévision on a fixed day, and null without a target', async () => {
+      const before = (await objectives(d, q())).totals.factures;
+      expect(before).toMatchObject({ objectif: null, percent: null, realisation: '6' });
+      const type = (v1Value: string | null, companyValue: string | null) =>
+        as(d)
+          .put(`/targets?period=${PERIOD}`, {
+            cells: [
+              { userId: v1.id, metric: 'NB_BL', value: v1Value },
+              { company: true, metric: 'NB_BL', value: companyValue },
+            ],
+          })
+          .expect(200);
+      await type('10', '60');
+      // v1: 2 BL in 2 days worked; 8 working days elapsed, 16 left.
+      const own = await objectives(v1, q());
+      expect(own.totals.factures).toEqual({
+        objectif: '10',
+        realisation: own.totals.nbBl,
+        percent: '20.0',
+        perDay: '1.00',
+        remainingPerDay: '0.50',
+        landing: '6',
+        landingPercent: '60.0',
+        estimated: false,
+      });
+      const a = await objectives(supA, q());
+      expect(rowOf(a, v1.id).factures).toEqual(own.totals.factures);
+      // No team target: the sum of the members, like caisses.
+      expect(a.totals.factures).toMatchObject({ objectif: '10', realisation: '3' });
+      const all = await objectives(d, q());
+      expect(all.totals.factures).toMatchObject({
+        objectif: '60',
+        realisation: '6',
+        percent: '10.0',
+        remainingPerDay: '3.38',
+        landing: '18',
+        landingPercent: '30.0',
+      });
+      await type(null, null);
+    });
+  });
+
   describe('visits freeze the team (phase 40f, August 2027)', () => {
     // August 2027: Tuesday 3, Wednesday 4, Thursday 5; the Fridays are off.
     const qa = (extra = '') => `period=2027-08${extra}`;

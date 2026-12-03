@@ -438,26 +438,32 @@ describe('CAISSES and CA_TTC (phase 40e): grid targets, not bonus figures', () =
     expect(metricDecimals('CA_TTC')).toBe(2);
     expect(BONUS_METRICS).not.toContain('CAISSES');
     expect(BONUS_METRICS).not.toContain('CA_TTC');
+    expect(BONUS_METRICS).not.toContain('NB_BL');
+    expect(SCOPABLE_METRICS).not.toContain('NB_BL');
+    expect(metricDecimals('NB_BL')).toBe(0);
     expect(BONUS_METRICS).toContain('CA_HT');
   });
 
-  it.each(['CAISSES', 'CA_TTC'] as const)('refuses %s in a rule, a commission or a gate', (m) => {
-    const refused = (p: IncentiveRuleParamsInput) =>
-      incentiveRuleParamsSchema.safeParse(p).error?.issues.map((i) => i.message) ?? [];
-    expect(
-      refused({ type: 'FIXED_ON_TARGET', metric: m, minPct: '100', amount: '10000' }),
-    ).toContain('metric_not_for_bonus');
-    expect(refused({ type: 'COMMISSION', metric: m, ratePct: '1' })).toContain(
-      'metric_not_for_bonus',
-    );
-    expect(
-      refused({
-        type: 'FIXED_ON_TARGET',
-        metric: 'CA_HT',
-        minPct: '100',
-        amount: '10000',
-        gates: [{ metric: m, min: '1' }],
-      }),
-    ).toContain('metric_not_for_bonus');
-  });
+  it.each(['CAISSES', 'CA_TTC', 'NB_BL'] as const)(
+    'refuses %s in a rule, a commission or a gate',
+    (m) => {
+      const refused = (p: IncentiveRuleParamsInput) =>
+        incentiveRuleParamsSchema.safeParse(p).error?.issues.map((i) => i.message) ?? [];
+      expect(
+        refused({ type: 'FIXED_ON_TARGET', metric: m, minPct: '100', amount: '10000' }),
+      ).toContain('metric_not_for_bonus');
+      expect(refused({ type: 'COMMISSION', metric: m, ratePct: '1' })).toContain(
+        'metric_not_for_bonus',
+      );
+      expect(
+        refused({
+          type: 'FIXED_ON_TARGET',
+          metric: 'CA_HT',
+          minPct: '100',
+          amount: '10000',
+          gates: [{ metric: m, min: '1' }],
+        }),
+      ).toContain('metric_not_for_bonus');
+    },
+  );
 });

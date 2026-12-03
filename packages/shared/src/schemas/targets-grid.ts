@@ -21,6 +21,11 @@ export const caissesValueString = z
   .string()
   .trim()
   .regex(/^\d{1,12}(\.\d{1,3})?$/, 'invalid_value');
+/** Nb BL: a whole number. */
+export const nbBlValueString = z
+  .string()
+  .trim()
+  .regex(/^\d{1,12}$/, 'invalid_value');
 /** DA (CA TTC): up to 2 decimals. */
 export const daValueString = z
   .string()
@@ -58,8 +63,17 @@ export const targetCellInputSchema = z
     if (subjects.length !== 1) {
       ctx.addIssue({ code: 'custom', message: 'one_subject', path: ['userId'] });
     }
+    if (c.metric === 'NB_BL' && c.scope !== null) {
+      ctx.addIssue({ code: 'custom', message: 'scope_not_allowed', path: ['scope'] });
+    }
     if (c.value === null) return;
-    const ok = (c.metric === 'CAISSES' ? caissesValueString : daValueString).safeParse(c.value);
+    const format =
+      c.metric === 'CAISSES'
+        ? caissesValueString
+        : c.metric === 'NB_BL'
+          ? nbBlValueString
+          : daValueString;
+    const ok = format.safeParse(c.value);
     if (!ok.success) ctx.addIssue({ code: 'custom', message: 'invalid_value', path: ['value'] });
   });
 export type TargetCellInput = z.infer<typeof targetCellInputSchema>;
@@ -82,12 +96,14 @@ export const copyTargetsSchema = z
 export type CopyTargetsInput = z.input<typeof copyTargetsSchema>;
 export type CopyTargets = z.infer<typeof copyTargetsSchema>;
 
-/** A cell of the grid: the two figures, null when none is set. Decimal strings. */
+/** A cell of the grid: the three figures, null when none is set. Decimal strings. */
 export interface TargetCellDto {
   /** CAISSES, 3 decimals. */
   caisses: string | null;
   /** CA_TTC in DA, 2 decimals. */
   da: string | null;
+  /** NB_BL, a whole number; only on the total column. */
+  nbBl: string | null;
 }
 
 export type TargetsColumnKind = 'TOTAL' | 'FAMILY' | 'PRODUCT';

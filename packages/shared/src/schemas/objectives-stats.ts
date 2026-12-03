@@ -31,7 +31,7 @@ export interface ObjectivesCalendarDto {
   today: string;
 }
 
-/** One figure (caisses or DA): réalisation against objectif. */
+/** One figure (caisses, DA or Nb BL): réalisation against objectif. */
 export interface ObjectiveLineDto {
   objectif: string | null;
   realisation: string;
@@ -87,6 +87,8 @@ export interface ObjectiveActivityDto {
 export interface ObjectiveFiguresDto extends ObjectiveActivityDto {
   caisses: ObjectiveLineDto;
   da: ObjectiveLineDto;
+  /** Nb BL against its objectif (phase 40f): whole numbers, the two per-day figures 2 decimals. */
+  factures: ObjectiveLineDto;
 }
 
 export interface ObjectiveMemberRowDto extends ObjectiveFiguresDto {

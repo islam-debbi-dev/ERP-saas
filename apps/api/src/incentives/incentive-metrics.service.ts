@@ -88,17 +88,22 @@ export class IncentiveMetricsService {
       }
     }
 
-    if (metrics.has(IncentiveMetric.ENCAISSEMENT) || metrics.has(IncentiveMetric.RECOUVREMENT_PCT)) {
+    if (
+      metrics.has(IncentiveMetric.ENCAISSEMENT) ||
+      metrics.has(IncentiveMetric.RECOUVREMENT_PCT)
+    ) {
       for (const row of await this.collections(tenantId, period)) {
         add(row.userId, 'enc', row.enc);
         add(row.userId, 'recov', row.recov);
       }
     }
     if (metrics.has(IncentiveMetric.RECOUVREMENT_PCT)) {
-      for (const row of await this.creditPart(tenantId, period)) add(row.seller, 'credit', row.credit);
+      for (const row of await this.creditPart(tenantId, period))
+        add(row.seller, 'credit', row.credit);
     }
     if (metrics.has(IncentiveMetric.NEW_CLIENTS)) {
-      for (const row of await this.newClients(tenantId, period)) add(row.seller, 'newClients', row.n);
+      for (const row of await this.newClients(tenantId, period))
+        add(row.seller, 'newClients', row.n);
     }
     if (metrics.has(IncentiveMetric.VISITS) || metrics.has(IncentiveMetric.STRIKE_RATE)) {
       for (const row of await this.visits(tenantId, period)) {
@@ -159,6 +164,7 @@ export class IncentiveMetricsService {
           break;
         case IncentiveMetric.CAISSES:
         case IncentiveMetric.CA_TTC:
+        case IncentiveMetric.NB_BL:
           // Parked: CAISSES and CA_TTC in bonus rules. Their figures come with the SVP
           // objectives (phase 40e), never through the bonus engine.
           throw new Error(`${ref.metric} is not a bonus figure`);
@@ -193,7 +199,9 @@ export class IncentiveMetricsService {
           UNION SELECT c.id FROM categories c JOIN tree t ON c."parentId" = t.id
         ) SELECT id FROM tree)`);
     }
-    const where = filters.length ? Prisma.sql`WHERE ${Prisma.join(filters, ' AND ')}` : Prisma.empty;
+    const where = filters.length
+      ? Prisma.sql`WHERE ${Prisma.join(filters, ' AND ')}`
+      : Prisma.empty;
     return this.prisma.db.$queryRaw<
       { seller: string | null; ht: Prisma.Decimal; cost: Prisma.Decimal; qty: Prisma.Decimal }[]
     >`

@@ -46,6 +46,7 @@ import {
 const TOTAL = 'total';
 const CAISSES = IncentiveMetric.CAISSES;
 const CA_TTC = IncentiveMetric.CA_TTC;
+const NB_BL = IncentiveMetric.NB_BL;
 const GRID_METRICS = [...GRID_TARGET_METRICS] as string[];
 
 /** Who a target row or cell is for: a member, a lead's team, or the company (no id). */
@@ -95,7 +96,7 @@ async function onceMoreOnClash<T>(write: () => Promise<T>): Promise<T> {
 }
 
 /**
- * The SVP targets grid (phase 40e): caisses and DA (CA TTC) per member and per column
+ * The SVP targets grid (phase 40e): caisses, DA (CA TTC) and Nb BL per member and per column
  * (whole figure, family, product), read and written on the phase 18 `sales_targets` table.
  * Who may edit whom is decided by `ScopeService.targetEditScope`; this service only
  * applies it.
@@ -231,6 +232,7 @@ export class TargetsGridService {
         remaining[key] = {
           caisses: left(key, 'caisses', cell.caisses, 3),
           da: left(key, 'da', cell.da, 2),
+          nbBl: left(key, 'nbBl', cell.nbBl, 0),
         };
       }
     }
@@ -396,7 +398,7 @@ export class TargetsGridService {
 
   /**
    * Copies the cells of `from` that are empty in `to`, for the caller's scope (or one
-   * team). Never overwrites. Caisses and CA TTC only. The company's own target is copied with
+   * team). Never overwrites. Caisses, CA TTC and Nb BL only. The company's own target is copied with
    * the whole scope of OWNER and MANAGER only (`allowed` null).
    */
   async copy(input: CopyTargets, user: CurrentUserInfo): Promise<CopyTargetsResultDto> {
@@ -710,9 +712,10 @@ function cellsOf(
   for (const t of rows) {
     if (!pick(t)) continue;
     const key = columnKeyOf(t.scopeKey);
-    const cell = (out[key] ??= { caisses: null, da: null });
+    const cell = (out[key] ??= { caisses: null, da: null, nbBl: null });
     if (t.metric === CAISSES) cell.caisses = fixed(CAISSES, t.targetValue.toString());
     if (t.metric === CA_TTC) cell.da = fixed(CA_TTC, t.targetValue.toString());
+    if (t.metric === NB_BL) cell.nbBl = fixed(NB_BL, t.targetValue.toString());
   }
   return out;
 }

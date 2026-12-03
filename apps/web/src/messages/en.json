@@ -2887,7 +2887,8 @@
       "RECOUVREMENT_PCT": "Collection rate",
       "GEO_FLAGS": "Unjustified operations",
       "CAISSES": "Caisses sold",
-      "CA_TTC": "Sales incl. tax (DA target)"
+      "CA_TTC": "Sales incl. tax (DA target)",
+      "NB_BL": "Invoices (target)"
     },
     "scope": "Limit to (optional)",
     "scopeRequired": "Limit to (required)",
