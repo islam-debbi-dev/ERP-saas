@@ -116,7 +116,7 @@ export function LeadHome() {
       <AttendanceTodayCard />
       <Button
         variant="outline"
-        className="min-h-12 w-full text-base whitespace-normal md:w-auto md:self-start"
+        className="h-auto min-h-12 w-full py-2 text-base whitespace-normal md:w-auto md:self-start"
         aria-expanded={more}
         onClick={() => setMore((v) => !v)}
       >
