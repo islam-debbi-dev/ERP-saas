@@ -1,0 +1,207 @@
+'use client';
+
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronRight,
+  CircleCheck,
+  Clock3,
+  type LucideIcon,
+  TrendingUp,
+} from 'lucide-react';
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
+import type { KpiState } from '@erp/shared';
+import { cn } from '@/lib/utils';
+
+const NBSP = String.fromCharCode(160);
+
+/** The state in colour, icon and word. Same look wherever a state is shown. */
+const STATES: Record<KpiState, { icon: LucideIcon; badge: string; bar: string }> = {
+  AHEAD: {
+    icon: TrendingUp,
+    badge: 'border-emerald-600/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
+    bar: 'bg-emerald-600 dark:bg-emerald-400',
+  },
+  ON_TRACK: {
+    icon: CircleCheck,
+    badge: 'border-sky-600/40 bg-sky-500/10 text-sky-800 dark:text-sky-300',
+    bar: 'bg-sky-600 dark:bg-sky-400',
+  },
+  LATE: {
+    icon: Clock3,
+    badge: 'border-red-600/40 bg-red-500/10 text-red-800 dark:text-red-300',
+    bar: 'bg-red-600 dark:bg-red-400',
+  },
+};
+
+export function KpiStateBadge({ state }: { state: KpiState }) {
+  const t = useTranslations('kpi');
+  const { icon: Icon, badge } = STATES[state];
+  return (
+    <span
+      data-testid="kpi-state"
+      data-state={state}
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold whitespace-nowrap',
+        badge,
+      )}
+    >
+      <Icon className="size-4 shrink-0" aria-hidden />
+      {t(`state_${state}`)}
+    </span>
+  );
+}
+
+/** The bar stops at its two ends; the text beside it has the real percent. */
+export function KpiBar({
+  percent,
+  state,
+  label,
+  text,
+}: {
+  percent: string;
+  state: KpiState | null;
+  label: string;
+  text: string;
+}) {
+  const width = Math.max(0, Math.min(100, Number(percent) || 0));
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={width}
+      aria-valuetext={text}
+      className="h-3 w-full overflow-hidden rounded-full bg-muted"
+    >
+      <div
+        className={cn('h-full rounded-full', state ? STATES[state].bar : 'bg-primary')}
+        style={{ width: `${width}%` }}
+      />
+    </div>
+  );
+}
+
+export const TREND_ICONS = { up: ArrowUpRight, down: ArrowDownRight, flat: ArrowRight } as const;
+
+/**
+ * The big number of a card: at least 32 px on a phone; from `md` up its size follows the
+ * width of its card. It never breaks in the middle: only the unit may go to the next line.
+ */
+export function BigNumber({
+  number,
+  suffix,
+  unit,
+  hero = false,
+}: {
+  number: string;
+  /** A unit written as part of the number, left to right: DA, t, %. */
+  suffix?: string;
+  /** A word of the screen's language: caisses, visites. */
+  unit?: string;
+  hero?: boolean;
+}) {
+  return (
+    <span
+      data-testid="kpi-number"
+      className={cn(
+        'min-w-0 text-[2rem] leading-tight font-bold tracking-tight tabular-nums',
+        hero
+          ? 'md:text-[length:clamp(2rem,9cqi,3.5rem)]'
+          : 'md:text-[length:clamp(1.25rem,10.5cqi,2.25rem)]',
+      )}
+    >
+      <bdi dir="ltr" className="num inline-block max-w-full">
+        <span className="whitespace-nowrap">{number}</span>
+        {suffix ? (
+          <>
+            <wbr />
+            <span className="text-base font-semibold">
+              {NBSP}
+              {suffix}
+            </span>
+          </>
+        ) : null}
+      </bdi>
+      {unit ? (
+        <span className="text-base font-semibold">
+          {NBSP}
+          {unit}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** The frame of every figure card: icon and word on top; one whole link when there is a list. */
+export function FigureCard({
+  icon: Icon,
+  label,
+  badge,
+  link,
+  testId,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  badge?: ReactNode;
+  link: string | null;
+  testId: string;
+  children: ReactNode;
+}) {
+  const t = useTranslations('kpi');
+  const body = (
+    <div className="@container flex min-w-0 flex-1 flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex min-w-0 items-center gap-2 text-base font-semibold">
+          <span className="rounded-lg bg-muted p-2">
+            <Icon className="size-5" aria-hidden />
+          </span>
+          <span className="min-w-0 break-words">{label}</span>
+        </p>
+        {badge}
+      </div>
+      {children}
+      {link ? (
+        <p className="mt-auto flex min-h-11 items-center gap-1 border-t pt-2 text-base font-medium text-primary">
+          {link.startsWith('/statistiques/kpi/') ? t('openDetail') : t('openList')}
+          <ChevronRight className="size-5 rtl:rotate-180" aria-hidden />
+        </p>
+      ) : null}
+    </div>
+  );
+  const box =
+    'flex min-w-0 flex-col rounded-xl border bg-card p-4 text-start text-card-foreground shadow-sm';
+  return link ? (
+    <Link
+      href={link}
+      data-testid={testId}
+      className={cn(
+        box,
+        'hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none active:bg-accent',
+      )}
+    >
+      {body}
+    </Link>
+  ) : (
+    <div data-testid={testId} className={box}>
+      {body}
+    </div>
+  );
+}
+
+/** One card per row on a phone, two from `md`, three from `lg`, four on a wide screen. */
+export function KpiGrid({ children }: { children: ReactNode }) {
+  return (
+    <div
+      data-testid="kpi-grid"
+      className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+    >
+      {children}
+    </div>
+  );
+}
