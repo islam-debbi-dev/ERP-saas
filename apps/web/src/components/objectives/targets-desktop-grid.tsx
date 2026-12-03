@@ -4,9 +4,16 @@ import { ChevronDown, ChevronRight, UserX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Fragment, useMemo, useState } from 'react';
 import type { TargetsGridDto } from '@erp/shared';
-import { type ColumnNode, columnTree, rowKeyOf, visibleColumns } from '@/lib/objectives';
+import {
+  type ColumnNode,
+  columnTree,
+  figuresOf,
+  rowKeyOf,
+  topRowOf,
+  visibleColumns,
+} from '@/lib/objectives';
 import { cn } from '@/lib/utils';
-import { FigureInput, type GridState, Remaining } from './figure-inputs';
+import { FIGURE_LABEL, FIGURE_UNIT, FigureInput, type GridState, Remaining } from './figure-inputs';
 
 /** The SVP sheet: one row per member, the total and the families (open them for products). */
 export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; state: GridState }) {
@@ -23,7 +30,8 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
   // The API gives the total column no label: it is "Total" in the user's language.
   const labelOf = (col: ColumnNode['col']) => (col.kind === 'TOTAL' ? t('total') : col.label);
   const lead = grid.lead;
-  const leadKey = lead ? (`t:${lead.id}` as const) : null;
+  const topKey = topRowOf(grid);
+  const topName = t(lead ? 'received' : 'companyTarget');
 
   const toggle = (key: string) =>
     setOpen((prev) => {
@@ -32,34 +40,21 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
       return next;
     });
 
-  const cell = (
-    rowKey: string,
-    rowName: string,
-    colKey: string,
-    colLabel: string,
-    editable: boolean,
-  ) => (
+  const cell = (rowKey: string, rowName: string, col: ColumnNode['col'], editable: boolean) => (
     <div className="flex w-36 flex-col gap-1">
-      <FigureInput
-        testId={`cell-${rowKey}-${colKey}-C`}
-        label={`${rowName}, ${colLabel}, ${t('caisses')}`}
-        placeholder={t('unitCaisses')}
-        value={state.valueOf(rowKey, colKey, 'C')}
-        fig="C"
-        editable={editable}
-        problem={state.problemOf(rowKey, colKey, 'C')}
-        onChange={(v) => state.onEdit(rowKey, colKey, 'C', v)}
-      />
-      <FigureInput
-        testId={`cell-${rowKey}-${colKey}-D`}
-        label={`${rowName}, ${colLabel}, ${t('da')}`}
-        placeholder={t('unitDa')}
-        value={state.valueOf(rowKey, colKey, 'D')}
-        fig="D"
-        editable={editable}
-        problem={state.problemOf(rowKey, colKey, 'D')}
-        onChange={(v) => state.onEdit(rowKey, colKey, 'D', v)}
-      />
+      {figuresOf(col).map((fig) => (
+        <FigureInput
+          key={fig}
+          testId={`cell-${rowKey}-${col.key}-${fig}`}
+          label={`${rowName}, ${labelOf(col)}, ${t(FIGURE_LABEL[fig])}`}
+          placeholder={t(FIGURE_UNIT[fig])}
+          value={state.valueOf(rowKey, col.key, fig)}
+          fig={fig}
+          editable={editable}
+          problem={state.problemOf(rowKey, col.key, fig)}
+          onChange={(v) => state.onEdit(rowKey, col.key, fig, v)}
+        />
+      ))}
     </div>
   );
 
@@ -112,7 +107,9 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
                     </span>
                   )}
                   <span className="block text-sm font-normal text-muted-foreground">
-                    {t('unitCaisses')} / {t('unitDa')}
+                    {figuresOf(node.col)
+                      .map((fig) => t(FIGURE_UNIT[fig]))
+                      .join(' / ')}
                   </span>
                 </th>
               );
@@ -120,20 +117,20 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
           </tr>
         </thead>
         <tbody>
-          {lead && leadKey ? (
+          {topKey ? (
             <tr className="border-b bg-primary/5" data-testid="row-received">
               <th
                 scope="row"
                 className={cn(sticky, 'bg-primary/5 p-3 text-start align-top font-semibold')}
               >
-                <span className="block">{t('received')}</span>
+                <span className="block">{topName}</span>
                 <span className="block text-sm font-normal text-muted-foreground">
-                  {lead.fullName}
+                  {lead ? lead.fullName : t('teamAll')}
                 </span>
               </th>
               {shown.map(({ node }) => (
                 <td key={node.col.key} className="p-3 align-top">
-                  {cell(leadKey, t('received'), node.col.key, labelOf(node.col), state.editable)}
+                  {cell(topKey, topName, node.col, state.editable)}
                 </td>
               ))}
             </tr>
@@ -174,7 +171,7 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
                   </th>
                   {shown.map(({ node }) => (
                     <td key={node.col.key} className="p-3 align-top">
-                      {cell(rk, r.fullName, node.col.key, labelOf(node.col), state.editable)}
+                      {cell(rk, r.fullName, node.col, state.editable)}
                     </td>
                   ))}
                 </tr>
@@ -182,7 +179,7 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
             );
           })}
         </tbody>
-        {lead ? (
+        {topKey ? (
           <tfoot>
             <tr className="bg-muted/40" data-testid="row-remaining">
               <th
@@ -194,16 +191,14 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
               {shown.map(({ node }) => (
                 <td key={node.col.key} className="p-3 align-top">
                   <div className="flex w-36 flex-col gap-1">
-                    <Remaining
-                      testId={`remaining-${node.col.key}-C`}
-                      value={state.remainingOf(node.col.key, 'C')}
-                      fig="C"
-                    />
-                    <Remaining
-                      testId={`remaining-${node.col.key}-D`}
-                      value={state.remainingOf(node.col.key, 'D')}
-                      fig="D"
-                    />
+                    {figuresOf(node.col).map((fig) => (
+                      <Remaining
+                        key={fig}
+                        testId={`remaining-${node.col.key}-${fig}`}
+                        value={state.remainingOf(node.col.key, fig)}
+                        fig={fig}
+                      />
+                    ))}
                   </div>
                 </td>
               ))}

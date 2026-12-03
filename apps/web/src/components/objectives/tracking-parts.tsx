@@ -29,12 +29,16 @@ export function Estimated() {
   return <span className="ms-1 text-sm font-normal text-muted-foreground">{t('estimated')}</span>;
 }
 
-/** The two figures a row can show: caisses and DA. */
-export type FigureKind = 'caisses' | 'da';
+/** The figures a row can show: caisses, DA and Nb BL. */
+export type FigureKind = 'caisses' | 'da' | 'factures';
 
 export function figureValue(kind: FigureKind, v: string | null): ReactNode {
   if (v === null) return <span className="text-muted-foreground">-</span>;
-  return kind === 'caisses' ? <Num>{formatFigure(v, 3)}</Num> : <Amount value={v} />;
+  return kind === 'da' ? (
+    <Amount value={v} />
+  ) : (
+    <Num>{formatFigure(v, kind === 'caisses' ? 3 : 2)}</Num>
+  );
 }
 
 /** Réalisé / objectif / % of one figure, as it reads in a table cell. */

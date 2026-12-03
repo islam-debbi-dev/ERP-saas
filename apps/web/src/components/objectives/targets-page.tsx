@@ -36,12 +36,13 @@ import {
   objectiveKeys,
   pendingCells,
   putBody,
+  topRowOf,
   type RowKey,
   useTargetsGrid,
 } from '@/lib/objectives';
 import { useSellers } from '@/lib/sales-force';
 import { useErrorMessage } from '@/lib/use-error-message';
-import type { GridState } from './figure-inputs';
+import { FIGURE_LABEL, type GridState } from './figure-inputs';
 import { TargetsDesktopGrid } from './targets-desktop-grid';
 import { TargetsPhone } from './targets-phone';
 
@@ -108,11 +109,11 @@ function Page() {
   const cellName = (key: string): string => {
     const [row, colKey, fig] = key.split('|') as [RowKey, string, Figure];
     const who =
-      data?.lead && row === `t:${data.lead.id}`
-        ? t('received')
+      data && row === topRowOf(data)
+        ? t(data.lead ? 'received' : 'companyTarget')
         : (data?.rows.find((r) => (r.team ? `t:${r.id}` : `u:${r.id}`) === row)?.fullName ?? '');
     const col = data?.columns.find((c) => c.key === colKey)?.label ?? '';
-    return `${who}, ${col}, ${fig === 'C' ? t('caisses') : t('da')}`;
+    return `${who}, ${col}, ${t(FIGURE_LABEL[fig])}`;
   };
 
   const gridState: GridState | null = data
@@ -274,7 +275,7 @@ function Page() {
           {errorMessage(grid.error)}
         </p>
       ) : data && gridState ? (
-        data.rows.length === 0 && !data.lead ? (
+        data.rows.length === 0 && !topRowOf(data) ? (
           <p className="text-sm text-muted-foreground">{t('noRows')}</p>
         ) : isMobile ? (
           <TargetsPhone grid={data} state={gridState} />

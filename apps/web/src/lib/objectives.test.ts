@@ -3,6 +3,7 @@ import type { TargetsGridDto } from '@erp/shared';
 import {
   cleanValue,
   columnTree,
+  figuresOf,
   editKey,
   formatFigure,
   liveRemaining,
@@ -100,7 +101,58 @@ describe('objectives grid model', () => {
     // An invalid typed value is ignored, not counted as zero or as text.
     const bad = new Map([[editKey(`u:${B}`, 'total', 'C'), 'abc']]);
     expect(liveRemaining(grid, bad, 'total', 'C')).toBe('200.000');
-    expect(liveRemaining({ ...grid, lead: null }, new Map(), 'total', 'C')).toBeNull();
+    expect(
+      liveRemaining({ ...grid, lead: null, received: null }, new Map(), 'total', 'C'),
+    ).toBeNull();
+  });
+
+  it('has the Nb BL figure on the total column only, a whole number', () => {
+    expect(grid.columns.map((c) => figuresOf(c))).toEqual([
+      ['C', 'D', 'N'],
+      ['C', 'D'],
+      ['C', 'D'],
+    ]);
+    const edits = new Map([
+      [editKey(`u:${A}`, 'total', 'N'), '120'],
+      [editKey(`u:${B}`, 'total', 'N'), '12,5'],
+    ]);
+    const cells = pendingCells(grid, edits);
+    expect(cells.map((c) => c.valid)).toEqual([true, false]);
+    expect(putBody(cells.slice(0, 1)).cells).toEqual([
+      { userId: A, metric: 'NB_BL', scope: null, value: '120' },
+    ]);
+  });
+
+  it('edits the company line of the company view; its reste counts no row twice', () => {
+    const CHEF = '00000000-0000-4000-8000-0000000000c1';
+    const row = (id: string, under: string | null, caisses: string | null) => ({
+      id,
+      fullName: id,
+      role: 'SUPERVISOR' as const,
+      team: true,
+      group: null,
+      under,
+      cells: { total: { caisses, da: null, nbBl: null } },
+    });
+    const company: TargetsGridDto = {
+      ...grid,
+      lead: null,
+      rows: [row(CHEF, null, '600.000'), row(A, CHEF, '400.000'), row(B, null, '100.000')],
+      received: { total: { caisses: '1000.000', da: null, nbBl: '50' } },
+    };
+    expect(liveRemaining(company, new Map(), 'total', 'C')).toBe('300.000');
+    // The chef's target typed away: his supervisor counts instead.
+    const noChef = new Map([[editKey(`t:${CHEF}`, 'total', 'C'), '']]);
+    expect(liveRemaining(company, noChef, 'total', 'C')).toBe('500.000');
+    expect(liveRemaining(company, new Map(), 'total', 'N')).toBe('50');
+    const edits = new Map([[editKey('company', 'total', 'C'), '900']]);
+    expect(liveRemaining(company, edits, 'total', 'C')).toBe('200.000');
+    expect(putBody(pendingCells(company, edits)).cells).toEqual([
+      { company: true, metric: 'CAISSES', scope: null, value: '900' },
+    ]);
+    // Cleared, then nothing to split.
+    const cleared = new Map([[editKey('company', 'total', 'C'), '']]);
+    expect(liveRemaining(company, cleared, 'total', 'C')).toBeNull();
   });
 
   it('groups products under their family and opens a family on demand', () => {

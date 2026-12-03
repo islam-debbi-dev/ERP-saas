@@ -3,9 +3,11 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   caissesValueString,
+  companyRemaining,
   daValueString,
   Feature,
   money,
+  nbBlValueString,
   type ObjectiveScope,
   type ObjectivesDto,
   type PutTargetsInput,
@@ -58,12 +60,26 @@ export function useObjectives(period: string, scope: ObjectiveScope | null, id: 
 // Grid model (pure, tested in objectives.test.ts)
 // ---------------------------------------------------------------------------
 
-export type Figure = 'C' | 'D';
-export const FIGURES: readonly Figure[] = ['C', 'D'];
-export const DECIMALS: Record<Figure, number> = { C: 3, D: 2 };
+/** Caisses, DA, and Nb BL (the "objectif factures", on the total column only). */
+export type Figure = 'C' | 'D' | 'N';
+export const DECIMALS: Record<Figure, number> = { C: 3, D: 2, N: 0 };
+const FIELD = { C: 'caisses', D: 'da', N: 'nbBl' } as const;
+const METRIC = { C: 'CAISSES', D: 'CA_TTC', N: 'NB_BL' } as const;
+const FORMAT = { C: caissesValueString, D: daValueString, N: nbBlValueString } as const;
 
-/** `t:<id>` is a lead's team target (also "objectif reçu"), `u:<id>` a member's own. */
-export type RowKey = `t:${string}` | `u:${string}`;
+/** The figures a column holds. */
+export const figuresOf = (col: Pick<TargetsColumnDto, 'kind'>): readonly Figure[] =>
+  col.kind === 'TOTAL' ? ['C', 'D', 'N'] : ['C', 'D'];
+
+/**
+ * `t:<id>` is a lead's team target (also "objectif reçu"), `u:<id>` a member's own,
+ * `company` the company's own target (the office's company view, phase 40f).
+ */
+export type RowKey = `t:${string}` | `u:${string}` | 'company';
+
+/** The top line of the grid: the lead's received target, the company's, or none. */
+export const topRowOf = (grid: TargetsGridDto): RowKey | null =>
+  grid.lead ? `t:${grid.lead.id}` : grid.received ? 'company' : null;
 
 export const rowKeyOf = (r: Pick<TargetsRowDto, 'id' | 'team'>): RowKey =>
   r.team ? `t:${r.id}` : `u:${r.id}`;
@@ -72,16 +88,12 @@ export const rowKeyOf = (r: Pick<TargetsRowDto, 'id' | 'team'>): RowKey =>
 export const editKey = (row: RowKey, col: string, fig: Figure): string => `${row}|${col}|${fig}`;
 
 /** A typed value as the API wants it: trimmed, comma as the decimal sign, no spaces. */
-export const cleanValue = (v: string): string =>
-  v
-    .trim()
-    .replace(/\s/g, '')
-    .replace(',', '.');
+export const cleanValue = (v: string): string => v.trim().replace(/\s/g, '').replace(',', '.');
 
 export function isValidValue(fig: Figure, v: string): boolean {
   const c = cleanValue(v);
   if (c === '') return true;
-  return (fig === 'C' ? caissesValueString : daValueString).safeParse(c).success;
+  return FORMAT[fig].safeParse(c).success;
 }
 
 /** What the server holds for a cell (null when empty). */
@@ -91,8 +103,8 @@ export function savedValue(
   col: string,
   fig: Figure,
 ): string | null {
-  const key = fig === 'C' ? 'caisses' : 'da';
-  if (grid.lead && row === `t:${grid.lead.id}`) return grid.received?.[col]?.[key] ?? null;
+  const key = FIELD[fig];
+  if (row === topRowOf(grid)) return grid.received?.[col]?.[key] ?? null;
   const r = grid.rows.find((x) => rowKeyOf(x) === row);
   return r?.cells[col]?.[key] ?? null;
 }
@@ -150,8 +162,12 @@ export function putBody(cells: readonly PendingCell[]): PutTargetsInput {
     cells: cells.map((c) => {
       const id = c.row.slice(2);
       return {
-        ...(c.row.startsWith('u:') ? { userId: id } : { teamManagerId: id }),
-        metric: c.fig === 'C' ? ('CAISSES' as const) : ('CA_TTC' as const),
+        ...(c.row === 'company'
+          ? { company: true as const }
+          : c.row.startsWith('u:')
+            ? { userId: id }
+            : { teamManagerId: id }),
+        metric: METRIC[c.fig],
         scope: c.col.scope,
         value: c.value,
       };
@@ -161,7 +177,8 @@ export function putBody(cells: readonly PendingCell[]): PutTargetsInput {
 
 /**
  * "Reste à répartir" of a column, live: what the team received on it minus what its
- * members hold (typed values included). null without a received value.
+ * members hold (typed values included); the company line by `companyRemaining`. null without a
+ * received value.
  */
 export function liveRemaining(
   grid: TargetsGridDto,
@@ -169,13 +186,22 @@ export function liveRemaining(
   col: string,
   fig: Figure,
 ): string | null {
-  if (!grid.lead) return null;
-  const lead: RowKey = `t:${grid.lead.id}`;
+  const top = topRowOf(grid);
+  if (!top) return null;
   const valid = (v: string): string | null =>
     v !== '' && isValidValue(fig, v) ? cleanValue(v) : null;
-  const received = valid(currentValue(grid, edits, lead, col, fig));
-  const members = grid.rows.map((r) => valid(currentValue(grid, edits, rowKeyOf(r), col, fig)));
-  return remainingToSplit(received, members, DECIMALS[fig]);
+  const received = valid(currentValue(grid, edits, top, col, fig));
+  const rows = grid.rows.map((r) => ({
+    id: r.id,
+    under: r.under,
+    value: valid(currentValue(grid, edits, rowKeyOf(r), col, fig)),
+  }));
+  if (top === 'company') return companyRemaining(received, rows, DECIMALS[fig]);
+  return remainingToSplit(
+    received,
+    rows.map((r) => r.value),
+    DECIMALS[fig],
+  );
 }
 
 export interface ColumnNode {

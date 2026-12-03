@@ -62,9 +62,10 @@ interface Session {
   context: BrowserContext;
   page: Page;
 }
+type Cell = { caisses: string | null; da: string | null; nbBl: string | null };
 interface Grid {
-  rows: { id: string; cells: Record<string, { caisses: string | null; da: string | null }> }[];
-  received: Record<string, { caisses: string | null; da: string | null }> | null;
+  rows: { id: string; cells: Record<string, Cell> }[];
+  received: Record<string, Cell> | null;
   canEdit: boolean;
 }
 
@@ -204,7 +205,8 @@ const putTargets = (
   cells: {
     userId?: string;
     teamManagerId?: string;
-    metric: 'CAISSES' | 'CA_TTC';
+    company?: true;
+    metric: 'CAISSES' | 'CA_TTC' | 'NB_BL';
     scope: unknown;
     value: string | null;
   }[],
@@ -247,6 +249,8 @@ test.beforeAll(async ({ browser }, info) => {
     { userId: sellerA.id, metric: 'CAISSES', scope: null, value: '100' },
     { userId: sellerA.id, metric: 'CA_TTC', scope: null, value: '400000' },
     { userId: loneSeller.id, metric: 'CAISSES', scope: null, value: '5' },
+    { userId: sellerA.id, metric: 'NB_BL', scope: null, value: '40' },
+    { teamManagerId: supervisor.id, metric: 'NB_BL', scope: null, value: '100' },
   ]);
   await putTargets(lastMonth(), [
     { userId: sellerA.id, metric: 'CAISSES', scope: null, value: '77' },
@@ -371,7 +375,7 @@ async function pick(page: Page, rowKey: string): Promise<void> {
   await expect(page.getByTestId('phone-member')).toBeVisible();
 }
 
-const cell = (page: Page, rowKey: string, col: string, fig: 'C' | 'D') =>
+const cell = (page: Page, rowKey: string, col: string, fig: 'C' | 'D' | 'N') =>
   page.getByTestId(`cell-${rowKey}-${col}-${fig}`);
 
 for (const locale of ['ar', 'fr'] as const) {
@@ -505,6 +509,62 @@ for (const locale of ['ar', 'fr'] as const) {
       await check(page, 'grid-no-supervisor', locale);
     }
     await expect(cell(page, key, 'total', 'C')).toHaveValue('5.000');
+  });
+
+  test(`grid: the company line and Nb BL, typed, split live and saved, ${locale}`, async () => {
+    const t = labels(locale).objectives;
+    const clear = (['CAISSES', 'CA_TTC', 'NB_BL'] as const).map((metric) => ({
+      company: true as const,
+      metric,
+      scope: null,
+      value: null,
+    }));
+    await putTargets(thisMonth(), clear);
+    try {
+      const page = await open(owner, locale, '/objectifs');
+      if (isPhone(page)) {
+        await expect(page.getByTestId('pick-company')).toContainText(t['companyTarget']!);
+        await check(page, 'company-list', locale);
+      } else {
+        await expect(page.getByTestId('row-received')).toContainText(t['companyTarget']!);
+      }
+      await pick(page, 'company');
+      await cell(page, 'company', 'total', 'C').fill('1000');
+      await cell(page, 'company', 'total', 'D').fill('61061507');
+      await cell(page, 'company', 'total', 'N').fill('12,5');
+      await expect(page.getByTestId('cell-company-total-N-problem')).toContainText(
+        t['invalidCell']!,
+      );
+      await expect(page.getByTestId('save-targets')).toBeDisabled();
+      await cell(page, 'company', 'total', 'N').fill('500');
+      // 1 000 - 300 (the team) - 5 (the seller with no supervisor); 500 - 100 BL.
+      await expect(page.getByTestId('remaining-total-C')).toContainText('695');
+      await expect(page.getByTestId('remaining-total-N')).toContainText('400');
+      // A family has no Nb BL box.
+      await expect(page.getByTestId(`cell-company-c:${familyId}-N`)).toHaveCount(0);
+      if (isPhone(page)) {
+        for (const fig of ['C', 'D', 'N'] as const) {
+          const box = (await cell(page, 'company', 'total', fig).boundingBox())!;
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+        }
+      }
+      await page.getByTestId('save-targets').click();
+      const saved = async () =>
+        (await api<Grid>(`/targets?period=${thisMonth()}`)).received?.['total'] ?? null;
+      await expect.poll(saved).toEqual({ caisses: '1000.000', da: '61061507.00', nbBl: '500' });
+      await expect(page.getByTestId('save-targets')).toBeDisabled();
+      await check(page, 'company', locale);
+      const follow = await open(owner, locale, '/objectifs/suivi');
+      await expect(follow.getByTestId('total-factures')).toContainText(t['nbBl']!);
+      await expect(follow.getByTestId('total-factures')).toContainText('500');
+      await expect(follow.getByTestId('real-factures')).toContainText('1');
+      await check(follow, 'company-suivi', locale);
+      expect.soft(await longAmountProblems(follow)).toEqual([]);
+    } finally {
+      await putTargets(thisMonth(), clear);
+    }
   });
 
   test(`menu: no Objectifs entry and the page refused without the permission, ${locale}`, async () => {
