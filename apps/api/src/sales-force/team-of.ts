@@ -1,25 +1,24 @@
 import { Role } from '@erp/shared';
 import { type Tx } from '../prisma/prisma.service';
 
-export interface SaleTeam {
+export interface FrozenTeam {
   supervisorId: string | null;
   areaManagerId: string | null;
 }
 
-export const NO_TEAM: SaleTeam = { supervisorId: null, areaManagerId: null };
+export const NO_TEAM: FrozenTeam = { supervisorId: null, areaManagerId: null };
 
 /**
- * The team a sale counts for, frozen on it (phase 40e, docs/domain.md), as the phase 14
- * team rule reads it: the seller's nearest supervisor and that supervisor's chef de zone.
+ * The team a sale (phase 40e) or a visit (phase 40f) counts for, frozen on it
+ * (docs/domain.md), as the phase 14 team rule reads it: the seller's nearest supervisor and that supervisor's chef de zone.
  * - a seller: his manager when that is a SUPERVISOR, whose manager is the chef de zone when
  *   that is an AREA_MANAGER; a seller reporting straight to a chef de zone has no supervisor;
  * - a SUPERVISOR's own sale: himself, and his manager when that is an AREA_MANAGER;
  * - an AREA_MANAGER's own sale: no supervisor, himself as chef de zone;
  * - anyone else above (owner, manager) is no team.
- * `userId` is who the figures count the sale for (`sellerId`, else the creator of an old
- * sale); null gives no team. The caller stores it with `teamFrozenAt`.
+ * `userId` is who the figures count it for (`sellerId`, else the creator of an old sale); null gives no team. The caller stores it with `teamFrozenAt`.
  */
-export async function teamOf(tx: Tx, userId: string | null): Promise<SaleTeam> {
+export async function teamOf(tx: Tx, userId: string | null): Promise<FrozenTeam> {
   if (!userId) return NO_TEAM;
   const user = await tx.user.findUnique({
     where: { id: userId },

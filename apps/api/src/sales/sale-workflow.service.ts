@@ -51,7 +51,7 @@ import { StockService } from '../stock/stock.service';
 import { timbreRuleOf } from '../tenants/timbre-rule';
 import { fromIsoDate } from './sale.mapper';
 import { RoutePlanService } from '../tournees/route-plan.service';
-import { teamOf } from './sale-team';
+import { teamOf } from '../sales-force/team-of';
 import { PackagingLedgerService } from '../packaging/packaging-ledger.service';
 import {
   carryPromotions,

@@ -15,11 +15,13 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { GeoCheckService } from '../geo/geo-check.service';
 import { type CurrentUserInfo } from '../auth/auth.types';
+import { ClockService } from '../clock/clock.service';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { type Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
+import { type FrozenTeam, teamOf } from '../sales-force/team-of';
 import { VehiclesService } from '../stock/vehicles.service';
 import { resolveTourneeSeller, tourneeSellerIds } from './tournee-scope';
 
@@ -60,7 +62,8 @@ const invalid = (rule: string, details: Record<string, unknown> = {}) =>
  * Visites (phase 16): append-only, never updated (the tenant extension refuses it). A
  * correction is a new visit pointing to the one it replaces; only the last of a chain
  * counts. The POST is idempotent (the mobile app replays). Each visit freezes the truck its
- * seller drove when it started (phase 36): a later driver change never rewrites it.
+ * seller drove when it started (phase 36) and, like a sale, his team when it is recorded
+ * (phase 40f): a later driver or team change never rewrites it.
  */
 @Injectable()
 export class VisitsService {
@@ -70,6 +73,7 @@ export class VisitsService {
     private readonly audit: AuditService,
     private readonly geo: GeoCheckService,
     private readonly vehicles: VehiclesService,
+    private readonly clock: ClockService,
   ) {}
 
   async create(input: CreateVisitInput, user: CurrentUserInfo): Promise<VisitDto> {
@@ -93,6 +97,11 @@ export class VisitsService {
           ? corrected.vehicleId
           : await this.vehicles.vehicleOfUserAt(sellerId, startedAt, tx);
       await this.checkRoute(tx, input.routeId, sellerId, vehicleId);
+      // A correction keeps the team of the visit it replaces, also when that one has none
+      // frozen (recorded before phase 40f): correcting never moves a figure between teams.
+      const team: FrozenTeam & { teamFrozenAt: Date | null } = corrected
+        ? corrected.team
+        : { ...(await teamOf(tx, sellerId)), teamFrozenAt: this.clock.now() };
       const v = await tx.visit.create({
         data: {
           tenantId: tenantContext.requireTenantId(),
@@ -109,6 +118,7 @@ export class VisitsService {
           orderId: input.orderId,
           paymentId: input.paymentId,
           correctsVisitId: input.correctsVisitId,
+          ...team,
           createdBy: user.id,
         },
       });
@@ -116,7 +126,7 @@ export class VisitsService {
         action: input.correctsVisitId ? 'VISIT_CORRECTED' : 'VISIT_RECORDED',
         entity: 'Visit',
         entityId: v.id,
-        after: { ...input, geo: undefined, sellerId, vehicleId },
+        after: { ...input, geo: undefined, sellerId, vehicleId, ...team },
       });
       const geoCheck = await this.geo.checkInTx(tx, {
         refType: GeoRefType.VISIT,
@@ -203,7 +213,10 @@ export class VisitsService {
     input: CreateVisitInput,
     sellerId: string,
   ): Promise<{
-    corrected: { vehicleId: string | null } | null;
+    corrected: {
+      vehicleId: string | null;
+      team: FrozenTeam & { teamFrozenAt: Date | null };
+    } | null;
     saleLeft: { vehicleId: string | null } | null;
   }> {
     let saleLeft: { vehicleId: string | null } | null = null;
@@ -252,9 +265,15 @@ export class VisitsService {
     if (input.correctsVisitId) {
       // Locked so two corrections of the same visit cannot both pass the check.
       const rows = await tx.$queryRaw<
-        { sellerId: string; clientId: string; vehicleId: string | null }[]
+        ({
+          sellerId: string;
+          clientId: string;
+          vehicleId: string | null;
+          teamFrozenAt: Date | null;
+        } & FrozenTeam)[]
       >`
-        SELECT "sellerId", "clientId", "vehicleId" FROM visits
+        SELECT "sellerId", "clientId", "vehicleId", "supervisorId", "areaManagerId", "teamFrozenAt"
+        FROM visits
         WHERE id = ${input.correctsVisitId}::uuid
           AND "tenantId" = ${tenantContext.requireTenantId()}::uuid
         FOR UPDATE`;
@@ -267,7 +286,11 @@ export class VisitsService {
         select: { id: true },
       });
       if (already) throw invalid('already_corrected', { visitId: already.id });
-      return { corrected: { vehicleId: target.vehicleId }, saleLeft };
+      const { vehicleId, supervisorId, areaManagerId, teamFrozenAt } = target;
+      return {
+        corrected: { vehicleId, team: { supervisorId, areaManagerId, teamFrozenAt } },
+        saleLeft,
+      };
     }
     return { corrected: null, saleLeft };
   }

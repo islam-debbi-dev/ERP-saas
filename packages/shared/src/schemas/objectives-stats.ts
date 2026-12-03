@@ -58,6 +58,11 @@ export interface ObjectiveActivityDto {
   visitsDone: string;
   /** Visits with a sale or an order. */
   visitsProductive: string;
+  /**
+   * Visits from before phase 40f (no frozen team) are in this team's or area's visits or days
+   * worked, counted by today's hierarchy. Always false for a member alone and the company.
+   */
+  visitsEstimated: boolean;
   /** Nb BL / visites réalisées (SVP "taux de succès"). */
   successRate: string | null;
   /** Productives / réalisées. */

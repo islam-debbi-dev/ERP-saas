@@ -538,6 +538,9 @@ export class ObjectivesStatsService {
       visitsPlanned: val(cells, 'visitsPlanned'),
       visitsDone: done,
       visitsProductive: val(cells, 'visitsSuccess'),
+      visitsEstimated: (['visitsDone', 'visitsSuccess', 'daysWorked'] as const).some(
+        (m) => cellOf(cells, m)?.estimated,
+      ),
       successRate: successRateSvp(nbBl, done),
       productiveRate: productiveVisitsRate(val(cells, 'visitsSuccess'), done),
       coverage: coverageRate(done, val(cells, 'visitsPlanned')),
