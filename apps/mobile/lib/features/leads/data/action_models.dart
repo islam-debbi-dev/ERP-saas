@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../routes/data/route_days.dart';
+import '../../stats/data/post_models.dart';
 import '../../team/data/team_members.dart';
 
 /// What the superviseur's four actions read (phase 40g task 05): field zones
@@ -231,6 +232,17 @@ class TargetCell extends Equatable {
   List<Object?> get props => [caisses, da, nbBl];
 }
 
+/// `TargetCarrierDto` (`VEHICLE` or `ZONE`) as a [PostCarrier]; the holder is
+/// the row's person, set by the screen.
+PostCarrier? _carrierOn(Object? v) {
+  if (v is! Map<String, dynamic>) return null;
+  return PostCarrier(
+    kind: v['kind'] == 'VEHICLE' ? 'vehicle' : 'post',
+    id: v['id'] as String?,
+    label: v['label'] as String? ?? '',
+  );
+}
+
 Map<String, TargetCell> _cells(Object? v) => {
   for (final e in (v as Map<String, dynamic>? ?? const {}).entries)
     e.key: TargetCell.fromJson(e.value as Map<String, dynamic>),
@@ -286,6 +298,7 @@ class TargetsRow extends Equatable {
     required this.fullName,
     required this.role,
     this.team = false,
+    this.on,
     this.cells = const {},
   });
 
@@ -293,6 +306,10 @@ class TargetsRow extends Equatable {
   final String fullName;
   final String role;
   final bool team;
+
+  /// Phase 41a: the truck (seller line) or post (team line) the cells are
+  /// written on; null when the person has none.
+  final PostCarrier? on;
 
   /// Only the columns that hold a value.
   final Map<String, TargetCell> cells;
@@ -302,11 +319,12 @@ class TargetsRow extends Equatable {
     fullName: j['fullName'] as String,
     role: j['role'] as String,
     team: j['team'] as bool? ?? false,
+    on: _carrierOn(j['on']),
     cells: _cells(j['cells']),
   );
 
   @override
-  List<Object?> get props => [id, fullName, role, team, cells];
+  List<Object?> get props => [id, fullName, role, team, on, cells];
 }
 
 /// `TargetsGridDto` of `GET /targets?period=`.

@@ -1061,5 +1061,18 @@
     "targets_changed": "Quelqu'un d'autre a enregistré ces objectifs. Ils ont été rechargés : refaites vos changements.",
     "targets_not_in_grid": "Ce membre n'est pas dans votre grille d'objectifs pour ce mois.",
     "targets_none": "Pas d'objectif"
+  },
+  "post": {
+    "vacant": "Poste vacant",
+    "by_carrier": "Par camion et poste",
+    "by_person": "Par personne",
+    "switch_help": "Choisissez ce que les cartes montrent : le camion ou le poste, ou la personne.",
+    "top_trucks": "Top camions",
+    "top_supervisor_posts": "Top postes superviseur",
+    "top_help": "Classés par % de l'objectif, puis par chiffre d'affaires.",
+    "holds_title": "Poste et camion actuels",
+    "holds_post_city": "Poste superviseur",
+    "holds_post_area": "Poste chef de zone",
+    "holds_truck": "Camion"
   }
 }

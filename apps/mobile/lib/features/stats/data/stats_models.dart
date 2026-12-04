@@ -1,6 +1,8 @@
 import 'package:decimal/decimal.dart';
 import 'package:equatable/equatable.dart';
 
+import 'post_models.dart';
+
 /// The figures of phase 40e and 40f as the API sends them
 /// (`packages/shared/src/schemas/{kpi-stats,objectives-stats}.ts`). The API
 /// computes every sum, percent, prevision and state; the app parses the
@@ -279,6 +281,7 @@ class HomePerson extends Equatable {
     this.link,
     this.topProducts = const [],
     this.moreProducts = false,
+    this.carrier,
   });
 
   final String? id;
@@ -296,6 +299,9 @@ class HomePerson extends Equatable {
   final Decimal nbBl;
   final Decimal daysWorked;
   final String? link;
+
+  /// Phase 41b: the truck or post the row is about; null on an older API.
+  final PostCarrier? carrier;
 
   /// Member cards only (empty on a ranking line).
   final List<HomeProduct> topProducts;
@@ -317,6 +323,7 @@ class HomePerson extends Equatable {
     link: j['link'] as String?,
     topProducts: _list(j['topProducts'], HomeProduct.fromJson),
     moreProducts: j['moreProducts'] as bool? ?? false,
+    carrier: PostCarrier.fromJson(j['carrier']),
   );
 
   @override
@@ -325,6 +332,7 @@ class HomePerson extends Equatable {
     fullName,
     role,
     kind,
+    carrier,
     target,
     visitsDone,
     visitsPlanned,
@@ -709,6 +717,7 @@ class MemberStats extends Equatable {
     required this.period,
     required this.member,
     required this.calendar,
+    this.holds = MemberHolds.none,
     this.targetsAvailable = false,
     this.cards = const [],
     this.products = const [],
@@ -718,6 +727,9 @@ class MemberStats extends Equatable {
   final String period;
   final HomePerson member;
   final StatsCalendar calendar;
+
+  /// Phase 41b: the posts and the truck he holds now.
+  final MemberHolds holds;
   final bool targetsAvailable;
   final List<KpiCardData> cards;
   final List<ObjectiveRow> products;
@@ -727,6 +739,7 @@ class MemberStats extends Equatable {
     period: j['period'] as String,
     member: HomePerson.fromJson(_map(j['member'])),
     calendar: StatsCalendar.fromJson(_map(j['calendar'])),
+    holds: MemberHolds.fromJson(j['holds']),
     targetsAvailable: j['targetsAvailable'] as bool? ?? false,
     cards: _list(j['cards'], KpiCardData.fromJson),
     products: _list(j['products'], ObjectiveRow.fromJson),
@@ -738,6 +751,7 @@ class MemberStats extends Equatable {
     period,
     member,
     calendar,
+    holds,
     targetsAvailable,
     cards,
     products,
