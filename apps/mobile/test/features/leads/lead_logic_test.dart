@@ -81,8 +81,13 @@ void main() {
         const LeadLink(LeadLinkKind.clientsWithoutCommune),
       );
       expect(
-        mapLeadLink('/equipe/ecb8c12e?period=2027-03'),
-        const LeadLink(LeadLinkKind.member, id: 'ecb8c12e'),
+        mapLeadLink(
+          '/equipe/ecb8c12e-a95c-40aa-9e51-41828c46488f?period=2027-03',
+        ),
+        const LeadLink(
+          LeadLinkKind.member,
+          id: 'ecb8c12e-a95c-40aa-9e51-41828c46488f',
+        ),
       );
     });
 
@@ -90,6 +95,20 @@ void main() {
       expect(mapLeadLink(null), isNull);
       expect(mapLeadLink('/statistiques/kpi/caTtc?period=2027-03'), isNull);
       expect(mapLeadLink('/equipe/'), isNull);
+    });
+
+    // Task 07 (security F1): the id becomes a router path and an API path,
+    // so only a UUID is taken; anything else is not tappable.
+    test('a member link whose id is not a UUID maps to nothing', () {
+      for (final link in [
+        '/equipe/ecb8c12e?period=2027-03',
+        '/equipe/x%3Fperiod%3D1990-01',
+        '/equipe/..%2F..%2Fusers',
+        '/equipe/ecb8c12e-a95c-40aa-9e51-41828c46488f%2F..',
+        '/equipe/ecb8c12e-a95c-40aa-9e51-41828c46488fx',
+      ]) {
+        expect(mapLeadLink(link), isNull, reason: link);
+      }
     });
   });
 

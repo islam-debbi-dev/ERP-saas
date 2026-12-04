@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../core/models/erp_codes.dart';
+import '../../assistant/logic/assistant_links.dart';
 import '../../stats/data/stats_models.dart';
 import '../data/lead_models.dart';
 
@@ -60,8 +61,11 @@ LeadLink? mapLeadLink(String? link) {
   if (seg.length == 2 && seg[0] == 'clients' && seg[1] == 'sans-commune') {
     return const LeadLink(LeadLinkKind.clientsWithoutCommune);
   }
+  // The id becomes a router path and an API path: a UUID only, else no tap.
   if (seg.length == 2 && seg[0] == 'equipe') {
-    return LeadLink(LeadLinkKind.member, id: seg[1]);
+    return AssistantLinks.uuid.hasMatch(seg[1])
+        ? LeadLink(LeadLinkKind.member, id: seg[1])
+        : null;
   }
   return null;
 }

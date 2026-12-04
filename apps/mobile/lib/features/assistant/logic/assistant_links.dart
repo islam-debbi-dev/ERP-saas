@@ -46,7 +46,8 @@ class WebTarget extends LinkTarget {
 class AssistantLinks {
   AssistantLinks._();
 
-  static final _uuid = RegExp(
+  /// A UUID as the API writes ids (the lead links reuse it).
+  static final uuid = RegExp(
     r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
     caseSensitive: false,
   );
@@ -73,7 +74,7 @@ class AssistantLinks {
     final seller = role == Role.seller;
     final livreur = role == Role.livreur;
     final prevendeur = role == Role.prevendeur;
-    final id = parts.length == 2 && _uuid.hasMatch(parts[1]) ? parts[1] : null;
+    final id = parts.length == 2 && uuid.hasMatch(parts[1]) ? parts[1] : null;
 
     LinkTarget? route(String path) =>
         RoleScreens.allows(user, path) ? AppRouteTarget(path) : null;
