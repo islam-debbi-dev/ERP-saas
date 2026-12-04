@@ -63,6 +63,10 @@ class _MemberTargetsScreenState extends State<MemberTargetsScreen> {
   ApiError? _loadError;
   bool _loading = true;
 
+  /// Bumped by each load: only the answer of the latest one is used, so a
+  /// late answer of a month he left never fills the month on screen.
+  int _loadSeq = 0;
+
   /// Typed values by `targetKey`; cleared on every load.
   final Map<String, String> _edits = {};
   final Map<String, TextEditingController> _controllers = {};
@@ -87,9 +91,11 @@ class _MemberTargetsScreenState extends State<MemberTargetsScreen> {
   }
 
   Future<void> _load() async {
+    final seq = ++_loadSeq;
+    final asked = _period;
     setState(() => _loading = true);
-    final r = await _repo.targets(_period);
-    if (!mounted) return;
+    final r = await _repo.targets(asked);
+    if (!mounted || seq != _loadSeq || asked != _period) return;
     setState(() {
       _loading = false;
       switch (r) {
@@ -258,6 +264,11 @@ class _MemberTargetsScreenState extends State<MemberTargetsScreen> {
             child: MonthPickerBar(
               period: _period,
               current: current,
+              // A save is for the month on screen: no month change meanwhile.
+              // While a month loads the arrows stay on and a late answer is
+              // dropped instead (see _loadSeq), so a slow network never
+              // locks him on a month.
+              enabled: !_saving,
               onChange: _changeMonth,
             ),
           ),

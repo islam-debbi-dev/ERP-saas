@@ -40,11 +40,15 @@ class MonthPickerBar extends StatelessWidget {
     required this.period,
     required this.current,
     required this.onChange,
+    this.enabled = true,
   });
 
   final String period;
   final String current;
   final ValueChanged<String> onChange;
+
+  /// False while the screen must not change month (a save on its way).
+  final bool enabled;
 
   static String label(BuildContext context, String period) =>
       '${context.tr('lead.month_${LeadMonth.monthNumber(period)}')} '
@@ -52,7 +56,7 @@ class MonthPickerBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canNext = LeadMonth.canGoNext(period, current);
+    final canNext = enabled && LeadMonth.canGoNext(period, current);
     return Row(
       children: [
         IconButton(
@@ -61,7 +65,9 @@ class MonthPickerBar extends StatelessWidget {
           iconSize: 28,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           icon: const Icon(Icons.chevron_left),
-          onPressed: () => onChange(LeadMonth.previous(period)),
+          onPressed: enabled
+              ? () => onChange(LeadMonth.previous(period))
+              : null,
         ),
         Expanded(
           child: Column(
