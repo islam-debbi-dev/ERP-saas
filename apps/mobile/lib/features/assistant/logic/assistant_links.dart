@@ -72,6 +72,7 @@ class AssistantLinks {
     final role = user.role;
     final seller = role == Role.seller;
     final livreur = role == Role.livreur;
+    final prevendeur = role == Role.prevendeur;
     final id = parts.length == 2 && _uuid.hasMatch(parts[1]) ? parts[1] : null;
 
     LinkTarget? route(String path) =>
@@ -81,10 +82,11 @@ class AssistantLinks {
       case 'clients' when id != null:
         if (seller) return route('/seller/clients/$id');
         if (livreur) return route('/livreur/clients/$id');
+        if (prevendeur) return route('/prevendeur/clients/$id');
       case 'ventes' when id != null:
         if (seller || livreur) return SalePageTarget(id);
       case 'commandes' when id != null:
-        if (seller && user.hasFeature(Feature.tournees)) {
+        if ((seller || prevendeur) && user.hasFeature(Feature.tournees)) {
           return OrderPageTarget(id);
         }
         if (livreur) return route('/livreur/deliveries/$id');

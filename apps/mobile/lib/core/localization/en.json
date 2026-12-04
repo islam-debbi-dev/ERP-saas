@@ -146,7 +146,7 @@
   },
   "refusal": {
     "office_title": "Use the web dashboard",
-    "office_message": "The phone app is for sellers, delivery drivers, supervisors and storekeepers. Owners and managers work on the web dashboard.",
+    "office_message": "The phone app is for sellers, pre-sellers, delivery drivers, supervisors, area managers and storekeepers. Owners and managers work on the web dashboard.",
     "no_mobile_title": "App not included in your plan",
     "no_mobile_message": "Your company's plan does not include the mobile app. Ask your manager to change the plan.",
     "open_dashboard": "Open the dashboard",
@@ -158,7 +158,9 @@
     "SUPERVISOR": "Supervisor",
     "STOREKEEPER": "Storekeeper",
     "OWNER": "Owner",
-    "MANAGER": "Manager"
+    "MANAGER": "Manager",
+    "PREVENDEUR": "Pre-seller",
+    "AREA_MANAGER": "Area manager"
   },
   "settings": {
     "appearance": "Appearance",
@@ -180,7 +182,8 @@
     "loads": "Loads",
     "trucks": "Trucks",
     "inventory": "Stock count",
-    "coming_soon": "This screen comes in the next version."
+    "coming_soon": "This screen comes in the next version.",
+    "home": "Home"
   },
   "today": {
     "title": "Today",

@@ -146,7 +146,7 @@
   },
   "refusal": {
     "office_title": "Utilisez le tableau de bord web",
-    "office_message": "L'application mobile est faite pour les vendeurs, livreurs, superviseurs et magasiniers. Le gérant et le responsable travaillent sur le tableau de bord web.",
+    "office_message": "L'application mobile est faite pour les vendeurs, pré-vendeurs, livreurs, superviseurs, chefs de zone et magasiniers. Le gérant et le responsable travaillent sur le tableau de bord web.",
     "no_mobile_title": "Application non incluse dans votre offre",
     "no_mobile_message": "Votre offre n'inclut pas l'application mobile. Demandez à votre responsable de changer d'offre.",
     "open_dashboard": "Ouvrir le tableau de bord",
@@ -158,7 +158,9 @@
     "SUPERVISOR": "Superviseur",
     "STOREKEEPER": "Magasinier",
     "OWNER": "Gérant",
-    "MANAGER": "Responsable"
+    "MANAGER": "Responsable",
+    "PREVENDEUR": "Pré-vendeur",
+    "AREA_MANAGER": "Chef de zone"
   },
   "settings": {
     "appearance": "Apparence",
@@ -180,7 +182,8 @@
     "loads": "Chargements",
     "trucks": "Camions",
     "inventory": "Inventaire",
-    "coming_soon": "Cet écran arrive dans la prochaine version."
+    "coming_soon": "Cet écran arrive dans la prochaine version.",
+    "home": "Accueil"
   },
   "today": {
     "title": "Aujourd'hui",

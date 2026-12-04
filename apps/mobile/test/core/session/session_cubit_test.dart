@@ -140,7 +140,14 @@ void main() {
   });
 
   group('login', () {
-    for (final role in ['SELLER', 'LIVREUR', 'SUPERVISOR', 'STOREKEEPER']) {
+    for (final role in [
+      'SELLER',
+      'LIVREUR',
+      'SUPERVISOR',
+      'STOREKEEPER',
+      'PREVENDEUR',
+      'AREA_MANAGER',
+    ]) {
       test('$role signs in', () async {
         auth.loginResult = session(user(role));
         final error = await cubit.login('0555000001', 'secret123');
