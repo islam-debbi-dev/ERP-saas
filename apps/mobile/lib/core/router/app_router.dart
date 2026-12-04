@@ -36,6 +36,23 @@ String? sessionRedirect(SessionState session, String path) {
   }
 }
 
+/// Where a path with no screen sends the user: a signed in user to his
+/// home (a path under one of his tabs passes the redirect but may have no
+/// route, for example /prevendeur/more/payments); anyone else where the
+/// redirect sends them, the login at last.
+String unknownPathTarget(SessionState session) =>
+    session.status == SessionStatus.signedIn
+    ? RoleScreens.homeFor(session.user!)
+    : sessionRedirect(session, '/') ?? Routes.login;
+
+/// The router's answer to a path with no screen: never a page showing the
+/// raw path.
+void onUnknownPath(
+  BuildContext context,
+  GoRouterState state,
+  GoRouter router,
+) => router.go(unknownPathTarget(getIt<SessionCubit>().state));
+
 /// One shell per role, one branch per tab (hidden tabs keep their branch:
 /// the redirect refuses them and the bottom bar does not show them).
 List<RouteBase> _roleShells() => [
@@ -91,10 +108,7 @@ final GoRouter appRouter = GoRouter(
     ),
     ..._roleShells(),
   ],
-  errorBuilder: (context, state) => Scaffold(
-    appBar: AppBar(),
-    body: Center(child: Text(state.uri.path)),
-  ),
+  onException: onUnknownPath,
 );
 
 /// Re-runs the redirect when the session changes.
