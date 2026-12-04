@@ -430,6 +430,55 @@ Phase 40f freezes the supervisor and the chef de zone on each visit, and lets OW
 - a company target stays in `sales_targets` but the previous version does not show it: the company figure is again the sum of the teams;
 - the company copy of a month that has a company target ("Copier le mois dernier" for the whole company) most likely answers 500. A team copy works. Do not delete the row by hand: it is the user's target, and it comes back with phase 40f. Until then, copy team by team.
 
+### Posts and their history (phase 41a: **back up first**, migrate before the merge, backfill after)
+
+Phase 41a makes the post (a field zone) the key before the person. The migration (`20261204090000_posts_history`) adds the table `zone_responsible_assignments` (append-only, RLS), two empty columns and two indexes on `sales`, two empty columns and four indexes on `visits`, two empty columns on `sales_targets` with a new check and three partial unique indexes (the 40f company index is replaced by one that leaves truck and post rows out; the new one is built before the old one goes). No existing row changes. `orders` get no column: 40f froze no team on them.
+
+**Order:** back up, `db:deploy` on Neon, merge (API and web deploy), then back up again and run `db:backfill-posts` twice. The second run must print 0.
+
+1. **Outside working hours.** Creating the indexes blocks writes to `sales` and `visits`, the foreign keys lock `field_zones` and `warehouses` against writes for a moment, and the check locks `sales_targets`. There is no `lock_timeout`. The time it takes on the production data was not measured.
+2. Back up, check that the dump opens, then migrate:
+
+   ```bash
+   NEON_OWNER='postgresql://<owner>:<password>@<neon-direct-host>/<db>?sslmode=require'
+   NEON_APP='postgresql://<erp_app>:<password>@<neon-host>/<db>?sslmode=require'
+
+   # no backup, no migration
+   STAMP=$(date +%Y%m%d-%H%M%S); mkdir -p ~/backups/erp-neon/$STAMP
+   pg_dump "$NEON_OWNER" -Fc -f ~/backups/erp-neon/$STAMP/erp.dump
+   ls -lh ~/backups/erp-neon/$STAMP/erp.dump
+   pg_restore --list ~/backups/erp-neon/$STAMP/erp.dump | grep -c 'TABLE DATA'
+
+   DATABASE_URL_MIGRATE="$NEON_OWNER" DATABASE_URL="$NEON_APP" pnpm --filter @erp/api db:deploy
+   ```
+
+3. Check in the Neon SQL editor:
+
+   ```sql
+   SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY finished_at DESC LIMIT 3;
+   -- 20261204090000_posts_history is there, with a finished_at
+   ```
+
+4. Merge. The previous API keeps working on the migrated database (every new column is nullable and nothing reads them). The phase 41a API does **not** work without the migration: Prisma reads the new columns of `sales` and `visits`, so sales, visits and the statistics answer 500.
+5. When the API is live, back up again (step 2 without `db:deploy`), then run the backfill twice:
+
+   ```bash
+   pnpm --filter @erp/shared build && pnpm --filter @erp/api build   # reaches no database
+   DATABASE_URL_MIGRATE="$NEON_OWNER" DATABASE_URL="$NEON_APP" pnpm --filter @erp/api db:backfill-posts   # "Zones given the first row of their holder history: N."
+   DATABASE_URL_MIGRATE="$NEON_OWNER" DATABASE_URL="$NEON_APP" pnpm --filter @erp/api db:backfill-posts   # second run: 0
+   ```
+
+   It writes one row per zone that has a responsible and no history yet (deleted zones too): that responsible, from the zone's creation. A zone with any history row is never touched. A zone whose holder was changed through the 41a API before the backfill already has its rows (the change writes the same first row itself).
+
+```sql
+-- after step 5: every zone with a responsible has a history
+SELECT count(*) FROM field_zones z WHERE z."responsibleUserId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM zone_responsible_assignments a WHERE a."zoneId" = z.id);
+-- 0
+```
+
+**Rollback.** Put the previous API and web back and leave the migration in place: it is additive. Holder changes made through the previous version (zone edit) write no history row; the next backfill run gives such a zone a row only when it has none at all, so run the backfill again after the 41a API is back and check the history of the zones edited in between by hand. This was read in the code, not run.
+
 ## Database roles
 
 | Role | Used by | RLS |
