@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { type TargetCarrierDto } from './targets-grid';
 import { monthString } from './incentives';
 
 /**
@@ -49,6 +50,21 @@ export interface ObjectiveLineDto {
   landingPercent: string | null;
   /** The réalisation used a current caisse unit for lines older than 40e. */
   estimated: boolean;
+  /**
+   * Phase 41a: present when the objectif is a truck or post target. The line itself stays
+   * the row's own sales (the same figure on every screen, rows adding up to the total);
+   * `on` is the target's own achievement, on that truck's or post's sales whoever drove or
+   * held it.
+   */
+  on?: ObjectiveCarrierLineDto;
+}
+
+/** A truck's or post's achievement of its own target (phase 41a). */
+export interface ObjectiveCarrierLineDto extends TargetCarrierDto {
+  realisation: string;
+  percent: string | null;
+  landing: string | null;
+  landingPercent: string | null;
 }
 
 /** The visit and client figures of a scope or a row. */

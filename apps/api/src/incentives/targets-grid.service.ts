@@ -26,13 +26,18 @@ import {
   type TargetsGridQuery,
   type TargetsPeriodQuery,
   type TargetsRowDto,
+  type TargetCarrierDto,
+  type TransferTargetsResultDto,
+  algiersDay,
+  lineTarget,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { can } from '../auth/permissions';
 import { AppException } from '../common/app-exception';
 import { Prisma } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService, type Tx } from '../prisma/prisma.service';
+import { ClockService } from '../clock/clock.service';
 import { ScopeService } from '../sales-force/scope.service';
 import {
   assertPeriodOpen,
@@ -42,6 +47,13 @@ import {
   runPeriod,
   type TargetRow,
 } from './incentive-common';
+import {
+  carrierKey,
+  carriersOf,
+  carrierWhere,
+  COMPANY_ROW,
+  targetSubjectKey,
+} from './target-carriers';
 
 const TOTAL = 'total';
 const CAISSES = IncentiveMetric.CAISSES;
@@ -49,19 +61,23 @@ const CA_TTC = IncentiveMetric.CA_TTC;
 const NB_BL = IncentiveMetric.NB_BL;
 const GRID_METRICS = [...GRID_TARGET_METRICS] as string[];
 
-/** Who a target row or cell is for: a member, a lead's team, or the company (no id). */
-const subjectKey = (r: { userId: string | null; teamManagerId: string | null }): string =>
+/** Who a cell is for as typed: a member, a lead's team, or the company (no id). */
+const personKey = (r: { userId: string | null; teamManagerId: string | null }): string =>
   r.userId ? `u${r.userId}` : r.teamManagerId ? `t${r.teamManagerId}` : 'company';
 
 interface Cell {
   userId: string | null;
   teamManagerId: string | null;
+  /** The truck or post the line's targets live on (phase 41a); null: on the person. */
+  carrier: TargetCarrierDto | null;
   metric: IncentiveMetric;
   scope: MetricScope | null;
   key: string;
   value: string | null;
 }
-const subjectsOf = (cells: readonly Cell[]): string[] =>
+const subjectsOf = (
+  cells: readonly { userId: string | null; teamManagerId: string | null }[],
+): string[] =>
   cells.map((c) => c.userId ?? c.teamManagerId).filter((id): id is string => id !== null);
 
 const columnKeyOf = (scopeKeyValue: string): string => scopeKeyValue || TOTAL;
@@ -110,6 +126,7 @@ export class TargetsGridService {
     private readonly prisma: PrismaService,
     private readonly scope: ScopeService,
     private readonly audit: AuditService,
+    private readonly clock: ClockService,
   ) {}
 
   // ------------------------------------------------------------------ read
@@ -124,8 +141,10 @@ export class TargetsGridService {
     // Without TARGETS_EDIT: his own row, nothing else (the phase 18 read rule).
     if (!can(user, Permission.TARGETS_EDIT)) {
       const team = isTeamLead(user.role);
+      const on = (await carriersOf(db, [user])).get(user.id) ?? null;
+      const person = team ? { teamManagerId: user.id } : { userId: user.id };
       const targets = await this.targetsOf(periodStart, columnKeys, {
-        ...(team ? { teamManagerId: user.id } : { userId: user.id }),
+        OR: [person, ...(on ? [carrierWhere(on)] : [])],
       });
       return {
         period: query.period,
@@ -140,7 +159,8 @@ export class TargetsGridService {
             team,
             group: null,
             under: null,
-            cells: cellsOf(targets, () => true),
+            on,
+            cells: lineCells(targets, { id: user.id, team, on }),
           },
         ],
         received: null,
@@ -186,42 +206,62 @@ export class TargetsGridService {
           })),
         ];
 
+    const carriers = await carriersOf(db, [...rowUsers, ...(lead ? [lead] : [])]);
+    const leadOn = lead ? (carriers.get(lead.id) ?? null) : null;
     const memberIds = rowUsers.filter((u) => !u.team).map((u) => u.id);
     const teamIds = rowUsers.filter((u) => u.team).map((u) => u.id);
+    const vehicleIds = [...carriers.values()].filter((c) => c.kind === 'VEHICLE').map((c) => c.id);
+    const zoneIds = [...carriers.values()].filter((c) => c.kind === 'ZONE').map((c) => c.id);
     const targets = await this.targetsOf(periodStart, columnKeys, {
       OR: [
         ...(memberIds.length ? [{ userId: { in: memberIds } }] : []),
         ...(teamIds.length ? [{ teamManagerId: { in: teamIds } }] : []),
         ...(lead ? [{ teamManagerId: lead.id }] : []),
-        ...(company ? [{ userId: null, teamManagerId: null }] : []),
+        ...(vehicleIds.length ? [{ vehicleId: { in: vehicleIds } }] : []),
+        ...(zoneIds.length ? [{ zoneId: { in: zoneIds } }] : []),
+        ...(company ? [COMPANY_ROW] : []),
       ],
     });
 
     const chefs = new Set(
       company ? rowUsers.filter((u) => u.role === Role.AREA_MANAGER).map((u) => u.id) : [],
     );
-    const rows: TargetsRowDto[] = rowUsers.map((u) => ({
-      id: u.id,
-      fullName: u.fullName,
-      role: u.role,
-      team: u.team,
-      group: u.group,
-      under: u.managerId && chefs.has(u.managerId) ? u.managerId : null,
-      cells: cellsOf(targets, (t) => (u.team ? t.teamManagerId === u.id : t.userId === u.id)),
-    }));
+    const rows: TargetsRowDto[] = rowUsers.map((u) => {
+      const on = carriers.get(u.id) ?? null;
+      return {
+        id: u.id,
+        fullName: u.fullName,
+        role: u.role,
+        team: u.team,
+        group: u.group,
+        under: u.managerId && chefs.has(u.managerId) ? u.managerId : null,
+        on,
+        cells: lineCells(targets, { id: u.id, team: u.team, on }),
+      };
+    });
 
     let received: Record<string, TargetCellDto> | null = null;
     let remaining: Record<string, TargetCellDto> | null = null;
     if (lead || company) {
-      received = cellsOf(targets, (t) =>
-        lead ? t.teamManagerId === lead.id : !t.userId && !t.teamManagerId,
-      );
+      received = lead
+        ? lineCells(targets, { id: lead.id, team: true, on: leadOn })
+        : cellsOf(targets, (t) => targetSubjectKey(t) === 'company');
       remaining = {};
+      // Two lines on one truck (a pré-vendeur linked to a seller's truck) share one target:
+      // it is counted once.
+      const counted = new Set<string>();
+      const once = rows.map((r) => {
+        if (!r.on) return true;
+        const key = carrierKey(r.on);
+        if (counted.has(key)) return false;
+        counted.add(key);
+        return true;
+      });
       const left = (key: string, fig: keyof TargetCellDto, total: string | null, dec: number) => {
-        const values = rows.map((r) => ({
+        const values = rows.map((r, i) => ({
           id: r.id,
           under: r.under,
-          value: r.cells[key]?.[fig] ?? null,
+          value: once[i] ? (r.cells[key]?.[fig] ?? null) : null,
         }));
         return company
           ? companyRemaining(total, values, dec)
@@ -252,7 +292,11 @@ export class TargetsGridService {
 
   // ------------------------------------------------------------------ write
 
-  /** Bulk upsert of cells; a null value clears one. All or nothing, one audit row. */
+  /**
+   * Bulk upsert of cells; a null value clears one. All or nothing, one audit row. A cell of
+   * a line with a truck or post (phase 41a) is written there, and the person's own value on
+   * the same cell is taken away: the line then shows one value, the truck's or the post's.
+   */
   async put(
     query: TargetsPeriodQuery,
     input: PutTargets,
@@ -262,33 +306,55 @@ export class TargetsGridService {
     const period = runPeriod(query.period, IncentivePeriod.MONTH);
     const periodStart = fromDay(period.firstDay);
 
-    const cells = input.cells.map((c): Cell => ({
+    const typed = input.cells.map((c) => ({
       userId: c.userId ?? null,
       teamManagerId: c.teamManagerId ?? null,
-      metric: c.metric,
-      scope: c.scope,
-      key: scopeKey(c.scope),
-      value: c.value,
     }));
-    const seen = new Set<string>();
-    for (const c of cells) {
-      const id = `${subjectKey(c)}|${c.metric}|${c.key}`;
-      if (seen.has(id)) {
-        throw new AppException(ErrorCode.VALIDATION_FAILED, 'The same cell is sent twice', {
-          issues: [{ path: 'cells', message: 'duplicate_cell' }],
-        });
-      }
-      seen.add(id);
-    }
-    if (editScope !== null && cells.some((c) => subjectKey(c) === 'company')) {
+    if (editScope !== null && typed.some((c) => personKey(c) === 'company')) {
       throw new AppException(ErrorCode.FORBIDDEN, 'The company target is for the office');
     }
-    this.scope.assertTargetSubjects(editScope, subjectsOf(cells));
+    this.scope.assertTargetSubjects(editScope, subjectsOf(typed));
 
-    return onceMoreOnClash(() => this.writeCells(query, period, periodStart, cells, user));
+    return onceMoreOnClash(() =>
+      this.prisma.db.$transaction(async (tx) => {
+        const carriers = await this.carriersOfSubjects(tx, subjectsOf(typed));
+        const cells = input.cells.map((c, i): Cell => {
+          const subject = typed[i]!.userId ?? typed[i]!.teamManagerId;
+          return {
+            ...typed[i]!,
+            carrier: subject ? (carriers.get(subject) ?? null) : null,
+            metric: c.metric,
+            scope: c.scope,
+            key: scopeKey(c.scope),
+            value: c.value,
+          };
+        });
+        const seen = new Set<string>();
+        for (const c of cells) {
+          const id = `${c.carrier ? carrierKey(c.carrier) : personKey(c)}|${c.metric}|${c.key}`;
+          if (seen.has(id)) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED, 'The same cell is sent twice', {
+              issues: [{ path: 'cells', message: 'duplicate_cell' }],
+            });
+          }
+          seen.add(id);
+        }
+        return this.writeCells(tx, query, period, periodStart, cells, user);
+      }),
+    );
   }
 
-  private writeCells(
+  /** The truck or post of each line subject (live users only; others are refused later). */
+  private async carriersOfSubjects(db: Db, ids: readonly string[]) {
+    const people = await db.user.findMany({
+      where: { id: { in: [...new Set(ids)] }, deletedAt: null },
+      select: { id: true, role: true },
+    });
+    return carriersOf(db, people);
+  }
+
+  private async writeCells(
+    tx: Tx,
     query: TargetsPeriodQuery,
     period: ReturnType<typeof runPeriod>,
     periodStart: Date,
@@ -296,107 +362,129 @@ export class TargetsGridService {
     user: CurrentUserInfo,
   ): Promise<PutTargetsResultDto> {
     const tenantId = requireTenant();
-    return this.prisma.db.$transaction(async (tx) => {
-      await assertPeriodOpen(tx, period.firstDay, period.lastDay);
-      await this.assertLiveUsers(tx, subjectsOf(cells));
-      await this.assertLiveScopes(
-        tx,
-        cells.map((c) => c.scope),
-      );
-      const rows = await this.gridRows(tx);
-      const off = cells.find(
-        (c) =>
-          (c.userId !== null && !rows.members.has(c.userId)) ||
-          (c.teamManagerId !== null && !rows.teams.has(c.teamManagerId)),
-      );
-      if (off) {
-        throw new AppException(ErrorCode.VALIDATION_FAILED, 'Not a row of the targets grid', {
-          issues: [
-            {
-              path: off.teamManagerId ? 'teamManagerId' : 'userId',
-              message: off.teamManagerId ? 'not_team_lead' : 'not_grid_member',
-            },
-          ],
-          subjectId: off.userId ?? off.teamManagerId,
-        });
-      }
-      const existing = await tx.salesTarget.findMany({
-        where: {
-          periodStart,
-          metric: { in: GRID_METRICS },
-          scopeKey: { in: [...new Set(cells.map((c) => c.key))] },
-          OR: [
-            { userId: { in: subjectsOf(cells.filter((c) => c.userId)) } },
-            { teamManagerId: { in: subjectsOf(cells.filter((c) => c.teamManagerId)) } },
-            { userId: null, teamManagerId: null },
-          ],
-        },
+    await assertPeriodOpen(tx, period.firstDay, period.lastDay);
+    await this.assertLiveUsers(tx, subjectsOf(cells));
+    await this.assertLiveScopes(
+      tx,
+      cells.map((c) => c.scope),
+    );
+    const rows = await this.gridRows(tx);
+    const off = cells.find(
+      (c) =>
+        (c.userId !== null && !rows.members.has(c.userId)) ||
+        (c.teamManagerId !== null && !rows.teams.has(c.teamManagerId)),
+    );
+    if (off) {
+      throw new AppException(ErrorCode.VALIDATION_FAILED, 'Not a row of the targets grid', {
+        issues: [
+          {
+            path: off.teamManagerId ? 'teamManagerId' : 'userId',
+            message: off.teamManagerId ? 'not_team_lead' : 'not_grid_member',
+          },
+        ],
+        subjectId: off.userId ?? off.teamManagerId,
       });
-      const result: PutTargetsResultDto = { created: 0, updated: 0, removed: 0 };
-      const changes: {
-        /** null with `company: true` for the company's own target. */
-        subject: string | null;
-        team: boolean;
-        company?: true;
-        metric: string;
-        scope: MetricScope | null;
-        before: string | null;
-        after: string | null;
-      }[] = [];
-      for (const c of cells) {
-        const row = existing.find(
-          (e) => e.metric === c.metric && e.scopeKey === c.key && subjectKey(e) === subjectKey(c),
-        );
-        const before = row ? fixed(c.metric, row.targetValue.toString()) : null;
-        const after = c.value === null ? null : fixed(c.metric, c.value);
-        if (before === after) continue;
-        if (c.value === null) {
-          await tx.salesTarget.delete({ where: { id: row!.id } });
+    }
+    const on = cells.map((c) => c.carrier).filter((c): c is TargetCarrierDto => c !== null);
+    const existing = await tx.salesTarget.findMany({
+      where: {
+        periodStart,
+        metric: { in: GRID_METRICS },
+        scopeKey: { in: [...new Set(cells.map((c) => c.key))] },
+        OR: [
+          { userId: { in: subjectsOf(cells.filter((c) => c.userId)) } },
+          { teamManagerId: { in: subjectsOf(cells.filter((c) => c.teamManagerId)) } },
+          {
+            vehicleId: { in: on.filter((c) => c.kind === 'VEHICLE').map((c) => c.id) },
+          },
+          { zoneId: { in: on.filter((c) => c.kind === 'ZONE').map((c) => c.id) } },
+          COMPANY_ROW,
+        ],
+      },
+    });
+    const result: PutTargetsResultDto = { created: 0, updated: 0, removed: 0 };
+    const changes: {
+      /** null with `company: true` for the company's own target. */
+      subject: string | null;
+      team: boolean;
+      company?: true;
+      /** Phase 41a: the truck or post the cell is written on. */
+      on?: { kind: TargetCarrierDto['kind']; id: string };
+      metric: string;
+      scope: MetricScope | null;
+      before: string | null;
+      after: string | null;
+    }[] = [];
+    const find = (c: Cell, key: string) =>
+      existing.find(
+        (e) => e.metric === c.metric && e.scopeKey === c.key && targetSubjectKey(e) === key,
+      );
+    for (const c of cells) {
+      const own = find(c, personKey(c));
+      const carried = c.carrier ? find(c, carrierKey(c.carrier)) : undefined;
+      // The row the line shows, and the person row a truck or post target takes over.
+      const row = c.carrier ? carried : own;
+      const shown = lineTarget(carried, own).value;
+      const before = shown ? fixed(c.metric, shown.targetValue.toString()) : null;
+      const after = c.value === null ? null : fixed(c.metric, c.value);
+      const stale = c.carrier ? own : undefined;
+      if (before === after && !stale) continue;
+      if (stale) {
+        await tx.salesTarget.delete({ where: { id: stale.id } });
+        if (c.value === null || row) result.removed++;
+      }
+      if (c.value === null) {
+        if (row) {
+          await tx.salesTarget.delete({ where: { id: row.id } });
           result.removed++;
-        } else if (row) {
+        }
+      } else if (row) {
+        if (fixed(c.metric, row.targetValue.toString()) !== after) {
           await tx.salesTarget.update({
             where: { id: row.id },
             data: { targetValue: c.value, updatedBy: user.id },
           });
           result.updated++;
-        } else {
-          await tx.salesTarget.create({
-            data: {
-              tenantId,
-              periodStart,
-              userId: c.userId,
-              teamManagerId: c.teamManagerId,
-              metric: c.metric,
-              scopeKey: c.key,
-              brandId: c.scope?.brandId ?? null,
-              categoryId: c.scope?.categoryId ?? null,
-              productId: c.scope?.productId ?? null,
-              targetValue: c.value,
-              createdBy: user.id,
-              updatedBy: user.id,
-            },
-          });
-          result.created++;
         }
-        changes.push({
-          subject: c.userId ?? c.teamManagerId,
-          team: c.teamManagerId !== null,
-          ...(subjectKey(c) === 'company' ? { company: true as const } : {}),
-          metric: c.metric,
-          scope: c.scope,
-          before,
-          after,
+      } else {
+        await tx.salesTarget.create({
+          data: {
+            tenantId,
+            periodStart,
+            ...(c.carrier
+              ? carrierWhere(c.carrier)
+              : { userId: c.userId, teamManagerId: c.teamManagerId }),
+            metric: c.metric,
+            scopeKey: c.key,
+            brandId: c.scope?.brandId ?? null,
+            categoryId: c.scope?.categoryId ?? null,
+            productId: c.scope?.productId ?? null,
+            targetValue: c.value,
+            createdBy: user.id,
+            updatedBy: user.id,
+          },
         });
+        result.created++;
       }
-      if (changes.length > 0) {
-        await this.audit.log(tx, {
-          action: 'TARGETS_GRID_SAVED',
-          entity: 'SalesTarget',
-          after: { period: query.period, ...result, changes },
-        });
-      }
-      return result;
-    });
+      changes.push({
+        subject: c.userId ?? c.teamManagerId,
+        team: c.teamManagerId !== null,
+        ...(personKey(c) === 'company' ? { company: true as const } : {}),
+        ...(c.carrier ? { on: { kind: c.carrier.kind, id: c.carrier.id } } : {}),
+        metric: c.metric,
+        scope: c.scope,
+        before,
+        after,
+      });
+    }
+    if (changes.length > 0) {
+      await this.audit.log(tx, {
+        action: 'TARGETS_GRID_SAVED',
+        entity: 'SalesTarget',
+        after: { period: query.period, ...result, changes },
+      });
+    }
+    return result;
   }
 
   /**
@@ -429,26 +517,58 @@ export class TargetsGridService {
     const tenantId = requireTenant();
     return this.prisma.db.$transaction(async (tx) => {
       await assertPeriodOpen(tx, target.firstDay, target.lastDay);
-      const rows = await tx.salesTarget.findMany({
+      // The lines in scope and, phase 41a, the truck or post each one is on today.
+      const people = await tx.user.findMany({
+        where: {
+          deletedAt: null,
+          role: { in: [...TEAM_LEAD_ROLES, ...FIELD_SELLER_ROLES] },
+          ...(allowed ? { id: { in: [...allowed] } } : {}),
+        },
+        select: { id: true, role: true },
+      });
+      const carriers = await carriersOf(tx, people);
+      const on = [...carriers.values()];
+      const found = await tx.salesTarget.findMany({
         where: {
           periodStart: fromDay(source.firstDay),
           metric: { in: GRID_METRICS },
           ...(allowed
-            ? { OR: [{ userId: { in: [...allowed] } }, { teamManagerId: { in: [...allowed] } }] }
+            ? {
+                OR: [
+                  { userId: { in: [...allowed] } },
+                  { teamManagerId: { in: [...allowed] } },
+                  { vehicleId: { in: on.filter((c) => c.kind === 'VEHICLE').map((c) => c.id) } },
+                  { zoneId: { in: on.filter((c) => c.kind === 'ZONE').map((c) => c.id) } },
+                ],
+              }
             : {}),
         },
         orderBy: [{ createdAt: 'asc' }],
       });
+      // A truck or post row first: it wins over a person row landing on the same cell.
+      const rows = [
+        ...found.filter((r) => r.vehicleId || r.zoneId),
+        ...found.filter((r) => !r.vehicleId && !r.zoneId),
+      ];
       const taken = await tx.salesTarget.findMany({
         where: { periodStart: fromDay(target.firstDay), metric: { in: GRID_METRICS } },
-        select: { userId: true, teamManagerId: true, metric: true, scopeKey: true },
+        select: {
+          userId: true,
+          teamManagerId: true,
+          vehicleId: true,
+          zoneId: true,
+          metric: true,
+          scopeKey: true,
+        },
       });
       const idOf = (r: {
         userId: string | null;
         teamManagerId: string | null;
+        vehicleId: string | null;
+        zoneId: string | null;
         metric: string;
         scopeKey: string;
-      }) => `${subjectKey(r)}|${r.metric}|${r.scopeKey}`;
+      }) => `${targetSubjectKey(r)}|${r.metric}|${r.scopeKey}`;
       const filled = new Set(taken.map(idOf));
 
       const subjects = [
@@ -456,14 +576,22 @@ export class TargetsGridService {
           rows.map((r) => r.userId ?? r.teamManagerId).filter((id): id is string => id !== null),
         ),
       ];
-      const liveUsers = new Set(
-        (
-          await tx.user.findMany({
-            where: { id: { in: subjects }, deletedAt: null },
+      const ids = (k: 'vehicleId' | 'zoneId') =>
+        [...new Set(rows.map((r) => r[k]))].filter((v): v is string => v !== null);
+      const [liveUsers, liveTrucks, livePosts] = await Promise.all([
+        tx.user
+          .findMany({ where: { id: { in: subjects }, deletedAt: null }, select: { id: true } })
+          .then((r) => new Set(r.map((u) => u.id))),
+        tx.warehouse
+          .findMany({
+            where: { id: { in: ids('vehicleId') }, deletedAt: null, active: true },
             select: { id: true },
           })
-        ).map((u) => u.id),
-      );
+          .then((r) => new Set(r.map((v) => v.id))),
+        tx.fieldZone
+          .findMany({ where: { id: { in: ids('zoneId') }, deletedAt: null }, select: { id: true } })
+          .then((r) => new Set(r.map((z) => z.id))),
+      ]);
       const live = await this.liveScopeIds(tx, rows);
       const grid = await this.gridRows(tx);
 
@@ -475,10 +603,21 @@ export class TargetsGridService {
           (subject !== null &&
             (!liveUsers.has(subject) ||
               !(r.teamManagerId ? grid.teams : grid.members).has(subject))) ||
+          (r.vehicleId && !liveTrucks.has(r.vehicleId)) ||
+          (r.zoneId && !livePosts.has(r.zoneId)) ||
           (r.brandId && !live.brands.has(r.brandId)) ||
           (r.categoryId && !live.categories.has(r.categoryId)) ||
           (r.productId && !live.products.has(r.productId));
-        if (dead || filled.has(idOf(r))) {
+        // A person row of a line that is on a truck or a post now lands there.
+        const now = subject ? (carriers.get(subject) ?? null) : null;
+        const to = {
+          userId: now ? null : r.userId,
+          teamManagerId: now ? null : r.teamManagerId,
+          vehicleId: now ? (now.kind === 'VEHICLE' ? now.id : null) : r.vehicleId,
+          zoneId: now ? (now.kind === 'ZONE' ? now.id : null) : r.zoneId,
+        };
+        const id = idOf({ ...to, metric: r.metric, scopeKey: r.scopeKey });
+        if (dead || filled.has(id)) {
           skipped++;
           continue;
         }
@@ -486,8 +625,7 @@ export class TargetsGridService {
           data: {
             tenantId,
             periodStart: fromDay(target.firstDay),
-            userId: r.userId,
-            teamManagerId: r.teamManagerId,
+            ...to,
             metric: r.metric,
             scopeKey: r.scopeKey,
             brandId: r.brandId,
@@ -498,6 +636,7 @@ export class TargetsGridService {
             updatedBy: user.id,
           },
         });
+        filled.add(id);
         copied++;
       }
       if (copied > 0) {
@@ -515,6 +654,122 @@ export class TargetsGridService {
       }
       return { copied, skipped };
     });
+  }
+
+  /**
+   * "Transférer les objectifs du mois vers les postes" (phase 41a, OWNER and MANAGER): the
+   * current month's person targets of the grid figures go to the person's truck or post of
+   * today. Never overwrites: a cell the truck or post already has keeps its value and the
+   * person row stays (skipped). A person with no truck or post, or no longer active, keeps
+   * his row. A second run moves nothing. The bonus figures are never moved (the primes stay
+   * per person). One audit row when something moved.
+   */
+  async transfer(user: CurrentUserInfo): Promise<TransferTargetsResultDto> {
+    if (user.role !== Role.OWNER && user.role !== Role.MANAGER) {
+      throw new AppException(ErrorCode.FORBIDDEN, 'The transfer is for the office');
+    }
+    const month = algiersDay(this.clock.now()).slice(0, 7);
+    const period = runPeriod(month, IncentivePeriod.MONTH);
+    const periodStart = fromDay(period.firstDay);
+    const tenantId = requireTenant();
+    return onceMoreOnClash(() =>
+      this.prisma.db.$transaction(async (tx) => {
+        await assertPeriodOpen(tx, period.firstDay, period.lastDay);
+        const rows = await tx.salesTarget.findMany({
+          where: {
+            periodStart,
+            metric: { in: GRID_METRICS },
+            OR: [{ userId: { not: null } }, { teamManagerId: { not: null } }],
+          },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        });
+        const people = await tx.user.findMany({
+          where: {
+            id: { in: [...new Set(rows.map((r) => (r.userId ?? r.teamManagerId)!))] },
+            deletedAt: null,
+          },
+          select: { id: true, role: true },
+        });
+        const carriers = await carriersOf(tx, people);
+        const taken = new Set(
+          (
+            await tx.salesTarget.findMany({
+              where: {
+                periodStart,
+                metric: { in: GRID_METRICS },
+                OR: [{ vehicleId: { not: null } }, { zoneId: { not: null } }],
+              },
+              select: { vehicleId: true, zoneId: true, metric: true, scopeKey: true },
+            })
+          ).map(
+            (r) => `${r.vehicleId ? `v${r.vehicleId}` : `z${r.zoneId}`}|${r.metric}|${r.scopeKey}`,
+          ),
+        );
+        const result: TransferTargetsResultDto = {
+          period: month,
+          moved: 0,
+          skipped: 0,
+          withoutCarrier: 0,
+        };
+        const moves: {
+          subject: string;
+          team: boolean;
+          on: TargetCarrierDto;
+          metric: string;
+          scopeKey: string;
+          value: string;
+        }[] = [];
+        for (const r of rows) {
+          const subject = (r.userId ?? r.teamManagerId)!;
+          const on = carriers.get(subject);
+          // A lead's own personal cell (not a grid line) has no post to go to.
+          const fits = on && (r.teamManagerId ? on.kind === 'ZONE' : on.kind === 'VEHICLE');
+          if (!on || !fits) {
+            result.withoutCarrier++;
+            continue;
+          }
+          const id = `${carrierKey(on)}|${r.metric}|${r.scopeKey}`;
+          if (taken.has(id)) {
+            result.skipped++;
+            continue;
+          }
+          await tx.salesTarget.create({
+            data: {
+              tenantId,
+              periodStart,
+              ...carrierWhere(on),
+              metric: r.metric,
+              scopeKey: r.scopeKey,
+              brandId: r.brandId,
+              categoryId: r.categoryId,
+              productId: r.productId,
+              targetValue: r.targetValue,
+              createdBy: user.id,
+              updatedBy: user.id,
+            },
+          });
+          await tx.salesTarget.delete({ where: { id: r.id } });
+          taken.add(id);
+          result.moved++;
+          moves.push({
+            subject,
+            team: r.teamManagerId !== null,
+            on,
+            metric: r.metric,
+            scopeKey: r.scopeKey,
+            value: r.targetValue.toString(),
+          });
+        }
+        if (result.moved > 0) {
+          await this.audit.log(tx, {
+            action: 'TARGETS_TRANSFERRED',
+            entity: 'SalesTarget',
+            after: { ...result, moves },
+          });
+        }
+        return result;
+      }),
+    );
   }
 
   // ------------------------------------------------------------------ helpers
@@ -719,6 +974,30 @@ function cellsOf(
     if (t.metric === CAISSES) cell.caisses = fixed(CAISSES, t.targetValue.toString());
     if (t.metric === CA_TTC) cell.da = fixed(CA_TTC, t.targetValue.toString());
     if (t.metric === NB_BL) cell.nbBl = fixed(NB_BL, t.targetValue.toString());
+  }
+  return out;
+}
+
+/**
+ * The cells of one grid line (phase 41a): per column and figure, the truck or post target
+ * first, else the person's (`lineTarget`, the one precedence rule).
+ */
+function lineCells(
+  rows: readonly TargetRow[],
+  line: { id: string; team: boolean; on: TargetCarrierDto | null },
+): Record<string, TargetCellDto> {
+  const person = cellsOf(rows, (t) =>
+    line.team ? t.teamManagerId === line.id : t.userId === line.id,
+  );
+  const on = line.on;
+  if (!on) return person;
+  const carrier = cellsOf(rows, (t) =>
+    on.kind === 'VEHICLE' ? t.vehicleId === on.id : t.zoneId === on.id,
+  );
+  const out: Record<string, TargetCellDto> = {};
+  for (const key of new Set([...Object.keys(person), ...Object.keys(carrier)])) {
+    const fig = (f: keyof TargetCellDto) => lineTarget(carrier[key]?.[f], person[key]?.[f]).value;
+    out[key] = { caisses: fig('caisses'), da: fig('da'), nbBl: fig('nbBl') };
   }
   return out;
 }

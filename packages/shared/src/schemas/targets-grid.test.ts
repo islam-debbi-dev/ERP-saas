@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { copyTargetsSchema, putTargetsSchema } from './targets-grid';
+import { copyTargetsSchema, lineTarget, putTargetsSchema } from './targets-grid';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const PRODUCT = '22222222-2222-4222-8222-222222222222';
@@ -55,5 +55,22 @@ describe('copyTargetsSchema', () => {
     expect(copyTargetsSchema.safeParse({ from: '2026-11', to: '2026-12' }).success).toBe(true);
     expect(copyTargetsSchema.safeParse({ from: '2026-12', to: '2026-12' }).success).toBe(false);
     expect(copyTargetsSchema.safeParse({ from: '2026-13', to: '2026-12' }).success).toBe(false);
+  });
+});
+
+describe('lineTarget (phase 41a): the truck or post target first, else the person', () => {
+  it('takes the truck or post value when there is one, even 0', () => {
+    expect(lineTarget('12.000', '5.000')).toEqual({ value: '12.000', from: 'carrier' });
+    expect(lineTarget('0.000', '5.000')).toEqual({ value: '0.000', from: 'carrier' });
+  });
+
+  it('falls back on the person value: a month that has only person targets reads as before', () => {
+    expect(lineTarget(null, '5.000')).toEqual({ value: '5.000', from: 'person' });
+    expect(lineTarget(undefined, '5.000')).toEqual({ value: '5.000', from: 'person' });
+  });
+
+  it('gives nothing when neither has a value', () => {
+    expect(lineTarget(null, null)).toEqual({ value: null, from: null });
+    expect(lineTarget(undefined, undefined)).toEqual({ value: null, from: null });
   });
 });

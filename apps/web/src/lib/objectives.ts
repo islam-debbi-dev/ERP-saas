@@ -6,6 +6,7 @@ import {
   companyRemaining,
   daValueString,
   Feature,
+  isFieldSeller,
   money,
   nbBlValueString,
   type ObjectiveScope,
@@ -191,17 +192,40 @@ export function liveRemaining(
   const valid = (v: string): string | null =>
     v !== '' && isValidValue(fig, v) ? cleanValue(v) : null;
   const received = valid(currentValue(grid, edits, top, col, fig));
-  const rows = grid.rows.map((r) => ({
-    id: r.id,
-    under: r.under,
-    value: valid(currentValue(grid, edits, rowKeyOf(r), col, fig)),
-  }));
+  // Two lines on one truck share one target (phase 41a): it is counted once, as the API does.
+  const counted = new Set<string>();
+  const rows = grid.rows.map((r) => {
+    const carrier = r.on ? `${r.on.kind}:${r.on.id}` : null;
+    const first = carrier === null || !counted.has(carrier);
+    if (carrier) counted.add(carrier);
+    return {
+      id: r.id,
+      under: r.under,
+      value: first ? valid(currentValue(grid, edits, rowKeyOf(r), col, fig)) : null,
+    };
+  });
   if (top === 'company') return companyRemaining(received, rows, DECIMALS[fig]);
   return remainingToSplit(
     received,
     rows.map((r) => r.value),
     DECIMALS[fig],
   );
+}
+
+export type CarrierNoteKey = 'onTruck' | 'onPost' | 'noTruck' | 'noPost';
+
+/**
+ * The note under a grid line (phase 41a): its targets are on the truck (code) or the post
+ * (name); a vendeur or pré-vendeur without a truck, or a team without a post, stays on the
+ * person. null: no note (anyone else).
+ */
+export function carrierNote(
+  row: TargetsRowDto,
+): { key: CarrierNoteKey; label: string | null } | null {
+  if (row.on) return { key: row.on.kind === 'VEHICLE' ? 'onTruck' : 'onPost', label: row.on.label };
+  if (row.team) return { key: 'noPost', label: null };
+  if (isFieldSeller(row.role)) return { key: 'noTruck', label: null };
+  return null;
 }
 
 export interface ColumnNode {

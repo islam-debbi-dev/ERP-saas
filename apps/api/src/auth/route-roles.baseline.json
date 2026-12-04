@@ -114,6 +114,7 @@
   "GET /me/objectives": null,
   "GET /sales-targets": ["OWNER", "MANAGER", "SUPERVISOR", "AREA_MANAGER"],
   "PUT /sales-targets/bulk": ["OWNER", "MANAGER"],
+  "POST /targets/transfer": ["OWNER", "MANAGER"],
   "GET /clients/:id/packaging": [
     "OWNER",
     "MANAGER",

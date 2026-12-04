@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TargetsGridDto } from '@erp/shared';
 import {
+  carrierNote,
   cleanValue,
   columnTree,
   figuresOf,
@@ -47,9 +48,19 @@ const grid: TargetsGridDto = {
       team: false,
       group: null,
       under: null,
+      on: null,
       cells: { total: { caisses: '100.000', da: '500000.00', nbBl: null } },
     },
-    { id: B, fullName: 'Bob', role: 'SELLER', team: false, group: null, under: null, cells: {} },
+    {
+      id: B,
+      fullName: 'Bob',
+      role: 'SELLER',
+      team: false,
+      group: null,
+      under: null,
+      on: null,
+      cells: {},
+    },
   ],
   received: { total: { caisses: '300.000', da: '1000000.00', nbBl: null } },
   remaining: null,
@@ -132,6 +143,7 @@ describe('objectives grid model', () => {
       team: true,
       group: null,
       under,
+      on: null,
       cells: { total: { caisses, da: null, nbBl: null } },
     });
     const company: TargetsGridDto = {
@@ -177,5 +189,53 @@ describe('objectives grid model', () => {
     expect(formatFigure(null)).toBe('-');
     expect(formatFigure('1234.5', 2)).toBe('1 234,5');
     expect(cleanValue(' 1 234,5 ')).toBe('1234.5');
+  });
+});
+
+describe('carrierNote (phase 41a): where a line target lives', () => {
+  const base = grid.rows[0]!;
+  const TRUCK = '00000000-0000-4000-8000-00000000d001';
+  const POST = '00000000-0000-4000-8000-00000000e001';
+
+  it('names the truck of a seller line and the post of a team line', () => {
+    expect(
+      carrierNote({ ...base, on: { kind: 'VEHICLE', id: TRUCK, label: 'VAN-MIX-MSILA' } }),
+    ).toEqual({ key: 'onTruck', label: 'VAN-MIX-MSILA' });
+    expect(
+      carrierNote({
+        ...base,
+        role: 'SUPERVISOR',
+        team: true,
+        on: { kind: 'ZONE', id: POST, label: "M'Sila" },
+      }),
+    ).toEqual({ key: 'onPost', label: "M'Sila" });
+  });
+
+  it('says a seller or pré-vendeur without a truck, and a team without a post, stay on the person', () => {
+    expect(carrierNote(base)).toEqual({ key: 'noTruck', label: null });
+    expect(carrierNote({ ...base, role: 'PREVENDEUR' })).toEqual({ key: 'noTruck', label: null });
+    expect(carrierNote({ ...base, role: 'SUPERVISOR', team: true })).toEqual({
+      key: 'noPost',
+      label: null,
+    });
+  });
+
+  it('says nothing for anyone else', () => {
+    expect(carrierNote({ ...base, role: 'LIVREUR' })).toBeNull();
+  });
+});
+
+describe('liveRemaining with a shared truck (phase 41a)', () => {
+  it('counts a truck target once when two lines are on the same truck', () => {
+    const TRUCK = '00000000-0000-4000-8000-00000000d001';
+    const on = { kind: 'VEHICLE' as const, id: TRUCK, label: 'VAN-1' };
+    const shared: TargetsGridDto = {
+      ...grid,
+      rows: [
+        { ...grid.rows[0]!, on },
+        { ...grid.rows[1]!, on, cells: grid.rows[0]!.cells },
+      ],
+    };
+    expect(liveRemaining(shared, new Map(), 'total', 'C')).toBe('200.000');
   });
 });

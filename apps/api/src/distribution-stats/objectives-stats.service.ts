@@ -11,10 +11,12 @@ import {
   IncentiveMetric,
   isFieldSeller,
   landing,
+  lineTarget,
   money,
   monthRange,
   type ObjectiveActivityDto,
   type ObjectiveCanalRowDto,
+  type ObjectiveCarrierLineDto,
   type ObjectiveComparisonDto,
   type ObjectiveFiguresDto,
   type ObjectiveItemRowDto,
@@ -36,6 +38,7 @@ import {
   type StatCell,
   type StatFilters,
   type StatMeasure,
+  type TargetCarrierDto,
   workingDaysElapsed,
   workingDaysLeft,
   workingDaysOfMonth,
@@ -49,8 +52,10 @@ import { ScopeService } from '../sales-force/scope.service';
 import { VehiclesService } from '../stock/vehicles.service';
 import { WorkCalendarService } from '../tenants/work-calendar.service';
 import { tenantContext } from '../common/tenant-context';
+import { carrierKey, carriersOf, targetSubjectKey } from '../incentives/target-carriers';
 import { type EngineDimension } from './registry';
 import {
+  type EngineFilters,
   type StatsReach,
   StatsQueryService,
   type StatsRow,
@@ -115,7 +120,7 @@ export interface ObjectivesContext {
     measures: readonly StatMeasure[],
     sets: EngineDimension[][],
     span?: DayRange,
-    only?: StatFilters,
+    only?: EngineFilters,
     reach?: StatsReach,
   ) => Promise<StatsRunResult>;
   /** The 1st to yesterday; null when no working day has elapsed. */
@@ -134,6 +139,11 @@ export interface ObjectivesPeople {
 interface ItemRuns {
   items: StatsRunResult;
   prior: StatsRunResult | null;
+  /**
+   * Phase 41a: the same figures for the truck or post of the scope's subject, when it holds
+   * a target this month (an item whose objectif is that target reads them).
+   */
+  carrier: { items: StatsRunResult; prior: StatsRunResult | null } | null;
 }
 
 /** One person or team of the answer, before its figures are written. */
@@ -146,6 +156,11 @@ interface RowSpec {
   days: number;
 }
 
+type LineSource = { value: string | null; on: TargetCarrierDto | null };
+type LineSources = { caisses: LineSource; da: LineSource; factures: LineSource };
+/** The figures of a truck or a post over the month and over the 1st to yesterday. */
+type CarriedCells = Map<string, { cells: readonly StatCell[]; prior: readonly StatCell[] }>;
+
 /** What the targets of a month give, for any member or lead and any column. */
 export interface TargetBook {
   /** The objectif of a member (`personal`), a lead (his team) or the company. */
@@ -155,6 +170,18 @@ export interface TargetBook {
     metric: string,
     key: string,
   ): string | null;
+  /**
+   * The same objectif with where it comes from (phase 41a): `on` is the truck or post when
+   * the objectif is that truck's or post's target (the precedence rule, `lineTarget`).
+   */
+  source(
+    kind: 'member' | 'lead' | 'company',
+    id: string | null,
+    metric: string,
+    key: string,
+  ): { value: string | null; on: TargetCarrierDto | null };
+  /** The truck (member) or post (lead) of a subject when it holds a target this month. */
+  carrierOf(kind: 'member' | 'lead' | 'company', id: string | null): TargetCarrierDto | null;
   /** The column keys (`''`, `c:<id>`, `p:<id>`) any subject has a value on. */
   keys(): string[];
 }
@@ -377,7 +404,20 @@ export class ObjectivesStatsService {
         : [],
     );
     const nothing: readonly StatCell[] = [];
-    const members: ObjectiveMemberRowDto[] = rowsOf.map((r) => {
+    // The whole-figure objectifs of each row and of the scope, with where they come from:
+    // a truck or post target is measured on that truck's or post's sales (phase 41a).
+    const sourcesOf = (kind: 'member' | 'lead' | 'company', id: string | null): LineSources => ({
+      caisses: book.source(kind, id, CAISSES, ''),
+      da: book.source(kind, id, CA_TTC, ''),
+      factures: book.source(kind, id, NB_BL, ''),
+    });
+    const rowSources = rowsOf.map((r) => sourcesOf(r.kind === 'member' ? 'member' : 'lead', r.id));
+    const scopeSources = sourcesOf(ctx.scopeKind, subject.id);
+    const carried = await this.carrierCells(
+      ctx,
+      [...rowSources, scopeSources].flatMap((x) => [x.caisses.on, x.da.on, x.factures.on]),
+    );
+    const members: ObjectiveMemberRowDto[] = rowsOf.map((r, i) => {
       const ids = r.id === null ? [] : r.kind === 'member' ? [r.id] : [r.id, ...underOf(r.id)];
       return {
         id: r.id,
@@ -389,11 +429,8 @@ export class ObjectivesStatsService {
           days: r.days,
           lost: lostOf(ids),
           universe: r.id === null ? 0 : (universe.get(`${r.kind}:${r.id}`) ?? 0),
-          objectifs: {
-            caisses: book.of(r.kind === 'member' ? 'member' : 'lead', r.id, CAISSES, ''),
-            da: book.of(r.kind === 'member' ? 'member' : 'lead', r.id, CA_TTC, ''),
-            factures: book.of(r.kind === 'member' ? 'member' : 'lead', r.id, NB_BL, ''),
-          },
+          objectifs: rowSources[i]!,
+          carried,
         }),
       };
     });
@@ -404,23 +441,80 @@ export class ObjectivesStatsService {
       days: daysOfScope,
       lost: lostOf(scopeIds),
       universe: universe.get('scope') ?? 0,
-      objectifs: {
-        caisses: book.of(ctx.scopeKind, subject.id, CAISSES, ''),
-        da: book.of(ctx.scopeKind, subject.id, CA_TTC, ''),
-        factures: book.of(ctx.scopeKind, subject.id, NB_BL, ''),
-      },
+      objectifs: scopeSources,
+      carried,
     });
     return { totals, members, totalCells, daysOfScope };
+  }
+
+  /**
+   * The engine filter of a truck or a post (phase 41a): the truck's facts, whoever drove it;
+   * a city's or an area's facts by the post frozen on them, whoever held it.
+   */
+  private async carrierFilters(
+    ons: readonly (TargetCarrierDto | null)[],
+  ): Promise<Map<string, EngineFilters>> {
+    const unique = new Map<string, TargetCarrierDto>();
+    for (const on of ons) if (on) unique.set(carrierKey(on), on);
+    const zoneIds = [...unique.values()].filter((c) => c.kind === 'ZONE').map((c) => c.id);
+    const kinds = new Map(
+      zoneIds.length
+        ? (
+            await this.prisma.db.fieldZone.findMany({
+              where: { id: { in: zoneIds } },
+              select: { id: true, kind: true },
+            })
+          ).map((z) => [z.id, z.kind] as const)
+        : [],
+    );
+    const out = new Map<string, EngineFilters>();
+    for (const [key, on] of unique) {
+      if (on.kind === 'VEHICLE') out.set(key, { vehicleIds: [on.id] });
+      else if (kinds.get(on.id) === 'AREA') out.set(key, { areaZoneIds: [on.id] });
+      else out.set(key, { supervisorZoneIds: [on.id] });
+    }
+    return out;
+  }
+
+  /** The whole-figure caisses, CA TTC and Nb BL of each truck or post, month and to yesterday. */
+  private async carrierCells(
+    ctx: ObjectivesContext,
+    ons: readonly (TargetCarrierDto | null)[],
+  ): Promise<CarriedCells> {
+    const out: CarriedCells = new Map();
+    const measures: StatMeasure[] = ['caisses', 'caTtc', 'nbBl'];
+    const filters = await this.carrierFilters(ons);
+    await Promise.all(
+      [...filters].map(async ([key, only]) => {
+        const [main, prior] = await Promise.all([
+          ctx.run(measures, [[]], ctx.range, only),
+          ctx.elapsedSpan ? ctx.run(measures, [[]], ctx.elapsedSpan, only) : null,
+        ]);
+        out.set(key, {
+          cells: main.sets[0]![0]?.cells ?? main.blank,
+          prior: prior ? (prior.sets[0]![0]?.cells ?? prior.blank) : [],
+        });
+      }),
+    );
+    return out;
   }
 
   /** The figures of each product and family, with those of the 1st to yesterday. */
   async itemRuns(ctx: ObjectivesContext): Promise<ItemRuns> {
     const sets: EngineDimension[][] = [['product'], ['category'], ['subCategory']];
-    const [items, prior] = await Promise.all([
-      ctx.run(['caisses', 'caTtc'], sets),
-      ctx.elapsedSpan ? ctx.run(['caisses', 'caTtc'], sets, ctx.elapsedSpan) : null,
-    ]);
-    return { items, prior };
+    const on = ctx.book.carrierOf(ctx.scopeKind, ctx.subject.id);
+    const only = on ? (await this.carrierFilters([on])).get(carrierKey(on)) : undefined;
+    const runs = (filter?: EngineFilters) =>
+      Promise.all([
+        ctx.run(['caisses', 'caTtc'], sets, ctx.range, filter),
+        ctx.elapsedSpan ? ctx.run(['caisses', 'caTtc'], sets, ctx.elapsedSpan, filter) : null,
+      ]);
+    const [[items, prior], carrier] = await Promise.all([runs(), only ? runs(only) : null]);
+    return {
+      items,
+      prior,
+      carrier: carrier ? { items: carrier[0], prior: carrier[1] } : null,
+    };
   }
 
   /** The product and family tables alone (the member page). */
@@ -615,6 +709,25 @@ export class ObjectivesStatsService {
     };
   }
 
+  /** A truck's or post's achievement of its own target (phase 41a). */
+  private carrierLine(
+    carrier: TargetCarrierDto,
+    real: string,
+    prior: string,
+    objectif: string | null,
+    decimals: number,
+    cal: ObjectivesCalendarDto,
+  ): ObjectiveCarrierLineDto {
+    const line = this.line(real, prior, objectif, decimals, 0, cal, false);
+    return {
+      ...carrier,
+      realisation: line.realisation,
+      percent: line.percent,
+      landing: line.landing,
+      landingPercent: line.landingPercent,
+    };
+  }
+
   private figures(
     cells: readonly StatCell[],
     o: {
@@ -624,7 +737,9 @@ export class ObjectivesStatsService {
       days: number;
       lost: string | null;
       universe: number;
-      objectifs: { caisses: string | null; da: string | null; factures: string | null };
+      objectifs: LineSources;
+      /** The sales of the trucks and posts some objectif is on, by carrier key. */
+      carried: CarriedCells;
     },
   ): ObjectiveFiguresDto {
     const nbBl = val(cells, 'nbBl');
@@ -650,36 +765,45 @@ export class ObjectivesStatsService {
       dropDa: cellOf(cells, 'dropSize')?.value ?? null,
       caisseUnknownLines: val(cells, 'caisseUnknownLines'),
     };
+    // The line is the row's own sales against its objectif (one figure on every screen);
+    // when that objectif is a truck or post target, `on` adds the target's own achievement:
+    // that truck's or post's sales, whoever drove or held it (phase 41a).
+    const on = (
+      src: LineSource,
+      measure: StatMeasure,
+      decimals: number,
+      estimated: boolean,
+      perDayDecimals = decimals,
+    ): ObjectiveLineDto => {
+      const line = this.line(
+        val(cells, measure),
+        val(o.prior, measure),
+        src.value,
+        decimals,
+        o.days,
+        o.cal,
+        estimated && (cellOf(cells, measure)?.estimated ?? false),
+        perDayDecimals,
+      );
+      const c = src.on ? o.carried.get(carrierKey(src.on)) : undefined;
+      if (!src.on || !c) return line;
+      return {
+        ...line,
+        on: this.carrierLine(
+          src.on,
+          val(c.cells, measure),
+          val(c.prior, measure),
+          src.value,
+          decimals,
+          o.cal,
+        ),
+      };
+    };
     return {
       ...activity,
-      caisses: this.line(
-        val(cells, 'caisses'),
-        val(o.prior, 'caisses'),
-        o.objectifs.caisses,
-        3,
-        o.days,
-        o.cal,
-        cellOf(cells, 'caisses')?.estimated ?? false,
-      ),
-      da: this.line(
-        val(cells, 'caTtc'),
-        val(o.prior, 'caTtc'),
-        o.objectifs.da,
-        2,
-        o.days,
-        o.cal,
-        false,
-      ),
-      factures: this.line(
-        nbBl,
-        val(o.prior, 'nbBl'),
-        o.objectifs.factures,
-        0,
-        o.days,
-        o.cal,
-        false,
-        2,
-      ),
+      caisses: on(o.objectifs.caisses, 'caisses', 3, true),
+      da: on(o.objectifs.da, 'caTtc', 2, false),
+      factures: on(o.objectifs.factures, 'nbBl', 0, false, 2),
     };
   }
 
@@ -702,7 +826,11 @@ export class ObjectivesStatsService {
     const personal = new Map<string, string>();
     const team = new Map<string, string>();
     const company = new Map<string, string>();
+    // Phase 41a: the truck and post targets, by carrier key (`v<id>`, `z<id>`).
+    const carried = new Map<string, string>();
+    const carrierRows = new Set<string>();
     const keys = new Set<string>();
+    let carriers = new Map<string, TargetCarrierDto>();
     if (available) {
       const rows = await this.prisma.db.salesTarget.findMany({
         where: { periodStart: new Date(`${first}T00:00:00.000Z`), metric: { in: GRID_METRICS } },
@@ -710,11 +838,16 @@ export class ObjectivesStatsService {
       for (const t of rows) {
         const figure = `${t.metric}|${t.scopeKey}`;
         const value = t.targetValue.toString();
-        if (t.userId) personal.set(`${t.userId}|${figure}`, value);
+        const subject = targetSubjectKey(t);
+        if (t.vehicleId || t.zoneId) {
+          carried.set(`${subject}|${figure}`, value);
+          carrierRows.add(subject);
+        } else if (t.userId) personal.set(`${t.userId}|${figure}`, value);
         else if (t.teamManagerId) team.set(`${t.teamManagerId}|${figure}`, value);
         else company.set(figure, value);
         keys.add(t.scopeKey);
       }
+      if (carrierRows.size > 0) carriers = await carriersOf(this.prisma.db, live);
     }
     const lead = (role: Role) => role === Role.SUPERVISOR || role === Role.AREA_MANAGER;
     const byId = new Map(live.map((u) => [u.id, u] as const));
@@ -726,22 +859,43 @@ export class ObjectivesStatsService {
       const real = parts.filter((p): p is string => p !== null);
       return real.length === 0 ? null : real.reduce((a, b) => money(a).plus(b).toString());
     };
-    const memo = new Map<string, string | null>();
-    const effective = (id: string, metric: string, key: string): string | null => {
+    /** A line's truck or post, when it holds a target this month (the precedence rule). */
+    const onOf = (id: string, kind: 'VEHICLE' | 'ZONE'): TargetCarrierDto | null => {
+      const on = carriers.get(id);
+      return on && on.kind === kind && carrierRows.has(carrierKey(on)) ? on : null;
+    };
+    type Source = { value: string | null; on: TargetCarrierDto | null };
+    const memberSource = (id: string, metric: string, key: string): Source => {
+      const on = onOf(id, 'VEHICLE');
+      const pick = lineTarget(
+        on ? carried.get(`${carrierKey(on)}|${metric}|${key}`) : undefined,
+        personal.get(`${id}|${metric}|${key}`),
+      );
+      return { value: pick.value, on: pick.from === 'carrier' ? on : null };
+    };
+    const memo = new Map<string, Source>();
+    const effective = (id: string, metric: string, key: string): Source => {
       const memoKey = `${id}|${metric}|${key}`;
       if (memo.has(memoKey)) return memo.get(memoKey)!;
-      const own = team.get(memoKey);
-      let out: string | null;
-      if (own !== undefined) out = own;
+      const on = onOf(id, 'ZONE');
+      const own = lineTarget(
+        on ? carried.get(`${carrierKey(on)}|${metric}|${key}`) : undefined,
+        team.get(memoKey),
+      );
+      let out: Source;
+      if (own.value !== null) out = { value: own.value, on: own.from === 'carrier' ? on : null };
       else {
-        out = sum([
-          personal.get(memoKey) ?? null,
-          ...(kids.get(id) ?? []).map((c) =>
-            lead(c.role)
-              ? effective(c.id, metric, key)
-              : (personal.get(`${c.id}|${metric}|${key}`) ?? null),
-          ),
-        ]);
+        out = {
+          value: sum([
+            personal.get(memoKey) ?? null,
+            ...(kids.get(id) ?? []).map((c) =>
+              lead(c.role)
+                ? effective(c.id, metric, key).value
+                : memberSource(c.id, metric, key).value,
+            ),
+          ]),
+          on: null,
+        };
       }
       memo.set(memoKey, out);
       return out;
@@ -750,21 +904,35 @@ export class ObjectivesStatsService {
       const boss = u.managerId ? byId.get(u.managerId) : undefined;
       return !boss || !lead(boss.role);
     });
-    return {
-      of: (kind, id, metric, key) => {
-        if (!available) return null;
-        if (kind === 'member') return personal.get(`${id}|${metric}|${key}`) ?? null;
-        if (kind === 'lead') return effective(id!, metric, key);
-        const typed = company.get(`${metric}|${key}`);
-        if (typed !== undefined) return typed;
-        return sum(
+    const source = (
+      kind: 'member' | 'lead' | 'company',
+      id: string | null,
+      metric: string,
+      key: string,
+    ): Source => {
+      if (!available) return { value: null, on: null };
+      if (kind === 'member') return memberSource(id!, metric, key);
+      if (kind === 'lead') return effective(id!, metric, key);
+      const typed = company.get(`${metric}|${key}`);
+      if (typed !== undefined) return { value: typed, on: null };
+      return {
+        value: sum(
           tops.map((u) =>
             lead(u.role)
-              ? effective(u.id, metric, key)
-              : (personal.get(`${u.id}|${metric}|${key}`) ?? null),
+              ? effective(u.id, metric, key).value
+              : memberSource(u.id, metric, key).value,
           ),
-        );
-      },
+        ),
+        on: null,
+      };
+    };
+    return {
+      of: (kind, id, metric, key) => source(kind, id, metric, key).value,
+      source,
+      carrierOf: (kind, id) =>
+        !available || id === null || kind === 'company'
+          ? null
+          : onOf(id, kind === 'member' ? 'VEHICLE' : 'ZONE'),
       keys: () => [...keys],
     };
   }
@@ -913,7 +1081,7 @@ export class ObjectivesStatsService {
 
   private itemRows(
     ctx: ObjectivesContext,
-    { items, prior: priorItems }: ItemRuns,
+    { items, prior: priorItems, carrier }: ItemRuns,
     { totalCells, daysOfScope: days }: ObjectivesPeople,
     labels: Awaited<ReturnType<ObjectivesStatsService['itemLabels']>>,
   ): { products: ObjectiveItemRowDto[]; families: ObjectiveItemRowDto[] } {
@@ -928,6 +1096,11 @@ export class ObjectivesStatsService {
     const priorProducts = prior(0);
     const priorFamilies = prior(1);
     const priorSubs = prior(2);
+    // The truck's or post's own figures per item (phase 41a), by set (product, family, sub).
+    const carried = [0, 1, 2].map((set) => ({
+      cells: carrier ? cellsByKey(carrier.items.sets[set]!) : new Map<string, StatCell[]>(),
+      prior: carrier?.prior ? cellsByKey(carrier.prior.sets[set]!) : new Map<string, StatCell[]>(),
+    }));
     const make = (
       key: string,
       scopeKey: string,
@@ -937,32 +1110,43 @@ export class ObjectivesStatsService {
       familyId: string | null,
       isSubFamily: boolean,
       withFormat: boolean,
+      set: 0 | 1 | 2,
     ): ObjectiveItemRowDto => {
       const caisses = cells ? val(cells, 'caisses') : '0';
       const da = cells ? val(cells, 'caTtc') : '0';
+      const itemLine = (metric: string, measure: StatMeasure, decimals: number, est: boolean) => {
+        const src = book.source(kind, subjectId, metric, scopeKey);
+        const line = this.line(
+          cells ? val(cells, measure) : '0',
+          before ? val(before, measure) : '0',
+          src.value,
+          decimals,
+          days,
+          cal,
+          est && cells ? (cellOf(cells, measure)?.estimated ?? false) : false,
+        );
+        if (!src.on || !carrier) return line;
+        const c = carried[set]!.cells.get(key);
+        const p = carried[set]!.prior.get(key);
+        return {
+          ...line,
+          on: this.carrierLine(
+            src.on,
+            c ? val(c, measure) : '0',
+            p ? val(p, measure) : '0',
+            src.value,
+            decimals,
+            cal,
+          ),
+        };
+      };
       return {
         id: key,
         label,
         familyId,
         isSubFamily,
-        caisses: this.line(
-          caisses,
-          before ? val(before, 'caisses') : '0',
-          book.of(kind, subjectId, CAISSES, scopeKey),
-          3,
-          days,
-          cal,
-          cells ? (cellOf(cells, 'caisses')?.estimated ?? false) : false,
-        ),
-        da: this.line(
-          da,
-          before ? val(before, 'caTtc') : '0',
-          book.of(kind, subjectId, CA_TTC, scopeKey),
-          2,
-          days,
-          cal,
-          false,
-        ),
+        caisses: itemLine(CAISSES, 'caisses', 3, true),
+        da: itemLine(CA_TTC, 'caTtc', 2, false),
         perFormat: withFormat ? perFormat(caisses, days) : null,
         weightCaisses: shareOf(caisses, totalCaisses),
         weightDa: shareOf(da, totalDa),
@@ -992,6 +1176,7 @@ export class ObjectivesStatsService {
           familyOf(id),
           false,
           true,
+          0,
         ),
       )
       .filter((r) => r.caisses.objectif !== null || r.da.objectif !== null || sold.has(r.id!));
@@ -1018,6 +1203,7 @@ export class ObjectivesStatsService {
         parentId ?? id,
         sub,
         false,
+        sub ? 2 : 1,
       );
     });
     const byLabel = (a: ObjectiveItemRowDto, b: ObjectiveItemRowDto) =>

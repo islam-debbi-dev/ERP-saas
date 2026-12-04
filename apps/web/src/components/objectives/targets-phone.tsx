@@ -3,11 +3,12 @@
 import { ArrowLeft, ChevronDown, ChevronRight, UserRound, UserX, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
-import type { TargetsGridDto } from '@erp/shared';
+import type { TargetsGridDto, TargetsRowDto } from '@erp/shared';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { type ColumnNode, columnTree, figuresOf, rowKeyOf, topRowOf } from '@/lib/objectives';
 import { cn } from '@/lib/utils';
+import { CarrierNote } from './carrier-note';
 import { FIGURE_LABEL, FigureInput, type GridState, Remaining } from './figure-inputs';
 
 interface Pick {
@@ -17,6 +18,8 @@ interface Pick {
   received: boolean;
   /** The first pick of the "Sans superviseur" group carries its heading. */
   groupStart: boolean;
+  /** The grid line (null for the received / company line): its truck or post note. */
+  row: TargetsRowDto | null;
 }
 
 /** Phone: pick one person, then the total and the families as cards with products inside. */
@@ -34,6 +37,7 @@ export function TargetsPhone({ grid, state }: { grid: TargetsGridDto; state: Gri
             detail: grid.lead ? grid.lead.fullName : t('teamAll'),
             received: true,
             groupStart: false,
+            row: null,
           },
         ]
       : []),
@@ -43,6 +47,7 @@ export function TargetsPhone({ grid, state }: { grid: TargetsGridDto; state: Gri
       detail: r.team ? t('team') : tRoles(r.role),
       received: false,
       groupStart: r.group !== null && grid.rows[i - 1]?.group !== r.group,
+      row: r,
     })),
   ];
   // A grid with a single row (a seller reading himself) opens it at once.
@@ -78,6 +83,7 @@ export function TargetsPhone({ grid, state }: { grid: TargetsGridDto; state: Gri
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-base font-semibold">{p.name}</span>
                 <span className="block truncate text-sm text-muted-foreground">{p.detail}</span>
+                {p.row ? <CarrierNote row={p.row} className="mt-0.5" /> : null}
               </span>
               <ChevronRight
                 className="size-5 shrink-0 text-muted-foreground rtl:rotate-180"
@@ -106,6 +112,7 @@ export function TargetsPhone({ grid, state }: { grid: TargetsGridDto; state: Gri
       <div className="px-1">
         <p className="text-lg font-semibold">{current.name}</p>
         <p className="text-sm text-muted-foreground">{current.detail}</p>
+        {current.row ? <CarrierNote row={current.row} className="mt-1" /> : null}
       </div>
       {tree.total ? (
         <ColumnCard
