@@ -18,6 +18,7 @@ import { KpiCard } from '@/components/kpi/kpi-card';
 import { KpiGrid } from '@/components/kpi/kpi-parts';
 import { MonthPicker, NoTargets } from '@/components/kpi/month-picker';
 import { EmptyState } from '@/components/shared/empty-state';
+import { RowsBySwitch } from '@/components/shared/rows-by-switch';
 import { ErrorState } from '@/components/shared/error-state';
 import { PageHeader } from '@/components/shared/page-header';
 import { Button } from '@/components/ui/button';
@@ -44,7 +45,8 @@ export function LeadHome() {
   const name = useAuth().state.user?.fullName ?? '';
   const [url, setUrl] = useUrlFilters(URL_FILTERS);
   const period = url.period || currentMonth();
-  const home = useStatsHome(period);
+  const [by, setBy] = useState<'carrier' | 'person'>('carrier');
+  const home = useStatsHome(period, by);
   const hasStats = useHasDistributionStats();
   const [more, setMore] = useState(false);
   const queryClient = useQueryClient();
@@ -113,6 +115,13 @@ export function LeadHome() {
             </Button>
           ) : null}
         </div>
+        <RowsBySwitch
+          value={by}
+          onChange={setBy}
+          carrierLabel={t('byCarrier')}
+          personLabel={t('byPerson')}
+          label={t('viewBy')}
+        />
         {body}
       </div>
       <MyObjectivesCard />

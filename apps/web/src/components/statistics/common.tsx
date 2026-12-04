@@ -34,6 +34,7 @@ import {
   wilayaLabel,
 } from '@erp/shared';
 import { KPI_ICONS } from '@/components/kpi/kpi-card';
+import { CarrierLabel, carrierName } from '@/components/shared/carrier-label';
 import { BigNumber, FigureCard, TREND_ICONS } from '@/components/kpi/kpi-parts';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -383,6 +384,7 @@ export function DimensionBlock({
 }) {
   const t = useTranslations('stats');
   const labels = useStatLabels();
+  const locale = useLocale();
   const router = useRouter();
   const query = statsQuery(state, { dimension });
   const res = useStats<StatsByDimensionDto>('by-dimension', query);
@@ -390,8 +392,14 @@ export function DimensionBlock({
   if (res.isError) return <ErrorBlock error={res.error} />;
   const dto = res.data;
   if (!dto) return <Skeleton className="h-64" />;
-  const name = (key: string | null, label: string | null) =>
-    labels.dimensionKey(dimension, key, label, communes.data);
+  const isPost = dimension === 'supervisorPost' || dimension === 'areaPost';
+  const name = (key: string | null, label: string | null) => {
+    // Phase 41b: a post is named in the screen's language, whoever holds it.
+    const post = isPost && key !== null ? dto.rows.find((r) => r.key === key) : undefined;
+    return post?.labels
+      ? carrierName(post.label ?? key!, post.labels, locale)
+      : labels.dimensionKey(dimension, key, label, communes.data);
+  };
   const rows = dimensionRows(dto, [chartMeasure], name);
   const cellText = (cells: StatCell[], m: StatMeasure) => {
     const c = cellOf(cells, m);
@@ -409,6 +417,14 @@ export function DimensionBlock({
               <Link key="n" href={r.link} className="underline-offset-4 hover:underline">
                 {name(r.key, r.label)}
               </Link>
+            ) : isPost && r.key !== null ? (
+              <CarrierLabel
+                key="n"
+                kind="post"
+                label={r.label ?? r.key}
+                labels={r.labels}
+                holder={r.holder}
+              />
             ) : (
               name(r.key, r.label)
             ),

@@ -260,7 +260,11 @@
     "card_debtors": "Crédit clients",
     "card_cheques": "Chèques à échéance",
     "drillPrefix": "Voir le détail :",
-    "openStatistics": "Statistiques"
+    "openStatistics": "Statistiques",
+    "topTrucks": "Top camions",
+    "topSupervisorPosts": "Top postes superviseur",
+    "topCarrierHint": "Par % de l'objectif, puis CA",
+    "topNoObjective": "Sans objectif"
   },
   "reports": {
     "title": "Rapports",
@@ -4500,7 +4504,11 @@
     "def_dispersion": "CA TTC de chaque véhicule pour chaque jour de la période, pour repérer les véhicules irréguliers.",
     "def_lostClients": "Clients qui ont acheté pendant la période de comparaison et pas pendant celle-ci.",
     "def_targets": "Chiffre du mois du véhicule / son objectif. Ces objectifs ne servent pas au calcul des primes.",
-    "chipPlace": "{filter} : {name}"
+    "chipPlace": "{filter} : {name}",
+    "vacantPost": "Poste vacant",
+    "byPerson": "Par personne",
+    "byPost": "Par poste",
+    "viewBy": "Affichage"
   },
   "segments": {
     "title": "Types de client",
@@ -4784,7 +4792,10 @@
     "transfer": "Transférer les objectifs du mois vers les postes",
     "transferHelp": "Place les objectifs de ce mois tapés sur une personne sur son camion ou son poste d'aujourd'hui. Ne remplace jamais un objectif déjà sur le camion ou le poste.",
     "transferConfirm": "Transférer les objectifs de ce mois vers les camions et les postes ? Les personnes sans camion ni poste gardent les leurs.",
-    "transferred": "{moved} transférés, {skipped} déjà sur le camion ou le poste, {withoutCarrier} sans camion ni poste"
+    "transferred": "{moved} transférés, {skipped} déjà sur le camion ou le poste, {withoutCarrier} sans camion ni poste",
+    "viewBy": "Affichage",
+    "byCarrier": "Par camion et poste",
+    "byPerson": "Par personne"
   },
   "kpi": {
     "m_caTtc": "Chiffre d'affaires TTC",
@@ -4836,7 +4847,7 @@
     "futureMonth": "Ce mois n'a pas commencé : pas encore de chiffres.",
     "splitTitle": "Qui et quoi ?",
     "splitBy": "Répartition",
-    "tab_member": "Membre",
+    "tab_member": "Par personne",
     "tab_product": "Produit",
     "tab_category": "Famille",
     "tab_clientCommune": "Commune",
@@ -4844,7 +4855,7 @@
     "tab_vehicle": "Camion",
     "tab_supervisorPost": "Poste superviseur",
     "tab_areaPost": "Poste chef de zone",
-    "by_member": "Par membre",
+    "by_member": "Par personne",
     "by_product": "Par produit",
     "by_category": "Par famille",
     "by_clientCommune": "Par commune",
@@ -4920,7 +4931,10 @@
     "clients": "Clients actifs / univers",
     "daysWorked": "Jours travaillés",
     "moreFigures": "Voir les ventes du jour, la courbe et les meilleurs clients",
-    "lessFigures": "Cacher ces ventes"
+    "lessFigures": "Cacher ces ventes",
+    "viewBy": "Affichage",
+    "byCarrier": "Par camion et poste",
+    "byPerson": "Par personne"
   },
   "memberPage": {
     "title": "Page du membre",

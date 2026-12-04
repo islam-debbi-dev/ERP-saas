@@ -189,10 +189,11 @@ test('keyboard only: from the home to the KPI page, its tabs, its table, the mem
   await settled(page);
   await tabTo(page, '[role="tab"][aria-selected="true"]');
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#kpi-tab-product')).toBeFocused();
-  await expect(page.locator('#kpi-tab-product')).toHaveAttribute('aria-selected', 'true');
+  // Phase 41b: the page opens on the truck tab, the posts follow it.
+  await expect(page.locator('#kpi-tab-supervisorPost')).toBeFocused();
+  await expect(page.locator('#kpi-tab-supervisorPost')).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#kpi-tab-member')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#kpi-tab-vehicle')).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#kpi-tab-canal')).toBeFocused();
   // The focus leaves the tabs for what they show.

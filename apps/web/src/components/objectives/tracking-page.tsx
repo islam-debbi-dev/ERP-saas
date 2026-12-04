@@ -16,6 +16,8 @@ import {
   Role,
 } from '@erp/shared';
 import { Amount } from '@/components/shared/amount';
+import { CarrierLabel } from '@/components/shared/carrier-label';
+import { RowsBySwitch } from '@/components/shared/rows-by-switch';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -70,7 +72,8 @@ function Page() {
   const sellers = useSellers();
   const [period, setPeriod] = useState(currentMonth);
   const [scope, setScope] = useState<Scope>(NATURAL);
-  const query = useObjectives(period, scope.scope, scope.id);
+  const [by, setBy] = useState<'carrier' | 'person'>('carrier');
+  const query = useObjectives(period, scope.scope, scope.id, by);
   const data = query.data;
   const isWide = role === Role.OWNER || role === Role.MANAGER;
   const seesTargets = usePermission(Permission.TARGETS_VIEW);
@@ -145,6 +148,16 @@ function Page() {
             </NativeSelect>
           </div>
         ) : null}
+        <div className="space-y-1 sm:col-span-2">
+          <p className="text-sm font-medium">{t('viewBy')}</p>
+          <RowsBySwitch
+            value={by}
+            onChange={setBy}
+            carrierLabel={t('byCarrier')}
+            personLabel={t('byPerson')}
+            label={t('viewBy')}
+          />
+        </div>
         {drilled && !isWide ? (
           <div className="sm:col-span-2">
             <Button variant="outline" onClick={() => setScope(NATURAL)} data-testid="scope-back">
@@ -481,7 +494,16 @@ function Members({
       title: true,
       cell: (m) => (
         <span>
-          {m.fullName}
+          {m.carrier && m.carrier.kind !== 'person' ? (
+            <CarrierLabel
+              kind={m.carrier.kind}
+              label={m.carrier.label}
+              labels={m.carrier.labels}
+              holder={m.carrier.holder}
+            />
+          ) : (
+            m.fullName
+          )}
           <span className="block text-sm font-normal text-muted-foreground">
             {m.kind === 'member'
               ? t('kindMember')
@@ -502,7 +524,9 @@ function Members({
         testId="members-table"
         cols={cols}
         rows={sorted}
-        rowKey={(m) => `${m.kind}:${m.id ?? m.fullName}`}
+        rowKey={(m) =>
+          `${m.carrier?.kind ?? m.kind}:${m.carrier?.id ?? m.id ?? m.fullName}:${m.kind}`
+        }
         actions={(m) =>
           m.id ? (
             <Button

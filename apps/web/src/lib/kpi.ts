@@ -25,20 +25,32 @@ import { formatFigure } from './objectives';
 /** KPI cards and KPI pages (phase 40f). Every figure comes from the API; this only formats. */
 export const kpiKeys = {
   page: (measure: KpiMeasure, query: string) => ['kpi', 'page', measure, query] as const,
-  home: (period: string) => ['kpi', 'home', period] as const,
+  home: (period: string, by: RowsBy = 'carrier') => ['kpi', 'home', period, by] as const,
   member: (userId: string, period: string) => ['kpi', 'member', userId, period] as const,
   memberRoutes: (userId: string, from: string, to: string) =>
     ['kpi', 'member-routes', userId, from, to] as const,
 };
 
+/** Phase 41b: the rows are carriers (trucks, posts) by default; `person` keeps the people. */
+export type RowsBy = 'carrier' | 'person';
+
+/** `wilayaCodes` as the API reads it (`28,5`); 41c adds the screen that sets it. */
+export const wilayaCodesParam = (codes: readonly number[] | undefined): string =>
+  (codes ?? []).join(',');
+
 export function kpiQueryString(q: {
   period: string;
   scope?: ObjectiveScope | '';
   id?: string;
+  by?: RowsBy;
+  wilayaCodes?: readonly number[];
 }): string {
   const params = new URLSearchParams({ period: q.period });
   if (q.scope) params.set('scope', q.scope);
   if (q.id) params.set('id', q.id);
+  if (q.by === 'person') params.set('by', 'person');
+  if (q.wilayaCodes && q.wilayaCodes.length > 0)
+    params.set('wilayaCodes', wilayaCodesParam(q.wilayaCodes));
   return params.toString();
 }
 
@@ -67,10 +79,15 @@ export function useHasLeadHome(): boolean {
  * The map points of the answer may be a client's own position: they stay in this memory
  * cache, and are never logged, stored or put in a URL.
  */
-export function useStatsHome(period: string) {
+export function useStatsHome(
+  period: string,
+  by: RowsBy = 'carrier',
+  wilayaCodes?: readonly number[],
+) {
+  const query = kpiQueryString({ period, by, wilayaCodes });
   return useQuery({
-    queryKey: kpiKeys.home(period),
-    queryFn: ({ signal }) => api.request<StatsHomeDto>(`/stats/home?period=${period}`, { signal }),
+    queryKey: [...kpiKeys.home(period, by), wilayaCodesParam(wilayaCodes)],
+    queryFn: ({ signal }) => api.request<StatsHomeDto>(`/stats/home?${query}`, { signal }),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });

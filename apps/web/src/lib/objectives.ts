@@ -44,13 +44,20 @@ export function useTargetsGrid(period: string, teamOf: string | null) {
   });
 }
 
-export function useObjectives(period: string, scope: ObjectiveScope | null, id: string | null) {
+export function useObjectives(
+  period: string,
+  scope: ObjectiveScope | null,
+  id: string | null,
+  by: 'carrier' | 'person' = 'carrier',
+  wilayaCodes?: readonly number[],
+) {
   const on = useFeature(Feature.DISTRIBUTION_STATS);
+  const wilayas = (wilayaCodes ?? []).join(',');
   return useQuery({
-    queryKey: objectiveKeys.figures(period, scope ?? 'default', id),
+    queryKey: [...objectiveKeys.figures(period, scope ?? 'default', id), by, wilayas],
     queryFn: ({ signal }) =>
       api.request<ObjectivesDto>(
-        `/stats/objectives?period=${period}${scope ? `&scope=${scope}` : ''}${id ? `&id=${id}` : ''}`,
+        `/stats/objectives?period=${period}${scope ? `&scope=${scope}` : ''}${id ? `&id=${id}` : ''}${by === 'person' ? '&by=person' : ''}${wilayas ? `&wilayaCodes=${wilayas}` : ''}`,
         { signal },
       ),
     enabled: on && MONTH.test(period),

@@ -260,7 +260,11 @@
     "card_debtors": "Client credit",
     "card_cheques": "Cheques due",
     "drillPrefix": "See the details:",
-    "openStatistics": "Statistics"
+    "openStatistics": "Statistics",
+    "topTrucks": "Top trucks",
+    "topSupervisorPosts": "Top supervisor posts",
+    "topCarrierHint": "By % of objective, then revenue",
+    "topNoObjective": "No objective"
   },
   "reports": {
     "title": "Reports",
@@ -4500,7 +4504,11 @@
     "def_dispersion": "Sales of each truck for each day of the period, to spot irregular trucks.",
     "def_lostClients": "Customers who bought in the comparison period and not in this one.",
     "def_targets": "The truck’s figure of the month / its target. These targets are not used for bonuses.",
-    "chipPlace": "{filter}: {name}"
+    "chipPlace": "{filter}: {name}",
+    "vacantPost": "Vacant post",
+    "byPerson": "By person",
+    "byPost": "By post",
+    "viewBy": "View"
   },
   "segments": {
     "title": "Customer types",
@@ -4784,7 +4792,10 @@
     "transfer": "Move this month's targets to the posts",
     "transferHelp": "Moves this month's targets typed for a person to their truck or post of today. Never replaces a target already on the truck or post.",
     "transferConfirm": "Move this month's targets to the trucks and posts? People with no truck and no post keep theirs.",
-    "transferred": "{moved} moved, {skipped} already on the truck or post, {withoutCarrier} without a truck or post"
+    "transferred": "{moved} moved, {skipped} already on the truck or post, {withoutCarrier} without a truck or post",
+    "viewBy": "View",
+    "byCarrier": "By truck and post",
+    "byPerson": "By person"
   },
   "kpi": {
     "m_caTtc": "Sales incl. tax",
@@ -4836,7 +4847,7 @@
     "futureMonth": "This month has not started: no figures yet.",
     "splitTitle": "Who and what?",
     "splitBy": "Split",
-    "tab_member": "Member",
+    "tab_member": "By person",
     "tab_product": "Product",
     "tab_category": "Family",
     "tab_clientCommune": "Commune",
@@ -4844,7 +4855,7 @@
     "tab_vehicle": "Truck",
     "tab_supervisorPost": "Supervisor post",
     "tab_areaPost": "Area manager post",
-    "by_member": "By member",
+    "by_member": "By person",
     "by_product": "By product",
     "by_category": "By family",
     "by_clientCommune": "By commune",
@@ -4920,7 +4931,10 @@
     "clients": "Active clients / universe",
     "daysWorked": "Days worked",
     "moreFigures": "See today's sales, the curve and the best clients",
-    "lessFigures": "Hide these sales"
+    "lessFigures": "Hide these sales",
+    "viewBy": "View",
+    "byCarrier": "By truck and post",
+    "byPerson": "By person"
   },
   "memberPage": {
     "title": "Member page",

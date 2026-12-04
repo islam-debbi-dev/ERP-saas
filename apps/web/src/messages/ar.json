@@ -260,7 +260,11 @@
     "card_debtors": "الكريدي تاع الكليان",
     "card_cheques": "الشيكات",
     "drillPrefix": "شوف التفاصيل:",
-    "openStatistics": "الإحصائيات"
+    "openStatistics": "الإحصائيات",
+    "topTrucks": "أفضل الشاحنات",
+    "topSupervisorPosts": "أفضل مناصب المشرفين",
+    "topCarrierHint": "حسب نسبة الهدف ثم رقم الأعمال",
+    "topNoObjective": "بدون هدف"
   },
   "reports": {
     "title": "التقارير",
@@ -4500,7 +4504,11 @@
     "def_dispersion": "رقم أعمال كل مركبة في كل يوم من الفترة، لاكتشاف المركبات غير المنتظمة.",
     "def_lostClients": "الزبائن الذين اشتروا في فترة المقارنة وليس في هذه الفترة.",
     "def_targets": "رقم المركبة للشهر / هدفها. هذه الأهداف لا تُستعمل في حساب المكافآت.",
-    "chipPlace": "{filter}: {name}"
+    "chipPlace": "{filter}: {name}",
+    "vacantPost": "منصب شاغر",
+    "byPerson": "حسب الشخص",
+    "byPost": "حسب المنصب",
+    "viewBy": "العرض"
   },
   "segments": {
     "title": "أنواع الزبائن",
@@ -4784,7 +4792,10 @@
     "transfer": "نقل أهداف الشهر إلى المناصب",
     "transferHelp": "ينقل أهداف هذا الشهر المسجلة لشخص إلى شاحنته أو منصبه الحالي. لا يستبدل أبداً هدفاً موجوداً على الشاحنة أو المنصب.",
     "transferConfirm": "نقل أهداف هذا الشهر إلى الشاحنات والمناصب؟ من ليس لديه شاحنة ولا منصب يحتفظ بأهدافه.",
-    "transferred": "تم نقل {moved}، و{skipped} موجودة على الشاحنة أو المنصب، و{withoutCarrier} بدون شاحنة ولا منصب"
+    "transferred": "تم نقل {moved}، و{skipped} موجودة على الشاحنة أو المنصب، و{withoutCarrier} بدون شاحنة ولا منصب",
+    "viewBy": "العرض",
+    "byCarrier": "حسب الشاحنة والمنصب",
+    "byPerson": "حسب الشخص"
   },
   "kpi": {
     "m_caTtc": "رقم الأعمال",
@@ -4836,7 +4847,7 @@
     "futureMonth": "هذا الشهر لم يبدأ: لا توجد أرقام بعد.",
     "splitTitle": "من وماذا؟",
     "splitBy": "التوزيع",
-    "tab_member": "العضو",
+    "tab_member": "حسب الشخص",
     "tab_product": "المنتج",
     "tab_category": "العائلة",
     "tab_clientCommune": "البلدية",
@@ -4844,7 +4855,7 @@
     "tab_vehicle": "الشاحنة",
     "tab_supervisorPost": "منصب المشرف",
     "tab_areaPost": "منصب رئيس المنطقة",
-    "by_member": "حسب العضو",
+    "by_member": "حسب الشخص",
     "by_product": "حسب المنتج",
     "by_category": "حسب العائلة",
     "by_clientCommune": "حسب البلدية",
@@ -4920,7 +4931,10 @@
     "clients": "الزبائن النشطون / الإجمالي",
     "daysWorked": "أيام العمل",
     "moreFigures": "عرض مبيعات اليوم والمنحنى وأفضل الزبائن",
-    "lessFigures": "إخفاء هذه المبيعات"
+    "lessFigures": "إخفاء هذه المبيعات",
+    "viewBy": "العرض",
+    "byCarrier": "حسب الشاحنة والمنصب",
+    "byPerson": "حسب الشخص"
   },
   "memberPage": {
     "title": "صفحة العضو",

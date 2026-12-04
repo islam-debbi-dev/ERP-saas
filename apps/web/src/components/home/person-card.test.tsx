@@ -113,6 +113,49 @@ describe.each(['fr', 'ar'] as const)('PersonCard (%s)', (locale) => {
     expect(row('person-days')).toBe(`${t.daysWorked} 6`);
   });
 
+  it('names a truck first and its driver small under it (phase 41b)', () => {
+    const el = card(
+      {
+        ...member,
+        carrier: {
+          kind: 'vehicle',
+          id: 'v1',
+          label: 'CAM-01',
+          labels: null,
+          holder: 'Vendeur Alpha',
+          holders: [],
+        },
+      },
+      locale,
+    );
+    expect(text(within(el).getByTestId('person-name'))).toBe('CAM-01');
+    expect(text(within(el).getByTestId('person-holder'))).toBe('Vendeur Alpha');
+  });
+
+  it('names a post in the screen language and says "Poste vacant" when nobody holds it', () => {
+    const el = card(
+      {
+        ...member,
+        id: null,
+        fullName: '',
+        kind: 'team',
+        carrier: {
+          kind: 'post',
+          id: 'z1',
+          label: "Superviseur · M'Sila",
+          labels: { ar: 'مشرف · المسيلة', fr: "Superviseur · M'Sila", en: "Supervisor · M'Sila" },
+          holder: null,
+          holders: [],
+        },
+      },
+      locale,
+    );
+    expect(text(within(el).getByTestId('person-name'))).toBe(
+      locale === 'ar' ? 'مشرف · المسيلة' : "Superviseur · M'Sila",
+    );
+    expect(text(within(el).getByTestId('person-holder'))).toBe(LOCALES[locale].stats.vacantPost);
+  });
+
   it('says it in words when nobody is in his univers, never "3 / 0"', () => {
     const el = card({ ...member, universe: '0' }, locale);
     expect(text(within(el).getByTestId('person-clients'))).toBe(

@@ -201,7 +201,9 @@ for (const locale of ['ar', 'fr'] as const) {
     );
     for (const [i, m] of answer.members.entries()) {
       const card = cards.nth(i);
-      await expect(card.getByTestId('person-name')).toHaveText(m.fullName);
+      // Phase 41b: a truck or a post is the main line, the person a small line under it.
+      const main = m.carrier.kind === 'person' ? m.fullName : (m.carrier.labels?.[locale] ?? m.carrier.label);
+      await expect(card.getByTestId('person-name')).toHaveText(main);
       if (m.target.state) {
         await expect(card.getByTestId('kpi-state')).toHaveText(t['kpi']![`state_${m.target.state}`]!);
       } else await expect(card.getByTestId('kpi-state')).toHaveCount(0);
@@ -242,7 +244,8 @@ for (const locale of ['ar', 'fr'] as const) {
     const ranking = page.getByTestId('home-ranking').getByTestId('person-card');
     await expect(ranking).toHaveCount(answer.ranking.length);
     for (const [i, p] of answer.ranking.entries()) {
-      await expect(ranking.nth(i).getByTestId('person-name')).toHaveText(p.fullName);
+      const main = p.carrier.kind === 'person' ? p.fullName : (p.carrier.labels?.[locale] ?? p.carrier.label);
+      await expect(ranking.nth(i).getByTestId('person-name')).toHaveText(main);
     }
     expect(answer.ranking.map((p) => p.fullName)).toContain(homes.direct.name);
 
@@ -455,7 +458,9 @@ for (const locale of ['ar', 'fr'] as const) {
     await settled(page);
     await page.getByRole('button', { name: t['home']!['moreFigures']!, exact: true }).click();
     await expect(page.getByText(t['dashboard']!['salesToday']!, { exact: true })).toBeVisible();
-    await expect(page.getByText(t['dashboard']!['topClients']!, { exact: true })).toBeVisible();
+    // Phase 41b: a superviseur has top trucks, no top clients.
+    await expect(page.getByText(t['dashboard']!['topTrucks']!, { exact: true })).toBeVisible();
+    await expect(page.getByText(t['dashboard']!['topClients']!, { exact: true })).toHaveCount(0);
     await settled(page);
     await expectNoHorizontalOverflow(page);
   });

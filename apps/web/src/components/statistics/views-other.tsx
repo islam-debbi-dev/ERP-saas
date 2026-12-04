@@ -14,6 +14,7 @@ import {
   type StatsVisitsDto,
 } from '@erp/shared';
 import { KpiGrid } from '@/components/kpi/kpi-parts';
+import { RowsBySwitch, type RowsByValue } from '@/components/shared/rows-by-switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -88,13 +89,29 @@ const ZONE_MEASURES: StatMeasure[] = [
 
 // ---------------------------------------------------------------- 3. Types & zones
 
+/** Phase 41b: the posts (or, "Par personne", the people) first; then the geography. */
+const POST_CHIPS: StatDimension[] = ['supervisorPost', 'areaPost'];
+const PERSON_CHIPS: StatDimension[] = ['supervisor', 'areaManager', 'member'];
+
 export function ZonesView({ state }: { state: StatsState }) {
-  const [dimension, setDimension] = useState<StatDimension>('vehicleType');
+  const [dimension, setDimension] = useState<StatDimension>('supervisorPost');
+  const [by, setBy] = useState<RowsByValue>('carrier');
   const t = useTranslations('stats');
+  const pick = (next: RowsByValue) => {
+    setBy(next);
+    setDimension((next === 'person' ? PERSON_CHIPS : POST_CHIPS)[0]!);
+  };
   return (
     <div className="space-y-4">
+      <RowsBySwitch
+        value={by}
+        onChange={pick}
+        carrierLabel={t('byPost')}
+        personLabel={t('byPerson')}
+      />
       <DimensionChips
         options={[
+          ...(by === 'person' ? PERSON_CHIPS : POST_CHIPS),
           'vehicleType',
           'activity',
           'depot',
