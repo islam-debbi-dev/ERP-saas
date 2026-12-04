@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/components/widgets/list_skeleton.dart';
@@ -358,10 +360,37 @@ class _CandidatePickerState extends State<_CandidatePicker> {
   ApiError? _error;
   int _seq = 0;
 
+  /// The search waits this long after the last key (perf P3: each search
+  /// reads the company's clients on the server).
+  static const debounce = Duration(milliseconds: 300);
+
+  /// The fewest characters a search sends; an empty box lists the first
+  /// clients. The API has no minimum of its own.
+  static const minChars = 2;
+
+  Timer? _timer;
+
   @override
   void initState() {
     super.initState();
     _search('');
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _typed(String q) {
+    _timer?.cancel();
+    final text = q.trim();
+    if (text.isNotEmpty && text.length < minChars) {
+      // Too short to search: an answer still on its way is dropped too.
+      _seq++;
+      return;
+    }
+    _timer = Timer(debounce, () => _search(text));
   }
 
   Future<void> _search(String q) async {
@@ -407,7 +436,7 @@ class _CandidatePickerState extends State<_CandidatePicker> {
                 hintText: context.tr('action.day_search'),
                 prefixIcon: const Icon(Icons.search),
               ),
-              onChanged: _search,
+              onChanged: _typed,
             ),
           ),
           AppSpacing.gapSm,
