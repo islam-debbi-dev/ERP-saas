@@ -9,6 +9,7 @@ import '../../../core/design/design.dart';
 import '../../../core/helpers/algiers_day.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/paging/load_cubit.dart';
+import '../../../core/session/session_cubit.dart';
 import '../../main_screen/ui/widgets/custom_bottom_navigation.dart';
 import '../../routes/data/route_days.dart';
 import '../../stats/data/stats_models.dart';
@@ -18,29 +19,43 @@ import '../../today/ui/field_home_widgets.dart';
 import '../data/leads_repository.dart';
 import '../logic/lead_logic.dart';
 import 'lead_widgets.dart';
+import 'member_actions_screen.dart';
+import 'route_day_edit_screen.dart';
 
 /// A member's page for his superviseur or chef de zone (phase 40g):
 /// "Chiffres" (`GET /stats/members/:id`: his KPI cards with their states,
 /// then the table per product) and "Tournées" (`GET /users/:id/routes`: the
 /// date strip of the field home, each day's stops with their chips, read
 /// only). The app bar's back arrow returns to the screen that opened it.
+/// The superviseur also gets his actions on the member (task 05): a button
+/// in the app bar, and "Modifier ce jour" on today or a later day.
 class MemberScreen extends StatelessWidget {
-  const MemberScreen({super.key, required this.userId, this.period});
+  const MemberScreen({
+    super.key,
+    required this.userId,
+    this.period,
+    this.initialTab = 0,
+  });
 
   final String userId;
 
   /// `YYYY-MM` of the home that opened it; the current month when null.
   final String? period;
 
+  /// 0 = Chiffres, 1 = Tournées.
+  final int initialTab;
+
   @override
   Widget build(BuildContext context) {
     final month = period ?? LeadMonth.of(AlgiersDay.of());
+    final lead = canActOnMembers(context.watch<SessionCubit>().state.user);
     return BlocProvider(
       create: (_) => LoadCubit<MemberStats>(
         () => getIt<StatsRepository>().member(userId, month),
       )..load(),
       child: DefaultTabController(
         length: 2,
+        initialIndex: initialTab,
         child: BlocBuilder<LoadCubit<MemberStats>, LoadState<MemberStats>>(
           builder: (context, state) {
             final cubit = context.read<LoadCubit<MemberStats>>();
@@ -50,6 +65,20 @@ class MemberScreen extends StatelessWidget {
                 title: Text(
                   data?.member.fullName ?? context.tr('lead.member_title'),
                 ),
+                actions: [
+                  if (lead)
+                    IconButton(
+                      key: const Key('member-actions'),
+                      tooltip: context.tr('action.open'),
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      icon: const Icon(Icons.tune),
+                      onPressed: () =>
+                          openMemberActions(context, userId, period: month),
+                    ),
+                ],
                 bottom: TabBar(
                   labelStyle: AppTextStyles.bodyLarge.copyWith(
                     fontWeight: FontWeight.w700,
@@ -80,6 +109,7 @@ class MemberScreen extends StatelessWidget {
                   ),
                   _MemberRoutes(
                     userId: userId,
+                    canEdit: lead,
                     // The API's day once the figures are in; the phone's
                     // Algiers day until then.
                     today: data?.calendar.today ?? AlgiersDay.of(),
@@ -221,13 +251,19 @@ class _Side extends StatelessWidget {
 }
 
 /// The member's dated routes: the field home's strip (7 days back, 7
-/// ahead), today first, and the stops of the chosen day. Read only: a lead
-/// changes a day in task 05's screen, not here.
+/// ahead), today first, and the stops of the chosen day. Read only: the
+/// superviseur ([canEdit]) changes today or a later day in task 05's screen,
+/// opened by "Modifier ce jour"; a past day has no such button.
 class _MemberRoutes extends StatefulWidget {
-  const _MemberRoutes({required this.userId, required this.today});
+  const _MemberRoutes({
+    required this.userId,
+    required this.today,
+    this.canEdit = false,
+  });
 
   final String userId;
   final String today;
+  final bool canEdit;
 
   @override
   State<_MemberRoutes> createState() => _MemberRoutesState();
@@ -236,6 +272,18 @@ class _MemberRoutes extends StatefulWidget {
 class _MemberRoutesState extends State<_MemberRoutes>
     with AutomaticKeepAliveClientMixin {
   late String _selected = widget.today;
+
+  /// Bumped after a day edit: the day's stops are read again.
+  int _edits = 0;
+
+  Future<void> _editDay(String routeId, String date) async {
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RouteDayEditScreen(routeId: routeId, date: date),
+      ),
+    );
+    if (mounted) setState(() => _edits++);
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -282,9 +330,28 @@ class _MemberRoutesState extends State<_MemberRoutes>
                   selected: strip.date,
                   onPick: (d) => setState(() => _selected = d),
                 ),
+                if (widget.canEdit && strip.kind != DayKind.past)
+                  for (final r in strip.day?.routes ?? const <RouteDayRoute>[])
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        AppSpacing.lg,
+                        AppSpacing.xs,
+                        AppSpacing.lg,
+                        0,
+                      ),
+                      child: AppButton(
+                        key: Key('edit-day-${r.id}-${strip.date}'),
+                        label: (strip.day?.routes.length ?? 0) > 1
+                            ? '${context.tr('action.day_edit')} · ${r.name}'
+                            : context.tr('action.day_edit'),
+                        icon: Icons.edit_calendar_outlined,
+                        variant: AppButtonVariant.outline,
+                        onPressed: () => _editDay(r.id, strip.date),
+                      ),
+                    ),
                 Expanded(
                   child: DayStopsView(
-                    key: ValueKey(strip.date),
+                    key: ValueKey('${strip.date}-$_edits'),
                     strip: strip,
                     loader: repo.stopsOf,
                     noRouteMessageKey: 'lead.no_route_message',
