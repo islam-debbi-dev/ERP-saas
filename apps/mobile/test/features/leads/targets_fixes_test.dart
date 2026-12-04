@@ -116,4 +116,33 @@ void main() {
     await _settle(tester);
     expect(_arrow(tester, 'month-prev').onPressed, isNotNull);
   });
+
+  testWidgets('Arabic Indic digits typed in a target field are saved as 0-9', (
+    tester,
+  ) async {
+    final api = ActionsApi();
+    _register(api.adapter);
+    await pumpScreen(
+      tester,
+      const MemberTargetsScreen(userId: actSeller, period: '2027-03'),
+      user: _lead,
+    );
+    await _settle(tester);
+    final nbBl = find.byKey(const Key('target-total-nbBl'));
+    await tester.enterText(nbBl, '\u0661\u0662');
+    await tester.pump();
+    expect(tester.widget<TextField>(nbBl).controller!.text, '12');
+    final da = find.byKey(const Key('target-total-da'));
+    await tester.enterText(da, '\u06F2\u06F5\u06F0\u06F0\u06F0,\u06F5');
+    await tester.pump();
+    expect(tester.widget<TextField>(da).controller!.text, '25000,5');
+    await tester.tap(find.byKey(const Key('targets-save')));
+    await _settle(tester);
+    final cells =
+        (api.sent('PUT', '/targets').single.body as Map)['cells'] as List;
+    expect(
+      cells.map((c) => (c as Map)['value']),
+      containsAll(<String>['12', '25000.5']),
+    );
+  });
 }

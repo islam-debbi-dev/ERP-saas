@@ -7,6 +7,7 @@ import '../../../core/components/widgets/list_skeleton.dart';
 import '../../../core/design/design.dart';
 import '../../../core/di/dependency_injection.dart';
 import '../../../core/helpers/algiers_day.dart';
+import '../../../core/helpers/ascii_digits.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/network/api_result.dart';
@@ -370,6 +371,7 @@ class _MemberTargetsScreenState extends State<MemberTargetsScreen> {
               decimal: fig != TargetFigure.nbBl,
             ),
             inputFormatters: [
+              const AsciiDigitsFormatter(),
               fig == TargetFigure.nbBl
                   ? FilteringTextInputFormatter.digitsOnly
                   : FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s]')),
