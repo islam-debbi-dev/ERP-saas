@@ -85,14 +85,14 @@ export function PostLabel({
   return (
     <span className={cn('block min-w-0', className)} data-testid="post-label" data-kind={kind}>
       <bdi
-        className="block font-medium leading-snug break-words [overflow-wrap:anywhere]"
+        className="block ltr:text-left rtl:text-right font-medium leading-snug break-words [overflow-wrap:anywhere]"
         data-testid={mainTestId}
       >
         {kind === 'vehicle' ? <VehicleCode code={main} className="whitespace-normal" /> : main}
       </bdi>
       {vacant ? (
         <bdi
-          className="block text-sm font-medium text-amber-700 dark:text-amber-400"
+          className="block ltr:text-left rtl:text-right text-sm font-medium text-amber-700 dark:text-amber-400"
           data-testid={holderTestId}
           data-vacant="true"
         >
@@ -100,7 +100,7 @@ export function PostLabel({
         </bdi>
       ) : holder ? (
         <bdi
-          className="block text-sm font-normal text-muted-foreground break-words"
+          className="block ltr:text-left rtl:text-right text-sm font-normal text-muted-foreground break-words"
           data-testid={holderTestId}
           title={sinceText ?? undefined}
         >
@@ -108,14 +108,17 @@ export function PostLabel({
         </bdi>
       ) : noHolderText ? (
         <bdi
-          className="block text-sm font-normal text-muted-foreground break-words"
+          className="block ltr:text-left rtl:text-right text-sm font-normal text-muted-foreground break-words"
           data-testid={holderTestId}
         >
           {noHolderText}
         </bdi>
       ) : null}
       {showSince && sinceText ? (
-        <span className="block text-sm font-normal text-muted-foreground" data-testid="post-since">
+        <span
+          className="block ltr:text-left rtl:text-right text-sm font-normal text-muted-foreground"
+          data-testid="post-since"
+        >
           {sinceText}
         </span>
       ) : null}
