@@ -9,6 +9,7 @@ import {
   MapPinned,
   Package,
   Store,
+  Truck,
   UserRound,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -34,6 +35,9 @@ import { useCommunes } from '@/lib/use-communes';
 import { cn } from '@/lib/utils';
 
 const TAB_ICONS: Record<KpiBreakdown, LucideIcon> = {
+  vehicle: Truck,
+  supervisorPost: MapPinned,
+  areaPost: MapPinned,
   member: UserRound,
   product: Package,
   category: FolderTree,

@@ -520,6 +520,9 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
         for (const measure of KPI_MEASURES) {
           const dto = await kpi(who, measure);
           expect(dto.breakdowns.map((b) => b.dimension)).toEqual([
+            'vehicle',
+            'supervisorPost',
+            'areaPost',
             'member',
             'product',
             'category',
@@ -555,7 +558,7 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
         Object.fromEntries(
           (await kpi(supA, m)).breakdowns.map((b) => [b.dimension, [b.available, b.additive]]),
         );
-      expect(await of('visitsDone')).toEqual({
+      expect(await of('visitsDone')).toMatchObject({
         member: [true, true],
         product: [false, false],
         category: [false, false],
@@ -580,7 +583,8 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
         const { card, breakdowns } = await kpi(who, 'caTtc');
         expect(card.link).toContain('/ventes?');
         expect(await total(who, card.link!)).toBe(card.value);
-        for (const r of breakdowns[0]!.rows) expect(await total(who, r.link!)).toBe(r.value);
+        for (const r of breakdowns.find((b) => b.dimension === 'member')!.rows)
+          expect(await total(who, r.link!)).toBe(r.value);
       }
       expect((await kpi(d, 'caisses')).card.link).toContain('/ventes?');
       expect((await kpi(supA, 'visitsDone')).card.link).toBeNull();
@@ -962,6 +966,9 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
     // The sales list knows today's team only: no link where it would show another number.
     const teamB = await read<KpiPageDto>(supB, `/stats/kpi/caTtc?period=${JUNE}`, today);
     expect(teamB.card).toMatchObject({ value: '5712.00', link: null });
-    expect(teamB.breakdowns[0]!.rows[0]).toMatchObject({ key: vm.id, link: null });
+    expect(teamB.breakdowns.find((b) => b.dimension === 'member')!.rows[0]).toMatchObject({
+      key: vm.id,
+      link: null,
+    });
   });
 });

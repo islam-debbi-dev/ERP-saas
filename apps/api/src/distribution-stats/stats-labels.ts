@@ -1,4 +1,4 @@
-import { type StatDimension } from '@erp/shared';
+import { type StatDimension, postLabels } from '@erp/shared';
 import { communeByCode, dairaByKey } from '@erp/shared/communes';
 import { type PrismaService } from '../prisma/prisma.service';
 
@@ -97,6 +97,16 @@ export async function statLabels(
         select: { id: true, fullName: true },
       });
       rows.forEach((r) => out.set(r.id, r.fullName));
+      break;
+    }
+    case 'supervisorPost':
+    case 'areaPost': {
+      // Phase 41b: "Superviseur · M'Sila" (French; the rows also carry the three languages).
+      const rows = await db.fieldZone.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, name: true, kind: true },
+      });
+      rows.forEach((r) => out.set(r.id, postLabels(r.kind, r.name).fr));
       break;
     }
     case 'route':

@@ -47,6 +47,13 @@ export interface StatsReach {
   defaultWarehouseId: string | null;
   /** A chef de zone's area (phase 40b): what a location filter may name. */
   clientCommuneCodes?: number[];
+  /**
+   * Phase 41b, a supervisor or chef de zone: the posts he holds now. A sale or a visit with
+   * a frozen post is his when that post is one of these (whoever drove or sold); one with no
+   * frozen post ("Sans poste") stays visible through the truck rule of `warehouseIds`, the
+   * person rule as before; a fact without a team (loads, stock) follows `warehouseIds` alone.
+   */
+  postZoneIds?: string[];
 }
 
 /**
@@ -120,6 +127,7 @@ const FILTER_NEED: Record<EngineFilterKey, DimensionNeed> = {
   routeIds: 'team',
   zoneIds: 'client',
   canalIds: 'team',
+  wilayaCodes: 'vehicle',
 };
 
 /**
@@ -533,13 +541,27 @@ export class StatsQueryService {
     const truck = Prisma.sql`w.type = 'VEHICLE'`;
 
     const where: Prisma.Sql[] = [];
+    // The truck rule of the reach; null = no restriction by truck.
+    let byTruck: Prisma.Sql | null = null;
     if (reach.warehouseIds) {
       const ids = reach.warehouseIds;
-      where.push(
+      byTruck =
         reach.defaultWarehouseId && ids.includes(reach.defaultWarehouseId)
           ? Prisma.sql`(r.wh IS NULL OR r.wh = ANY(${ids}::uuid[]))`
-          : Prisma.sql`r.wh = ANY(${ids}::uuid[])`,
-      );
+          : Prisma.sql`r.wh = ANY(${ids}::uuid[])`;
+    }
+    if (reach.postZoneIds && def.has.team === true) {
+      // Phase 41b: the post he holds now. A fact with a frozen post is his only through that
+      // post (a new holder reads the whole history, the old one none of it); a fact with no
+      // frozen post stays under the truck rule, which is the person rule as before.
+      const posts = reach.postZoneIds;
+      const own = Prisma.sql`(r."fSupZone" = ANY(${posts}::uuid[]) OR r."fAreaZone" = ANY(${posts}::uuid[]))`;
+      const unposted = Prisma.sql`(r."fSupZone" IS NULL AND r."fAreaZone" IS NULL${
+        byTruck ? Prisma.sql` AND ${byTruck}` : Prisma.empty
+      })`;
+      where.push(Prisma.sql`(${own} OR ${unposted})`);
+    } else if (byTruck) {
+      where.push(byTruck);
     }
     const any = <T>(list: T[] | undefined, sql: (values: T[]) => Prisma.Sql) => {
       if (list && list.length > 0) where.push(sql(list));
@@ -558,6 +580,15 @@ export class StatsQueryService {
       filters.vehicleWilayas,
       (v) => Prisma.sql`(${truck} AND w."wilayaCode" = ANY(${v}::int[]))`,
     );
+    any(filters.wilayaCodes, (v) => {
+      const ofTruck = Prisma.sql`(${truck} AND w."wilayaCode" = ANY(${v}::int[]))`;
+      if (def.has.team !== true) return ofTruck;
+      // A sale or a visit also counts for the wilayas of its most specific frozen post: its
+      // city, else its area (an area covers several wilayas, so its city comes first).
+      return Prisma.sql`(${ofTruck} OR EXISTS (
+        SELECT 1 FROM field_zones wz WHERE wz.id = COALESCE(r."fSupZone", r."fAreaZone")
+          AND wz."wilayaCodes"::int[] && ${v}::int[]))`;
+    });
     if (withClient) {
       any(filters.clientIds, (v) => Prisma.sql`r."clientId" = ANY(${v}::uuid[])`);
       any(filters.segmentIds, (v) => Prisma.sql`c."segmentId" = ANY(${v}::uuid[])`);

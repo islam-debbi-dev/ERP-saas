@@ -28,8 +28,9 @@ describe('KpiBreakdowns', () => {
     screen.getAllByRole('tab')[0]!.focus();
     press(next);
     press(next);
-    expect(onChange.mock.calls).toEqual([['product'], ['category']]);
-    expect(document.activeElement?.id).toBe('kpi-tab-category');
+    // Phase 41b: the tabs start with the truck and the posts.
+    expect(onChange.mock.calls).toEqual([['supervisorPost'], ['areaPost']]);
+    expect(document.activeElement?.id).toBe('kpi-tab-areaPost');
     press(back);
     press(back);
     press(back);

@@ -728,19 +728,12 @@ export const MEASURE_SOURCES: Partial<Record<StatMeasure, readonly (readonly Mea
 // ---------------------------------------------------------------- dimensions
 
 /**
- * Everything `run()` can group by: the public dimensions, time buckets, the reason, the
- * client's first day, and (phase 41a, engine only, never a query parameter) the posts frozen
- * on a fact.
+ * Everything `run()` can group by: the public dimensions (since phase 41b the posts
+ * `supervisorPost` and `areaPost` among them: the city and the area frozen on a sale or a
+ * visit, `supervisorZoneId` / `areaZoneId`; a fact without a frozen post groups under null,
+ * never under today's holder), time buckets, the reason and the client's first day.
  */
-export type EngineDimension =
-  StatDimension | StatGroupBy | 'noSaleReason' | 'clientFirstDay' | PostDimension;
-
-/**
- * The city and the area frozen on a sale or a visit (`supervisorZoneId`, `areaZoneId`):
- * services only (the objectives readers measure every post target in one run, audit 04p
- * P2). A fact without a frozen post groups under null, never under today's holder.
- */
-export type PostDimension = 'supervisorPost' | 'areaPost';
+export type EngineDimension = StatDimension | StatGroupBy | 'noSaleReason' | 'clientFirstDay';
 
 /** The join a dimension needs on a fact: `vehicle` and `time` are on every fact. */
 export type DimensionNeed = 'vehicle' | 'time' | 'client' | 'product' | 'reason' | 'team';

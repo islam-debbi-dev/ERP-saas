@@ -146,7 +146,10 @@ describe('QA 40f: the rules', () => {
       expect(home.members.find((m) => m.id === vm.id)!.visitsEstimated).toBe(true);
       const page = await at().kpi(sup2, 'visitsDone');
       expect(page.card.estimated).toBe(true);
-      expect(page.breakdowns[0]!.rows.find((r) => r.key === vm.id)!.estimated).toBe(true);
+      expect(
+        page.breakdowns.find((b) => b.dimension === 'member')!.rows.find((r) => r.key === vm.id)!
+          .estimated,
+      ).toBe(true);
       expect(cardOf((await at().area(chef2)).strip, 'visitsDone').estimated).toBe(true);
       // His own page and the company read no hierarchy.
       expect((await at().page(sup2, vm.id)).member.visitsEstimated).toBe(false);

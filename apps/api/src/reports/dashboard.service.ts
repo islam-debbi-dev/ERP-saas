@@ -33,6 +33,7 @@ import { AgingService } from '../credit/aging.service';
 import { ChargesService } from '../expenses/charges.service';
 import { tenantContext } from '../common/tenant-context';
 import { Prisma } from '../generated/prisma/client';
+import { PostTopsService } from '../distribution-stats/post-tops.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
@@ -69,6 +70,7 @@ export class DashboardService {
     private readonly aging: AgingService,
     private readonly scopes: ScopeService,
     private readonly charges: ChargesService,
+    private readonly postTops: PostTopsService,
   ) {}
 
   /**
@@ -88,6 +90,7 @@ export class DashboardService {
       period?: DashboardPeriod;
       from?: string;
       to?: string;
+      wilayaCodes?: number[];
     } = {},
   ): Promise<DashboardDto> {
     const date = filters.date ?? algiersDay();
@@ -117,7 +120,7 @@ export class DashboardService {
         : null,
       seesStock ? this.stock.dashboardSummary(seesCost, warehouseIds) : null,
       manager ? this.aging.dueCheques(date) : null,
-      seesSales ? this.top(scope, range, date) : null,
+      seesSales ? this.top(user, scope, range, date, filters.wilayaCodes) : null,
     ]);
     // Phase 26: résultat net of the period = marge − charges (phase 25), same dépôts.
     const margin = sales?.margin ?? null;
@@ -332,16 +335,21 @@ export class DashboardService {
    * the 90 days before the last 30, none in the last 30 (fixed windows, as of `date`).
    */
   private async top(
+    user: CurrentUserInfo,
     scope: Scope,
     range: DashboardPeriodRange,
     date: string,
+    wilayaCodes?: number[],
   ): Promise<DashboardTopDto> {
     const { start, end } = algiersRange(range.from, range.to);
     const dormantFrom = addDays(date, -(DORMANT_RECENT_DAYS + DORMANT_BEFORE_DAYS) + 1);
     const recentFrom = addDays(date, -DORMANT_RECENT_DAYS + 1);
     const span = algiersRange(dormantFrom, date);
     const recentStart = algiersRange(recentFrom, recentFrom).start;
-    const [products, clients, dormant] = await Promise.all([
+    // Phase 41b: a chef de zone and a supervisor follow trucks and posts, not clients: the
+    // clients top is not computed for them (absent from the payload).
+    const lead = isTeamLead(user.role);
+    const [products, clients, dormant, posts] = await Promise.all([
       this.prisma.db.$queryRaw<
         {
           id: string;
@@ -359,7 +367,11 @@ export class DashboardService {
         HAVING SUM(f.ttc - f."retTtc") > 0
         ORDER BY 5 DESC, p.id
         LIMIT ${TOP_ROWS}`,
-      this.prisma.db.$queryRaw<{ id: string; name: string; ttc: Prisma.Decimal; count: bigint }[]>`
+      lead
+        ? Promise.resolve(null)
+        : this.prisma.db.$queryRaw<
+            { id: string; name: string; ttc: Prisma.Decimal; count: bigint }[]
+          >`
         SELECT c.id, c.name, SUM(f.ttc - f."retTtc") AS ttc, SUM(f.docs) AS count
         FROM (${saleDocumentFacts(scope, start, end)}) f
         JOIN clients c ON c.id = f."clientId"
@@ -382,6 +394,7 @@ export class DashboardService {
            AND SUM(f.ttc - f."retTtc") FILTER (WHERE f.at < ${recentStart}) > 0
         ORDER BY 3 DESC, c.id
         LIMIT ${TOP_ROWS}`,
+      lead ? this.postTops.forLead(user, range, { wilayaCodes }) : null,
     ]);
     return {
       products: products.map((r) => ({
@@ -391,12 +404,17 @@ export class DashboardService {
         qty: qty(r.qty.toString()).toFixed(3),
         ttc: toMoneyString(r.ttc.toString()),
       })),
-      clients: clients.map((r) => ({
-        id: r.id,
-        name: r.name,
-        ttc: toMoneyString(r.ttc.toString()),
-        count: Number(r.count),
-      })),
+      ...(clients
+        ? {
+            clients: clients.map((r) => ({
+              id: r.id,
+              name: r.name,
+              ttc: toMoneyString(r.ttc.toString()),
+              count: Number(r.count),
+            })),
+          }
+        : {}),
+      ...(posts ?? {}),
       dormant: dormant.map((r) => ({
         id: r.id,
         name: r.name,

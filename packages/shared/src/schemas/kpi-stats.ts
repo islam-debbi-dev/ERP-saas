@@ -85,7 +85,20 @@ export interface KpiDayDto {
   objectif: string | null;
 }
 
-export const KPI_BREAKDOWNS = ['member', 'product', 'category', 'clientCommune', 'canal'] as const;
+/**
+ * The splits of a KPI page. Phase 41b: the trucks and the posts come first (the page's
+ * default), the people ("Par personne") after them.
+ */
+export const KPI_BREAKDOWNS = [
+  'vehicle',
+  'supervisorPost',
+  'areaPost',
+  'member',
+  'product',
+  'category',
+  'clientCommune',
+  'canal',
+] as const;
 export type KpiBreakdown = (typeof KPI_BREAKDOWNS)[number];
 
 export interface KpiBreakdownRowDto {

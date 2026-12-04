@@ -96,7 +96,7 @@ export function TopLists({ top }: { top: DashboardTopDto }) {
       />
       <TopCard
         title={t('topClients')}
-        rows={top.clients.map((c) => ({
+        rows={(top.clients ?? []).map((c) => ({
           id: c.id,
           href: `/clients/${c.id}`,
           name: c.name,

@@ -898,6 +898,8 @@ describe('objectives figures (phase 40e)', () => {
         'member',
         'supervisor',
         'areaManager',
+        'supervisorPost',
+        'areaPost',
         'zone',
         'route',
         'canal',
@@ -932,7 +934,7 @@ describe('objectives figures (phase 40e)', () => {
         // Someone is always in "Sans ...": a sale off any route, a client with no zone...
         expect(result.sets[1]!.length).toBeGreaterThan(0);
       }
-      expect(checked).toBe(66);
+      expect(checked).toBe(88);
     });
 
     it('puts a sale off the plan under "Sans route", and a client without a zone under "Sans zone"', async () => {

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ClientsModule } from '../clients/clients.module';
 import { CreditModule } from '../credit/credit.module';
+import { DistributionStatsModule } from '../distribution-stats/distribution-stats.module';
 import { ExpensesModule } from '../expenses/expenses.module';
 import { PaymentsModule } from '../payments/payments.module';
 import { SalesForceModule } from '../sales-force/sales-force.module';
@@ -26,6 +27,7 @@ import { TodoService } from './todo.service';
     TreasuryModule,
     ClientsModule,
     CreditModule,
+    DistributionStatsModule,
     ExpensesModule,
     PaymentsModule,
     SalesForceModule,

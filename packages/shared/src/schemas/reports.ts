@@ -7,6 +7,7 @@ import {
   type SalesTargetProgress,
 } from '../dashboard';
 import { rangeLength } from '../periods';
+import { WILAYA_MAX, WILAYA_MIN } from '../wilayas';
 import { type DebtorDto } from './clients';
 import { type DueChequesDto } from './credit';
 import { type CashBalances } from './treasury';
@@ -89,6 +90,22 @@ export const dashboardQuerySchema = z
     /** Algiers days, both included; only with `period=custom`. */
     from: dateString.optional(),
     to: dateString.optional(),
+    /**
+     * Phase 41b: wilaya numbers (`a,b` or a repeated key) narrowing the tops of trucks and
+     * posts of a chef de zone and a supervisor, as `wilayaCodes` of the statistics.
+     */
+    wilayaCodes: z
+      .preprocess(
+        (v) => {
+          if (v === undefined || v === '') return undefined;
+          if (typeof v !== 'string' && !Array.isArray(v)) return v;
+          const parts: unknown[] = Array.isArray(v) ? v : v.split(',');
+          const texts = parts.map((p) => (typeof p === 'string' ? p.trim() : p));
+          return [...new Set(texts.filter((p) => p !== ''))];
+        },
+        z.array(z.coerce.number().int().min(WILAYA_MIN).max(WILAYA_MAX)).max(100),
+      )
+      .optional(),
   })
   .refine((q) => q.period !== 'custom' || (q.from !== undefined && q.to !== undefined), {
     message: 'range_required',
@@ -199,11 +216,31 @@ export interface DashboardSeriesPoint {
   previousTtc: string;
 }
 
+/** A truck or a post of a home's top list (phase 41b); the figures of /statistiques. */
+export interface DashboardPostTopDto {
+  /** The truck's or the zone's id. */
+  id: string;
+  label: string;
+  /** The holder or the driver now; null = vacant. */
+  holder: string | null;
+  /** CA TTC of the period. */
+  ttc: string;
+  /** The CA objective of the month the period ends in (a truck or post target); null without one. */
+  objectif: string | null;
+  /** CA of that month / objective in %; null without an objective. */
+  percent: string | null;
+}
+
 /** Small lists of the period (phase 33), with the same seller / brand filters. */
 export interface DashboardTopDto {
   /** By CA TTC; qty in the product's base unit. */
   products: { id: string; designation: string; unit: string; qty: string; ttc: string }[];
-  clients: { id: string; name: string; ttc: string; count: number }[];
+  /** Absent from the payload of a chef de zone and a supervisor (phase 41b). */
+  clients?: { id: string; name: string; ttc: string; count: number }[];
+  /** Phase 41b, chef de zone and supervisor: by % of the objective, then CA. */
+  trucks?: DashboardPostTopDto[];
+  /** Phase 41b, chef de zone only. */
+  supervisorPosts?: DashboardPostTopDto[];
   /**
    * Clients qui n'achètent plus: a sale in the 90 days before the last 30, none in the
    * last 30; `monthly` is their average CA per month over those 90 days.

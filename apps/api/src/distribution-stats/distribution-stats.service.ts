@@ -16,6 +16,7 @@ import {
   Permission,
   STAT_MAX_SPLIT,
   STAT_MEASURES,
+  POST_DIMENSIONS,
   STAT_TOP_ROWS,
   type StatBucket,
   statBuckets,
@@ -65,6 +66,7 @@ import { fromIsoDate } from '../sales/sale.mapper';
 import { VehiclesService } from '../stock/vehicles.service';
 import { type EngineDimension, type FactCtx, vehicleOfSql } from './registry';
 import { statLabels } from './stats-labels';
+import { postFacts, toHolderDtos, vehicleHolders } from './stats-holders';
 import { dimensionLink, measureLink, salesLink } from './stats-links';
 import {
   activeFilters,
@@ -287,11 +289,22 @@ export class DistributionStatsService {
     const byKey = new Map(result.sets[1]!.map((r) => [r.keys[0] ?? null, r.cells]));
     const listed = await this.listedVehicles(reach, query, [...byKey.keys()]);
     const { start, end } = algiersRange(query.from, query.to);
-    const drivers = await this.vehicles.driversDuring(
-      listed.map((v) => v.id),
-      start,
-      end,
-    );
+    // One query for the drivers and the holders of the page (phase 41b).
+    const [spans, today] = await Promise.all([
+      vehicleHolders(
+        this.prisma.db,
+        listed.map((v) => v.id),
+        start,
+        end,
+      ),
+      this.vehicles.driversOf(listed.map((v) => v.id)),
+    ]);
+    const driversOf = (id: string) =>
+      (spans.get(id) ?? []).flatMap((s) =>
+        s.userId && s.name
+          ? [{ id: s.userId, fullName: s.name, fromAt: s.from.toISOString() }]
+          : [],
+      );
     const objectives = await this.objectives(
       range,
       listed.map((v) => v.id),
@@ -300,18 +313,26 @@ export class DistributionStatsService {
     );
     const rows: StatVehicleRowDto[] = listed.map((vehicle) => ({
       vehicle,
-      drivers: (drivers.get(vehicle.id) ?? []).map((d) => ({
-        id: d.id,
-        fullName: d.fullName,
-        fromAt: d.fromAt.toISOString(),
-      })),
+      drivers: driversOf(vehicle.id),
+      label: vehicle.code ?? vehicle.name,
+      holder: today.get(vehicle.id)?.fullName ?? null,
+      holders: toHolderDtos(spans.get(vehicle.id)),
       cells: byKey.get(vehicle.id) ?? result.blank,
       objectives: objectives.get(vehicle.id) ?? [],
       link: salesLink(range, { warehouseId: vehicle.id }),
     }));
     const none = byKey.get(null);
     if (none) {
-      rows.push({ vehicle: null, drivers: [], cells: none, objectives: [], link: null });
+      rows.push({
+        vehicle: null,
+        drivers: [],
+        label: null,
+        holder: null,
+        holders: [],
+        cells: none,
+        objectives: [],
+        link: null,
+      });
     }
     return { ...this.meta(query, result, finance, totals), rows, totals };
   }
@@ -346,9 +367,13 @@ export class DistributionStatsService {
       deletedAt: null,
       active: true,
       ...(reach.warehouseIds ? { id: { in: reach.warehouseIds } } : {}),
-      ...(filters.vehicleIds?.length ? { AND: [{ id: { in: filters.vehicleIds } }] } : {}),
+      AND: [
+        ...(filters.vehicleIds?.length ? [{ id: { in: filters.vehicleIds } }] : []),
+        ...(filters.vehicleWilayas?.length ? [{ wilayaCode: { in: filters.vehicleWilayas } }] : []),
+        // Phase 41b: the truck's wilaya (the figures also follow the posts of the wilayas).
+        ...(filters.wilayaCodes?.length ? [{ wilayaCode: { in: filters.wilayaCodes } }] : []),
+      ],
       ...(filters.vehicleTypeIds?.length ? { vehicleTypeId: { in: filters.vehicleTypeIds } } : {}),
-      ...(filters.vehicleWilayas?.length ? { wilayaCode: { in: filters.vehicleWilayas } } : {}),
       ...(filters.activities?.length
         ? { vehicleType: { activity: { in: filters.activities } } }
         : {}),
@@ -458,11 +483,30 @@ export class DistributionStatsService {
       dimension,
       top.map((r) => r.keys[0] ?? null),
     );
+    // Phase 41b: a post row also names its holder now and the holders of the period.
+    const { start, end } = algiersRange(query.from, query.to);
+    const isPost = (POST_DIMENSIONS as readonly string[]).includes(dimension);
+    const posts = isPost
+      ? await postFacts(
+          this.prisma.db,
+          top.flatMap((r) => (r.keys[0] ? [r.keys[0]] : [])),
+          start,
+          end,
+        )
+      : null;
     const rows: StatDimensionRowDto[] = top.map((r) => {
       const key = r.keys[0] ?? null;
+      const post = key === null ? undefined : posts?.get(key);
       return {
         key,
         label: key === null ? null : (labels.get(key) ?? null),
+        ...(posts
+          ? {
+              labels: post?.labels ?? null,
+              holder: post?.holder ?? null,
+              holders: post?.holders ?? [],
+            }
+          : {}),
         cells: shown(r.cells),
         link: dimensionLink(dimension, key, range),
       };

@@ -14,7 +14,8 @@ const ROAD_ROLES: readonly Role[] = [...FIELD_SELLER_ROLES, Role.LIVREUR];
  * Whose figures a user sees in the distribution statistics: exactly the phase 14 / 24
  * rules, written once.
  * - owner, and anyone with VIEW_ALL_WAREHOUSES: everything;
- * - a supervisor or chef de zone: the trucks his team(s) drive, plus the dépôts he has
+ * - a supervisor or chef de zone: the rows of the post(s) he holds now (phase 41b), and for
+ *   the rows with no frozen post the trucks his team(s) drive, plus the dépôts he has
  *   access to (and their trucks) when the company uses MULTI_UNIT. A chef de zone's
  *   location filters also stay inside his area (phase 40b): a sale of his team to a client
  *   outside it still counts in his figures;
@@ -56,9 +57,12 @@ export class StatsScopeService {
     const depots = multiUnit ? (units.statsWarehouseIds ?? []) : [];
     const area =
       user.role === Role.AREA_MANAGER ? (await this.scope.of(user)).clientCommuneCodes : null;
+    // Phase 41b: his team is the rows of the post(s) he holds now (see `postZoneIdsOf`).
+    const postZoneIds = await this.scope.postZoneIdsOf(user.id);
     return {
       warehouseIds: [...new Set([...driven, ...depots])],
       defaultWarehouseId,
+      postZoneIds,
       ...(area ? { clientCommuneCodes: area } : {}),
     };
   }

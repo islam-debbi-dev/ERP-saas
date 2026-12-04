@@ -25,6 +25,8 @@ import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
+import { ClockService } from '../clock/clock.service';
+import { postsHeldByAt } from './posts';
 import { currentAssignmentCommunes, responsibleCommunes } from './zone-cover';
 
 /**
@@ -143,6 +145,7 @@ export class ScopeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly features: FeaturesService,
+    private readonly clock: ClockService,
   ) {}
 
   async of(user: CurrentUserInfo, db: Db = this.prisma.db): Promise<DataScope> {
@@ -441,6 +444,18 @@ export class ScopeService {
       warehouseIds: null,
       statsWarehouseIds: null,
     });
+  }
+
+  /**
+   * The posts a supervisor or a chef de zone holds now, from the holder history (phase 41b):
+   * the zone ids whose frozen rows are his team. The one place that decides it. A new holder
+   * reads the whole history of his post, the old one none of it. Rows frozen with no post
+   * ("Sans poste", from before the backfill) are not in any post: they stay visible to him
+   * only through the person rule (`teamIds`, the trucks of his team), as before.
+   */
+  async postZoneIdsOf(userId: string, db: Db = this.prisma.db): Promise<string[]> {
+    const held = await postsHeldByAt(db, [userId], this.clock.now());
+    return held.map((p) => p.zoneId);
   }
 
   /** The user and everyone under him, any depth (live or not: history stays visible). */

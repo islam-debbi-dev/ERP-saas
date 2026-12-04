@@ -1,0 +1,144 @@
+import { type StatHolderDto, postLabels } from '@erp/shared';
+import { tenantContext } from '../common/tenant-context';
+import { type PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Who held a post or drove a truck during a period (phase 41b), from the append-only
+ * histories `zone_responsible_assignments` and `vehicle_assignments`: one query per page,
+ * whatever the number of rows. A span ends where the next row of the same post or truck
+ * starts; the one holding at the start of the period comes first, even if it began before.
+ */
+export interface HolderSpan {
+  userId: string | null;
+  /** null = vacant. */
+  name: string | null;
+  from: Date;
+  /** null while it lasts. */
+  to: Date | null;
+}
+
+interface SpanRow {
+  key: string;
+  userId: string | null;
+  fullName: string | null;
+  fromAt: Date;
+  toAt: Date | null;
+}
+
+type Db = PrismaService['db'];
+
+/** The same person on two rows in a row is one span; so is vacant twice. */
+function merge(rows: SpanRow[]): Map<string, HolderSpan[]> {
+  const out = new Map<string, HolderSpan[]>();
+  for (const r of rows) {
+    const list = out.get(r.key) ?? [];
+    const last = list.at(-1);
+    if (last && last.userId === r.userId) {
+      last.to = r.toAt;
+    } else {
+      list.push({ userId: r.userId, name: r.fullName, from: r.fromAt, to: r.toAt });
+    }
+    out.set(r.key, list);
+  }
+  return out;
+}
+
+/** The holders of the posts `zoneIds` over [start, end). */
+export async function zoneHolders(
+  db: Db,
+  zoneIds: string[],
+  start: Date,
+  end: Date,
+): Promise<Map<string, HolderSpan[]>> {
+  if (zoneIds.length === 0) return new Map();
+  const tenantId = tenantContext.requireTenantId();
+  const rows = await db.$queryRaw<SpanRow[]>`
+    SELECT a."zoneId" AS key, a."userId", u."fullName", a."fromAt",
+      (SELECT n."fromAt" FROM zone_responsible_assignments n
+        WHERE n."tenantId" = a."tenantId" AND n."zoneId" = a."zoneId"
+          AND (n."fromAt", n."createdAt", n.id) > (a."fromAt", a."createdAt", a.id)
+        ORDER BY n."fromAt", n."createdAt", n.id LIMIT 1) AS "toAt"
+    FROM zone_responsible_assignments a LEFT JOIN users u ON u.id = a."userId"
+    WHERE a."tenantId" = ${tenantId}::uuid AND a."zoneId" = ANY(${zoneIds}::uuid[])
+      AND a."fromAt" < ${end}
+      AND (a."fromAt" >= ${start} OR NOT EXISTS (
+        SELECT 1 FROM zone_responsible_assignments n
+        WHERE n."tenantId" = a."tenantId" AND n."zoneId" = a."zoneId" AND n."fromAt" <= ${start}
+          AND (n."fromAt", n."createdAt", n.id) > (a."fromAt", a."createdAt", a.id)))
+    ORDER BY a."zoneId", a."fromAt", a."createdAt", a.id`;
+  return merge(rows);
+}
+
+/** The drivers of the trucks `vehicleIds` over [start, end). */
+export async function vehicleHolders(
+  db: Db,
+  vehicleIds: string[],
+  start: Date,
+  end: Date,
+): Promise<Map<string, HolderSpan[]>> {
+  if (vehicleIds.length === 0) return new Map();
+  const tenantId = tenantContext.requireTenantId();
+  const rows = await db.$queryRaw<SpanRow[]>`
+    SELECT a."vehicleId" AS key, a."userId", u."fullName", a."fromAt",
+      (SELECT n."fromAt" FROM vehicle_assignments n
+        WHERE n."tenantId" = a."tenantId" AND n."vehicleId" = a."vehicleId"
+          AND (n."fromAt", n."createdAt", n.id) > (a."fromAt", a."createdAt", a.id)
+        ORDER BY n."fromAt", n."createdAt", n.id LIMIT 1) AS "toAt"
+    FROM vehicle_assignments a LEFT JOIN users u ON u.id = a."userId"
+    WHERE a."tenantId" = ${tenantId}::uuid AND a."vehicleId" = ANY(${vehicleIds}::uuid[])
+      AND a."fromAt" < ${end}
+      AND (a."fromAt" >= ${start} OR NOT EXISTS (
+        SELECT 1 FROM vehicle_assignments n
+        WHERE n."tenantId" = a."tenantId" AND n."vehicleId" = a."vehicleId" AND n."fromAt" <= ${start}
+          AND (n."fromAt", n."createdAt", n.id) > (a."fromAt", a."createdAt", a.id)))
+    ORDER BY a."vehicleId", a."fromAt", a."createdAt", a.id`;
+  return merge(rows);
+}
+
+export const toHolderDtos = (spans: readonly HolderSpan[] | undefined): StatHolderDto[] =>
+  (spans ?? []).map((s) => ({
+    name: s.name,
+    from: s.from.toISOString(),
+    to: s.to?.toISOString() ?? null,
+  }));
+
+/** What a post row carries: its label (three languages), the holder now and the holders. */
+export interface PostFacts {
+  label: string;
+  labels: { ar: string; fr: string; en: string };
+  /** null = vacant. */
+  holder: string | null;
+  holders: StatHolderDto[];
+}
+
+/**
+ * The labels and holders of the posts `zoneIds` for a page (phase 41b): the zones in one
+ * query (name, kind, the holder now = the cached `responsibleUserId`), the holders over the
+ * period in one more.
+ */
+export async function postFacts(
+  db: Db,
+  zoneIds: string[],
+  start: Date,
+  end: Date,
+): Promise<Map<string, PostFacts>> {
+  const out = new Map<string, PostFacts>();
+  if (zoneIds.length === 0) return out;
+  const [zones, spans] = await Promise.all([
+    db.fieldZone.findMany({
+      where: { id: { in: zoneIds } },
+      select: { id: true, name: true, kind: true, responsible: { select: { fullName: true } } },
+    }),
+    zoneHolders(db, zoneIds, start, end),
+  ]);
+  for (const z of zones) {
+    const labels = postLabels(z.kind, z.name);
+    out.set(z.id, {
+      label: labels.fr,
+      labels,
+      holder: z.responsible?.fullName ?? null,
+      holders: toHolderDtos(spans.get(z.id)),
+    });
+  }
+  return out;
+}
