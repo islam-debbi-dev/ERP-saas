@@ -429,49 +429,64 @@ class StopTile extends StatelessWidget {
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 16,
-              backgroundColor: stop.visitedToday
-                  ? AppColors.success
-                  : scheme.primary.withValues(alpha: 0.12),
-              child: stop.visitedToday
-                  ? Icon(
-                      Icons.check_rounded,
-                      size: 18,
-                      color: AppColors.white,
-                      semanticLabel: context.tr('today.visited'),
-                    )
-                  : Text(
-                      '$index',
-                      style: text.labelLarge?.copyWith(color: scheme.primary),
+        child: LayoutBuilder(
+          builder: (context, box) => Row(
+            children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: stop.visitedToday
+                    ? AppColors.success
+                    : scheme.primary.withValues(alpha: 0.12),
+                child: stop.visitedToday
+                    ? Icon(
+                        Icons.check_rounded,
+                        size: 18,
+                        color: AppColors.white,
+                        semanticLabel: context.tr('today.visited'),
+                      )
+                    : Text(
+                        '$index',
+                        style: text.labelLarge?.copyWith(color: scheme.primary),
+                      ),
+              ),
+              AppSpacing.gapMd,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      client.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.titleSmall,
                     ),
-            ),
-            AppSpacing.gapMd,
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    client.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(color: context.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              AppSpacing.gapSm,
+              // A very large balance (12 digits) scales down to fit, whole,
+              // as the KPI card does; the name keeps the rest of the row.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: box.maxWidth * 0.45),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: AmountText(
+                    stop.balance,
+                    colorBySign: true,
                     style: text.titleSmall,
                   ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodySmall?.copyWith(color: context.textMuted),
-                  ),
-                ],
+                ),
               ),
-            ),
-            AppSpacing.gapSm,
-            AmountText(stop.balance, colorBySign: true, style: text.titleSmall),
-          ],
+            ],
+          ),
         ),
       ),
     );
