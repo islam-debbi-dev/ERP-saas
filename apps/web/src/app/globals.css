@@ -251,3 +251,30 @@
     }
   }
 }
+
+/*
+ * Every single-choice <select> gets the same chevron with the same gap from
+ * the border, in LTR and RTL. The browser's own arrow sat almost on the
+ * border. Left outside @layer on purpose so a caller's px-* utility cannot
+ * squeeze the chevron space again.
+ */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 1rem 1rem;
+  background-position: right 0.75rem center;
+  padding-inline-end: 2.5rem;
+}
+[dir='rtl'] select:not([multiple]):not([size]) {
+  background-position: left 0.75rem center;
+}
+/* An LTR field inside an RTL page (dir="ltr" on the select or a wrapper).
+   Attribute selectors, not :dir(): the CSS build lowers :dir() to :lang(). */
+[dir='rtl'] [dir='ltr'] select:not([multiple]):not([size]),
+[dir='rtl'] select[dir='ltr']:not([multiple]):not([size]) {
+  background-position: right 0.75rem center;
+}
+.dark select:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
