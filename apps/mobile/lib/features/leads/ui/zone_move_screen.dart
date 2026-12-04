@@ -67,6 +67,10 @@ class _ZoneMoveScreenState extends State<ZoneMoveScreen> {
       switch (h) {
         case Success(:final data):
           _history = data;
+          // Already there (a move whose answer was lost): nothing to pick.
+          if (_picked != null && data.current?.zoneId == _picked) {
+            _picked = null;
+          }
         case Failure(:final error):
           _loadError ??= error;
       }
@@ -113,6 +117,8 @@ class _ZoneMoveScreenState extends State<ZoneMoveScreen> {
           _saving = false;
           _saveError = error;
         });
+        // The server may have done it (a timeout): show where he is now.
+        await _load();
     }
   }
 
