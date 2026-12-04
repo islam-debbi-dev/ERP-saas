@@ -5,7 +5,14 @@
  * at the width of the project (393 px on `mobile`, 360 px on `mobile-360`, 1280 px on
  * `desktop`). Nothing scrolls sideways, and what is saved is read back from the API.
  */
-import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -258,8 +265,9 @@ for (const locale of ['ar', 'fr'] as const) {
     expect(users.find((x) => x.fullName === name)?.role).toBe('AREA_MANAGER');
     await page.keyboard.press('Escape');
 
-    await expect(page.getByRole('link', { name: new RegExp(escape(seller.name)) }).first())
-      .toBeVisible();
+    await expect(
+      page.getByRole('link', { name: new RegExp(escape(seller.name)) }).first(),
+    ).toBeVisible();
     await check('users-list', locale);
   });
 
@@ -270,9 +278,7 @@ for (const locale of ['ar', 'fr'] as const) {
     await invite('AREA_MANAGER', `Chef sous gerant ${locale}`, boss.id);
     await setLocale(locale);
     await open('/parametres/utilisateurs');
-    await page
-      .getByRole('button', { name: u['actions']!.replace('{name}', boss.name) })
-      .click();
+    await page.getByRole('button', { name: u['actions']!.replace('{name}', boss.name) }).click();
     await page.getByRole('menuitem', { name: u['edit']!, exact: true }).click();
     // He cannot leave the office while a chef de zone reports to him.
     await page.locator('#edit-role').selectOption('SELLER');
@@ -317,15 +323,19 @@ for (const locale of ['ar', 'fr'] as const) {
     const save = m['common']!['save']!;
     await setLocale(locale);
     await open('/zones');
-    // By its title: a city's row names its area too.
+    // By its title: a city's row names its area too. Since 41c the heading is the post label,
+    // "<kind> · <name>", so the zone's name follows it (the holder's name may come after).
     const zoneRow = (title: string) =>
-      page
-        .getByTestId('zone-row')
-        .filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+      page.getByTestId('zone-row').filter({
+        has: page.getByRole('heading', {
+          name: new RegExp(` · ${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`),
+        }),
+      });
     await expect(zoneRow(area.name)).toBeVisible();
     await check('zones-list', locale);
 
-    const openNew = () => page.getByRole('button', { name: z['new']!, exact: true }).first().click();
+    const openNew = () =>
+      page.getByRole('button', { name: z['new']!, exact: true }).first().click();
     const pickCommune = async (wilaya: number, french: string, arabic: string) => {
       await field(z['communesOfWilaya']!).click();
       await pickRow(String(wilaya), `${wilaya} · `);
@@ -442,9 +452,7 @@ for (const locale of ['ar', 'fr'] as const) {
     await page.getByRole('button', { name: t['confirmMove']!, exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByTestId('current-zone')).toContainText(t['communesOnly']!);
-    await expect(page.getByTestId('zone-history').locator('ol > li')).toHaveCount(
-      before + 2,
-    );
+    await expect(page.getByTestId('zone-history').locator('ol > li')).toHaveCount(before + 2);
     await check('member-history', locale);
     expect((await history()).items).toHaveLength(before + 2);
   });
@@ -592,9 +600,9 @@ for (const locale of ['ar', 'fr'] as const) {
       await expect(stop.getByRole('button', { name: tt['actionOrder']! })).toBeVisible();
       await expect(stop.getByRole('button', { name: tt['actionVisit']! })).toBeVisible();
       await expect(tab.getByRole('link', { name: tt['actionSale']!, exact: true })).toHaveCount(0);
-      await expect(tab.getByRole('button', { name: tt['actionPayment']!, exact: true })).toHaveCount(
-        0,
-      );
+      await expect(
+        tab.getByRole('button', { name: tt['actionPayment']!, exact: true }),
+      ).toHaveCount(0);
       await check('prevendeur-today', locale, tab);
       await stop.getByRole('button', { name: tt['actionVisit']! }).click();
       await expect(dialog(tab).getByRole('radio')).toHaveCount(2);
