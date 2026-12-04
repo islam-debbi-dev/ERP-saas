@@ -32,6 +32,15 @@ class LeadMonth {
   /// `03` for the month's name (`lead.month_03`).
   static String monthNumber(String period) => period.substring(5, 7);
   static String year(String period) => period.substring(0, 4);
+
+  /// The last day of [period], `YYYY-MM-DD` (the dashboard's `date` for a
+  /// past month).
+  static String lastDay(String period) {
+    final y = int.parse(period.substring(0, 4));
+    final m = int.parse(period.substring(5, 7));
+    final day = DateTime.utc(y, m + 1, 0).day;
+    return '$period-${day.toString().padLeft(2, '0')}';
+  }
 }
 
 enum LeadLinkKind { ordersToAssign, clientsWithoutCommune, member }

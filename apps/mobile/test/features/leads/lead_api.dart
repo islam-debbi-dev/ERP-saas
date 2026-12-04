@@ -140,6 +140,7 @@ class LeadApi {
     this.homeFailure,
     this.member,
     this.treeStatus = 200,
+    this.dashboard,
   });
 
   Map<String, dynamic>? home;
@@ -147,6 +148,9 @@ class LeadApi {
   final DioExceptionType? homeFailure;
   Map<String, dynamic>? member;
   final int treeStatus;
+
+  /// The answer of GET /dashboard (phase 41b `top`); 404 when null.
+  Map<String, dynamic>? dashboard;
   late final FakeAdapter adapter = FakeAdapter(_reply);
 
   static const _error = {'code': 'INTERNAL', 'message': 'x'};
@@ -163,6 +167,9 @@ class LeadApi {
         (h['calendar'] as Map<String, dynamic>)['period'] = period;
       }
       return FakeReply(200, h);
+    }
+    if (p == '/dashboard' && dashboard != null) {
+      return FakeReply(200, dashboard);
     }
     if (p.startsWith('/stats/members/')) {
       return FakeReply(200, member ?? leadSample('vendeur.member'));

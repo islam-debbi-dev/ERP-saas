@@ -13,6 +13,7 @@ import '../../../core/paging/load_cubit.dart';
 import '../../../core/session/session_cubit.dart';
 import '../../main_screen/ui/widgets/custom_bottom_navigation.dart';
 import '../../routes/data/route_days.dart';
+import '../../stats/data/post_models.dart';
 import '../../stats/data/stats_models.dart';
 import '../../stats/data/stats_repository.dart';
 import '../../today/logic/field_home.dart';
@@ -20,6 +21,7 @@ import '../../today/ui/field_home_widgets.dart';
 import '../data/leads_repository.dart';
 import '../logic/lead_logic.dart';
 import 'lead_widgets.dart';
+import 'post_label.dart';
 import 'member_actions_screen.dart';
 import 'route_day_edit_screen.dart';
 
@@ -155,6 +157,10 @@ class _Figures extends StatelessWidget {
           ].join(' · '),
           style: AppTextStyles.bodyLarge.copyWith(color: context.textMuted),
         ),
+        if (!s.holds.isEmpty) ...[
+          AppSpacing.gapMd,
+          _Holds(holds: s.holds, member: s.member.fullName),
+        ],
         if (!s.targetsAvailable) ...[
           AppSpacing.gapMd,
           LeadNote(
@@ -418,4 +424,59 @@ class _MemberDays {
       Failure(:final error) => Failure(error),
     };
   }
+}
+
+/// The post(s) and the truck he holds now (phase 41b `holds`), each as a
+/// PostLabel; the page itself stays the person's.
+class _Holds extends StatelessWidget {
+  const _Holds({required this.holds, required this.member});
+
+  final MemberHolds holds;
+  final String member;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const Key('member-holds'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(context.tr('post.holds_title'), style: AppTextStyles.h3),
+      for (final p in holds.posts) ...[
+        AppSpacing.gapSm,
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.tr(
+                  p.kind == 'AREA'
+                      ? 'post.holds_post_area'
+                      : 'post.holds_post_city',
+                ),
+                style: AppTextStyles.body.copyWith(color: context.textMuted),
+              ),
+              PostLabel(carrier: p.carrier, holder: p.holder ?? member),
+            ],
+          ),
+        ),
+      ],
+      if (holds.truck != null) ...[
+        AppSpacing.gapSm,
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.tr('post.holds_truck'),
+                style: AppTextStyles.body.copyWith(color: context.textMuted),
+              ),
+              PostLabel(
+                carrier: holds.truck!,
+                holder: holds.truck!.holder ?? member,
+              ),
+            ],
+          ),
+        ),
+      ],
+    ],
+  );
 }

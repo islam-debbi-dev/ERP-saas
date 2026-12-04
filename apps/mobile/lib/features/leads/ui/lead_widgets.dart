@@ -8,9 +8,11 @@ import '../../../core/design/design.dart';
 import '../../../core/helpers/money.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/map/app_map.dart';
+import '../../stats/data/post_models.dart';
 import '../../stats/data/stats_models.dart';
 import '../../today/ui/field_home_widgets.dart' show FigureRow;
 import '../logic/lead_logic.dart';
+import 'post_label.dart';
 
 /// The widgets of the superviseur and chef de zone homes (phase 40g, the
 /// web's 40f home in app form). They draw the API's strings and never
@@ -191,33 +193,40 @@ class PersonCard extends StatelessWidget {
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    p.kind == 'member'
-                        ? Icons.person_outline
-                        : Icons.groups_outlined,
-                    color: context.textMain,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(p.fullName, style: AppTextStyles.h3),
-                        if (p.role != null)
-                          Text(
-                            context.tr('roles.${p.role}'),
-                            style: AppTextStyles.body.copyWith(
-                              color: context.textMuted,
-                            ),
-                          ),
-                      ],
+              if (p.carrier != null && !p.carrier!.isPerson)
+                // Phase 41c: the truck or the post leads, its holder under it.
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 260),
+                  child: PostLabel(carrier: p.carrier!),
+                )
+              else
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      p.kind == 'member'
+                          ? Icons.person_outline
+                          : Icons.groups_outlined,
+                      color: context.textMain,
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(p.fullName, style: AppTextStyles.h3),
+                          if (p.role != null)
+                            Text(
+                              context.tr('roles.${p.role}'),
+                              style: AppTextStyles.body.copyWith(
+                                color: context.textMuted,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               if (t.state != null) KpiStateChip(state: t.state!),
             ],
           ),
@@ -255,7 +264,8 @@ class PersonCard extends StatelessWidget {
             KpiBar(
               percent: t.percent!,
               state: t.state,
-              label: '${p.fullName}, ${context.tr('lead.basis_${t.basis}')}',
+              label:
+                  '${p.carrier != null && !p.carrier!.isPerson ? p.carrier!.title(Localizations.localeOf(context).languageCode) : p.fullName}, ${context.tr('lead.basis_${t.basis}')}',
             ),
             const SizedBox(height: AppSpacing.sm),
             if (t.realisation != null)
@@ -733,4 +743,115 @@ class CommuneMapScreen extends StatelessWidget {
     appBar: AppBar(title: Text(context.tr('lead.map_title'))),
     body: CommuneMap(communes: communes, interactive: true),
   );
+}
+
+// ───────────────────────────── posts (phase 41c) ─────────────────────────
+
+/// "Par camion et poste / Par personne": what the cards of the home show.
+/// `byPerson` asks the API for the person rows (`by=person`).
+class CarrierSwitch extends StatelessWidget {
+  const CarrierSwitch({
+    super.key,
+    required this.byPerson,
+    required this.onChanged,
+  });
+
+  final bool byPerson;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    key: const Key('carrier-switch'),
+    spacing: AppSpacing.sm,
+    runSpacing: AppSpacing.xs,
+    children: [
+      for (final person in [false, true])
+        ChoiceChip(
+          key: Key(person ? 'switch-person' : 'switch-carrier'),
+          selected: byPerson == person,
+          showCheckmark: false,
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.sm,
+          ),
+          label: Text(
+            context.tr(person ? 'post.by_person' : 'post.by_carrier'),
+            style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
+          ),
+          onSelected: (_) => onChanged(person),
+        ),
+    ],
+  );
+}
+
+/// One truck or one supervisor post of a Top list: its label, the % of its
+/// month objective (or "Sans objectif") and the CA TTC. The API's order.
+class PostTopCard extends StatelessWidget {
+  const PostTopCard({
+    super.key,
+    required this.top,
+    required this.kind,
+    required this.rank,
+  });
+
+  final PostTop top;
+
+  /// `vehicle` or `post`.
+  final String kind;
+  final int rank;
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = top.percent;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 32,
+                child: Text(
+                  Money.ltr('$rank'),
+                  style: AppTextStyles.h3.copyWith(color: context.textMuted),
+                ),
+              ),
+              Expanded(child: PostLabel(carrier: top.carrier(kind))),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          // The figures under the label: a 12 digit amount never squeezes it.
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.xxs,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            children: [
+              if (pct == null)
+                Text(
+                  context.tr('kpi.noObjectif'),
+                  key: const Key('top-no-objectif'),
+                  style: AppTextStyles.bodyLarge.copyWith(
+                    color: context.textMuted,
+                  ),
+                )
+              else
+                Text(
+                  KpiFormat.percent(pct),
+                  key: const Key('top-percent'),
+                  style: _num.copyWith(fontSize: 24, color: context.textMain),
+                ),
+              Text(
+                KpiFormat.value(top.ttc, 'DA'),
+                style: AppTextStyles.bodyLarge.copyWith(
+                  color: context.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

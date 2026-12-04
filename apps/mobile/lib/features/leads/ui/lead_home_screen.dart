@@ -11,6 +11,7 @@ import '../../../core/localization/tr.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/paging/load_cubit.dart';
 import '../../main_screen/ui/widgets/custom_bottom_navigation.dart';
+import '../../stats/data/post_models.dart';
 import '../../stats/data/stats_models.dart';
 import '../../stats/data/stats_repository.dart';
 import '../logic/lead_logic.dart';
@@ -57,11 +58,18 @@ class _LeadHomeScreenState extends State<LeadHomeScreen> {
   /// calls), kept for the life of the screen; pull to refresh reads again.
   final Map<String, StatsHome> _homes = {};
 
+  /// Phase 41c: false = the rows are trucks and posts (the API default), true
+  /// = the people (`by=person`). Kept for the life of the screen.
+  bool _byPerson = false;
+
+  String _key(String period) => '$period|${_byPerson ? 'person' : 'carrier'}';
+
   Future<ApiResult<StatsHome>> _read(String period) async {
-    final hit = _homes[period];
+    final k = _key(period);
+    final hit = _homes[k];
     if (hit != null) return Success(hit);
-    final r = await getIt<StatsRepository>().home(period);
-    if (r is Success<StatsHome>) _homes[period] = r.data;
+    final r = await getIt<StatsRepository>().home(period, byPerson: _byPerson);
+    if (r is Success<StatsHome>) _homes[k] = r.data;
     return r;
   }
 
@@ -75,7 +83,7 @@ class _LeadHomeScreenState extends State<LeadHomeScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('tabs.home'))),
       body: BlocProvider(
-        key: ValueKey(_period),
+        key: ValueKey(_key(_period)),
         create: (_) {
           final period = _period;
           return LoadCubit<StatsHome>(() => _read(period))..load();
@@ -97,6 +105,18 @@ class _LeadHomeScreenState extends State<LeadHomeScreen> {
                     onChange: (p) => setState(() => _period = p),
                   ),
                 ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    0,
+                    AppSpacing.lg,
+                    AppSpacing.xs,
+                  ),
+                  child: CarrierSwitch(
+                    byPerson: _byPerson,
+                    onChanged: (v) => setState(() => _byPerson = v),
+                  ),
+                ),
                 Expanded(
                   child: LoadStateView<StatsHome>(
                     state: state,
@@ -104,10 +124,14 @@ class _LeadHomeScreenState extends State<LeadHomeScreen> {
                     skeleton: const ListSkeleton(),
                     builder: (context, home) => RefreshIndicator(
                       onRefresh: () {
-                        _homes.remove(_period);
+                        _homes.remove(_key(_period));
                         return cubit.load();
                       },
-                      child: _HomeList(home: home, screen: widget),
+                      child: _HomeList(
+                        home: home,
+                        screen: widget,
+                        current: _current,
+                      ),
                     ),
                   ),
                 ),
@@ -121,10 +145,15 @@ class _LeadHomeScreenState extends State<LeadHomeScreen> {
 }
 
 class _HomeList extends StatelessWidget {
-  const _HomeList({required this.home, required this.screen});
+  const _HomeList({
+    required this.home,
+    required this.screen,
+    required this.current,
+  });
 
   final StatsHome home;
   final LeadHomeScreen screen;
+  final String current;
 
   void _open(BuildContext context, String? link) {
     final target = mapLeadLink(link);
@@ -197,6 +226,12 @@ class _HomeList extends StatelessWidget {
             ),
         ],
       ),
+      PostTopsSection(
+        key: ValueKey('tops-${h.period}'),
+        period: h.period,
+        current: current,
+        showSupervisorPosts: false,
+      ),
       if (orders != null || clients != null)
         LeadSection(
           title: context.tr('lead.to_do'),
@@ -246,6 +281,12 @@ class _HomeList extends StatelessWidget {
               onTap: _opens(p.link) ? () => _open(context, p.link) : null,
             ),
         ],
+      ),
+      PostTopsSection(
+        key: ValueKey('tops-${h.period}'),
+        period: h.period,
+        current: current,
+        showSupervisorPosts: true,
       ),
       LeadSection(
         title: context.tr('lead.communes'),
@@ -330,4 +371,86 @@ class _MapCard extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Top camions (and, for the chef de zone, Top postes superviseur) of the
+/// month, from the dashboard payload (phase 41b: no top clients for a lead).
+/// Read apart from the home; when it fails or is empty the section is not
+/// drawn (the home does not depend on it).
+class PostTopsSection extends StatefulWidget {
+  const PostTopsSection({
+    super.key,
+    required this.period,
+    required this.current,
+    required this.showSupervisorPosts,
+  });
+
+  final String period;
+
+  /// The current month; any other [period] asks the dashboard "as of" its
+  /// last day.
+  final String current;
+  final bool showSupervisorPosts;
+
+  @override
+  State<PostTopsSection> createState() => _PostTopsSectionState();
+}
+
+class _PostTopsSectionState extends State<PostTopsSection> {
+  PostTops? _tops;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final asOf = widget.period == widget.current
+        ? null
+        : LeadMonth.lastDay(widget.period);
+    final r = await getIt<StatsRepository>().postTops(asOf: asOf);
+    if (!mounted) return;
+    if (r is Success<PostTops>) setState(() => _tops = r.data);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = _tops;
+    if (t == null) return const SizedBox.shrink();
+    final posts = widget.showSupervisorPosts ? t.supervisorPosts : const [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (t.trucks.isNotEmpty)
+          LeadSection(
+            title: context.tr('post.top_trucks'),
+            help: context.tr('post.top_help'),
+            children: [
+              for (var i = 0; i < t.trucks.length; i++)
+                PostTopCard(
+                  key: Key('top-truck-${t.trucks[i].id}'),
+                  top: t.trucks[i],
+                  kind: 'vehicle',
+                  rank: i + 1,
+                ),
+            ],
+          ),
+        if (posts.isNotEmpty)
+          LeadSection(
+            title: context.tr('post.top_supervisor_posts'),
+            help: context.tr('post.top_help'),
+            children: [
+              for (var i = 0; i < posts.length; i++)
+                PostTopCard(
+                  key: Key('top-post-${posts[i].id}'),
+                  top: posts[i],
+                  kind: 'post',
+                  rank: i + 1,
+                ),
+            ],
+          ),
+      ],
+    );
+  }
 }

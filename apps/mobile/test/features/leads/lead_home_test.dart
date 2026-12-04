@@ -168,7 +168,13 @@ void main() {
       expect(next.onPressed, isNull);
       await tester.tap(find.byKey(const Key('month-prev')));
       await _settle(tester);
-      expect(api.adapter.sent.last.query['period'], '2027-02');
+      // The Top camions read of the dashboard (phase 41c) may come after.
+      expect(
+        api.adapter.sent
+            .lastWhere((s) => s.path == '/stats/home')
+            .query['period'],
+        '2027-02',
+      );
       expect(screenText(tester), contains('Février 2027'));
       final next2 = tester.widget<IconButton>(
         find.byKey(const Key('month-next')),
