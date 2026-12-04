@@ -1162,7 +1162,8 @@
     "filterLocation": "GPS point",
     "anyLocation": "All",
     "segment": "Customer type",
-    "noSegment": "No type"
+    "noSegment": "No type",
+    "wilayaMeaning": "The clients of these wilayas (the client's wilaya)."
   },
   "clientLedgerTypes": {
     "OPENING": "Opening balance",
@@ -2596,7 +2597,8 @@
         "remove": "{name} is removed for this day",
         "restore": "{name} is back"
       }
-    }
+    },
+    "wilayaMeaning": "The routes whose truck is in these wilayas."
   },
   "orders": {
     "title": "Orders",
@@ -2704,7 +2706,9 @@
       "emptyTitle": "Nothing to deliver that day",
       "emptyDescription": "Change the date to see another day.",
       "retry": "Try again"
-    }
+    },
+    "wilayaMeaning": "The orders of clients in these wilayas.",
+    "wilayaMeaningDeliveries": "The deliveries to clients in these wilayas."
   },
   "geo": {
     "title": "Flagged operations",
@@ -4120,7 +4124,8 @@
     "addToThisRoute": "Add to the route",
     "pathNote": "The line joins the stops in a straight line; it is not the road.",
     "stopsWithoutPoint": "{count, plural, one {# stop without a location is not on the map.} other {# stops without a location are not on the map.}}",
-    "donePicking": "Done"
+    "donePicking": "Done",
+    "wilayaMeaning": "The clients of these wilayas (the client's wilaya)."
   },
   "vehicles": {
     "title": "Vehicles",
@@ -4221,7 +4226,10 @@
     "noDeliveryVehicle": "No vehicle",
     "allVehicles": "All vehicles",
     "deliveryVehicleSaved": "Delivery vehicle saved",
-    "deliveryVehicleHint": "The order follows the vehicle: its driver of the day delivers it."
+    "deliveryVehicleHint": "The order follows the vehicle: its driver of the day delivers it.",
+    "wilayaMeaning": "The trucks of these wilayas (the truck's wilaya).",
+    "statsLink": "Statistics",
+    "statsNamed": "Statistics of truck {name}"
   },
   "vehicleTypes": {
     "title": "Vehicle types",
@@ -4508,7 +4516,8 @@
     "vacantPost": "Vacant post",
     "byPerson": "By person",
     "byPost": "By post",
-    "viewBy": "View"
+    "viewBy": "View",
+    "wilayaMeaning": "The posts and trucks of these wilayas: a sale counts for the wilaya of its truck or its post."
   },
   "segments": {
     "title": "Customer types",
@@ -4603,7 +4612,8 @@
     "conflict": "Someone else changed this zone. Reload it, then make your changes again.",
     "reload": "Reload",
     "sellersTitle": "Sellers and pre-sellers",
-    "sellersHelp": "Tap a name to see their zone and move them."
+    "sellersHelp": "Tap a name to see their zone and move them.",
+    "wilayaMeaning": "The zones that cover these wilayas, whole or through one commune."
   },
   "memberZone": {
     "title": "Work zone",
@@ -4795,7 +4805,8 @@
     "transferred": "{moved} moved, {skipped} already on the truck or post, {withoutCarrier} without a truck or post",
     "viewBy": "View",
     "byCarrier": "By truck and post",
-    "byPerson": "By person"
+    "byPerson": "By person",
+    "wilayaMeaning": "The trucks and posts of these wilayas."
   },
   "kpi": {
     "m_caTtc": "Sales incl. tax",
@@ -4883,7 +4894,8 @@
     "unknownTitle": "This page does not exist",
     "unknownBody": "This figure is not in the statistics.",
     "forbiddenTitle": "No access",
-    "forbiddenBody": "You cannot see these figures. Ask your manager."
+    "forbiddenBody": "You cannot see these figures. Ask your manager.",
+    "wilayaMeaning": "The posts and trucks of these wilayas."
   },
   "home": {
     "teamStrip": "My team this month",
@@ -4934,7 +4946,8 @@
     "lessFigures": "Hide these sales",
     "viewBy": "View",
     "byCarrier": "By truck and post",
-    "byPerson": "By person"
+    "byPerson": "By person",
+    "wilayaMeaning": "Your trucks and posts in these wilayas."
   },
   "memberPage": {
     "title": "Member page",
@@ -4988,5 +5001,35 @@
     "err_FORBIDDEN": "You are not allowed to change the holder of a post. It needs the owner or a manager with the right to manage users.",
     "holderNow": "Current holder: {name}",
     "holds": "Post and truck"
+  },
+  "wilayaFilter": {
+    "label": "Wilayas",
+    "all": "All wilayas"
+  },
+  "vehicleDetail": {
+    "title": "Truck",
+    "back": "Back to trucks",
+    "tabs": "Truck sections",
+    "tab_info": "Info",
+    "tab_stats": "Statistics",
+    "noDriver": "No driver",
+    "notFoundTitle": "Truck not found",
+    "notFoundBody": "This truck does not exist or you cannot see it.",
+    "type": "Type",
+    "plate": "Plate",
+    "wilaya": "Wilaya",
+    "capacity": "Capacity",
+    "depot": "Depot",
+    "chartTitle": "Sales (incl. tax) by month",
+    "ca": "Sales",
+    "caisses": "Cases",
+    "visits": "Visits",
+    "objective": "% of target",
+    "noObjective": "No target",
+    "monthsTitle": "The last 12 months",
+    "driversTitle": "Who drove this truck",
+    "noDrivers": "No driver in these 12 months.",
+    "span": "From {from} to {to}",
+    "spanOpen": "Since {from}"
   }
 }

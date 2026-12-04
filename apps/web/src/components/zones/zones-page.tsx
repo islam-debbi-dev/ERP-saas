@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PostLabel } from '@/components/posts/post-label';
 import { PageHeader } from '@/components/shared/page-header';
+import { WilayaFilter } from '@/components/wilaya/wilaya-filter';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,6 +29,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth, usePermission } from '@/lib/auth';
 import { useSellers } from '@/lib/sales-force';
 import { useErrorMessage } from '@/lib/use-error-message';
+import { useWilayaFilter } from '@/lib/wilaya-filter';
 import { useDeleteZone, useZones } from '@/lib/zones';
 import { HolderDrawer } from './holder-drawer';
 import { PlaceNames } from './place-names';
@@ -51,7 +53,8 @@ function Zones() {
   const errorMessage = useErrorMessage();
   const role = useAuth().state.user?.role;
   const writer = role === Role.OWNER || role === Role.MANAGER;
-  const zones = useZones();
+  const wilayaFilter = useWilayaFilter();
+  const zones = useZones(true, wilayaFilter.codes);
   const remove = useDeleteZone();
   // `opened` changes on a reload after a conflict: the form is then filled again.
   const [editing, setEditing] = useState<{ zone: ZoneDto | null; opened: number } | null>(null);
@@ -84,6 +87,8 @@ function Zones() {
           ) : undefined
         }
       />
+
+      <WilayaFilter filter={wilayaFilter} meaning={t('wilayaMeaning')} />
 
       <WithoutCommuneCard />
 

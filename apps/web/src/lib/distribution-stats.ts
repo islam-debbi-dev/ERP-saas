@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
+import { useWilayaFilter } from './wilaya-filter';
 import {
   addDays,
   type ClientSegmentDto,
@@ -115,6 +116,9 @@ export function useStatsState(): [StatsState, (patch: Partial<StatsUrl>) => void
     const values = url[key].split(',').filter(Boolean);
     if (values.length > 0) filters[key] = values;
   }
+  // The wilaya filter (phase 41c): a link that names wilayas wins; otherwise the remembered ones.
+  const remembered = useWilayaFilter().codes;
+  if (!filters.wilayaCodes && remembered.length > 0) filters.wilayaCodes = remembered.map(String);
   return [
     {
       view: (url.view || 'global') as StatView,

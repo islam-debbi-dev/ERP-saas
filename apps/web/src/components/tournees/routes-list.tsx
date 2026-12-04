@@ -17,6 +17,7 @@ import {
 import { EmptyState } from '@/components/shared/empty-state';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
+import { WilayaFilter } from '@/components/wilaya/wilaya-filter';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -50,6 +51,7 @@ import { api } from '@/lib/api-client';
 import { useAuth, useFeature } from '@/lib/auth';
 import { useSellers } from '@/lib/sales-force';
 import { tourneeKeys, useRoutes } from '@/lib/tournees';
+import { useWilayaFilter } from '@/lib/wilaya-filter';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { useIdempotencyKey } from '@/lib/use-idempotency-key';
 import { useConvertAllRoutes, useConvertRoute, useVehicles } from '@/lib/vehicles';
@@ -75,7 +77,8 @@ function Routes() {
   const errorMessage = useErrorMessage();
   const role = useAuth().state.user?.role;
   const planner = !!role && OFFICE_ROLES.includes(role);
-  const routes = useRoutes();
+  const wilayaFilter = useWilayaFilter();
+  const routes = useRoutes(wilayaFilter.codes);
   const vehicles = useVehicles();
   const convert = useConvertRoute();
   const convertAll = useConvertAllRoutes();
@@ -119,6 +122,8 @@ function Routes() {
           { label: t('reportTitle'), icon: ChartColumn, href: '/tournees/rapports' },
         ]}
       />
+
+      <WilayaFilter filter={wilayaFilter} meaning={t('wilayaMeaning')} />
 
       {planner && convertible.length > 0 ? (
         <div

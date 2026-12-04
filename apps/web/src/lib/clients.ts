@@ -16,6 +16,8 @@ export interface ClientFilters {
   hasLocation?: boolean;
   /** Who owes the most first (the dashboard's crédit card, phase 33). */
   sort?: 'balance_desc';
+  /** Phase 41c, the wilaya filter: clients of these wilayas; omitted or empty = all. */
+  wilayaCodes?: readonly number[];
 }
 
 export const clientKeys = {
@@ -39,6 +41,7 @@ export function useClientPages(filters: ClientFilters) {
       if (filters.assignedSellerId) params.set('assignedSellerId', filters.assignedSellerId);
       if (filters.hasLocation !== undefined) params.set('hasLocation', String(filters.hasLocation));
       if (filters.sort) params.set('sort', filters.sort);
+      if (filters.wilayaCodes?.length) params.set('wilayaCodes', filters.wilayaCodes.join(','));
       if (pageParam) params.set('cursor', pageParam);
       return api.request<ClientPage>(`/clients?${params.toString()}`, { signal });
     },

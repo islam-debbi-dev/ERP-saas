@@ -1162,7 +1162,8 @@
     "filterLocation": "Position GPS",
     "anyLocation": "Toutes",
     "segment": "Type de client",
-    "noSegment": "Aucun type"
+    "noSegment": "Aucun type",
+    "wilayaMeaning": "Les clients de ces wilayas (la wilaya du client)."
   },
   "clientLedgerTypes": {
     "OPENING": "Solde d'ouverture",
@@ -2596,7 +2597,8 @@
         "remove": "{name} est retiré pour ce jour",
         "restore": "{name} est remis"
       }
-    }
+    },
+    "wilayaMeaning": "Les tournées dont le camion est dans ces wilayas."
   },
   "orders": {
     "title": "Bons de commande",
@@ -2704,7 +2706,9 @@
       "emptyTitle": "Rien à livrer ce jour",
       "emptyDescription": "Changez de date pour voir un autre jour.",
       "retry": "Réessayer"
-    }
+    },
+    "wilayaMeaning": "Les commandes des clients de ces wilayas.",
+    "wilayaMeaningDeliveries": "Les livraisons chez des clients de ces wilayas."
   },
   "geo": {
     "title": "Opérations signalées",
@@ -4120,7 +4124,8 @@
     "addToThisRoute": "Ajouter à la tournée",
     "pathNote": "Le trait relie les arrêts en ligne droite, ce n'est pas la route.",
     "stopsWithoutPoint": "{count, plural, one {# arrêt sans position n’est pas sur la carte.} other {# arrêts sans position ne sont pas sur la carte.}}",
-    "donePicking": "Terminé"
+    "donePicking": "Terminé",
+    "wilayaMeaning": "Les clients de ces wilayas (la wilaya du client)."
   },
   "vehicles": {
     "title": "Véhicules",
@@ -4221,7 +4226,10 @@
     "noDeliveryVehicle": "Aucun véhicule",
     "allVehicles": "Tous les véhicules",
     "deliveryVehicleSaved": "Véhicule de livraison enregistré",
-    "deliveryVehicleHint": "La commande suit le véhicule : son chauffeur du jour la livre."
+    "deliveryVehicleHint": "La commande suit le véhicule : son chauffeur du jour la livre.",
+    "wilayaMeaning": "Les camions de ces wilayas (la wilaya du camion).",
+    "statsLink": "Statistiques",
+    "statsNamed": "Statistiques du camion {name}"
   },
   "vehicleTypes": {
     "title": "Types de véhicules",
@@ -4508,7 +4516,8 @@
     "vacantPost": "Poste vacant",
     "byPerson": "Par personne",
     "byPost": "Par poste",
-    "viewBy": "Affichage"
+    "viewBy": "Affichage",
+    "wilayaMeaning": "Les postes et les camions de ces wilayas : une vente compte pour la wilaya de son camion ou de son poste."
   },
   "segments": {
     "title": "Types de client",
@@ -4603,7 +4612,8 @@
     "conflict": "Quelqu’un a modifié cette zone entre-temps. Rechargez-la puis refaites vos changements.",
     "reload": "Recharger",
     "sellersTitle": "Vendeurs et pré-vendeurs",
-    "sellersHelp": "Touchez un nom pour voir sa zone et le déplacer."
+    "sellersHelp": "Touchez un nom pour voir sa zone et le déplacer.",
+    "wilayaMeaning": "Les zones qui couvrent ces wilayas, en entier ou par une commune."
   },
   "memberZone": {
     "title": "Zone de travail",
@@ -4795,7 +4805,8 @@
     "transferred": "{moved} transférés, {skipped} déjà sur le camion ou le poste, {withoutCarrier} sans camion ni poste",
     "viewBy": "Affichage",
     "byCarrier": "Par camion et poste",
-    "byPerson": "Par personne"
+    "byPerson": "Par personne",
+    "wilayaMeaning": "Les camions et les postes de ces wilayas."
   },
   "kpi": {
     "m_caTtc": "Chiffre d'affaires TTC",
@@ -4883,7 +4894,8 @@
     "unknownTitle": "Cette page n'existe pas",
     "unknownBody": "Ce chiffre n'est pas dans les statistiques.",
     "forbiddenTitle": "Accès refusé",
-    "forbiddenBody": "Vous ne pouvez pas voir ces chiffres. Demandez à votre responsable."
+    "forbiddenBody": "Vous ne pouvez pas voir ces chiffres. Demandez à votre responsable.",
+    "wilayaMeaning": "Les postes et les camions de ces wilayas."
   },
   "home": {
     "teamStrip": "Mon équipe ce mois",
@@ -4934,7 +4946,8 @@
     "lessFigures": "Cacher ces ventes",
     "viewBy": "Affichage",
     "byCarrier": "Par camion et poste",
-    "byPerson": "Par personne"
+    "byPerson": "Par personne",
+    "wilayaMeaning": "Vos camions et vos postes dans ces wilayas."
   },
   "memberPage": {
     "title": "Page du membre",
@@ -4988,5 +5001,35 @@
     "err_FORBIDDEN": "Vous n'avez pas le droit de changer le titulaire d'un poste. Il faut être propriétaire ou gérant, avec le droit de gérer les utilisateurs.",
     "holderNow": "Titulaire actuel : {name}",
     "holds": "Poste et camion"
+  },
+  "wilayaFilter": {
+    "label": "Wilayas",
+    "all": "Toutes les wilayas"
+  },
+  "vehicleDetail": {
+    "title": "Camion",
+    "back": "Retour aux camions",
+    "tabs": "Sections du camion",
+    "tab_info": "Infos",
+    "tab_stats": "Statistiques",
+    "noDriver": "Sans chauffeur",
+    "notFoundTitle": "Camion introuvable",
+    "notFoundBody": "Ce camion n'existe pas ou vous ne le voyez pas.",
+    "type": "Type",
+    "plate": "Immatriculation",
+    "wilaya": "Wilaya",
+    "capacity": "Capacité",
+    "depot": "Dépôt",
+    "chartTitle": "Chiffre d'affaires TTC par mois",
+    "ca": "CA TTC",
+    "caisses": "Caisses",
+    "visits": "Visites",
+    "objective": "% de l'objectif",
+    "noObjective": "Pas d'objectif",
+    "monthsTitle": "Les 12 derniers mois",
+    "driversTitle": "Qui a conduit ce camion",
+    "noDrivers": "Aucun chauffeur sur ces 12 mois.",
+    "span": "Du {from} au {to}",
+    "spanOpen": "Depuis le {from}"
   }
 }

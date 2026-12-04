@@ -22,6 +22,8 @@ export interface ClientMapFilters {
   hasDebt?: boolean;
   overLimit?: boolean;
   includeInactive?: boolean;
+  /** Phase 41c, the wilaya filter: clients of these wilayas; omitted or empty = all. */
+  wilayaCodes?: readonly number[];
 }
 
 /** A view box, rounded so a tiny pan does not make a new query. */
@@ -47,6 +49,7 @@ function filterParams(f: ClientMapFilters): URLSearchParams {
   if (f.hasDebt) p.set('hasDebt', 'true');
   if (f.overLimit) p.set('overLimit', 'true');
   if (f.includeInactive) p.set('includeInactive', 'true');
+  if (f.wilayaCodes?.length) p.set('wilayaCodes', f.wilayaCodes.join(','));
   return p;
 }
 

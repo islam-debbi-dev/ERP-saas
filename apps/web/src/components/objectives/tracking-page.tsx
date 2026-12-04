@@ -20,6 +20,7 @@ import { PostLabel } from '@/components/posts/post-label';
 import { RowsBySwitch } from '@/components/shared/rows-by-switch';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
+import { WilayaFilter } from '@/components/wilaya/wilaya-filter';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -30,6 +31,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth, usePermission } from '@/lib/auth';
 import { currentMonth } from '@/lib/incentives';
 import { formatFigure, useObjectives } from '@/lib/objectives';
+import { useWilayaFilter } from '@/lib/wilaya-filter';
 import { useSellers } from '@/lib/sales-force';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { cn } from '@/lib/utils';
@@ -73,7 +75,8 @@ function Page() {
   const [period, setPeriod] = useState(currentMonth);
   const [scope, setScope] = useState<Scope>(NATURAL);
   const [by, setBy] = useState<'carrier' | 'person'>('carrier');
-  const query = useObjectives(period, scope.scope, scope.id, by);
+  const wilayaFilter = useWilayaFilter();
+  const query = useObjectives(period, scope.scope, scope.id, by, wilayaFilter.codes);
   const data = query.data;
   const isWide = role === Role.OWNER || role === Role.MANAGER;
   const seesTargets = usePermission(Permission.TARGETS_VIEW);
@@ -115,6 +118,8 @@ function Page() {
             : []
         }
       />
+
+      <WilayaFilter filter={wilayaFilter} meaning={t('wilayaMeaning')} />
 
       <Card className="grid gap-3 p-4 sm:grid-cols-2">
         <div className="space-y-1">

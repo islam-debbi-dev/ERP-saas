@@ -46,6 +46,8 @@ import { useWarehouses } from '@/lib/stock';
 import { cn } from '@/lib/utils';
 import { useVehicleTypes } from '@/lib/vehicles';
 import { FilterGroup } from './filter-group';
+import { WilayaFilter } from '@/components/wilaya/wilaya-filter';
+import { useWilayaFilter } from '@/lib/wilaya-filter';
 import { LOCATION_FILTER_KEYS, PlaceFilterChips, PlaceFilterGroups } from './location-filters';
 import { GlobalView, OrdersView, TargetsView, VehiclesView } from './views-vehicles';
 import {
@@ -75,10 +77,22 @@ function Statistics() {
   const t = useTranslations('stats');
   const allowed = useHasDistributionStats();
   const [state, setUrl] = useStatsState();
+  const remembered = useWilayaFilter();
   if (!allowed) return <p className="rounded-md border p-4 text-sm">{t('notAllowed')}</p>;
+  // What is applied: the wilayas of the link, else the remembered ones (see `useStatsState`).
+  const applied = (state.filters.wilayaCodes ?? []).map(Number);
+  const wilayaFilter = {
+    ...remembered,
+    codes: applied,
+    setCodes: (codes: readonly number[]) => {
+      remembered.setCodes(codes);
+      setUrl({ wilayaCodes: '' });
+    },
+  };
   return (
     <>
       <FilterBar state={state} setUrl={setUrl} />
+      <WilayaFilter filter={wilayaFilter} meaning={t('wilayaMeaning')} />
       <PlaceFilterChips
         filters={state.filters}
         onChange={(key, values) => setUrl({ [key]: values.join(',') })}

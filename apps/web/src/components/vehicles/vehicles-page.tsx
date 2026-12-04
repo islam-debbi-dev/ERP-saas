@@ -3,6 +3,7 @@
 import {
   ArrowLeft,
   ArrowLeftRight,
+  ChartColumn,
   History,
   Loader2,
   MapPin,
@@ -34,6 +35,7 @@ import {
 import { EmptyState } from '@/components/shared/empty-state';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
+import { WilayaFilter } from '@/components/wilaya/wilaya-filter';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -65,7 +67,8 @@ import { useAuth, useFeature, usePermission } from '@/lib/auth';
 import { useArchiveWarehouse, useSaveWarehouse, useWarehouses } from '@/lib/stock';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { cn } from '@/lib/utils';
-import { useDriverOptions, useVehicleTypes } from '@/lib/vehicles';
+import { useDriverOptions, useVehicles, useVehicleTypes } from '@/lib/vehicles';
+import { useWilayaFilter } from '@/lib/wilaya-filter';
 import { PostLabel } from '@/components/posts/post-label';
 import { DriverDialog, type DriverTarget } from './driver-dialog';
 import { VehicleCode } from './vehicle-code';
@@ -117,7 +120,10 @@ function Vehicles() {
   const [depotId, setDepotId] = useState('');
 
   const all = useMemo(() => warehouses.data ?? [], [warehouses.data]);
-  const trucks = useMemo(() => all.filter((w) => w.type === WarehouseType.VEHICLE), [all]);
+  // The wilaya filter (phase 41c) asks the API for the trucks of those wilayas.
+  const wilayaFilter = useWilayaFilter();
+  const filteredTrucks = useVehicles(wilayaFilter.codes);
+  const trucks = useMemo(() => filteredTrucks.data ?? [], [filteredTrucks.data]);
   const depots = useMemo(() => all.filter((w) => w.type !== WarehouseType.VEHICLE), [all]);
   const wilayasInUse = useMemo(
     () =>
@@ -224,6 +230,8 @@ function Vehicles() {
           { label: t('back'), icon: ArrowLeft, flipIcon: true, tone: 'ghost', href: '/stock' },
         ]}
       />
+
+      <WilayaFilter filter={wilayaFilter} meaning={t('wilayaMeaning')} />
 
       {trucks.length > 0 ? (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -448,6 +456,15 @@ function Vehicles() {
                   >
                     <History aria-hidden />
                     {t('history')}
+                  </Button>
+                  <Button asChild variant="ghost" size="sm" className="min-h-11">
+                    <Link
+                      href={`/stock/vehicules/${v.id}?tab=stats`}
+                      aria-label={t('statsNamed', { name: v.code ?? v.name })}
+                    >
+                      <ChartColumn aria-hidden />
+                      {t('statsLink')}
+                    </Link>
                   </Button>
                   <Button asChild variant="ghost" size="sm" className="min-h-11">
                     <Link
