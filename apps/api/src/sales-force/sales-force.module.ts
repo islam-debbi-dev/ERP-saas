@@ -1,11 +1,13 @@
 import { Module } from '@nestjs/common';
 import { BillingModule } from '../billing/billing.module';
 import { ClockModule } from '../clock/clock.module';
+import { PostsBackfillService } from './posts-backfill.service';
 import { ScopeService } from './scope.service';
 import { SectorsController } from './sectors.controller';
 import { SectorsService } from './sectors.service';
 import { SellerZonesService } from './seller-zones.service';
 import { FieldZonesController, SellerZonesController } from './zones.controllers';
+import { ZoneHoldersService } from './zone-holders.service';
 import { ZonesService } from './zones.service';
 
 /**
@@ -15,7 +17,14 @@ import { ZonesService } from './zones.service';
 @Module({
   imports: [BillingModule, ClockModule],
   controllers: [SectorsController, FieldZonesController, SellerZonesController],
-  providers: [ScopeService, SectorsService, ZonesService, SellerZonesService],
+  providers: [
+    ScopeService,
+    SectorsService,
+    ZonesService,
+    SellerZonesService,
+    ZoneHoldersService,
+    PostsBackfillService,
+  ],
   exports: [ScopeService, SectorsService],
 })
 export class SalesForceModule {}

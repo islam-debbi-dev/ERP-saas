@@ -13,6 +13,7 @@ import {
   visibleColumns,
 } from '@/lib/objectives';
 import { cn } from '@/lib/utils';
+import { CarrierNote } from './carrier-note';
 import { FIGURE_LABEL, FIGURE_UNIT, FigureInput, type GridState, Remaining } from './figure-inputs';
 
 /** The SVP sheet: one row per member, the total and the families (open them for products). */
@@ -168,6 +169,7 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
                     <span className="block text-sm font-normal text-muted-foreground">
                       {r.team ? t('team') : tRoles(r.role)}
                     </span>
+                    <CarrierNote row={r} className="mt-1 max-w-56" />
                   </th>
                   {shown.map(({ node }) => (
                     <td key={node.col.key} className="p-3 align-top">

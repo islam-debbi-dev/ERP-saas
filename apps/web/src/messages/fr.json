@@ -542,6 +542,7 @@
     "ZONE_OUTSIDE_SCOPE": "Certaines de ces communes sont hors de vos zones.",
     "ZONE_IN_USE": "Cette zone a encore des villes ou des vendeurs. Déplacez-les d'abord.",
     "MANAGER_ROLE_NOT_ALLOWED": "Un chef de zone ne peut dépendre que du propriétaire, d'un gérant ou de personne.",
+    "POST_ALREADY_HELD": "Cette personne tient déjà le poste « {zoneName} ». Libérez-le d'abord.",
     "WAREHOUSE_NOT_FOUND": "Dépôt introuvable.",
     "WAREHOUSE_NAME_TAKEN": "Un dépôt porte déjà ce nom.",
     "WAREHOUSE_NOT_EMPTY": "Ce dépôt contient encore du stock. Transférez-le d’abord.",
@@ -4770,7 +4771,15 @@
     "q4Title": "Moyenne mensuelle octobre à décembre de l'an dernier",
     "trendTitle": "12 derniers mois",
     "noSupervisor": "Sans superviseur",
-    "noSupervisorHelp": "Vendeurs et pré-vendeurs sans superviseur ni chef de zone"
+    "noSupervisorHelp": "Vendeurs et pré-vendeurs sans superviseur ni chef de zone",
+    "onTruck": "Objectif sur le camion {label}",
+    "onPost": "Objectif sur le poste {label}",
+    "noTruck": "Sans camion : l'objectif reste sur la personne",
+    "noPost": "Sans poste : l'objectif reste sur la personne",
+    "transfer": "Transférer les objectifs du mois vers les postes",
+    "transferHelp": "Place les objectifs de ce mois tapés sur une personne sur son camion ou son poste d'aujourd'hui. Ne remplace jamais un objectif déjà sur le camion ou le poste.",
+    "transferConfirm": "Transférer les objectifs de ce mois vers les camions et les postes ? Les personnes sans camion ni poste gardent les leurs.",
+    "transferred": "{moved} transférés, {skipped} déjà sur le camion ou le poste, {withoutCarrier} sans camion ni poste"
   },
   "kpi": {
     "m_caTtc": "Chiffre d'affaires TTC",

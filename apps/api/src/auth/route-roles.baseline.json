@@ -114,6 +114,7 @@
   "GET /me/objectives": null,
   "GET /sales-targets": ["OWNER", "MANAGER", "SUPERVISOR", "AREA_MANAGER"],
   "PUT /sales-targets/bulk": ["OWNER", "MANAGER"],
+  "POST /targets/transfer": ["OWNER", "MANAGER"],
   "GET /clients/:id/packaging": [
     "OWNER",
     "MANAGER",
@@ -347,6 +348,7 @@
   "GET /field-zones/:id": ["OWNER", "MANAGER", "SUPERVISOR", "AREA_MANAGER"],
   "POST /field-zones": ["OWNER", "MANAGER"],
   "PUT /field-zones/:id": ["OWNER", "MANAGER"],
+  "POST /field-zones/:id/holder": ["OWNER"],
   "DELETE /field-zones/:id": ["OWNER", "MANAGER"],
   "POST /users/:id/zone-assignment": ["OWNER", "MANAGER", "SUPERVISOR", "AREA_MANAGER"],
   "GET /users/:id/zone-assignments": null

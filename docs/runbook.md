@@ -430,6 +430,112 @@ Phase 40f freezes the supervisor and the chef de zone on each visit, and lets OW
 - a company target stays in `sales_targets` but the previous version does not show it: the company figure is again the sum of the teams;
 - the company copy of a month that has a company target ("Copier le mois dernier" for the whole company) most likely answers 500. A team copy works. Do not delete the row by hand: it is the user's target, and it comes back with phase 40f. Until then, copy team by team.
 
+### Posts and their history (phase 41a: **back up first**, migrate before the merge, backfill after)
+
+Phase 41a makes the post (a field zone) the key before the person. The migration (`20261204090000_posts_history`) adds the table `zone_responsible_assignments` (append-only, RLS), two empty columns and two indexes on `sales`, two empty columns and four indexes on `visits`, two empty columns on `sales_targets` with a new check and three partial unique indexes (the 40f company index is replaced by one that leaves truck and post rows out; the new one is built before the old one goes). No existing row changes. `orders` get no column: 40f froze no team on them.
+
+**Order:** back up, `db:deploy` on Neon, merge (API and web deploy), then back up again and run `db:backfill-posts` twice. The second run must print 0.
+
+1. **Outside working hours.** Creating the indexes blocks writes to `sales` and `visits`, the foreign keys lock `field_zones`, `warehouses`, `users` and `tenants` against writes for a few ms each, and the check locks `sales_targets`. There is no `lock_timeout`. Measured on a local copy of 1.3 M visits and 355 k sales (audit 04p): the whole file 2.9 s, the longest index 0.8 s on `visits` and 0.3 s on `sales`, each foreign key 5 to 23 ms; at 3.6 M visits and 1 M sales that is about 12 s of blocked visit writes in 4 steps and about 1 s on sales locally, more on Neon (not measured there).
+2. Back up, check that the dump opens, then migrate:
+
+   ```bash
+   NEON_OWNER='postgresql://<owner>:<password>@<neon-direct-host>/<db>?sslmode=require'
+   NEON_APP='postgresql://<erp_app>:<password>@<neon-host>/<db>?sslmode=require'
+
+   # no backup, no migration
+   STAMP=$(date +%Y%m%d-%H%M%S); mkdir -p ~/backups/erp-neon/$STAMP
+   pg_dump "$NEON_OWNER" -Fc -f ~/backups/erp-neon/$STAMP/erp.dump
+   ls -lh ~/backups/erp-neon/$STAMP/erp.dump
+   pg_restore --list ~/backups/erp-neon/$STAMP/erp.dump | grep -c 'TABLE DATA'
+
+   DATABASE_URL_MIGRATE="$NEON_OWNER" DATABASE_URL="$NEON_APP" pnpm --filter @erp/api db:deploy
+   ```
+
+3. Check in the Neon SQL editor:
+
+   ```sql
+   SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY finished_at DESC LIMIT 3;
+   -- 20261204090000_posts_history is there, with a finished_at
+   ```
+
+4. Merge. The previous API keeps working on the migrated database (every new column is nullable and nothing reads them). The phase 41a API does **not** work without the migration: Prisma reads the new columns of `sales` and `visits`, so sales, visits and the statistics answer 500.
+5. When the API is live, back up again (step 2 without `db:deploy`), then run the backfill twice:
+
+   ```bash
+   pnpm --filter @erp/shared build && pnpm --filter @erp/api build   # reaches no database
+   DATABASE_URL_MIGRATE="$NEON_OWNER" DATABASE_URL="$NEON_APP" pnpm --filter @erp/api db:backfill-posts   # first run, see the four lines below
+   DATABASE_URL_MIGRATE="$NEON_OWNER" DATABASE_URL="$NEON_APP" pnpm --filter @erp/api db:backfill-posts   # second run: 0 zones, 0 sales, 0 visits given
+   ```
+
+   One command runs two parts, part 2 after part 1, and prints:
+
+   ```text
+   Posts backfill over T tenants.
+   Zones given the first row of their holder history: N.
+   Sales given their posts: N; left without a post: M.
+   Visits given their posts: N; left without a post: M.
+   ```
+
+   **Part 1** writes one row per zone that has a responsible and no history yet (deleted zones too): that responsible, from the zone's creation. A zone with any history row is never touched. A zone whose holder was changed through the 41a API before the backfill already has its rows (the change writes the same first row itself).
+
+   **Part 2** then reads every sale and visit that has no post yet, by batches of 5 000 (one transaction per batch), and gives it the posts of its frozen team at the moment it was frozen, from the history part 1 completed. "Left without a post" counts the rows it could not resolve: from before the team freeze (40e / 40f), or whose team held no post then. They stay "Sans poste" and are read again by every run, so the second run prints the same "left without a post" and **0 given**. Sales made between the deploy and the backfill by supervisors whose zone had no history yet are among those given a post by the first run.
+
+```sql
+-- after step 5: every zone with a responsible has a history
+SELECT count(*) FROM field_zones z WHERE z."responsibleUserId" IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM zone_responsible_assignments a WHERE a."zoneId" = z.id);
+-- 0
+```
+
+**Rollback.** Put the previous API and web back and leave the migration in place: it is additive. Holder changes made through the previous version (zone edit) write no history row; the next backfill run gives such a zone a row only when it has none at all, so run the backfill again after the 41a API is back and check the history of the zones edited in between by hand. This part was read in the code, not run.
+
+**Rollback after 41a has served: the targets.** Once the 41a API has saved a target on a truck or a post, or the transfer has run, `sales_targets` has rows with no person, no team and a `vehicleId` or a `zoneId`. The previous API does not know these columns: it reads every such row as **the company's target** (the company line and "reste à répartir" are wrong, and saving the company cell can overwrite a truck's target), and the people whose targets were moved show none. A rollback is clean only while this count is 0:
+
+```sql
+SELECT count(*) FROM sales_targets WHERE "vehicleId" IS NOT NULL OR "zoneId" IS NOT NULL;
+```
+
+Otherwise choose one:
+
+- **Keep 41a** (preferred): fix forward, the targets stay right.
+- **Move the rows back to the people**, after a backup (step 2 without `db:deploy`), with the owner connection, before the previous API serves. A truck row goes back to the truck's driver of today (else to its one linked pré-vendeur), a post row to the post's holder as his team target. A row that has no such person, or whose person already has that cell, is copied to `sales_targets_41a_rollback` with every other carrier row and removed from `sales_targets`, so the previous API never reads it; put it back by hand with the 41a API later if needed. Written and run on a test database (task 05), not on production:
+
+  ```sql
+  BEGIN;
+  CREATE TABLE sales_targets_41a_rollback AS
+    SELECT * FROM sales_targets WHERE "vehicleId" IS NOT NULL OR "zoneId" IS NOT NULL;
+  WITH person AS (
+    SELECT t.id, t."tenantId", t."periodStart", t.metric, t."scopeKey", t."createdAt",
+      CASE WHEN t."vehicleId" IS NOT NULL THEN COALESCE(
+        (SELECT u.id FROM warehouses w JOIN users u ON u.id = w."assignedUserId"
+          WHERE w.id = t."vehicleId" AND u."deletedAt" IS NULL),
+        (SELECT min(u.id::text)::uuid FROM users u WHERE u."linkedVehicleId" = t."vehicleId"
+          AND u."deletedAt" IS NULL HAVING count(*) = 1)) END AS "userId",
+      CASE WHEN t."zoneId" IS NOT NULL THEN
+        (SELECT z."responsibleUserId" FROM field_zones z JOIN users u ON u.id = z."responsibleUserId"
+          WHERE z.id = t."zoneId" AND u."deletedAt" IS NULL) END AS "teamManagerId"
+    FROM sales_targets t WHERE t."vehicleId" IS NOT NULL OR t."zoneId" IS NOT NULL
+  ), free AS (
+    SELECT DISTINCT ON (p."tenantId", p."periodStart", p.metric, p."scopeKey", p."userId", p."teamManagerId")
+      p.id, p."userId", p."teamManagerId"
+    FROM person p
+    WHERE (p."userId" IS NOT NULL OR p."teamManagerId" IS NOT NULL)
+      AND NOT EXISTS (SELECT 1 FROM sales_targets o WHERE o."tenantId" = p."tenantId"
+        AND o."periodStart" = p."periodStart" AND o.metric = p.metric AND o."scopeKey" = p."scopeKey"
+        AND (o."userId" = p."userId" OR o."teamManagerId" = p."teamManagerId"))
+    ORDER BY p."tenantId", p."periodStart", p.metric, p."scopeKey", p."userId", p."teamManagerId", p."createdAt"
+  )
+  UPDATE sales_targets t SET "userId" = f."userId", "teamManagerId" = f."teamManagerId",
+    "vehicleId" = NULL, "zoneId" = NULL
+  FROM free f WHERE t.id = f.id;
+  DELETE FROM sales_targets WHERE "vehicleId" IS NOT NULL OR "zoneId" IS NOT NULL;
+  SELECT count(*) FROM sales_targets WHERE "vehicleId" IS NOT NULL OR "zoneId" IS NOT NULL; -- 0
+  COMMIT;
+  ```
+
+  Two carrier rows of one cell that land on the same person: the oldest is moved, the other is only in `sales_targets_41a_rollback`. Compare that table with what was moved before you drop it.
+
 ## Database roles
 
 | Role | Used by | RLS |

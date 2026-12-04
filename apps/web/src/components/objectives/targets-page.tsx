@@ -12,6 +12,7 @@ import {
   isTeamLead,
   type PutTargetsResultDto,
   Role,
+  type TransferTargetsResultDto,
 } from '@erp/shared';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
@@ -45,6 +46,7 @@ import { useErrorMessage } from '@/lib/use-error-message';
 import { FIGURE_LABEL, type GridState } from './figure-inputs';
 import { TargetsDesktopGrid } from './targets-desktop-grid';
 import { TargetsPhone } from './targets-phone';
+import { TransferTargetsButton, transferredMessage } from './transfer-button';
 
 /** /objectifs: the SVP targets of a month, typed in one grid (a read-only view for a seller). */
 export function TargetsPage() {
@@ -173,6 +175,18 @@ function Page() {
     onError: (err) => toast.error(errorMessage(err)),
   });
 
+  // Phase 41a, OWNER and MANAGER: the current month's person targets to the trucks and posts.
+  const transfer = useMutation({
+    mutationFn: () =>
+      api.request<TransferTargetsResultDto>('/targets/transfer', { method: 'POST', body: {} }),
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries({ queryKey: objectiveKeys.all });
+      toast.success(t('transferred', transferredMessage(res)));
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+  const office = role === Role.OWNER || role === Role.MANAGER;
+
   const failed = [...refusedMap.keys()];
   const canEdit = data?.canEdit === true;
 
@@ -240,6 +254,16 @@ function Page() {
               {t('copyLastMonth')}
             </Button>
             <p className="mt-1 text-sm text-muted-foreground">{t('copyHelp')}</p>
+          </div>
+        ) : null}
+        {canEdit && office && period === currentMonth() ? (
+          <div className="sm:col-span-2">
+            <TransferTargetsButton
+              pending={transfer.isPending}
+              onTransfer={() => {
+                if (confirmDrop()) transfer.mutate();
+              }}
+            />
           </div>
         ) : null}
       </Card>

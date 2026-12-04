@@ -67,7 +67,8 @@ export interface FactHas {
   reason?: boolean;
   /**
    * The row carries the seller (`"sellerId"`), the frozen team (`"fSup"`, `"fArea"`, read
-   * only when `frozen`) and the route (`"routeId"`): see `saleTeamColumns`.
+   * only when `frozen`), the frozen posts (`"fSupZone"`, `"fAreaZone"`, phase 41a; null on
+   * a row without one) and the route (`"routeId"`): see `saleTeamColumns`.
    */
   team?: boolean;
 }
@@ -189,17 +190,20 @@ const saleTeamColumns = (alias = 's') => {
   const a = Prisma.raw(alias);
   return Prisma.sql`COALESCE(${a}."sellerId", ${a}."createdBy") AS "sellerId",
     ${a}."supervisorId" AS "fSup", ${a}."areaManagerId" AS "fArea",
-    (${a}."teamFrozenAt" IS NOT NULL) AS frozen, ${a}."routeId" AS "routeId"`;
+    (${a}."teamFrozenAt" IS NOT NULL) AS frozen, ${a}."supervisorZoneId" AS "fSupZone",
+    ${a}."areaZoneId" AS "fAreaZone", ${a}."routeId" AS "routeId"`;
 };
 /** The same columns, read back from a subquery `x` (`roundingRows`). */
-const teamOfX = Prisma.sql`x."sellerId", x."fSup", x."fArea", x.frozen, x."routeId"`;
+const teamOfX = Prisma.sql`x."sellerId", x."fSup", x."fArea", x.frozen, x."fSupZone",
+  x."fAreaZone", x."routeId"`;
 
 /**
  * The team columns of a visit (alias `v`), frozen when it was recorded (phase 40f) like a
  * sale's: a visit from before has no `teamFrozenAt` and reads today's hierarchy.
  */
 const visitTeamColumns = Prisma.sql`v."supervisorId" AS "fSup", v."areaManagerId" AS "fArea",
-  (v."teamFrozenAt" IS NOT NULL) AS frozen`;
+  (v."teamFrozenAt" IS NOT NULL) AS frozen, v."supervisorZoneId" AS "fSupZone",
+  v."areaZoneId" AS "fAreaZone"`;
 
 /**
  * Distinct (truck, client, day) of the visits of the period, with "had a sale or an order".
@@ -214,6 +218,8 @@ function visitedSql(ctx: FactCtx): Prisma.Sql {
            (array_agg(v."supervisorId" ORDER BY v."startedAt", v.id))[1] AS "fSup",
            (array_agg(v."areaManagerId" ORDER BY v."startedAt", v.id))[1] AS "fArea",
            (array_agg(v."teamFrozenAt" IS NOT NULL ORDER BY v."startedAt", v.id))[1] AS frozen,
+           (array_agg(v."supervisorZoneId" ORDER BY v."startedAt", v.id))[1] AS "fSupZone",
+           (array_agg(v."areaZoneId" ORDER BY v."startedAt", v.id))[1] AS "fAreaZone",
            (array_agg(v."routeId" ORDER BY v."startedAt", v.id))[1] AS "routeId"
     FROM visits v
     WHERE v."tenantId" = ${uuid(ctx.tenantId)} AND ${within('v."startedAt"', ctx.start, ctx.end)}
@@ -362,7 +368,8 @@ export const FACTS: Record<FactKey, FactDef> = {
     has: { client: true, product: false, team: true },
     rows: (ctx) => Prisma.sql`
       SELECT x.at, x.wh, x."clientId", NULL::uuid AS "productId", x.success,
-             x."sellerId", x."fSup", x."fArea", x.frozen, x."routeId"
+             x."sellerId", x."fSup", x."fArea", x.frozen, x."fSupZone", x."fAreaZone",
+             x."routeId"
       FROM (${visitedSql(ctx)}) x`,
   },
 
@@ -404,7 +411,8 @@ export const FACTS: Record<FactKey, FactDef> = {
                ${vehicleOfSql('planned', ctx)} AS wh, r."clientId", NULL::uuid AS "productId",
                (vis."clientId" IS NOT NULL) AS visited, COALESCE(vis.success, FALSE) AS success,
                COALESCE(r."sellerId", drv."userId") AS "sellerId", NULL::uuid AS "fSup",
-               NULL::uuid AS "fArea", FALSE AS frozen, r."routeId" AS "routeId"
+               NULL::uuid AS "fArea", FALSE AS frozen, NULL::uuid AS "fSupZone",
+               NULL::uuid AS "fAreaZone", r."routeId" AS "routeId"
         FROM ${stops} r
         LEFT JOIN (${visitedSql(ctx)}) vis
           ON vis.wh = r."vehicleId" AND vis."clientId" = r."clientId" AND vis.vday = r.day
@@ -421,7 +429,8 @@ export const FACTS: Record<FactKey, FactDef> = {
                ${vehicleOfSql('planned', ctx)} AS wh, r."clientId", NULL::uuid AS "productId",
                (sv."clientId" IS NOT NULL) AS visited, COALESCE(sv.success, FALSE) AS success,
                r."sellerId" AS "sellerId", NULL::uuid AS "fSup", NULL::uuid AS "fArea",
-               FALSE AS frozen, r."routeId" AS "routeId"
+               FALSE AS frozen, NULL::uuid AS "fSupZone", NULL::uuid AS "fAreaZone",
+               r."routeId" AS "routeId"
         FROM ${stops} r
         LEFT JOIN (
           SELECT v."sellerId", v."clientId", ${algiersDate('v."startedAt"')} AS vday,
@@ -719,10 +728,19 @@ export const MEASURE_SOURCES: Partial<Record<StatMeasure, readonly (readonly Mea
 // ---------------------------------------------------------------- dimensions
 
 /**
- * Everything `run()` can group by: the public dimensions, time buckets, the reason, and the
- * client's first day.
+ * Everything `run()` can group by: the public dimensions, time buckets, the reason, the
+ * client's first day, and (phase 41a, engine only, never a query parameter) the posts frozen
+ * on a fact.
  */
-export type EngineDimension = StatDimension | StatGroupBy | 'noSaleReason' | 'clientFirstDay';
+export type EngineDimension =
+  StatDimension | StatGroupBy | 'noSaleReason' | 'clientFirstDay' | PostDimension;
+
+/**
+ * The city and the area frozen on a sale or a visit (`supervisorZoneId`, `areaZoneId`):
+ * services only (the objectives readers measure every post target in one run, audit 04p
+ * P2). A fact without a frozen post groups under null, never under today's holder.
+ */
+export type PostDimension = 'supervisorPost' | 'areaPost';
 
 /** The join a dimension needs on a fact: `vehicle` and `time` are on every fact. */
 export type DimensionNeed = 'vehicle' | 'time' | 'client' | 'product' | 'reason' | 'team';
@@ -770,6 +788,8 @@ export const DIMENSIONS: Record<EngineDimension, DimensionDef> = {
   },
   month: { needs: 'time', key: Prisma.sql`to_char(${day}, 'YYYY-MM-01')` },
   noSaleReason: { needs: 'reason', key: col('reason') },
+  supervisorPost: { needs: 'team', key: col('supervisorPostId') },
+  areaPost: { needs: 'team', key: col('areaPostId') },
   /** The first day the client has in the run's own rows (its range, filters and reach). */
   clientFirstDay: {
     needs: 'client',

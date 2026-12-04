@@ -37,17 +37,17 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      testMatch: /(web|locations|zones|route-days|prevente|objectifs|kpi|homes|stats-qa)\.spec\.ts/,
+      testMatch: /(web|locations|zones|route-days|prevente|objectifs|objectifs-qa-41a|kpi|homes|stats-qa)\.spec\.ts/,
       use: { viewport: { width: 1280, height: 800 } },
     },
     {
       name: 'mobile',
-      testMatch: /(mobile|locations|zones|route-days|prevente|objectifs|kpi|homes|stats-qa)\.spec\.ts/,
+      testMatch: /(mobile|locations|zones|route-days|prevente|objectifs|objectifs-qa-41a|kpi|homes|stats-qa)\.spec\.ts/,
       use: { ...devices['Pixel 5'] },
     },
     {
       name: 'mobile-360',
-      testMatch: /(mobile|locations|zones|route-days|prevente|objectifs|kpi|homes|stats-qa)\.spec\.ts/,
+      testMatch: /(mobile|locations|zones|route-days|prevente|objectifs|objectifs-qa-41a|kpi|homes|stats-qa)\.spec\.ts/,
       use: {
         ...devices['Pixel 5'],
         viewport: { width: 360, height: 640 },

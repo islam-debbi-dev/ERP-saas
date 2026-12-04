@@ -120,6 +120,31 @@ export interface TargetsColumnDto {
 
 export type TargetsRowGroup = 'noSupervisor';
 
+/**
+ * Where the targets of a grid line live (phase 41a): a seller line on his truck (a
+ * pré-vendeur: his linked truck), a team line on the post its lead holds now. `label` is the
+ * truck code (else its name) or the post's name.
+ */
+export interface TargetCarrierDto {
+  kind: 'VEHICLE' | 'ZONE';
+  id: string;
+  label: string;
+}
+
+/**
+ * The precedence rule of a line's target (phase 41a), the one place it is decided: the
+ * truck or post target first, else the person's (a seller's own, a lead's team target).
+ * A month that has only person targets so reads as it did before 41a.
+ */
+export function lineTarget<T>(
+  carrier: T | null | undefined,
+  person: T | null | undefined,
+): { value: T | null; from: 'carrier' | 'person' | null } {
+  if (carrier !== null && carrier !== undefined) return { value: carrier, from: 'carrier' };
+  if (person !== null && person !== undefined) return { value: person, from: 'person' };
+  return { value: null, from: null };
+}
+
 export interface TargetsRowDto {
   id: string;
   fullName: string;
@@ -136,6 +161,11 @@ export interface TargetsRowDto {
    * supervisor (see `companyRemaining`); null for any other row and in a team's grid.
    */
   under: string | null;
+  /**
+   * Phase 41a: the truck (seller line) or post (team line) the cells are written on; null
+   * when the person has no truck or no post: the cells stay the person's.
+   */
+  on: TargetCarrierDto | null;
   /** Only the columns that hold a value. */
   cells: Record<string, TargetCellDto>;
 }
@@ -171,4 +201,18 @@ export interface PutTargetsResultDto {
 export interface CopyTargetsResultDto {
   copied: number;
   skipped: number;
+}
+
+/**
+ * "Transférer les objectifs du mois vers les postes" (phase 41a): the current month's person
+ * targets of the grid figures moved to the person's truck or post.
+ */
+export interface TransferTargetsResultDto {
+  period: string;
+  /** Person targets moved onto a truck or a post. */
+  moved: number;
+  /** Left on the person: that truck or post already has a target on the same cell. */
+  skipped: number;
+  /** Left on the person: no truck or post now (or the person is no longer active). */
+  withoutCarrier: number;
 }

@@ -14,9 +14,12 @@ import {
 import {
   type AssignSellerZoneInput,
   assignSellerZoneSchema,
+  type ChangeZoneHolderInput,
+  changeZoneHolderSchema,
   type CreateZoneInput,
   createZoneSchema,
   Feature,
+  Permission,
   Role,
   type SellerZoneAssignmentDto,
   type SellerZoneAssignmentPage,
@@ -26,10 +29,12 @@ import {
   type ZoneAssignmentQuery,
   zoneAssignmentQuerySchema,
   type ZoneDto,
+  type ZoneHolderChangeDto,
 } from '@erp/shared';
 import type { CurrentUserInfo } from '../auth/auth.types';
-import { CurrentUser, RequireFeature, Roles } from '../auth/decorators';
+import { CurrentUser, RequireFeature, RequirePermission, Roles } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { Idempotent } from '../idempotency/idempotent.decorator';
 import { SellerZonesService } from './seller-zones.service';
 import { ZonesService } from './zones.service';
 
@@ -75,6 +80,24 @@ export class FieldZonesController {
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<ZoneDto> {
     return this.zones.update(id, body, user);
+  }
+
+  /**
+   * Who holds the post from now on (phase 41a); null leaves it vacant. Moves the post's
+   * team with it. The office only, like every zone write of 40b, and with the users
+   * permission, since the team's managers change (04s S2).
+   */
+  @Post(':id/holder')
+  @Roles(...MANAGERS)
+  @RequirePermission(Permission.USERS_MANAGE)
+  @Idempotent()
+  @HttpCode(HttpStatus.OK)
+  changeHolder(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(changeZoneHolderSchema)) body: ChangeZoneHolderInput,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<ZoneHolderChangeDto> {
+    return this.zones.changeHolder(id, body, user);
   }
 
   @Delete(':id')

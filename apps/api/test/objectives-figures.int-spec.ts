@@ -1119,6 +1119,17 @@ describe('objectives figures (phase 40e)', () => {
         landing: '6',
         landingPercent: '60.0',
         estimated: false,
+        // Phase 41a: v1 drives a truck, so the target typed on his line is the truck's; he
+        // drove it all month, so the truck's achievement is his.
+        on: {
+          kind: 'VEHICLE',
+          id: expect.any(String) as string,
+          label: expect.stringMatching(/^Camion /) as string,
+          realisation: own.totals.nbBl,
+          percent: '20.0',
+          landing: '6',
+          landingPercent: '60.0',
+        },
       });
       const a = await objectives(supA, q());
       expect(rowOf(a, v1.id).factures).toEqual(own.totals.factures);

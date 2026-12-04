@@ -49,12 +49,24 @@ export interface StatsReach {
   clientCommuneCodes?: number[];
 }
 
+/**
+ * Filters only the services give the engine (phase 41a), never a query parameter: the posts
+ * frozen on a sale or a visit (`supervisorZoneId`, `areaZoneId`). A row without a frozen post
+ * (older, or "Sans poste") never matches; nothing is read from today's holders.
+ */
+export const POST_FILTER_KEYS = ['supervisorZoneIds', 'areaZoneIds'] as const;
+type PostFilterKey = (typeof POST_FILTER_KEYS)[number];
+export type EngineFilters = StatFilters & Partial<Record<PostFilterKey, string[]>>;
+type EngineFilterKey = StatFilterKey | PostFilterKey;
+const isStatFilter = (k: EngineFilterKey): k is StatFilterKey =>
+  !(POST_FILTER_KEYS as readonly string[]).includes(k);
+
 export interface StatsRunInput {
   range: DayRange;
   measures: readonly StatMeasure[];
   /** Grouping sets: `[]` is the ungrouped total, `['vehicle']` one row per truck… */
   sets: readonly (readonly EngineDimension[])[];
-  filters: StatFilters;
+  filters: EngineFilters;
   reach: StatsReach;
   /** Cost values are only sent to a user with REPORTS_FINANCE. */
   finance: boolean;
@@ -85,7 +97,9 @@ interface RawRow {
 const FACTS_AT_ONCE = 3;
 
 /** Which kind of join each filter needs on a fact. */
-const FILTER_NEED: Record<StatFilterKey, DimensionNeed> = {
+const FILTER_NEED: Record<EngineFilterKey, DimensionNeed> = {
+  supervisorZoneIds: 'team',
+  areaZoneIds: 'team',
   warehouseIds: 'vehicle',
   vehicleIds: 'vehicle',
   vehicleTypeIds: 'vehicle',
@@ -132,6 +146,14 @@ const CANAL_OF = Prisma.sql`COALESCE(trt."segmentId", cc."segmentId")`;
 /** The filters of a query that carry at least one value. */
 export function activeFilters(filters: StatFilters): StatFilterKey[] {
   return STAT_FILTER_KEYS.filter((k) => (filters[k]?.length ?? 0) > 0);
+}
+
+/** Every filter of a run that carries a value, the engine-only ones included. */
+function runFilters(filters: EngineFilters): EngineFilterKey[] {
+  return [
+    ...activeFilters(filters),
+    ...POST_FILTER_KEYS.filter((k) => (filters[k]?.length ?? 0) > 0),
+  ];
 }
 
 /** The measures a ratio is made of, or the measure itself. */
@@ -202,7 +224,7 @@ export class StatsQueryService {
 
   async run(input: StatsRunInput): Promise<StatsRunResult> {
     const tenantId = tenantContext.requireTenantId();
-    const filters = activeFilters(input.filters);
+    const filters = runFilters(input.filters);
     const dims = [...new Set(input.sets.flat())];
     const dimNeeds = dims.map((d) => DIMENSIONS[d].needs);
     const needs = [...dimNeeds, ...filters.map((f) => FILTER_NEED[f])];
@@ -223,9 +245,9 @@ export class StatsQueryService {
       unserved.add(measure);
       // The dimensions alone are fine: a filter is what this figure cannot follow.
       if (pickSource(measure, dimNeeds)) {
-        notApplicable[measure] = filters.filter(
-          (f) => !pickSource(measure, [...dimNeeds, FILTER_NEED[f]]),
-        );
+        notApplicable[measure] = filters
+          .filter(isStatFilter)
+          .filter((f) => !pickSource(measure, [...dimNeeds, FILTER_NEED[f]]));
       }
     }
     for (const measure of input.measures) {
@@ -398,7 +420,7 @@ export class StatsQueryService {
     };
     const need = (kind: DimensionNeed) =>
       dims.some((d) => DIMENSIONS[d].needs === kind) ||
-      activeFilters(input.filters).some((f) => FILTER_NEED[f] === kind);
+      runFilters(input.filters).some((f) => FILTER_NEED[f] === kind);
     const filterKeys = activeFilters(input.filters);
     const joins: Joins = {
       client: need('client'),
@@ -560,6 +582,8 @@ export class StatsQueryService {
       any(filters.areaManagerIds, (v) => Prisma.sql`${AREA_MANAGER_OF} = ANY(${v}::uuid[])`);
       any(filters.routeIds, (v) => Prisma.sql`r."routeId" = ANY(${v}::uuid[])`);
       any(filters.canalIds, (v) => Prisma.sql`${CANAL_OF} = ANY(${v}::uuid[])`);
+      any(filters.supervisorZoneIds, (v) => Prisma.sql`r."fSupZone" = ANY(${v}::uuid[])`);
+      any(filters.areaZoneIds, (v) => Prisma.sql`r."fAreaZone" = ANY(${v}::uuid[])`);
     }
     if (withZone) {
       any(filters.zoneIds, (v) => Prisma.sql`zn.key = ANY(${v}::text[])`);
@@ -588,7 +612,8 @@ export class StatsQueryService {
         ${
           withTeam
             ? Prisma.sql`, r."sellerId" AS "memberId", ${SUPERVISOR_OF} AS "supervisorId",
-                ${AREA_MANAGER_OF} AS "areaManagerId"`
+                ${AREA_MANAGER_OF} AS "areaManagerId", r."fSupZone" AS "supervisorPostId",
+                r."fAreaZone" AS "areaPostId"`
             : Prisma.empty
         }
         ${withCanal ? Prisma.sql`, ${CANAL_OF} AS "canalId"` : Prisma.empty}

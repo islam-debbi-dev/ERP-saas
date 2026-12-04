@@ -2,7 +2,8 @@
  * Objectifs SVP (phase 40e) on screen: the targets grid (/objectifs: the sheet on a computer,
  * one person at a time on a phone, reste a repartir live, save all, copy last month, read
  * only for a seller), the follow-up (/objectifs/suivi), the work calendar of the settings
- * and the caisse unit of a product. In Arabic (RTL) and French, at the width of the project
+ * and the caisse unit of a product. Phase 41a: each line says when its target is on the
+ * truck or the post, and the office moves the month's person targets there. In Arabic (RTL) and French, at the width of the project
  * (393 px on `mobile`, 360 px on `mobile-360`, 1280 px on `desktop`). Nothing scrolls
  * sideways, and what is saved is read back from the API.
  */
@@ -78,6 +79,10 @@ let supervisor: Staff;
 let sellerA: Staff;
 let sellerB: Staff;
 let loneSeller: Staff;
+let truckSeller: Staff;
+let chef: Staff;
+let truckCode: string;
+let postName: string;
 let familyId: string;
 let cartonUnitId: string;
 let productOne: { id: string };
@@ -256,6 +261,27 @@ test.beforeAll(async ({ browser }, info) => {
     { userId: sellerA.id, metric: 'CAISSES', scope: null, value: '77' },
     { userId: sellerB.id, metric: 'CAISSES', scope: null, value: '40' },
   ]);
+  // Phase 41a: a seller with a truck, whose DA target was typed on him before he got it (the
+  // transfer moves it), and a chef de zone holding an area post.
+  truckSeller = await invite('SELLER', 'Vendeur Camion', supervisor.id);
+  chef = await invite('AREA_MANAGER', 'Chef Hodna', null);
+  await putTargets(month, [
+    { userId: truckSeller.id, metric: 'CA_TTC', scope: null, value: '250000' },
+  ]);
+  truckCode = uniq('VAN-');
+  const truck = await api<{ id: string }>('/warehouses', 'POST', {
+    name: uniq('Camion '),
+    code: truckCode,
+    type: 'VEHICLE',
+  });
+  await api(`/warehouses/${truck.id}/driver`, 'POST', { userId: truckSeller.id });
+  postName = uniq('Hodna ');
+  await api('/field-zones', 'POST', {
+    name: postName,
+    kind: 'AREA',
+    wilayaCodes: [28],
+    responsibleUserId: chef.id,
+  });
   // One validated sale of 24 pieces (2 caisses) in Alpha's name, so the follow-up has figures.
   await api('/stock/opening', 'POST', {
     note: 'objectifs',
@@ -567,6 +593,72 @@ for (const locale of ['ar', 'fr'] as const) {
     }
   });
 
+  test(`grid: each line says when its target is on the truck or the post, ${locale}`, async () => {
+    const t = labels(locale).objectives;
+    const onTruck = fill(t['onTruck']!, { label: truckCode });
+    const page = await openTeam(locale);
+    const where = (key: string) =>
+      page.getByTestId(isPhone(page) ? `pick-${key}` : `row-${key}`).getByTestId('carrier-note');
+    await expect(where(`u:${truckSeller.id}`)).toHaveText(onTruck);
+    await expect(where(`u:${sellerA.id}`)).toHaveText(t['noTruck']!);
+    // Small, never under 14 px.
+    const size = await where(`u:${truckSeller.id}`).evaluate((el) =>
+      parseFloat(getComputedStyle(el).fontSize),
+    );
+    expect(size).toBeGreaterThanOrEqual(14);
+    await centre(where(`u:${truckSeller.id}`));
+    await check(page, 'carrier-note', locale, false);
+    if (isPhone(page)) {
+      await pick(page, `u:${truckSeller.id}`);
+      await expect(page.getByTestId('phone-member').getByTestId('carrier-note')).toHaveText(onTruck);
+    }
+    // The company view: the chef de zone's line is on his post.
+    const office = await open(owner, locale, '/objectifs');
+    const chefNote = office
+      .getByTestId(isPhone(office) ? `pick-t:${chef.id}` : `row-t:${chef.id}`)
+      .getByTestId('carrier-note');
+    await expect(chefNote).toHaveText(fill(t['onPost']!, { label: postName }));
+    await centre(chefNote);
+    await check(office, 'carrier-post', locale, false);
+  });
+
+  test(`grid: the office moves the month's person targets to the trucks and posts, ${locale}`, async () => {
+    const t = labels(locale).objectives;
+    const page = await open(owner, locale, '/objectifs');
+    const button = page.getByTestId('transfer-targets');
+    await expect(button).toHaveText(t['transfer']!);
+    await expect(page.getByTestId('transfer-help')).toHaveText(t['transferHelp']!);
+    await centre(button);
+    await check(page, 'transfer-button', locale, false);
+    const answer = page.waitForResponse(
+      (r) => r.url().endsWith('/targets/transfer') && r.request().method() === 'POST',
+    );
+    await button.click();
+    const res = (await (await answer).json()) as Record<string, number>;
+    await expect(
+      page.getByText(
+        fill(t['transferred']!, {
+          moved: String(res['moved']),
+          skipped: String(res['skipped']),
+          withoutCarrier: String(res['withoutCarrier']),
+        }),
+      ),
+    ).toBeVisible();
+    // The DA target typed on the truck seller is now on his truck; a second run moves nothing.
+    const grid = await api<{
+      rows: { id: string; on: { label: string } | null; cells: Record<string, Cell> }[];
+    }>(`/targets?period=${thisMonth()}&teamOf=${supervisor.id}`);
+    const row = grid.rows.find((r) => r.id === truckSeller.id)!;
+    expect(row.on?.label).toBe(truckCode);
+    expect(row.cells['total']?.da).toBe('250000.00');
+    const again = await api<{ moved: number }>('/targets/transfer', 'POST', {});
+    expect(again.moved).toBe(0);
+    // Another month has no such button (the transfer is for the current month).
+    const other = await open(owner, locale, '/objectifs');
+    await other.locator('#objectives-month').fill(lastMonth());
+    await expect(other.getByTestId('transfer-targets')).toHaveCount(0);
+  });
+
   test(`menu: no Objectifs entry and the page refused without the permission, ${locale}`, async () => {
     const nav = labels(locale).nav;
     const page = keeperSession.page;
@@ -595,6 +687,7 @@ for (const locale of ['ar', 'fr'] as const) {
     await expect(page.getByTestId('read-only')).toContainText(t['readOnly']!);
     await expect(page.getByTestId('save-targets')).toHaveCount(0);
     await expect(page.getByTestId('copy-last-month')).toHaveCount(0);
+    await expect(page.getByTestId('transfer-targets')).toHaveCount(0);
     await expect(page.getByTestId(`cell-u:${sellerA.id}-total-C`)).toContainText('100');
     await expect(page.locator('input[data-testid^="cell-"]')).toHaveCount(0);
     await check(page, 'seller', locale);

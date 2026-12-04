@@ -542,6 +542,7 @@
     "ZONE_OUTSIDE_SCOPE": "Some of these communes are outside your own zones.",
     "ZONE_IN_USE": "This zone still has cities or sellers. Move them first.",
     "MANAGER_ROLE_NOT_ALLOWED": "An area manager can only report to the owner, a manager or nobody.",
+    "POST_ALREADY_HELD": "This person already holds the post “{zoneName}”. Free it first.",
     "WAREHOUSE_NOT_FOUND": "Warehouse not found.",
     "WAREHOUSE_NAME_TAKEN": "A warehouse already has this name.",
     "WAREHOUSE_NOT_EMPTY": "This warehouse still holds stock. Transfer it out first.",
@@ -4770,7 +4771,15 @@
     "q4Title": "Monthly average October to December last year",
     "trendTitle": "Last 12 months",
     "noSupervisor": "No supervisor",
-    "noSupervisorHelp": "Sellers and pre-sellers with no supervisor and no area manager"
+    "noSupervisorHelp": "Sellers and pre-sellers with no supervisor and no area manager",
+    "onTruck": "Target on truck {label}",
+    "onPost": "Target on post {label}",
+    "noTruck": "No truck: the target stays on the person",
+    "noPost": "No post: the target stays on the person",
+    "transfer": "Move this month's targets to the posts",
+    "transferHelp": "Moves this month's targets typed for a person to their truck or post of today. Never replaces a target already on the truck or post.",
+    "transferConfirm": "Move this month's targets to the trucks and posts? People with no truck and no post keep theirs.",
+    "transferred": "{moved} moved, {skipped} already on the truck or post, {withoutCarrier} without a truck or post"
   },
   "kpi": {
     "m_caTtc": "Sales incl. tax",
