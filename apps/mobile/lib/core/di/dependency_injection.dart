@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 
+import '../../features/leads/data/actions_repository.dart';
 import '../../features/leads/data/leads_repository.dart';
 import '../../features/delivery/data/day_deliveries.dart';
 import '../../features/routes/data/routes_repository.dart';
@@ -92,6 +93,10 @@ Future<void> setupGetIt() async {
   );
   getIt.registerLazySingleton<LeadsRepository>(
     () => LeadsRepository(getIt(), getIt()),
+  );
+  // The superviseur's actions; route days through RoutesRepository.day.
+  getIt.registerLazySingleton<MemberActionsRepository>(
+    () => MemberActionsRepository(getIt(), getIt()),
   );
   getIt.registerLazySingleton<FieldHomeRepository>(
     () => FieldHomeRepository(getIt(), getIt(), getIt()),

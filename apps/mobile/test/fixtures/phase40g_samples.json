@@ -1968,5 +1968,359 @@
     }
    ]
   }
+ },
+ "superviseur.linkableVehicles": {
+  "request": "GET /users/2150360f-c6af-4f14-bf71-2ddbdd7a33e0/linkable-vehicles",
+  "response": [
+   {
+    "id": "14fe654a-52fe-4fc1-b423-286197f0df4d",
+    "name": "Camion 16",
+    "driver": {
+     "id": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "fullName": "SELLER 005"
+    }
+   },
+   {
+    "id": "8501a64d-e277-4761-a242-d2af36c7f19e",
+    "name": "Camion 17",
+    "driver": {
+     "id": "87724e93-26c4-4b90-9fdd-34a82074de8c",
+     "fullName": "LIVREUR 009"
+    }
+   }
+  ]
+ },
+ "superviseur.setLinkedVehicle": {
+  "request": "PUT /users/2150360f-c6af-4f14-bf71-2ddbdd7a33e0/linked-vehicle",
+  "body": {
+   "vehicleId": "8501a64d-e277-4761-a242-d2af36c7f19e"
+  },
+  "response": {
+   "userId": "2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+   "linkedVehicle": {
+    "id": "8501a64d-e277-4761-a242-d2af36c7f19e",
+    "name": "Camion 17",
+    "driver": {
+     "id": "87724e93-26c4-4b90-9fdd-34a82074de8c",
+     "fullName": "LIVREUR 009"
+    }
+   }
+  }
+ },
+ "superviseur.zones": {
+  "request": "GET /field-zones",
+  "response": [
+   {
+    "id": "2fcf810e-c824-489d-bd26-ca59602d5372",
+    "name": "Ville Bou Saada",
+    "kind": "CITY",
+    "parentZoneId": "3da73c32-3092-4bb9-b59b-4d66428e0a24",
+    "parentZoneName": "Zone Hodna",
+    "wilayaCodes": [],
+    "communeCodes": [
+     2820
+    ],
+    "responsible": {
+     "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+     "fullName": "SUPERVISOR 003",
+     "role": "SUPERVISOR"
+    },
+    "version": 1
+   },
+   {
+    "id": "23200284-95ef-401b-9dc2-9f148145f3bf",
+    "name": "Ville M'Sila",
+    "kind": "CITY",
+    "parentZoneId": "3da73c32-3092-4bb9-b59b-4d66428e0a24",
+    "parentZoneName": "Zone Hodna",
+    "wilayaCodes": [],
+    "communeCodes": [
+     2801
+    ],
+    "responsible": {
+     "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+     "fullName": "SUPERVISOR 003",
+     "role": "SUPERVISOR"
+    },
+    "version": 1
+   }
+  ]
+ },
+ "superviseur.zoneAssignment": {
+  "request": "POST /users/ecb8c12e-a95c-40aa-9e51-41828c46488f/zone-assignment",
+  "body": {
+   "zoneId": "2fcf810e-c824-489d-bd26-ca59602d5372"
+  },
+  "response": {
+   "id": "e719e063-974a-47d5-bada-4afbb8929145",
+   "userId": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+   "zone": {
+    "id": "2fcf810e-c824-489d-bd26-ca59602d5372",
+    "name": "Ville Bou Saada",
+    "deleted": false
+   },
+   "communeCodes": [
+    2820
+   ],
+   "validFrom": "2027-03-10T09:00:00.000Z",
+   "validTo": null,
+   "assignedBy": {
+    "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+    "fullName": "SUPERVISOR 003"
+   }
+  }
+ },
+ "superviseur.zoneHistory": {
+  "request": "GET /users/ecb8c12e-a95c-40aa-9e51-41828c46488f/zone-assignments",
+  "response": {
+   "current": {
+    "id": "e719e063-974a-47d5-bada-4afbb8929145",
+    "userId": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+    "zone": {
+     "id": "2fcf810e-c824-489d-bd26-ca59602d5372",
+     "name": "Ville Bou Saada",
+     "deleted": false
+    },
+    "communeCodes": [
+     2820
+    ],
+    "validFrom": "2027-03-10T09:00:00.000Z",
+    "validTo": null,
+    "assignedBy": {
+     "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+     "fullName": "SUPERVISOR 003"
+    }
+   },
+   "items": [
+    {
+     "id": "e719e063-974a-47d5-bada-4afbb8929145",
+     "userId": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "zone": {
+      "id": "2fcf810e-c824-489d-bd26-ca59602d5372",
+      "name": "Ville Bou Saada",
+      "deleted": false
+     },
+     "communeCodes": [
+      2820
+     ],
+     "validFrom": "2027-03-10T09:00:00.000Z",
+     "validTo": null,
+     "assignedBy": {
+      "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+      "fullName": "SUPERVISOR 003"
+     }
+    },
+    {
+     "id": "399b526c-f82c-410c-aa77-9f7f192ce675",
+     "userId": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "zone": {
+      "id": "23200284-95ef-401b-9dc2-9f148145f3bf",
+      "name": "Ville M'Sila",
+      "deleted": false
+     },
+     "communeCodes": [
+      2801
+     ],
+     "validFrom": "2027-03-10T09:00:00.000Z",
+     "validTo": "2027-03-10T09:00:00.000Z",
+     "assignedBy": {
+      "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+      "fullName": "SUPERVISOR 003"
+     }
+    }
+   ],
+   "nextCursor": null
+  }
+ },
+ "superviseur.routeDayCandidates": {
+  "request": "GET /routes/0e97684a-9b22-45ee-9ea2-9192f2087c47/days/2027-03-16/candidates?search=Client",
+  "response": {
+   "items": [
+    {
+     "id": "bdae5a9b-86b1-4a51-b6bd-26b53de25a00",
+     "code": "KQ12",
+     "name": "Client 1",
+     "commune": "M'Sila",
+     "communeCode": 2801
+    },
+    {
+     "id": "6e75ab6a-5ece-4a68-a56e-bfb511677a1a",
+     "code": "KQ15",
+     "name": "Client 4",
+     "commune": "Bou Saada",
+     "communeCode": 2820
+    }
+   ]
+  }
+ },
+ "superviseur.routeDayOverrides": {
+  "request": "GET /routes/0e97684a-9b22-45ee-9ea2-9192f2087c47/days/2027-03-16/overrides",
+  "response": {
+   "date": "2027-03-16",
+   "runs": true,
+   "editable": true,
+   "overrides": []
+  }
+ },
+ "superviseur.putRouteDayOverrides": {
+  "request": "PUT /routes/0e97684a-9b22-45ee-9ea2-9192f2087c47/days/2027-03-16/overrides",
+  "body": {
+   "overrides": [
+    {
+     "clientId": "bdae5a9b-86b1-4a51-b6bd-26b53de25a00",
+     "action": "ADD",
+     "position": null
+    }
+   ]
+  },
+  "response": {
+   "date": "2027-03-16",
+   "runs": true,
+   "editable": true,
+   "overrides": [
+    {
+     "client": {
+      "id": "bdae5a9b-86b1-4a51-b6bd-26b53de25a00",
+      "code": "KQ12",
+      "name": "Client 1",
+      "commune": "M'Sila",
+      "communeCode": 2801
+     },
+     "action": "ADD",
+     "position": null,
+     "createdBy": {
+      "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+      "fullName": "SUPERVISOR 003"
+     },
+     "createdAt": "2027-03-10T09:00:00.000Z"
+    }
+   ]
+  }
+ },
+ "superviseur.targets": {
+  "request": "GET /targets?period=2027-03",
+  "response": {
+   "period": "2027-03",
+   "lead": {
+    "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+    "fullName": "SUPERVISOR 003",
+    "role": "SUPERVISOR"
+   },
+   "canEdit": true,
+   "columns": [
+    {
+     "key": "total",
+     "kind": "TOTAL",
+     "scope": null,
+     "label": "",
+     "parentKey": null
+    },
+    {
+     "key": "c:c1a1d31c-7af2-4ca5-830c-00f5a330443f",
+     "kind": "FAMILY",
+     "scope": {
+      "categoryId": "c1a1d31c-7af2-4ca5-830c-00f5a330443f"
+     },
+     "label": "Boissons",
+     "parentKey": null
+    },
+    {
+     "key": "p:728e686b-e278-4bce-86c2-5bf372e3ac56",
+     "kind": "PRODUCT",
+     "scope": {
+      "productId": "728e686b-e278-4bce-86c2-5bf372e3ac56"
+     },
+     "label": "Eau 1,5 L",
+     "parentKey": "c:c1a1d31c-7af2-4ca5-830c-00f5a330443f"
+    },
+    {
+     "key": "p:af215440-cbb1-4420-8468-6977dfc02aaa",
+     "kind": "PRODUCT",
+     "scope": {
+      "productId": "af215440-cbb1-4420-8468-6977dfc02aaa"
+     },
+     "label": "Jus orange",
+     "parentKey": "c:c1a1d31c-7af2-4ca5-830c-00f5a330443f"
+    }
+   ],
+   "rows": [
+    {
+     "id": "2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+     "fullName": "PREVENDEUR 007",
+     "role": "PREVENDEUR",
+     "team": false,
+     "group": null,
+     "under": null,
+     "cells": {
+      "total": {
+       "caisses": "12.000",
+       "da": null,
+       "nbBl": null
+      },
+      "c:c1a1d31c-7af2-4ca5-830c-00f5a330443f": {
+       "caisses": "12.000",
+       "da": null,
+       "nbBl": null
+      }
+     }
+    },
+    {
+     "id": "be69d7e8-9f6a-4b9d-a21f-893f81da7e0a",
+     "fullName": "PREVENDEUR 008",
+     "role": "PREVENDEUR",
+     "team": false,
+     "group": null,
+     "under": null,
+     "cells": {}
+    },
+    {
+     "id": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "fullName": "SELLER 005",
+     "role": "SELLER",
+     "team": false,
+     "group": null,
+     "under": null,
+     "cells": {
+      "total": {
+       "caisses": "10.000",
+       "da": "28560.00",
+       "nbBl": "8"
+      },
+      "p:af215440-cbb1-4420-8468-6977dfc02aaa": {
+       "caisses": "6.000",
+       "da": null,
+       "nbBl": null
+      },
+      "p:728e686b-e278-4bce-86c2-5bf372e3ac56": {
+       "caisses": "4.000",
+       "da": null,
+       "nbBl": null
+      }
+     }
+    }
+   ],
+   "received": {},
+   "remaining": {}
+  }
+ },
+ "superviseur.putTargets": {
+  "request": "PUT /targets?period=2027-03",
+  "body": {
+   "cells": [
+    {
+     "userId": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "metric": "CAISSES",
+     "scope": {
+      "productId": "af215440-cbb1-4420-8468-6977dfc02aaa"
+     },
+     "value": "7"
+    }
+   ]
+  },
+  "response": {
+   "created": 0,
+   "updated": 1,
+   "removed": 0
+  }
  }
 }
