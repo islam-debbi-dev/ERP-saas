@@ -413,6 +413,29 @@ describe('posts QA (phase 41a)', () => {
     expect(await managerOf(seller.id)).toBe(last);
   });
 
+  it('a change at the instant of the last row is written after it, even when that row was written ahead of the API clock', async () => {
+    const s1 = await member('SUPERVISOR');
+    const s2 = await member('SUPERVISOR');
+    const city = await zone({ kind: 'CITY', communeCodes: [3521], responsibleUserId: null });
+    const T = at('06-01T08:00:00.000');
+    clock.set(T);
+    // A history row of s1 at T whose write time is an hour ahead (clock skew between the
+    // database and the API): the same fromAt as the next change, a later createdAt.
+    await tamper(t)`INSERT INTO zone_responsible_assignments
+      (id, "tenantId", "zoneId", "userId", "fromAt", "createdAt")
+      VALUES (gen_random_uuid(), ${d.tenantId}::uuid, ${city.id}::uuid, ${s1.id}::uuid,
+        ${T}, now() + interval '1 hour')`;
+    await tamper(
+      t,
+    )`UPDATE field_zones SET "responsibleUserId" = ${s1.id}::uuid WHERE id = ${city.id}::uuid`;
+    await change(city.id, s2.id).expect(200);
+    const cached = await asTenant(d.tenantId, () =>
+      t.prisma.db.fieldZone.findUniqueOrThrow({ where: { id: city.id } }),
+    );
+    expect(cached.responsibleUserId).toBe(s2.id);
+    expect(await inTx((tx) => holderOfZoneAt(tx, city.id, T))).toBe(s2.id);
+  });
+
   // ------------------------------------------------------------------ the change instant
 
   it('freeze at exactly the change instant: the new holder, on the same post; one millisecond before: the old', async () => {
