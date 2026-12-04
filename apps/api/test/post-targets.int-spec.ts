@@ -203,7 +203,7 @@ describe('targets on the truck and the post (phase 41a)', () => {
 
   const objectives = async (who: Member | RegisteredTenant, query: string, today: string) => {
     clock.set(today);
-    return (await as(who).get(`/stats/objectives?${query}`).expect(200)).body as ObjectivesDto;
+    return (await as(who).get(`/stats/objectives?${query}&by=person`).expect(200)).body as ObjectivesDto;
   };
 
   beforeAll(async () => {
@@ -422,7 +422,7 @@ describe('targets on the truck and the post (phase 41a)', () => {
       expect([old.da.objectif, old.da.realisation, old.da.on]).toEqual([null, '238.00', undefined]);
 
       clock.set(today);
-      const home = (await as(sup).get(`/stats/home?period=${MONTH}`).expect(200))
+      const home = (await as(sup).get(`/stats/home?period=${MONTH}&by=person`).expect(200))
         .body as StatsHomeDto;
       if (home.kind !== 'team') throw new Error('team home expected');
       const card = home.members.find((m) => m.id === second.id)!;

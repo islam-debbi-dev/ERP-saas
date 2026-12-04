@@ -30,6 +30,14 @@ const noTarget: HomeTargetDto = {
 const member: HomeMemberDto = {
   id: 'm1',
   fullName: 'Vendeur Alpha',
+  carrier: {
+    kind: 'person',
+    id: 'm1',
+    label: 'Vendeur Alpha',
+    labels: null,
+    holder: 'Vendeur Alpha',
+    holders: [],
+  },
   role: 'SELLER',
   kind: 'member',
   target,

@@ -275,15 +275,15 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
   };
   const P = `period=${PERIOD}`;
   const kpi = (who: Parameters<typeof read>[0], m: string, extra = '', today = TODAY) =>
-    read<KpiPageDto>(who, `/stats/kpi/${m}?${P}${extra}`, today);
+    read<KpiPageDto>(who, `/stats/kpi/${m}?${P}&by=person${extra}`, today);
   const teamHome = (who: Member, today = TODAY, period = PERIOD) =>
-    read<TeamHomeDto>(who, `/stats/home?period=${period}`, today);
+    read<TeamHomeDto>(who, `/stats/home?period=${period}&by=person`, today);
   const areaHome = (who: Member, today = TODAY, period = PERIOD) =>
-    read<AreaHomeDto>(who, `/stats/home?period=${period}`, today);
+    read<AreaHomeDto>(who, `/stats/home?period=${period}&by=person`, today);
   const page = (who: Parameters<typeof read>[0], m: Member, today = TODAY, period = PERIOD) =>
     read<StatsMemberDto>(who, `/stats/members/${m.id}?period=${period}`, today);
   const objectives = (who: Parameters<typeof read>[0], extra = '', today = TODAY) =>
-    read<ObjectivesDto>(who, `/stats/objectives?${P}${extra}`, today);
+    read<ObjectivesDto>(who, `/stats/objectives?${P}&by=person${extra}`, today);
   const cardOf = (cards: KpiCardDto[], m: string) => cards.find((c) => c.measure === m)!;
 
   beforeAll(async () => {

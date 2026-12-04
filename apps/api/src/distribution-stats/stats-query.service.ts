@@ -63,10 +63,24 @@ export interface StatsReach {
  */
 export const POST_FILTER_KEYS = ['supervisorZoneIds', 'areaZoneIds'] as const;
 type PostFilterKey = (typeof POST_FILTER_KEYS)[number];
-export type EngineFilters = StatFilters & Partial<Record<PostFilterKey, string[]>>;
-type EngineFilterKey = StatFilterKey | PostFilterKey;
+/**
+ * The team of a lead as the post-first statistics read it (phase 41b, engine only): a fact
+ * is his when its frozen post of his kind (`CITY` for a supervisor, `AREA` for a chef de zone)
+ * is one of the posts he holds now (`zoneIds`), or when it has no frozen post of that kind
+ * and today's / frozen person rule gives him (`userId`). So a new holder reads the whole
+ * history of his post and the old one none of it, while rows from before the posts stay his
+ * by the person rule.
+ */
+export interface LeadTeam {
+  kind: 'CITY' | 'AREA';
+  userId: string;
+  zoneIds: string[];
+}
+export type EngineFilters = StatFilters &
+  Partial<Record<PostFilterKey, string[]>> & { lead?: LeadTeam };
+type EngineFilterKey = StatFilterKey | PostFilterKey | 'lead';
 const isStatFilter = (k: EngineFilterKey): k is StatFilterKey =>
-  !(POST_FILTER_KEYS as readonly string[]).includes(k);
+  k !== 'lead' && !(POST_FILTER_KEYS as readonly string[]).includes(k);
 
 export interface StatsRunInput {
   range: DayRange;
@@ -128,6 +142,7 @@ const FILTER_NEED: Record<EngineFilterKey, DimensionNeed> = {
   zoneIds: 'client',
   canalIds: 'team',
   wilayaCodes: 'vehicle',
+  lead: 'team',
 };
 
 /**
@@ -161,6 +176,7 @@ function runFilters(filters: EngineFilters): EngineFilterKey[] {
   return [
     ...activeFilters(filters),
     ...POST_FILTER_KEYS.filter((k) => (filters[k]?.length ?? 0) > 0),
+    ...(filters.lead ? (['lead'] as const) : []),
   ];
 }
 
@@ -613,6 +629,15 @@ export class StatsQueryService {
       any(filters.areaManagerIds, (v) => Prisma.sql`${AREA_MANAGER_OF} = ANY(${v}::uuid[])`);
       any(filters.routeIds, (v) => Prisma.sql`r."routeId" = ANY(${v}::uuid[])`);
       any(filters.canalIds, (v) => Prisma.sql`${CANAL_OF} = ANY(${v}::uuid[])`);
+      if (filters.lead) {
+        const { kind, userId, zoneIds } = filters.lead;
+        const zone = Prisma.raw(kind === 'CITY' ? `r."fSupZone"` : `r."fAreaZone"`);
+        const person = kind === 'CITY' ? SUPERVISOR_OF : AREA_MANAGER_OF;
+        where.push(
+          Prisma.sql`(${zone} = ANY(${zoneIds}::uuid[])
+            OR (${zone} IS NULL AND ${person} = ${userId}::uuid))`,
+        );
+      }
       any(filters.supervisorZoneIds, (v) => Prisma.sql`r."fSupZone" = ANY(${v}::uuid[])`);
       any(filters.areaZoneIds, (v) => Prisma.sql`r."fAreaZone" = ANY(${v}::uuid[])`);
     }

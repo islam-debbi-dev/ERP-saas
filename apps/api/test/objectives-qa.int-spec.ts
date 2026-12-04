@@ -230,7 +230,7 @@ describe('objectives QA (phase 40e)', () => {
 
   const objectives = async (who: Who, query: string, today: string): Promise<ObjectivesDto> => {
     clock.set(today);
-    const res = await as(who).get(`/stats/objectives?${query}`);
+    const res = await as(who).get(`/stats/objectives?${query}&by=person`);
     expect(res.status).toBe(200);
     return res.body as ObjectivesDto;
   };

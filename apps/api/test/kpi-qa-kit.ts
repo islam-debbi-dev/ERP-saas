@@ -251,13 +251,13 @@ export async function createKit(name: string, ip: number) {
   /** The readers of one month on one today. */
   const at = (period: string, today: string) => ({
     kpi: (who: Who, m: string, extra = '') =>
-      read<KpiPageDto>(who, `/stats/kpi/${m}?period=${period}${extra}`, today),
-    team: (who: Who) => read<TeamHomeDto>(who, `/stats/home?period=${period}`, today),
-    area: (who: Who) => read<AreaHomeDto>(who, `/stats/home?period=${period}`, today),
+      read<KpiPageDto>(who, `/stats/kpi/${m}?period=${period}&by=person${extra}`, today),
+    team: (who: Who) => read<TeamHomeDto>(who, `/stats/home?period=${period}&by=person`, today),
+    area: (who: Who) => read<AreaHomeDto>(who, `/stats/home?period=${period}&by=person`, today),
     page: (who: Who, id: string) =>
       read<StatsMemberDto>(who, `/stats/members/${id}?period=${period}`, today),
     objectives: (who: Who, extra = '') =>
-      read<ObjectivesDto>(who, `/stats/objectives?period=${period}${extra}`, today),
+      read<ObjectivesDto>(who, `/stats/objectives?period=${period}&by=person${extra}`, today),
   });
   const cell = (subject: object, metric: string, value: string | null, scope?: object) => ({
     ...subject,

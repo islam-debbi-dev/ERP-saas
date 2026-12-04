@@ -311,7 +311,7 @@ describe('objectives figures (phase 40e)', () => {
     today = TODAY,
   ): Promise<ObjectivesDto> => {
     clock.set(today);
-    return (await as(who).get(`/stats/objectives?${query}`).expect(200)).body as ObjectivesDto;
+    return (await as(who).get(`/stats/objectives?${query}&by=person`).expect(200)).body as ObjectivesDto;
   };
   const q = (extra = '') => `period=${PERIOD}${extra}`;
   const rowOf = (dto: ObjectivesDto, id: string) => dto.members.find((m) => m.id === id)!;

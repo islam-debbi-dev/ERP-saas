@@ -142,3 +142,36 @@ export async function postFacts(
   }
   return out;
 }
+
+/** What a truck row carries: its code, its driver now and the drivers over the period. */
+export interface TruckFacts {
+  label: string;
+  holder: string | null;
+  holders: StatHolderDto[];
+}
+
+/** The labels and drivers of the trucks `vehicleIds` for a page: the trucks in one query, the drivers in one more. */
+export async function truckFacts(
+  db: Db,
+  vehicleIds: string[],
+  start: Date,
+  end: Date,
+): Promise<Map<string, TruckFacts>> {
+  const out = new Map<string, TruckFacts>();
+  if (vehicleIds.length === 0) return out;
+  const [trucks, spans] = await Promise.all([
+    db.warehouse.findMany({
+      where: { id: { in: vehicleIds } },
+      select: { id: true, code: true, name: true, assignedUser: { select: { fullName: true } } },
+    }),
+    vehicleHolders(db, vehicleIds, start, end),
+  ]);
+  for (const v of trucks) {
+    out.set(v.id, {
+      label: v.code ?? v.name,
+      holder: v.assignedUser?.fullName ?? null,
+      holders: toHolderDtos(spans.get(v.id)),
+    });
+  }
+  return out;
+}

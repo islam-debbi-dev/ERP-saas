@@ -22,6 +22,7 @@ import {
   type ObjectiveItemRowDto,
   type ObjectiveLineDto,
   type ObjectiveMemberRowDto,
+  type ObjectiveRowCarrierDto,
   type ObjectiveScope,
   type ObjectivesCalendarDto,
   type ObjectivesDto,
@@ -45,6 +46,8 @@ import {
   type WorkingDayRules,
 } from '@erp/shared';
 import { type CurrentUserInfo } from '../auth/auth.types';
+import { algiersRange } from '../common/algiers';
+import { postsHeldByAt } from '../sales-force/posts';
 import { ClockService } from '../clock/clock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { coveredCommunes } from '../sales-force/zone-cover';
@@ -54,8 +57,10 @@ import { WorkCalendarService } from '../tenants/work-calendar.service';
 import { tenantContext } from '../common/tenant-context';
 import { carrierKey, carriersOf, targetSubjectKey } from '../incentives/target-carriers';
 import { type EngineDimension } from './registry';
+import { postFacts, truckFacts } from './stats-holders';
 import {
   type EngineFilters,
+  type LeadTeam,
   type StatsReach,
   StatsQueryService,
   type StatsRow,
@@ -113,8 +118,12 @@ export interface ObjectivesContext {
   byId: Map<string, ObjectivesUser>;
   live: ObjectivesUser[];
   book: TargetBook;
-  /** The scope as engine filters. */
-  filters: StatFilters;
+  /**
+   * The scope as engine filters. `by` carrier (phase 41b, the default): a team or an area is
+   * the post(s) its lead holds now (`LeadTeam`); `person`: the people under him, as before 41b.
+   */
+  filters: EngineFilters;
+  by: 'carrier' | 'person';
   /** The engine on the scope's filter and month, unless told otherwise. */
   run: (
     measures: readonly StatMeasure[],
@@ -154,7 +163,36 @@ interface RowSpec {
   cells: StatCell[];
   /** Distinct days with a member at work (a team); a member: his own days. */
   days: number;
+  /**
+   * Phase 41b: what the row is about. `id` and `kind` stay the person it opens (the holder of
+   * a post, the driver of a truck); a person row (`by=person`, or a seller with no truck) has
+   * `kind: 'person'`.
+   */
+  carrier: { kind: 'vehicle' | 'post' | 'person'; id: string | null };
 }
+
+/** The zones a carrier view needs, read once per page. */
+interface CarrierRef {
+  zones: {
+    id: string;
+    name: string;
+    kind: string;
+    parentZoneId: string | null;
+    holderId: string | null;
+    wilayaCodes: number[];
+    live: boolean;
+  }[];
+  /** A truck's code, else its name. */
+  trucks: Map<string, string>;
+  /** A truck's driver now. */
+  driverOf: Map<string, string>;
+  /** Each seller's truck, each lead's post (`carriersOf`, the grid's own rule). */
+  carriers: Map<string, TargetCarrierDto>;
+}
+
+/** The key a row is matched by, between the month and the 1st to yesterday. */
+const rowKey = (r: Pick<RowSpec, 'kind' | 'id' | 'carrier'>) =>
+  r.carrier.kind === 'person' ? `${r.kind}:${r.id}` : `${r.carrier.kind}:${r.carrier.id}`;
 
 type LineSource = { value: string | null; on: TargetCarrierDto | null };
 type LineSources = { caisses: LineSource; da: LineSource; factures: LineSource };
@@ -177,6 +215,16 @@ export interface TargetBook {
   source(
     kind: 'member' | 'lead' | 'company',
     id: string | null,
+    metric: string,
+    key: string,
+  ): { value: string | null; on: TargetCarrierDto | null };
+  /**
+   * The objectif of a truck or a post row (phase 41b): its own target first, else the target
+   * of the person on it (the driver's own cell, the holder's team target), by `lineTarget`.
+   */
+  carrierSource(
+    on: TargetCarrierDto,
+    personId: string | null,
     metric: string,
     key: string,
   ): { value: string | null; on: TargetCarrierDto | null };
@@ -205,7 +253,10 @@ export class ObjectivesStatsService {
 
   async get(query: ObjectivesQuery, user: CurrentUserInfo): Promise<ObjectivesDto> {
     const subject = await this.scope.objectivesSubject(user, query.scope, query.id);
-    const ctx = await this.context(subject, query.period);
+    const ctx = await this.context(subject, query.period, {
+      by: query.by,
+      wilayaCodes: query.wilayaCodes,
+    });
     const [people, itemRuns, canals] = await Promise.all([
       this.people(ctx),
       this.itemRuns(ctx),
@@ -244,7 +295,15 @@ export class ObjectivesStatsService {
   }
 
   /** What every figure of a month and a scope is read with (the KPI pages and homes too). */
-  async context(subject: ObjectivesSubject, period: string): Promise<ObjectivesContext> {
+  async context(
+    subject: ObjectivesSubject,
+    period: string,
+    opts: { by?: 'carrier' | 'person'; wilayaCodes?: number[] } = {},
+  ): Promise<ObjectivesContext> {
+    const by = opts.by ?? 'carrier';
+    const wilayas: Pick<StatFilters, 'wilayaCodes'> = opts.wilayaCodes?.length
+      ? { wilayaCodes: opts.wilayaCodes }
+      : {};
     const tenantId = tenantContext.requireTenantId();
     const targetsAvailable = await this.scope.incentivesOn(tenantId);
     const first = `${period}-01`;
@@ -266,14 +325,26 @@ export class ObjectivesStatsService {
     const live = users.filter((u) => u.deletedAt === null);
     const book = await this.targetBook(first, live, targetsAvailable);
 
-    const filters: StatFilters =
+    const lead = async (kind: 'CITY' | 'AREA'): Promise<LeadTeam> => ({
+      kind,
+      userId: subject.id!,
+      zoneIds: (await postsHeldByAt(this.prisma.db, [subject.id!], this.clock.now()))
+        .filter((p) => p.kind === kind)
+        .map((p) => p.zoneId),
+    });
+    const scoped: EngineFilters =
       subject.scope === 'member'
         ? { memberIds: [subject.id!] }
         : subject.scope === 'team'
-          ? { supervisorIds: [subject.id!] }
+          ? by === 'carrier'
+            ? { lead: await lead('CITY') }
+            : { supervisorIds: [subject.id!] }
           : subject.scope === 'area'
-            ? { areaManagerIds: [subject.id!] }
+            ? by === 'carrier'
+              ? { lead: await lead('AREA') }
+              : { areaManagerIds: [subject.id!] }
             : {};
+    const filters: EngineFilters = { ...scoped, ...wilayas };
     const everywhere: StatsReach = { warehouseIds: null, defaultWarehouseId: null };
     const run: ObjectivesContext['run'] = (
       measures,
@@ -286,7 +357,8 @@ export class ObjectivesStatsService {
         range: span,
         measures,
         sets,
-        filters: only,
+        // The wilayas asked for narrow every run, also the ones with their own filter.
+        filters: only === filters ? only : { ...only, ...wilayas },
         reach,
         finance: false,
       });
@@ -325,6 +397,7 @@ export class ObjectivesStatsService {
       live,
       book,
       filters,
+      by,
       run,
       elapsedSpan,
       underOf,
@@ -335,7 +408,10 @@ export class ObjectivesStatsService {
   async people(ctx: ObjectivesContext): Promise<ObjectivesPeople> {
     const { subject, range, today, rules, cal, byId, live, book, run, elapsedSpan, underOf } = ctx;
     const first = range.from;
-    const rowSets = this.rowSets(subject.scope);
+    // Phase 41b: rows are carriers first (a truck, a post); `by=person` gives the person rows.
+    const carrierMode = ctx.by === 'carrier' && subject.scope !== 'member';
+    const ref = carrierMode ? await this.carrierRef(ctx) : null;
+    const rowSets = carrierMode ? this.carrierRowSets(subject.scope) : this.rowSets(subject.scope);
     const teamSets = rowSets.filter((s) => s[s.length - 1] !== 'member');
     // The atterrissage extrapolates the réalisation up to the end of yesterday (today is in
     // the jours restants): the same figures over the 1st to yesterday.
@@ -359,7 +435,11 @@ export class ObjectivesStatsService {
         : subject.scope === 'member'
           ? [subject.id!]
           : [subject.id!, ...underOf(subject.id!)];
-    const rowsOf = this.rowSpecs(subject, main, daysByRow, byId, live, underOf);
+    const specs = (result: StatsRunResult): RowSpec[] =>
+      ref
+        ? this.carrierRowSpecs(ctx, ref, result, daysByRow)
+        : this.rowSpecs(subject, result, daysByRow, byId, live, underOf);
+    const rowsOf = specs(main);
 
     // Jours perdus of a member are about the person: all his activity of the month, also
     // what is frozen to a team he left. His row's days worked (and so his moyenne par jour)
@@ -396,12 +476,7 @@ export class ObjectivesStatsService {
     const universe = await this.universes(subject, rowsOf, byId, underOf, range);
     // The rows of the 1st to yesterday, matched by who they are (none: nothing sold then).
     const priorOf = new Map<string, readonly StatCell[]>(
-      priorMain
-        ? this.rowSpecs(subject, priorMain, daysByRow, byId, live, underOf).map((r) => [
-            `${r.kind}:${r.id}`,
-            r.cells,
-          ])
-        : [],
+      priorMain ? specs(priorMain).map((r) => [rowKey(r), r.cells]) : [],
     );
     const nothing: readonly StatCell[] = [];
     // The whole-figure objectifs of each row and of the scope, with where they come from:
@@ -411,21 +486,29 @@ export class ObjectivesStatsService {
       da: book.source(kind, id, CA_TTC, ''),
       factures: book.source(kind, id, NB_BL, ''),
     });
-    const rowSources = rowsOf.map((r) => sourcesOf(r.kind === 'member' ? 'member' : 'lead', r.id));
+    const carrierSources = (r: RowSpec): LineSources => {
+      const on = ref ? this.rowCarrier(ref, r) : null;
+      if (!on) return sourcesOf(r.kind === 'member' ? 'member' : 'lead', r.id);
+      const at = (metric: string) => book.carrierSource(on, r.id, metric, '');
+      return { caisses: at(CAISSES), da: at(CA_TTC), factures: at(NB_BL) };
+    };
+    const rowSources = rowsOf.map(carrierSources);
     const scopeSources = sourcesOf(ctx.scopeKind, subject.id);
     const carried = await this.carrierCells(
       ctx,
       [...rowSources, scopeSources].flatMap((x) => [x.caisses.on, x.da.on, x.factures.on]),
     );
+    const facts = await this.carrierLabels(rowsOf, range);
     const members: ObjectiveMemberRowDto[] = rowsOf.map((r, i) => {
       const ids = r.id === null ? [] : r.kind === 'member' ? [r.id] : [r.id, ...underOf(r.id)];
       return {
         id: r.id,
         fullName: r.fullName,
+        carrier: this.carrierDto(r, facts),
         kind: r.kind,
         ...this.figures(r.cells, {
           cal,
-          prior: priorOf.get(`${r.kind}:${r.id}`) ?? nothing,
+          prior: priorOf.get(rowKey(r)) ?? nothing,
           days: r.days,
           lost: lostOf(ids),
           universe: r.id === null ? 0 : (universe.get(`${r.kind}:${r.id}`) ?? 0),
@@ -444,6 +527,13 @@ export class ObjectivesStatsService {
       objectifs: scopeSources,
       carried,
     });
+    if (carrierMode) {
+      members.sort(
+        (a, b) =>
+          a.carrier.label.localeCompare(b.carrier.label) ||
+          (a.carrier.id ?? '').localeCompare(b.carrier.id ?? ''),
+      );
+    }
     return { totals, members, totalCells, daysOfScope };
   }
 
@@ -630,6 +720,7 @@ export class ObjectivesStatsService {
         kind,
         cells: r?.cells ?? blank,
         days: kind === 'member' ? Number(val(r?.cells ?? blank, 'daysWorked')) : days,
+        carrier: { kind: 'person', id },
       });
     };
     const dayOf = (set: string, ...keys: (string | null)[]) =>
@@ -699,6 +790,267 @@ export class ObjectivesStatsService {
     }
     for (const r of rows) if (!r.fullName) r.fullName = r.id ? name(r.id) : '';
     return rows.sort((a, b) => a.fullName.localeCompare(b.fullName));
+  }
+
+  // ------------------------------------------------------------------ carrier rows (41b)
+
+  /** The grouping sets of a carrier view: the post, then the truck, then the person, each only where the one before is empty. */
+  private carrierRowSets(scope: ObjectiveScope): EngineDimension[][] {
+    switch (scope) {
+      case 'member':
+        return [];
+      case 'team':
+        return [['vehicle'], ['vehicle', 'member']];
+      case 'area':
+        return [
+          ['supervisorPost'],
+          ['supervisorPost', 'vehicle'],
+          ['supervisorPost', 'vehicle', 'member'],
+        ];
+      case 'company':
+        return [
+          ['areaPost'],
+          ['areaPost', 'supervisorPost'],
+          ['areaPost', 'supervisorPost', 'vehicle'],
+          ['areaPost', 'supervisorPost', 'vehicle', 'member'],
+        ];
+    }
+  }
+
+  /** The zones, the trucks' drivers and the carriers of the people, read once per page. */
+  private async carrierRef(ctx: ObjectivesContext): Promise<CarrierRef> {
+    const db = this.prisma.db;
+    const [zones, trucks, carriers] = await Promise.all([
+      db.fieldZone.findMany({
+        select: {
+          id: true,
+          name: true,
+          kind: true,
+          parentZoneId: true,
+          responsibleUserId: true,
+          wilayaCodes: true,
+          deletedAt: true,
+        },
+      }),
+      db.warehouse.findMany({
+        where: { type: 'VEHICLE' },
+        select: { id: true, code: true, name: true, assignedUserId: true },
+      }),
+      carriersOf(db, ctx.live, this.clock.now()),
+    ]);
+    return {
+      zones: zones.map((z) => ({
+        id: z.id,
+        name: z.name,
+        kind: z.kind,
+        parentZoneId: z.parentZoneId,
+        holderId: z.responsibleUserId,
+        wilayaCodes: z.wilayaCodes,
+        live: z.deletedAt === null,
+      })),
+      trucks: new Map(trucks.map((v) => [v.id, v.code ?? v.name])),
+      driverOf: new Map(
+        trucks.flatMap((v) => (v.assignedUserId ? [[v.id, v.assignedUserId] as const] : [])),
+      ),
+      carriers,
+    };
+  }
+
+  /** The truck or post a carrier row is about, as the target book names it; null for a person row. */
+  private rowCarrier(ref: CarrierRef, r: Pick<RowSpec, 'carrier'>): TargetCarrierDto | null {
+    const { kind, id } = r.carrier;
+    if (id === null) return null;
+    if (kind === 'vehicle') return { kind: 'VEHICLE', id, label: ref.trucks.get(id) ?? '' };
+    if (kind === 'post') {
+      return { kind: 'ZONE', id, label: ref.zones.find((z) => z.id === id)?.name ?? '' };
+    }
+    return null;
+  }
+
+  /** One row per truck and per post of a carrier view; a seller with no truck stays a person row. */
+  private carrierRowSpecs(
+    ctx: ObjectivesContext,
+    ref: CarrierRef,
+    main: StatsRunResult,
+    daysByRow: Map<string, number>,
+  ): RowSpec[] {
+    const { subject, byId, live, underOf } = ctx;
+    const blank = main.blank;
+    const name = (id: string | null) => (id ? (byId.get(id)?.fullName ?? '') : '');
+    const zones = new Map(ref.zones.map((z) => [z.id, z] as const));
+    const rows: RowSpec[] = [];
+    // A wilaya filter shows what was measured there: no empty row for a post or a seller left out.
+    const narrowed = (ctx.filters.wilayaCodes?.length ?? 0) > 0;
+    const seen = new Set<string>();
+    const dayOf = (set: string, ...keys: (string | null)[]) =>
+      daysByRow.get(JSON.stringify([set, ...keys])) ?? 0;
+    const push = (key: string, row: RowSpec) => {
+      if (seen.has(key)) return;
+      seen.add(key);
+      rows.push(row);
+    };
+    const addTruck = (id: string, r: StatsRow | undefined, days: number) => {
+      const driver = ref.driverOf.get(id) ?? null;
+      push(`vehicle:${id}`, {
+        id: driver,
+        fullName: name(driver),
+        kind: 'member',
+        cells: r?.cells ?? blank,
+        days,
+        carrier: { kind: 'vehicle', id },
+      });
+    };
+    const addPost = (id: string, r: StatsRow | undefined, days: number) => {
+      const zone = zones.get(id);
+      if (!zone) return;
+      // A wilaya filter keeps the posts of those wilayas only (a post measured through one of
+      // its trucks only is read under that truck).
+      if (narrowed && !zone.wilayaCodes.some((w) => ctx.filters.wilayaCodes?.includes(w))) return;
+      push(`post:${id}`, {
+        id: zone.holderId,
+        fullName: name(zone.holderId),
+        kind: zone.kind === 'AREA' ? 'area' : 'team',
+        cells: r?.cells ?? blank,
+        days,
+        carrier: { kind: 'post', id },
+      });
+    };
+    const addMember = (id: string | null, r: StatsRow | undefined) =>
+      push(`member:${id}`, {
+        id,
+        fullName: name(id),
+        kind: 'member',
+        cells: r?.cells ?? blank,
+        days: Number(val(r?.cells ?? blank, 'daysWorked')),
+        carrier: { kind: 'person', id },
+      });
+    const sellersOf = (ids: string[]) => {
+      for (const id of ids) {
+        const u = byId.get(id);
+        if (!u || u.deletedAt !== null || !isFieldSeller(u.role)) continue;
+        const c = ref.carriers.get(id);
+        if (c?.kind === 'VEHICLE') addTruck(c.id, undefined, 0);
+        else addMember(id, undefined);
+      }
+    };
+    const liveZones = ref.zones.filter((z) => z.live);
+    const sellers = (ids: string[]) => (narrowed ? undefined : sellersOf(ids));
+
+    if (subject.scope === 'team') {
+      for (const r of main.sets[1]!) {
+        const vid = r.keys[0] ?? null;
+        if (vid !== null) addTruck(vid, r, dayOf('vehicle', vid));
+      }
+      for (const r of main.sets[2]!) {
+        if ((r.keys[0] ?? null) === null) addMember(r.keys[1] ?? null, r);
+      }
+      sellers(underOf(subject.id!));
+    } else if (subject.scope === 'area') {
+      for (const r of main.sets[1]!) {
+        const post = r.keys[0] ?? null;
+        if (post !== null) addPost(post, r, dayOf('supervisorPost', post));
+      }
+      for (const r of main.sets[2]!) {
+        const vid = r.keys[1] ?? null;
+        if ((r.keys[0] ?? null) === null && vid !== null) {
+          addTruck(vid, r, dayOf('supervisorPost+vehicle', null, vid));
+        }
+      }
+      for (const r of main.sets[3]!) {
+        if ((r.keys[0] ?? null) === null && (r.keys[1] ?? null) === null) {
+          addMember(r.keys[2] ?? null, r);
+        }
+      }
+      // Every city of his areas, a vacant one too.
+      const mine = new Set(ctx.filters.lead?.zoneIds ?? []);
+      for (const z of liveZones) {
+        if (z.kind === 'CITY' && z.parentZoneId && mine.has(z.parentZoneId))
+          addPost(z.id, undefined, 0);
+      }
+      sellers(underOf(subject.id!).filter((id) => byId.get(id)?.managerId === subject.id));
+    } else if (subject.scope === 'company') {
+      for (const r of main.sets[1]!) {
+        const area = r.keys[0] ?? null;
+        if (area !== null) addPost(area, r, dayOf('areaPost', area));
+      }
+      for (const r of main.sets[2]!) {
+        const sup = r.keys[1] ?? null;
+        if ((r.keys[0] ?? null) === null && sup !== null) {
+          addPost(sup, r, dayOf('areaPost+supervisorPost', null, sup));
+        }
+      }
+      for (const r of main.sets[3]!) {
+        const vid = r.keys[2] ?? null;
+        if ((r.keys[0] ?? null) === null && (r.keys[1] ?? null) === null && vid !== null) {
+          addTruck(vid, r, dayOf('areaPost+supervisorPost+vehicle', null, null, vid));
+        }
+      }
+      for (const r of main.sets[4]!) {
+        if (r.keys.slice(0, 3).every((k) => (k ?? null) === null)) addMember(r.keys[3] ?? null, r);
+      }
+      for (const z of liveZones) {
+        if (z.kind === 'AREA' || (z.kind === 'CITY' && !z.parentZoneId))
+          addPost(z.id, undefined, 0);
+      }
+      sellers(
+        live
+          .filter((u) => {
+            const boss = u.managerId ? byId.get(u.managerId) : undefined;
+            return !(boss?.role === Role.SUPERVISOR || boss?.role === Role.AREA_MANAGER);
+          })
+          .map((u) => u.id),
+      );
+    }
+    return rows;
+  }
+
+  /** The labels and holders of the trucks and posts of the rows: one query per history. */
+  private async carrierLabels(rows: readonly RowSpec[], range: DayRange) {
+    const { start, end } = algiersRange(range.from, range.to);
+    const ids = (kind: 'vehicle' | 'post') =>
+      rows.flatMap((r) => (r.carrier.kind === kind && r.carrier.id ? [r.carrier.id] : []));
+    const [trucks, posts] = await Promise.all([
+      truckFacts(this.prisma.db, ids('vehicle'), start, end),
+      postFacts(this.prisma.db, ids('post'), start, end),
+    ]);
+    return { trucks, posts };
+  }
+
+  private carrierDto(
+    r: RowSpec,
+    facts: Awaited<ReturnType<ObjectivesStatsService['carrierLabels']>>,
+  ): ObjectiveRowCarrierDto {
+    const { kind, id } = r.carrier;
+    if (kind === 'vehicle' && id) {
+      const t = facts.trucks.get(id);
+      return {
+        kind,
+        id,
+        label: t?.label ?? '',
+        labels: null,
+        holder: t?.holder ?? null,
+        holders: t?.holders ?? [],
+      };
+    }
+    if (kind === 'post' && id) {
+      const p = facts.posts.get(id);
+      return {
+        kind,
+        id,
+        label: p?.label ?? '',
+        labels: p?.labels ?? null,
+        holder: p?.holder ?? null,
+        holders: p?.holders ?? [],
+      };
+    }
+    return {
+      kind: 'person',
+      id: r.id,
+      label: r.fullName,
+      labels: null,
+      holder: r.fullName || null,
+      holders: [],
+    };
   }
 
   // ------------------------------------------------------------------ figures
@@ -949,6 +1301,18 @@ export class ObjectivesStatsService {
     return {
       of: (kind, id, metric, key) => source(kind, id, metric, key).value,
       source,
+      carrierSource: (on, personId, metric, key) => {
+        if (!available) return { value: null, on: null };
+        const own = carried.get(`${carrierKey(on)}|${metric}|${key}`);
+        const person =
+          personId === null
+            ? undefined
+            : on.kind === 'VEHICLE'
+              ? personal.get(`${personId}|${metric}|${key}`)
+              : (effective(personId, metric, key).value ?? undefined);
+        const pick = lineTarget(own, person);
+        return { value: pick.value, on: pick.from === 'carrier' ? on : null };
+      },
       carrierOf: (kind, id) =>
         !available || id === null || kind === 'company'
           ? null

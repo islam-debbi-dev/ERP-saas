@@ -7,11 +7,13 @@ import {
   type StatUnit,
 } from '../distribution-stats';
 import { type Role } from '../enums';
+import { wilayaCodesQuery } from './common';
 import { monthString } from './incentives';
 import {
   type ObjectiveItemRowDto,
   type ObjectivesCalendarDto,
   type ObjectiveScope,
+  type ObjectiveRowCarrierDto,
   objectivesQuerySchema,
 } from './objectives-stats';
 
@@ -33,7 +35,12 @@ export const kpiMeasureSchema = z.enum(KPI_MEASURES);
 export const kpiQuerySchema = objectivesQuerySchema;
 export type KpiQuery = z.infer<typeof kpiQuerySchema>;
 
-export const statsMonthQuerySchema = z.object({ period: monthString });
+export const statsMonthQuerySchema = z.object({
+  period: monthString,
+  /** Phase 41b, as `GET /stats/objectives`: carriers first, or `person` rows. */
+  by: z.enum(['carrier', 'person']).default('carrier'),
+  wilayaCodes: wilayaCodesQuery,
+});
 export type StatsMonthQuery = z.infer<typeof statsMonthQuerySchema>;
 
 export interface KpiTrendDto extends KpiTrend {
@@ -153,8 +160,11 @@ export interface HomeTargetDto {
 }
 
 export interface HomePersonDto {
+  /** The person the row opens (the holder of a post, the driver of a truck); null: vacant. */
   id: string | null;
   fullName: string;
+  /** Phase 41b: what the row is about (a truck, a post, or the person). */
+  carrier: ObjectiveRowCarrierDto;
   role: Role | null;
   /** `member`: one person; `team`: a supervisor with his team. */
   kind: 'member' | 'team' | 'area';
@@ -243,6 +253,16 @@ export type StatsHomeDto = TeamHomeDto | AreaHomeDto;
 export interface StatsMemberDto {
   period: string;
   member: HomeMemberDto;
+  /** Phase 41b: the post(s) and the truck he holds now (the page itself stays the person's). */
+  holds: {
+    posts: {
+      id: string;
+      kind: 'CITY' | 'AREA';
+      label: string;
+      labels: { ar: string; fr: string; en: string };
+    }[];
+    truck: { id: string; label: string } | null;
+  };
   calendar: ObjectivesCalendarDto;
   targetsAvailable: boolean;
   cards: KpiCardDto[];
