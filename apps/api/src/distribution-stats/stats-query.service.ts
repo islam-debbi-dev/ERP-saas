@@ -25,6 +25,7 @@ import { WorkCalendarService } from '../tenants/work-calendar.service';
 import { ClockService } from '../clock/clock.service';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { type LeadReach } from '../sales-force/lead-reach';
 import { VehiclesService } from '../stock/vehicles.service';
 import { communeCodesOfDairas, DAIRA_OF_COMMUNE, wilayaCodesOf } from './client-places';
 import { type ZoneMap, zoneMapOf } from './zone-map';
@@ -48,12 +49,12 @@ export interface StatsReach {
   /** A chef de zone's area (phase 40b): what a location filter may name. */
   clientCommuneCodes?: number[];
   /**
-   * Phase 41b, a supervisor or chef de zone: the posts he holds now. A sale or a visit with
-   * a frozen post is his when that post is one of these (whoever drove or sold); one with no
-   * frozen post ("Sans poste") stays visible through the truck rule of `warehouseIds`, the
+   * Phase 41b, a supervisor or chef de zone: his team by post (`LeadReach`). A sale or a visit
+   * with a frozen post is his when that post is one he holds (whoever drove or sold); one with
+   * no frozen post of his kind stays visible through the truck rule of `warehouseIds`, the
    * person rule as before; a fact without a team (loads, stock) follows `warehouseIds` alone.
    */
-  postZoneIds?: string[];
+  lead?: LeadReach;
 }
 
 /**
@@ -63,24 +64,26 @@ export interface StatsReach {
  */
 export const POST_FILTER_KEYS = ['supervisorZoneIds', 'areaZoneIds'] as const;
 type PostFilterKey = (typeof POST_FILTER_KEYS)[number];
-/**
- * The team of a lead as the post-first statistics read it (phase 41b, engine only): a fact
- * is his when its frozen post of his kind (`CITY` for a supervisor, `AREA` for a chef de zone)
- * is one of the posts he holds now (`zoneIds`), or when it has no frozen post of that kind
- * and today's / frozen person rule gives him (`userId`). So a new holder reads the whole
- * history of his post and the old one none of it, while rows from before the posts stay his
- * by the person rule.
- */
-export interface LeadTeam {
-  kind: 'CITY' | 'AREA';
-  userId: string;
-  zoneIds: string[];
-}
 export type EngineFilters = StatFilters &
-  Partial<Record<PostFilterKey, string[]>> & { lead?: LeadTeam };
+  Partial<Record<PostFilterKey, string[]>> & { lead?: LeadReach };
 type EngineFilterKey = StatFilterKey | PostFilterKey | 'lead';
 const isStatFilter = (k: EngineFilterKey): k is StatFilterKey =>
   k !== 'lead' && !(POST_FILTER_KEYS as readonly string[]).includes(k);
+
+/**
+ * The one rule of "a lead's team by post" (phase 41b), over the aliases of a fact: it is his
+ * when it is frozen on a post he holds, in either column, or when it has no frozen post of his
+ * own kind (a superviseur's city, a chef de zone's area) and `person` gives it to him (the
+ * truck rule of the reach, the person of the objectives scope; null: no further condition).
+ * So a row with only one of the two posts never vanishes.
+ */
+function leadWhere(lead: LeadReach, person: Prisma.Sql | null): Prisma.Sql {
+  const ids = lead.zoneIds();
+  const own = Prisma.sql`(r."fSupZone" = ANY(${ids}::uuid[]) OR r."fAreaZone" = ANY(${ids}::uuid[]))`;
+  const column = Prisma.raw(lead.kind === 'CITY' ? `r."fSupZone"` : `r."fAreaZone"`);
+  const unposted = Prisma.sql`(${column} IS NULL${person ? Prisma.sql` AND ${person}` : Prisma.empty})`;
+  return Prisma.sql`(${own} OR ${unposted})`;
+}
 
 export interface StatsRunInput {
   range: DayRange;
@@ -566,16 +569,10 @@ export class StatsQueryService {
           ? Prisma.sql`(r.wh IS NULL OR r.wh = ANY(${ids}::uuid[]))`
           : Prisma.sql`r.wh = ANY(${ids}::uuid[])`;
     }
-    if (reach.postZoneIds && def.has.team === true) {
-      // Phase 41b: the post he holds now. A fact with a frozen post is his only through that
-      // post (a new holder reads the whole history, the old one none of it); a fact with no
-      // frozen post stays under the truck rule, which is the person rule as before.
-      const posts = reach.postZoneIds;
-      const own = Prisma.sql`(r."fSupZone" = ANY(${posts}::uuid[]) OR r."fAreaZone" = ANY(${posts}::uuid[]))`;
-      const unposted = Prisma.sql`(r."fSupZone" IS NULL AND r."fAreaZone" IS NULL${
-        byTruck ? Prisma.sql` AND ${byTruck}` : Prisma.empty
-      })`;
-      where.push(Prisma.sql`(${own} OR ${unposted})`);
+    if (reach.lead && def.has.team === true) {
+      // Phase 41b: his posts; a fact with no frozen post of his kind stays under the truck
+      // rule, which is the person rule as before (the same rule as the `lead` filter).
+      where.push(leadWhere(reach.lead, byTruck));
     } else if (byTruck) {
       where.push(byTruck);
     }
@@ -630,13 +627,8 @@ export class StatsQueryService {
       any(filters.routeIds, (v) => Prisma.sql`r."routeId" = ANY(${v}::uuid[])`);
       any(filters.canalIds, (v) => Prisma.sql`${CANAL_OF} = ANY(${v}::uuid[])`);
       if (filters.lead) {
-        const { kind, userId, zoneIds } = filters.lead;
-        const zone = Prisma.raw(kind === 'CITY' ? `r."fSupZone"` : `r."fAreaZone"`);
-        const person = kind === 'CITY' ? SUPERVISOR_OF : AREA_MANAGER_OF;
-        where.push(
-          Prisma.sql`(${zone} = ANY(${zoneIds}::uuid[])
-            OR (${zone} IS NULL AND ${person} = ${userId}::uuid))`,
-        );
+        const person = filters.lead.kind === 'CITY' ? SUPERVISOR_OF : AREA_MANAGER_OF;
+        where.push(leadWhere(filters.lead, Prisma.sql`${person} = ${filters.lead.userId}::uuid`));
       }
       any(filters.supervisorZoneIds, (v) => Prisma.sql`r."fSupZone" = ANY(${v}::uuid[])`);
       any(filters.areaZoneIds, (v) => Prisma.sql`r."fAreaZone" = ANY(${v}::uuid[])`);

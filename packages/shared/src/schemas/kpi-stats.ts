@@ -224,6 +224,8 @@ export interface HomeCommuneDto {
 
 interface HomeBase {
   period: string;
+  /** Phase 41b: the wilayas he may filter on, as `StatsOverviewDto.wilayaCodes`. */
+  wilayaCodes: number[];
   subject: { id: string; fullName: string; role: string } | null;
   calendar: ObjectivesCalendarDto;
   targetsAvailable: boolean;

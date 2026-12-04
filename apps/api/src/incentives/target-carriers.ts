@@ -1,6 +1,6 @@
 import { Role, type TargetCarrierDto, WarehouseType, ZoneKind } from '@erp/shared';
 import type { Prisma } from '../generated/prisma/client';
-import { postsHeldByAt } from '../sales-force/posts';
+import { type HeldPostAt, postsHeldByAt } from '../sales-force/posts';
 import type { Db } from './incentive-common';
 
 /**
@@ -19,6 +19,8 @@ export async function carriersOf(
   db: Db,
   people: readonly { id: string; role: Role }[],
   at: Date,
+  /** Where the posts held now come from; default `postsHeldByAt` (the statistics share one read per request). */
+  heldPosts: (ids: string[]) => Promise<HeldPostAt[]> = (ids) => postsHeldByAt(db, ids, at),
 ): Promise<Map<string, TargetCarrierDto>> {
   const out = new Map<string, TargetCarrierDto>();
   const ids = (roles: readonly Role[]) =>
@@ -42,7 +44,7 @@ export async function carriersOf(
           select: { id: true, linkedVehicle: { select: { id: true, code: true, name: true } } },
         })
       : [],
-    postsHeldByAt(db, leads, at),
+    leads.length ? heldPosts(leads) : [],
   ]);
   for (const v of driven) {
     out.set(v.assignedUserId!, { kind: 'VEHICLE', id: v.id, label: truckLabel(v) });

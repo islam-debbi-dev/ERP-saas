@@ -88,7 +88,7 @@ export class PostTopsService {
           await this.prisma.db.fieldZone.findMany({
             where: {
               deletedAt: null,
-              parentZoneId: { in: reach.postZoneIds ?? [] },
+              parentZoneId: { in: reach.lead?.zoneIds('AREA') ?? [] },
               ...(wilayas ? { wilayaCodes: { hasSome: wilayas } } : {}),
             },
             select: { id: true },

@@ -262,6 +262,7 @@ export class DistributionStatsService {
     const j1 = dayBefore.sets[0]![0]!.cells;
     return {
       ...this.meta(query, current, finance, totals),
+      wilayaCodes: await this.scopes.wilayas(user),
       tiles,
       bcPreviousDay: { day: eve, count: cellOf(j1, 'bcCount')!, ttc: cellOf(j1, 'bcTtc')! },
     };

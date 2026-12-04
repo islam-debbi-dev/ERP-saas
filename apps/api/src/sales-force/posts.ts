@@ -1,5 +1,6 @@
 import { type ZoneKind } from '@erp/shared';
 import { tenantContext } from '../common/tenant-context';
+import { Prisma } from '../generated/prisma/client';
 import { type PrismaService, type Tx } from '../prisma/prisma.service';
 
 /**
@@ -58,6 +59,8 @@ export interface HeldPostAt extends HeldPost {
   userId: string;
   wilayaCodes: number[];
   communeCodes: number[];
+  /** With `withCities`: the wilayas of the live cities inside this post (an area's). */
+  cityWilayaCodes?: number[];
 }
 
 /**
@@ -72,13 +75,20 @@ export async function postsHeldByAt(
   db: Tx | PrismaService['db'],
   userIds: readonly string[],
   at: Date,
+  opts: { withCities?: boolean } = {},
 ): Promise<HeldPostAt[]> {
   const ids = [...new Set(userIds)];
   if (ids.length === 0) return [];
   const tenantId = tenantContext.requireTenantId();
+  // The wilayas of the cities inside each post, in the same statement (the filter lists).
+  const cities = opts.withCities
+    ? Prisma.sql`, ARRAY(SELECT DISTINCT w FROM field_zones c, unnest(c."wilayaCodes"::int[]) w
+        WHERE c."tenantId" = ${tenantId}::uuid AND c."parentZoneId" = z.id
+          AND (c."deletedAt" IS NULL OR c."deletedAt" > ${at}) ORDER BY w) AS "cityWilayaCodes"`
+    : Prisma.empty;
   const rows = await db.$queryRaw<HeldPostAt[]>`
     SELECT h."userId", z.id AS "zoneId", z.name, z.kind::text AS kind, z."parentZoneId",
-      z."wilayaCodes"::int[] AS "wilayaCodes", z."communeCodes"
+      z."wilayaCodes"::int[] AS "wilayaCodes", z."communeCodes"${cities}
     FROM (
       SELECT DISTINCT ON (r."zoneId") r."zoneId", r."userId"
       FROM zone_responsible_assignments r

@@ -20,6 +20,8 @@ export interface RequestContext {
    * tenantId explicitly.
    */
   system?: boolean;
+  /** Values computed once for this request (`tenantContext.once`). */
+  memo?: Map<string, unknown>;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();
@@ -55,6 +57,19 @@ export const tenantContext = {
   /** Runs `fn` without tenant filtering, keeping request metadata (ip, device) for audit. */
   runAsSystem<T>(fn: () => T): T {
     return runIn({ ...storage.getStore(), system: true }, fn);
+  },
+
+  /**
+   * `make()` once per request for `key`, the same value (a promise included) for every later
+   * caller of the same request. Outside a request context nothing is kept. Only for reads
+   * that no write of the same request changes (a key says what it is a function of).
+   */
+  once<T>(key: string, make: () => T): T {
+    const store = storage.getStore();
+    if (!store) return make();
+    const memo = (store.memo ??= new Map<string, unknown>());
+    if (!memo.has(key)) memo.set(key, make());
+    return memo.get(key) as T;
   },
 
   /** The current tenant id, or throws: business code must never run without one. */

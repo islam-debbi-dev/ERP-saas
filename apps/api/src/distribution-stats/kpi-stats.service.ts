@@ -55,7 +55,6 @@ import { can } from '../auth/permissions';
 import { ClientsService } from '../clients/clients.service';
 import { ClockService } from '../clock/clock.service';
 import { carriersOf } from '../incentives/target-carriers';
-import { postsHeldByAt } from '../sales-force/posts';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { PrismaService } from '../prisma/prisma.service';
@@ -419,6 +418,7 @@ export class KpiStatsService {
     ]);
     const base = {
       period,
+      wilayaCodes: await this.scope.wilayasOf(user),
       subject: this.objectives.subjectRef(ctx),
       calendar: ctx.cal,
       targetsAvailable: ctx.targetsAvailable,
@@ -672,8 +672,10 @@ export class KpiStatsService {
     });
     const at = this.clock.now();
     const [posts, carriers] = await Promise.all([
-      postsHeldByAt(db, [userId], at),
-      user ? carriersOf(db, [user], at) : new Map<string, TargetCarrierDto>(),
+      this.scope.heldPosts([userId]),
+      user
+        ? carriersOf(db, [user], at, (ids) => this.scope.heldPosts(ids))
+        : new Map<string, TargetCarrierDto>(),
     ]);
     const truck = carriers.get(userId);
     return {

@@ -44,10 +44,10 @@ import {
   workingDaysLeft,
   workingDaysOfMonth,
   type WorkingDayRules,
+  ZoneKind,
 } from '@erp/shared';
 import { type CurrentUserInfo } from '../auth/auth.types';
 import { algiersRange } from '../common/algiers';
-import { postsHeldByAt } from '../sales-force/posts';
 import { ClockService } from '../clock/clock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { coveredCommunes } from '../sales-force/zone-cover';
@@ -60,7 +60,6 @@ import { type EngineDimension } from './registry';
 import { postFacts, truckFacts } from './stats-holders';
 import {
   type EngineFilters,
-  type LeadTeam,
   type StatsReach,
   StatsQueryService,
   type StatsRow,
@@ -120,7 +119,7 @@ export interface ObjectivesContext {
   book: TargetBook;
   /**
    * The scope as engine filters. `by` carrier (phase 41b, the default): a team or an area is
-   * the post(s) its lead holds now (`LeadTeam`); `person`: the people under him, as before 41b.
+   * the post(s) its lead holds now (`LeadReach`); `person`: the people under him, as before 41b.
    */
   filters: EngineFilters;
   by: 'carrier' | 'person';
@@ -324,24 +323,26 @@ export class ObjectivesStatsService {
     });
     const live = users.filter((u) => u.deletedAt === null);
     const book = await this.targetBook(first, live, targetsAvailable);
+    // Every lead's posts and the subject's in one read: the scope below and the carriers of
+    // the rows then share it (one statement per request).
+    await this.scope.heldPosts([
+      ...live
+        .filter((u) => u.role === Role.SUPERVISOR || u.role === Role.AREA_MANAGER)
+        .map((u) => u.id),
+      ...(subject.id ? [subject.id] : []),
+    ]);
 
-    const lead = async (kind: 'CITY' | 'AREA'): Promise<LeadTeam> => ({
-      kind,
-      userId: subject.id!,
-      zoneIds: (await postsHeldByAt(this.prisma.db, [subject.id!], this.clock.now()))
-        .filter((p) => p.kind === kind)
-        .map((p) => p.zoneId),
-    });
+    const lead = (kind: ZoneKind) => this.scope.leadReachOf(subject.id!, kind);
     const scoped: EngineFilters =
       subject.scope === 'member'
         ? { memberIds: [subject.id!] }
         : subject.scope === 'team'
           ? by === 'carrier'
-            ? { lead: await lead('CITY') }
+            ? { lead: await lead(ZoneKind.CITY) }
             : { supervisorIds: [subject.id!] }
           : subject.scope === 'area'
             ? by === 'carrier'
-              ? { lead: await lead('AREA') }
+              ? { lead: await lead(ZoneKind.AREA) }
               : { areaManagerIds: [subject.id!] }
             : {};
     const filters: EngineFilters = { ...scoped, ...wilayas };
@@ -836,7 +837,7 @@ export class ObjectivesStatsService {
         where: { type: 'VEHICLE' },
         select: { id: true, code: true, name: true, assignedUserId: true },
       }),
-      carriersOf(db, ctx.live, this.clock.now()),
+      carriersOf(db, ctx.live, this.clock.now(), (ids) => this.scope.heldPosts(ids)),
     ]);
     return {
       zones: zones.map((z) => ({
@@ -962,7 +963,7 @@ export class ObjectivesStatsService {
         }
       }
       // Every city of his areas, a vacant one too.
-      const mine = new Set(ctx.filters.lead?.zoneIds ?? []);
+      const mine = new Set(ctx.filters.lead?.zoneIds(ZoneKind.AREA) ?? []);
       for (const z of liveZones) {
         if (z.kind === 'CITY' && z.parentZoneId && mine.has(z.parentZoneId))
           addPost(z.id, undefined, 0);
@@ -1219,7 +1220,10 @@ export class ObjectivesStatsService {
         else company.set(figure, value);
         keys.add(t.scopeKey);
       }
-      if (carrierRows.size > 0) carriers = await carriersOf(this.prisma.db, live, this.clock.now());
+      if (carrierRows.size > 0)
+        carriers = await carriersOf(this.prisma.db, live, this.clock.now(), (ids) =>
+          this.scope.heldPosts(ids),
+        );
     }
     const lead = (role: Role) => role === Role.SUPERVISOR || role === Role.AREA_MANAGER;
     const byId = new Map(live.map((u) => [u.id, u] as const));

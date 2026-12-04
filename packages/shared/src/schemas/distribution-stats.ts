@@ -231,6 +231,12 @@ export interface StatsMetaDto extends DayRange {
 }
 
 export interface StatsOverviewDto extends StatsMetaDto {
+  /**
+   * Phase 41b: the wilayas the caller may filter on (`wilayaCodes`), sorted. Owner and
+   * manager: where the company has zones, trucks or clients; a chef de zone: his area posts
+   * and the cities inside them; a supervisor: his city posts.
+   */
+  wilayaCodes: number[];
   tiles: StatTileDto[];
   /** Bons de commande of the day before the period's end ("J-1"). */
   bcPreviousDay: { day: string; count: StatCell; ttc: StatCell };

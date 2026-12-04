@@ -17,6 +17,7 @@ import {
   SellerScope,
   WarehouseAccessLevel,
   WarehouseType,
+  type ZoneKind,
 } from '@erp/shared';
 import { type CurrentUserInfo } from '../auth/auth.types';
 import { FeaturesService } from '../billing/features.service';
@@ -26,7 +27,8 @@ import { tenantContext } from '../common/tenant-context';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ClockService } from '../clock/clock.service';
-import { postsHeldByAt } from './posts';
+import { LeadReach } from './lead-reach';
+import { type HeldPostAt, postsHeldByAt } from './posts';
 import { currentAssignmentCommunes, responsibleCommunes } from './zone-cover';
 
 /**
@@ -447,15 +449,63 @@ export class ScopeService {
   }
 
   /**
-   * The posts a supervisor or a chef de zone holds now, from the holder history (phase 41b):
-   * the zone ids whose frozen rows are his team. The one place that decides it. A new holder
-   * reads the whole history of his post, the old one none of it. Rows frozen with no post
-   * ("Sans poste", from before the backfill) are not in any post: they stay visible to him
-   * only through the person rule (`teamIds`, the trucks of his team), as before.
+   * The posts each of `userIds` holds now, from the holder history (phase 41b), by name, with
+   * the wilayas of the cities inside each. The one reader of "posts held now" for the
+   * statistics: read once per request and user (the ids not read yet go in one statement), so
+   * a lead's home asks the database once whoever needs it. A new holder reads the whole
+   * history of his post, the old one none of it. Rows frozen with no post ("Sans poste") are
+   * in no post: the person rule gives them to him, as before.
    */
-  async postZoneIdsOf(userId: string, db: Db = this.prisma.db): Promise<string[]> {
-    const held = await postsHeldByAt(db, [userId], this.clock.now());
-    return held.map((p) => p.zoneId);
+  async heldPosts(userIds: readonly string[], db: Db = this.prisma.db): Promise<HeldPostAt[]> {
+    const at = this.clock.now();
+    const cache = tenantContext.once(
+      `held:${at.getTime()}`,
+      () => new Map<string, Promise<HeldPostAt[]>>(),
+    );
+    const ids = [...new Set(userIds)];
+    const missing = ids.filter((id) => !cache.has(id));
+    if (missing.length > 0) {
+      const all = postsHeldByAt(db, missing, at, { withCities: true });
+      for (const id of missing)
+        cache.set(
+          id,
+          all.then((r) => r.filter((p) => p.userId === id)),
+        );
+    }
+    const lists = await Promise.all(ids.map((id) => cache.get(id)!));
+    return lists
+      .flat()
+      .sort((a, b) => a.name.localeCompare(b.name) || a.zoneId.localeCompare(b.zoneId));
+  }
+
+  /** A lead's team by post (`LeadReach`), from `heldPosts`; `kind`: the post kind of his role (`LeadReach.kindOf`). */
+  async leadReachOf(userId: string, kind: ZoneKind, db: Db = this.prisma.db): Promise<LeadReach> {
+    return new LeadReach(userId, kind, await this.heldPosts([userId], db));
+  }
+
+  /**
+   * The wilayas a user may filter the statistics on (phase 41b). A supervisor: those of his
+   * city posts; a chef de zone: his area posts and the cities inside them (`LeadReach`, no
+   * query of its own); anyone else, the company's: where it has live zones, trucks or
+   * clients (one query). Sorted wilaya numbers.
+   */
+  async wilayasOf(user: Pick<CurrentUserInfo, 'id' | 'role' | 'tenantId'>): Promise<number[]> {
+    if (isTeamLead(user.role)) {
+      return (await this.leadReachOf(user.id, LeadReach.kindOf(user.role))).wilayaCodes();
+    }
+    const tenantId = tenantContext.requireTenantId();
+    const rows = await this.prisma.db.$queryRaw<{ code: number }[]>`
+      SELECT DISTINCT code FROM (
+        SELECT unnest("wilayaCodes"::int[]) AS code FROM field_zones
+          WHERE "tenantId" = ${tenantId}::uuid AND "deletedAt" IS NULL
+        UNION ALL
+        SELECT "wilayaCode" FROM warehouses
+          WHERE "tenantId" = ${tenantId}::uuid AND type = 'VEHICLE' AND "deletedAt" IS NULL
+        UNION ALL
+        SELECT "wilayaCode" FROM clients
+          WHERE "tenantId" = ${tenantId}::uuid AND "deletedAt" IS NULL
+      ) w WHERE code IS NOT NULL ORDER BY code`;
+    return rows.map((r) => r.code);
   }
 
   /** The user and everyone under him, any depth (live or not: history stays visible). */
