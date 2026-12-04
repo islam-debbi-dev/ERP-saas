@@ -79,6 +79,16 @@ class ErrorMessages {
     'AI_UNAVAILABLE',
     'AI_INVALID_KEY',
     'AI_MODEL_NOT_FOUND',
+    // The superviseur's actions (phase 40g task 05).
+    'ROUTE_DAY_PAST',
+    'ROUTE_STOPS_CHANGED',
+    'ROUTE_NOT_ON_DAY',
+    'ROUTE_DAY_NOT_PLANNED',
+    'ROUTE_DAY_ALREADY_PLANNED',
+    'ROUTE_NOT_FOUND',
+    'CLIENT_OUT_OF_ZONE',
+    'TARGETS_CHANGED',
+    'ZONE_OUTSIDE_SCOPE',
   };
 
   /// The i18n key for [error], or null when the API's message must be shown.

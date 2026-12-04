@@ -42,6 +42,18 @@ function toDto(a: Row): SellerZoneAssignmentDto {
   };
 }
 
+/** True when the open row already says what the input asks: the same zone, or the same communes. */
+export function sameAssignment(
+  open: { zoneId: string | null; communeCodes: number[] },
+  input: AssignSellerZoneInput,
+): boolean {
+  if (input.zoneId !== undefined) return open.zoneId === input.zoneId;
+  if (open.zoneId !== null || input.communeCodes === undefined) return false;
+  const asked = new Set(input.communeCodes);
+  const held = new Set(open.communeCodes);
+  return asked.size === held.size && [...asked].every((code) => held.has(code));
+}
+
 /**
  * Where each seller and pré-vendeur works (phase 40b). A move closes the open row and opens
  * a new one in one transaction; rows are never edited otherwise. The owner and managers
@@ -90,6 +102,9 @@ export class SellerZonesService {
         }
       }
       const open = await tx.sellerZoneAssignment.findFirst({ where: { userId, validTo: null } });
+      // Where he already works: a natural no-op (a replay after a lost answer), so no new row,
+      // no "X to X" line in the history and no audit row.
+      if (open && sameAssignment(open, input)) return open.id;
       // Never before the row it closes, whatever the clocks of two servers say.
       const now = this.clock.now();
       const at = open && open.validFrom > now ? open.validFrom : now;

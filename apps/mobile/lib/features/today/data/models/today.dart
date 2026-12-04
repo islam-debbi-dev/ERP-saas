@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 import '../../../../core/models/json_converters.dart';
+import '../../../routes/data/route_days.dart';
 
 part 'today.g.dart';
 
@@ -27,12 +28,30 @@ class Today {
   @JsonKey(fromJson: _vehicle)
   final VehicleRef? vehicle;
   @JsonKey(fromJson: _routes)
-  final List<NamedRef> routes;
+  final List<TodayRoute> routes;
 
   /// In route order; a client on two routes appears once.
   final List<TodayStop> stops;
   final int planned;
   final int visited;
+
+  /// The canals of today's routes, each once, in route order.
+  List<String> get canals => [
+    ...{
+      for (final r in routes)
+        if (r.segment != null) r.segment!.name,
+    },
+  ];
+
+  /// The communes of today's stops (a route has none of its own), each once,
+  /// in stop order. Names are the API's.
+  List<String> get communes => [
+    ...{
+      for (final s in stops)
+        if (s.client.commune != null && s.client.commune!.isNotEmpty)
+          s.client.commune!,
+    },
+  ];
 
   factory Today.fromJson(Map<String, dynamic> json) => _$TodayFromJson(json);
 }
@@ -40,10 +59,25 @@ class Today {
 VehicleRef? _vehicle(Object? json) =>
     json == null ? null : VehicleRef.fromJson(json as Map<String, dynamic>);
 
-List<NamedRef> _routes(Object? json) => [
+List<TodayRoute> _routes(Object? json) => [
   for (final r in (json as List<dynamic>? ?? const []))
-    NamedRef.fromJson(r as Map<String, dynamic>),
+    TodayRoute.fromJson(r as Map<String, dynamic>),
 ];
+
+/// A route of today with its canal (`segment`, phase 40c).
+class TodayRoute {
+  const TodayRoute({required this.id, required this.name, this.segment});
+
+  final String id;
+  final String name;
+  final SegmentRef? segment;
+
+  factory TodayRoute.fromJson(Map<String, dynamic> json) => TodayRoute(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    segment: SegmentRef.fromJson(json['segment']),
+  );
+}
 
 @JsonSerializable(createToJson: false)
 class TodayStop {

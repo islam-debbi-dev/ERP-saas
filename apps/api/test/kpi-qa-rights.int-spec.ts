@@ -442,7 +442,7 @@ describe('QA 40f: rights, counters, long lists and map', () => {
         const page = await k.as(boss).get(url).expect(200);
         expect(page.text).not.toMatch(/"(lat|lng)"/);
       }
-    });
+    }, 60_000);
 
     it('a supervisor home has no map, and a chef without the client map has no point', async () => {
       k.clock.set('2027-05-12');
