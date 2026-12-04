@@ -491,7 +491,14 @@
     "saved_title": "تم تسجيل التسليم",
     "not_deliverable": "هذه الطلبية لم تعد للتسليم (الحالة: {status}).",
     "history": "توصيلاتي",
-    "history_empty": "لا توجد توصيلات بعد"
+    "history_empty": "لا توجد توصيلات بعد",
+    "group_late": "متأخرة",
+    "group_undated": "بدون تاريخ",
+    "group_others": "طلبيات أخرى",
+    "group_count": "الطلبيات: {count}",
+    "delivered": "تم التسليم",
+    "others_title": "طلبيات أخرى للتسليم",
+    "day_summary": "تم تسليم {delivered} من {count}"
   },
   "team": {
     "title": "الفريق",

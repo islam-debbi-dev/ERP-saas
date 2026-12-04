@@ -491,7 +491,14 @@
     "saved_title": "Livraison enregistrée",
     "not_deliverable": "Cette commande n'est plus à livrer (statut : {status}).",
     "history": "Mes livraisons",
-    "history_empty": "Aucune livraison pour l'instant"
+    "history_empty": "Aucune livraison pour l'instant",
+    "group_late": "En retard",
+    "group_undated": "Sans date",
+    "group_others": "Autres commandes",
+    "group_count": "Commandes : {count}",
+    "delivered": "Livrée",
+    "others_title": "Autres commandes à livrer",
+    "day_summary": "Livrées : {delivered} sur {count}"
   },
   "team": {
     "title": "Équipe",

@@ -1,4 +1,5 @@
 import '../../orders/data/models/order.dart';
+import '../data/day_deliveries.dart' show DayDeliveries;
 import '../../today/data/models/today.dart';
 
 /// The confirmed orders of one client on the livreur's list.
@@ -22,9 +23,18 @@ class DeliveryGroup {
 
 /// What the Livraisons tab shows: the groups in delivery order.
 class DeliveriesBoard {
-  const DeliveriesBoard({required this.groups, this.stops = const []});
+  const DeliveriesBoard({
+    required this.groups,
+    this.stops = const [],
+    this.day,
+  });
 
   final List<DeliveryGroup> groups;
+
+  /// Today's deliveries by pré-vendeur in route order (`GET /me/deliveries`,
+  /// phase 40g): the list follows it when it loaded; null otherwise, and the
+  /// list keeps the grouping by client above.
+  final DayDeliveries? day;
 
   /// Today's stops the order came from (with their saved points), for the map.
   final List<TodayStop> stops;

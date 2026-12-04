@@ -56,7 +56,7 @@ Future<void> setupGetIt() async {
     () => OrdersRepository(getIt()),
   );
   getIt.registerLazySingleton<DeliveriesRepository>(
-    () => DeliveriesRepository(getIt(), getIt()),
+    () => DeliveriesRepository(getIt(), getIt(), getIt()),
   );
 
   getIt.registerLazySingleton<PaymentsRepository>(

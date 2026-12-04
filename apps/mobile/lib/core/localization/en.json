@@ -491,7 +491,14 @@
     "saved_title": "Delivery saved",
     "not_deliverable": "This order is no longer to deliver (status: {status}).",
     "history": "My deliveries",
-    "history_empty": "No deliveries yet"
+    "history_empty": "No deliveries yet",
+    "group_late": "Late",
+    "group_undated": "No date",
+    "group_others": "Other orders",
+    "group_count": "Orders: {count}",
+    "delivered": "Delivered",
+    "others_title": "Other orders to deliver",
+    "day_summary": "Delivered: {delivered} of {count}"
   },
   "team": {
     "title": "Team",
