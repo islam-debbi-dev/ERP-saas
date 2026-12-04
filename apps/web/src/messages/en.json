@@ -542,6 +542,7 @@
     "ZONE_OUTSIDE_SCOPE": "Some of these communes are outside your own zones.",
     "ZONE_IN_USE": "This zone still has cities or sellers. Move them first.",
     "MANAGER_ROLE_NOT_ALLOWED": "An area manager can only report to the owner, a manager or nobody.",
+    "POST_ALREADY_HELD": "This person already holds the post “{zoneName}”. Free it first.",
     "WAREHOUSE_NOT_FOUND": "Warehouse not found.",
     "WAREHOUSE_NAME_TAKEN": "A warehouse already has this name.",
     "WAREHOUSE_NOT_EMPTY": "This warehouse still holds stock. Transfer it out first.",

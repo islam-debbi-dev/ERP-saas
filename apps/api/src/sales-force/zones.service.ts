@@ -10,10 +10,12 @@ import {
 import { communeByCode, isCommuneUnderReview, zoneCommuneCodes } from '@erp/shared/communes';
 import { AuditService } from '../audit/audit.service';
 import { type CurrentUserInfo } from '../auth/auth.types';
+import { ClockService } from '../clock/clock.service';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { type FieldZone, type Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
+import { writeHolder } from './posts';
 import { lockZones } from './zone-locks';
 
 const include = {
@@ -67,6 +69,7 @@ export class ZonesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly clock: ClockService,
   ) {}
 
   async list(user: CurrentUserInfo): Promise<ZoneDto[]> {
@@ -94,6 +97,17 @@ export class ZonesService {
       const zone = await tx.fieldZone.create({
         data: { ...input, tenantId: tenantContext.requireTenantId() },
       });
+      // The post's history starts with its first holder (phase 41a).
+      await writeHolder(
+        tx,
+        { ...zone, responsibleUserId: null },
+        zone.responsibleUserId,
+        this.clock.now(),
+        {
+          setBy: user.id,
+          reason: null,
+        },
+      );
       await this.audit.log(tx, {
         action: 'ZONE_CREATED',
         entity: 'FieldZone',
@@ -125,6 +139,12 @@ export class ZonesService {
       const after = await tx.fieldZone.update({
         where: { id },
         data: { ...data, version: { increment: 1 } },
+      });
+      // A new responsible is a new holding of the post (phase 41a). Only the holder change
+      // (POST /field-zones/:id/holder) also moves the team.
+      await writeHolder(tx, before, after.responsibleUserId, this.clock.now(), {
+        setBy: user.id,
+        reason: null,
       });
       await this.audit.log(tx, {
         action: 'ZONE_UPDATED',

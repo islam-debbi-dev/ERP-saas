@@ -38,6 +38,7 @@ const STATUS_BY_CODE: Record<ErrorCode, HttpStatus> = {
   [ErrorCode.ZONE_OUTSIDE_SCOPE]: HttpStatus.FORBIDDEN,
   [ErrorCode.ZONE_IN_USE]: HttpStatus.CONFLICT,
   [ErrorCode.MANAGER_ROLE_NOT_ALLOWED]: HttpStatus.UNPROCESSABLE_ENTITY,
+  [ErrorCode.POST_ALREADY_HELD]: HttpStatus.CONFLICT,
   [ErrorCode.WAREHOUSE_NOT_FOUND]: HttpStatus.NOT_FOUND,
   [ErrorCode.WAREHOUSE_NAME_TAKEN]: HttpStatus.CONFLICT,
   [ErrorCode.WAREHOUSE_NOT_EMPTY]: HttpStatus.CONFLICT,

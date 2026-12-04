@@ -115,6 +115,7 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'FieldZone',
   // Not in APPEND_ONLY_MODELS: closing a row is its one update (a DB trigger allows only that).
   'SellerZoneAssignment',
+  'ZoneResponsibleAssignment',
 ]);
 
 /** Append-only models: any update or delete is a bug (AGENTS.md rules 1 and 7). */
@@ -132,6 +133,7 @@ const APPEND_ONLY_MODELS = new Set<string>([
   'PayrollRateSet',
   'PayrollRateConfirmation',
   'VehicleAssignment',
+  'ZoneResponsibleAssignment',
 ]);
 
 /** Rows with a null tenantId belong to the platform: every company reads them. */

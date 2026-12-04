@@ -14,6 +14,8 @@ import {
 import {
   type AssignSellerZoneInput,
   assignSellerZoneSchema,
+  type ChangeZoneHolderInput,
+  changeZoneHolderSchema,
   type CreateZoneInput,
   createZoneSchema,
   Feature,
@@ -26,11 +28,14 @@ import {
   type ZoneAssignmentQuery,
   zoneAssignmentQuerySchema,
   type ZoneDto,
+  type ZoneHolderChangeDto,
 } from '@erp/shared';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, RequireFeature, Roles } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { Idempotent } from '../idempotency/idempotent.decorator';
 import { SellerZonesService } from './seller-zones.service';
+import { ZoneHoldersService } from './zone-holders.service';
 import { ZonesService } from './zones.service';
 
 const MANAGERS = [Role.OWNER, Role.MANAGER];
@@ -41,7 +46,10 @@ const LEADS = [...MANAGERS, ...TEAM_LEAD_ROLES];
 @Controller('field-zones')
 @RequireFeature(Feature.SALES_FORCE)
 export class FieldZonesController {
-  constructor(private readonly zones: ZonesService) {}
+  constructor(
+    private readonly zones: ZonesService,
+    private readonly holders: ZoneHoldersService,
+  ) {}
 
   @Get()
   @Roles(...LEADS)
@@ -75,6 +83,22 @@ export class FieldZonesController {
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<ZoneDto> {
     return this.zones.update(id, body, user);
+  }
+
+  /**
+   * Who holds the post from now on (phase 41a); null leaves it vacant. Moves the post's
+   * team with it. The office only, like every zone write of 40b.
+   */
+  @Post(':id/holder')
+  @Roles(...MANAGERS)
+  @Idempotent()
+  @HttpCode(HttpStatus.OK)
+  changeHolder(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(changeZoneHolderSchema)) body: ChangeZoneHolderInput,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<ZoneHolderChangeDto> {
+    return this.holders.change(id, body, user);
   }
 
   @Delete(':id')

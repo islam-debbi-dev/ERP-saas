@@ -68,6 +68,16 @@ export const zoneAssignmentQuerySchema = z.object({
 });
 export type ZoneAssignmentQuery = z.infer<typeof zoneAssignmentQuerySchema>;
 
+/**
+ * Change who holds a post (phase 41a): the zone's new holder, or null to leave the post
+ * vacant. The change starts now; the history is never rewritten.
+ */
+export const changeZoneHolderSchema = z.object({
+  userId: id.nullable(),
+  reason: z.string().trim().min(1).max(120).nullable().default(null),
+});
+export type ChangeZoneHolderInput = z.infer<typeof changeZoneHolderSchema>;
+
 // ---------------------------------------------------------------- responses
 
 export interface ZoneDto {
@@ -101,4 +111,15 @@ export interface SellerZoneAssignmentPage {
   /** Newest first, the current one included. */
   items: SellerZoneAssignmentDto[];
   nextCursor: string | null;
+}
+
+/** The result of a holder change (phase 41a). */
+export interface ZoneHolderChangeDto {
+  zone: ZoneDto;
+  /** Who held the post just before; null when it was vacant. */
+  previousHolderId: string | null;
+  /** When the new holding starts (ISO). */
+  fromAt: string;
+  /** The team members who now report to the new holder (or to the post's fallback). */
+  movedUserIds: string[];
 }

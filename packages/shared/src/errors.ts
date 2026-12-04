@@ -132,6 +132,8 @@ export const ErrorCode = {
   ZONE_IN_USE: 'ZONE_IN_USE',
   /** This role cannot report to that manager (a chef de zone reports to the office). */
   MANAGER_ROLE_NOT_ALLOWED: 'MANAGER_ROLE_NOT_ALLOWED',
+  /** The user already holds another post of this kind (phase 41a); details name it. */
+  POST_ALREADY_HELD: 'POST_ALREADY_HELD',
   // Warehouses (phase 15)
   WAREHOUSE_NOT_FOUND: 'WAREHOUSE_NOT_FOUND',
   WAREHOUSE_NAME_TAKEN: 'WAREHOUSE_NAME_TAKEN',

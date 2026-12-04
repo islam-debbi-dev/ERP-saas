@@ -542,6 +542,7 @@
     "ZONE_OUTSIDE_SCOPE": "Certaines de ces communes sont hors de vos zones.",
     "ZONE_IN_USE": "Cette zone a encore des villes ou des vendeurs. Déplacez-les d'abord.",
     "MANAGER_ROLE_NOT_ALLOWED": "Un chef de zone ne peut dépendre que du propriétaire, d'un gérant ou de personne.",
+    "POST_ALREADY_HELD": "Cette personne tient déjà le poste « {zoneName} ». Libérez-le d'abord.",
     "WAREHOUSE_NOT_FOUND": "Dépôt introuvable.",
     "WAREHOUSE_NAME_TAKEN": "Un dépôt porte déjà ce nom.",
     "WAREHOUSE_NOT_EMPTY": "Ce dépôt contient encore du stock. Transférez-le d’abord.",

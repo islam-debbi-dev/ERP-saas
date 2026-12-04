@@ -13,6 +13,7 @@
     "db:backfill-units": "node dist/stock/unit-backfill.cli.js",
     "db:backfill-vehicles": "node dist/stock/vehicle-backfill.cli.js",
     "db:backfill-communes": "node dist/locations/commune-backfill.cli.js",
+    "db:backfill-posts": "node dist/sales-force/posts-backfill.cli.js",
     "treasury:backfill": "node dist/treasury/treasury-backfill.cli.js",
     "db:check-migrations": "tsx scripts/check-migrations.ts",
     "admin:create": "tsx scripts/admin-create.ts",
