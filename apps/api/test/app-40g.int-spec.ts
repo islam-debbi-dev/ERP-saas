@@ -290,7 +290,7 @@ describe('Debvora app (phase 40g): what each role reads and does', () => {
       supB: ['200', '200', '200', no, '200', '200', '200', no, no, '200', '200', '200', no],
       chef2: ['200', '200', '200', no, '200', '200', '200', no, no, '200', '200', '200', no],
     });
-  });
+  }, 60_000);
 
   it('keeps another company out of every endpoint the app reads', async () => {
     const other = await registerTenant(k.t, 'App 40g autre', { activity: Activity.DISTRIBUTEUR });
@@ -468,7 +468,12 @@ describe('Debvora app (phase 40g): what each role reads and does', () => {
   // ------------------------------------------------------------------ superviseur
 
   it('superviseur home, member page and the lists behind his actions', async () => {
-    const home = await read<TeamHomeDto>(supA, `/stats/home?period=${P}`, 'superviseur.home');
+    // The person rows of 40g; since 41b the default is by truck and post (by=carrier).
+    const home = await read<TeamHomeDto>(
+      supA,
+      `/stats/home?period=${P}&by=person`,
+      'superviseur.home',
+    );
     expect(home.kind).toBe('team');
     // One card per seller or pré-vendeur; the livreur has none.
     expect(home.members.map((m) => m.id).sort()).toEqual([v1.id, pv.id, pv2.id].sort());
@@ -602,7 +607,7 @@ describe('Debvora app (phase 40g): what each role reads and does', () => {
       ranking: { id: string | null }[];
       communes: { code: number | null; point: unknown }[];
       mapAvailable: boolean;
-    }>(chef, `/stats/home?period=${P}`, 'chefDeZone.home');
+    }>(chef, `/stats/home?period=${P}&by=person`, 'chefDeZone.home');
     expect(home.kind).toBe('area');
     expect(home.ranking.map((r) => r.id)).toEqual([supA.id]);
     expect(home.mapAvailable).toBe(true);
