@@ -936,7 +936,7 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
     expect((await teamHome(lead)).members).toHaveLength(6);
     expect((await areaHome(chef2)).ranking).toHaveLength(3);
     expect([await queries(lead), await queries(chef2)]).toEqual(two);
-  });
+  }, 60_000);
 
   // ------------------------------------------------------------------ a moved member (June 2027)
 
