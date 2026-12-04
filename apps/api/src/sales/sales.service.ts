@@ -294,15 +294,22 @@ export class SalesService {
       // The team follows the new seller (phase 40e); the route of the day stays.
       const before = await tx.sale.findUniqueOrThrow({
         where: { id },
-        select: { supervisorId: true, areaManagerId: true, teamFrozenAt: true },
+        select: {
+          supervisorId: true,
+          areaManagerId: true,
+          supervisorZoneId: true,
+          areaZoneId: true,
+          teamFrozenAt: true,
+        },
       });
-      const team = await teamOf(tx, input.sellerId ?? sale.createdBy);
+      const now = this.clock.now();
+      const team = await teamOf(tx, input.sellerId ?? sale.createdBy, now);
       await tx.sale.update({
         where: { id },
         data: {
           sellerId: input.sellerId,
           ...team,
-          teamFrozenAt: this.clock.now(),
+          teamFrozenAt: now,
           version: { increment: 1 },
         },
       });

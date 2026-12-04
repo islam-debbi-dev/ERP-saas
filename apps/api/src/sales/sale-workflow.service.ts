@@ -394,7 +394,7 @@ export class SaleWorkflowService {
     // with this client for the seller's truck (null = off plan).
     const now = this.clock.now();
     const counted = sale.sellerId ?? sale.createdBy;
-    const team = await teamOf(tx, counted);
+    const team = await teamOf(tx, counted, now);
     // The BL of a pré-vente commande: the pré-vendeur's route of the day it was taken, even
     // when that is none; any other sale: the plan of today for the seller's truck.
     const preSaleRoute = opts.takenOn
@@ -948,6 +948,8 @@ export class SaleWorkflowService {
           teamFrozenAt: bls.every((b) => b.teamFrozenAt) ? this.clock.now() : null,
           supervisorId: sharedBy(bls, (b) => b.supervisorId),
           areaManagerId: sharedBy(bls, (b) => b.areaManagerId),
+          supervisorZoneId: sharedBy(bls, (b) => b.supervisorZoneId),
+          areaZoneId: sharedBy(bls, (b) => b.areaZoneId),
           routeId: sharedBy(bls, (b) => b.routeId),
           // No stock effect (the BLs moved it): their dépôt when they share one, else MAIN.
           warehouseId: factureWarehouseId,

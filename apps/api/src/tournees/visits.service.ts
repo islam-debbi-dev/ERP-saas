@@ -97,11 +97,12 @@ export class VisitsService {
           ? corrected.vehicleId
           : await this.vehicles.vehicleOfUserAt(sellerId, startedAt, tx);
       await this.checkRoute(tx, input.routeId, sellerId, vehicleId);
-      // A correction keeps the team of the visit it replaces, also when that one has none
-      // frozen (recorded before phase 40f): correcting never moves a figure between teams.
+      // A correction keeps the team and posts of the visit it replaces, also when that one
+      // has none frozen (recorded before phase 40f): correcting never moves a figure.
+      const now = this.clock.now();
       const team: FrozenTeam & { teamFrozenAt: Date | null } = corrected
         ? corrected.team
-        : { ...(await teamOf(tx, sellerId)), teamFrozenAt: this.clock.now() };
+        : { ...(await teamOf(tx, sellerId, now)), teamFrozenAt: now };
       const v = await tx.visit.create({
         data: {
           tenantId: tenantContext.requireTenantId(),
@@ -272,7 +273,8 @@ export class VisitsService {
           teamFrozenAt: Date | null;
         } & FrozenTeam)[]
       >`
-        SELECT "sellerId", "clientId", "vehicleId", "supervisorId", "areaManagerId", "teamFrozenAt"
+        SELECT "sellerId", "clientId", "vehicleId", "supervisorId", "areaManagerId",
+          "supervisorZoneId", "areaZoneId", "teamFrozenAt"
         FROM visits
         WHERE id = ${input.correctsVisitId}::uuid
           AND "tenantId" = ${tenantContext.requireTenantId()}::uuid
@@ -286,9 +288,14 @@ export class VisitsService {
         select: { id: true },
       });
       if (already) throw invalid('already_corrected', { visitId: already.id });
-      const { vehicleId, supervisorId, areaManagerId, teamFrozenAt } = target;
+      const { vehicleId, supervisorId, areaManagerId, supervisorZoneId, areaZoneId, teamFrozenAt } =
+        target;
+      // The posts too (phase 41a): a correction keeps the post of the visit it replaces.
       return {
-        corrected: { vehicleId, team: { supervisorId, areaManagerId, teamFrozenAt } },
+        corrected: {
+          vehicleId,
+          team: { supervisorId, areaManagerId, supervisorZoneId, areaZoneId, teamFrozenAt },
+        },
         saleLeft,
       };
     }
