@@ -348,7 +348,7 @@
   "GET /field-zones/:id": ["OWNER", "MANAGER", "SUPERVISOR", "AREA_MANAGER"],
   "POST /field-zones": ["OWNER", "MANAGER"],
   "PUT /field-zones/:id": ["OWNER", "MANAGER"],
-  "POST /field-zones/:id/holder": ["OWNER", "MANAGER"],
+  "POST /field-zones/:id/holder": ["OWNER"],
   "DELETE /field-zones/:id": ["OWNER", "MANAGER"],
   "POST /users/:id/zone-assignment": ["OWNER", "MANAGER", "SUPERVISOR", "AREA_MANAGER"],
   "GET /users/:id/zone-assignments": null

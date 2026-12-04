@@ -114,7 +114,7 @@ export interface PostShape {
   childIds: ReadonlySet<string>;
   /** Every commune the zone covers (a whole wilaya counts as all its communes). */
   cover: ReadonlySet<number>;
-  /** The old holder also holds another live post of the same kind. */
+  /** The old holder also holds another live post, of any kind. */
   holderHasOtherPost: boolean;
 }
 
@@ -131,8 +131,9 @@ export interface MemberPlace {
  * new holder (phase 41a):
  * - he holds this zone or a city inside it, or
  * - his open assignment is this zone, a city inside it, or communes all inside it, or
- * - he has neither a post nor an assignment (a livreur), and the old holder had no other
- *   post of this kind, so his whole team was this post's.
+ * - he has neither a post nor an assignment (a livreur), and the old holder holds no other
+ *   live post of any kind (a chef de zone who held a city as an interim keeps his area's
+ *   people), so his whole team was this post's.
  */
 export function worksInPost(post: PostShape, member: MemberPlace): boolean {
   if (member.holds.some((h) => h.id === post.id || h.parentZoneId === post.id)) return true;
@@ -144,13 +145,20 @@ export function worksInPost(post: PostShape, member: MemberPlace): boolean {
   return member.holds.length === 0 && !post.holderHasOtherPost;
 }
 
+/** What `writeHolder` wrote: the new holding, and the row that started the history. */
+export interface HolderWrite {
+  written: boolean;
+  /** The current holder's row from the zone's creation, when the history had none. */
+  started: { userId: string; fromAt: Date; reason: string } | null;
+}
+
 /**
  * Writes a new holding of `zone` (phase 41a), in the caller's transaction: `userId` holds
  * the post from `at` (null = vacant). `zone` is the zone as it was before the change (a
  * new zone: no responsible). A zone written before phase 41a has no history yet:
  * its current holder first gets the row the backfill would give him (from the zone's
- * creation), so the history never starts with a gap. Writes nothing when the holder does
- * not change. Returns whether a row was written.
+ * creation), so the history never starts with a gap; the caller audits it. Writes nothing
+ * when the holder does not change.
  */
 export async function writeHolder(
   tx: Tx,
@@ -158,25 +166,20 @@ export async function writeHolder(
   userId: string | null,
   at: Date,
   by: { setBy: string | null; reason: string | null },
-): Promise<boolean> {
-  if (zone.responsibleUserId === userId) return false;
+): Promise<HolderWrite> {
+  if (zone.responsibleUserId === userId) return { written: false, started: null };
+  let started: HolderWrite['started'] = null;
   if (zone.responsibleUserId !== null) {
     const known = await tx.zoneResponsibleAssignment.count({ where: { zoneId: zone.id } });
     if (known === 0) {
+      started = { userId: zone.responsibleUserId, fromAt: zone.createdAt, reason: BACKFILL_REASON };
       await tx.zoneResponsibleAssignment.create({
-        data: {
-          tenantId: zone.tenantId,
-          zoneId: zone.id,
-          userId: zone.responsibleUserId,
-          fromAt: zone.createdAt,
-          setBy: null,
-          reason: BACKFILL_REASON,
-        },
+        data: { tenantId: zone.tenantId, zoneId: zone.id, ...started, setBy: null },
       });
     }
   }
   await tx.zoneResponsibleAssignment.create({
     data: { tenantId: zone.tenantId, zoneId: zone.id, userId, fromAt: at, ...by },
   });
-  return true;
+  return { written: true, started };
 }

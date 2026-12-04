@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import {
+  type ChangeZoneHolderInput,
   type CreateZoneInput,
   ErrorCode,
   Role,
   type UpdateZoneInput,
   ZoneKind,
   type ZoneDto,
+  type ZoneHolderChangeDto,
 } from '@erp/shared';
 import { communeByCode, isCommuneUnderReview, zoneCommuneCodes } from '@erp/shared/communes';
 import { AuditService } from '../audit/audit.service';
@@ -16,6 +18,7 @@ import { tenantContext } from '../common/tenant-context';
 import { type FieldZone, type Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { writeHolder } from './posts';
+import { ZoneHoldersService } from './zone-holders.service';
 import { lockZones } from './zone-locks';
 
 const include = {
@@ -70,6 +73,7 @@ export class ZonesService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly clock: ClockService,
+    private readonly holders: ZoneHoldersService,
   ) {}
 
   async list(user: CurrentUserInfo): Promise<ZoneDto[]> {
@@ -135,17 +139,23 @@ export class ZonesService {
         });
       }
       await this.check(tx, input, before);
-      const { version: _, ...data } = input;
-      const after = await tx.fieldZone.update({
+      const { version: _, responsibleUserId, ...data } = input;
+      const edited = await tx.fieldZone.update({
         where: { id },
         data: { ...data, version: { increment: 1 } },
       });
-      // A new responsible is a new holding of the post (phase 41a). Only the holder change
-      // (POST /field-zones/:id/holder) also moves the team.
-      await writeHolder(tx, before, after.responsibleUserId, this.clock.now(), {
-        setBy: user.id,
-        reason: null,
-      });
+      // A new responsible is a holder change, with all its rules and effects (phase 41a,
+      // 04c 1): the history, the team that follows the post, the rights. One code path.
+      await this.holders.change(
+        tx,
+        { ...edited, version: before.version },
+        responsibleUserId,
+        this.clock.now(),
+        user,
+        null,
+        { bumpVersion: false },
+      );
+      const after = await tx.fieldZone.findUniqueOrThrow({ where: { id } });
       await this.audit.log(tx, {
         action: 'ZONE_UPDATED',
         entity: 'FieldZone',
@@ -155,6 +165,34 @@ export class ZonesService {
       });
     });
     return this.get(id, user);
+  }
+
+  /**
+   * Who holds the post from now on (phase 41a); null leaves it vacant. Moves the post's
+   * team with it (ZoneHoldersService).
+   */
+  async changeHolder(
+    id: string,
+    input: ChangeZoneHolderInput,
+    user: CurrentUserInfo,
+  ): Promise<ZoneHolderChangeDto> {
+    const at = this.clock.now();
+    const result = await this.prisma.db.$transaction(async (tx) => {
+      // Zone writes and user writes of the company queue on this lock (zone-locks.ts), so
+      // the post check and the cycle check see a settled hierarchy.
+      await lockZones(tx);
+      const zone = await tx.fieldZone.findFirst({ where: { id, deletedAt: null } });
+      if (!zone) throw notFound();
+      return this.holders.change(tx, zone, input.userId, at, user, input.reason, {
+        bumpVersion: true,
+      });
+    });
+    return {
+      zone: await this.get(id, user),
+      previousHolderId: result.previousHolderId,
+      fromAt: at.toISOString(),
+      movedUserIds: result.movedUserIds,
+    };
   }
 
   /** Soft delete. Refused while a city sits in it or somebody is assigned to it. */

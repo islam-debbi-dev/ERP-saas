@@ -19,6 +19,7 @@ import {
   type CreateZoneInput,
   createZoneSchema,
   Feature,
+  Permission,
   Role,
   type SellerZoneAssignmentDto,
   type SellerZoneAssignmentPage,
@@ -31,11 +32,10 @@ import {
   type ZoneHolderChangeDto,
 } from '@erp/shared';
 import type { CurrentUserInfo } from '../auth/auth.types';
-import { CurrentUser, RequireFeature, Roles } from '../auth/decorators';
+import { CurrentUser, RequireFeature, RequirePermission, Roles } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { Idempotent } from '../idempotency/idempotent.decorator';
 import { SellerZonesService } from './seller-zones.service';
-import { ZoneHoldersService } from './zone-holders.service';
 import { ZonesService } from './zones.service';
 
 const MANAGERS = [Role.OWNER, Role.MANAGER];
@@ -46,10 +46,7 @@ const LEADS = [...MANAGERS, ...TEAM_LEAD_ROLES];
 @Controller('field-zones')
 @RequireFeature(Feature.SALES_FORCE)
 export class FieldZonesController {
-  constructor(
-    private readonly zones: ZonesService,
-    private readonly holders: ZoneHoldersService,
-  ) {}
+  constructor(private readonly zones: ZonesService) {}
 
   @Get()
   @Roles(...LEADS)
@@ -87,10 +84,12 @@ export class FieldZonesController {
 
   /**
    * Who holds the post from now on (phase 41a); null leaves it vacant. Moves the post's
-   * team with it. The office only, like every zone write of 40b.
+   * team with it. The office only, like every zone write of 40b, and with the users
+   * permission, since the team's managers change (04s S2).
    */
   @Post(':id/holder')
   @Roles(...MANAGERS)
+  @RequirePermission(Permission.USERS_MANAGE)
   @Idempotent()
   @HttpCode(HttpStatus.OK)
   changeHolder(
@@ -98,7 +97,7 @@ export class FieldZonesController {
     @Body(new ZodValidationPipe(changeZoneHolderSchema)) body: ChangeZoneHolderInput,
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<ZoneHolderChangeDto> {
-    return this.holders.change(id, body, user);
+    return this.zones.changeHolder(id, body, user);
   }
 
   @Delete(':id')

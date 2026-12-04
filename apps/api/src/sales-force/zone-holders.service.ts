@@ -1,22 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import {
-  type ChangeZoneHolderInput,
-  ErrorCode,
-  Role,
-  type ZoneHolderChangeDto,
-  ZoneKind,
-} from '@erp/shared';
+import { ErrorCode, Permission, Role, ZoneKind } from '@erp/shared';
 import { zoneCommuneCodes } from '@erp/shared/communes';
 import { AuditService } from '../audit/audit.service';
 import { type CurrentUserInfo } from '../auth/auth.types';
-import { ClockService } from '../clock/clock.service';
+import { requirePermission } from '../auth/permissions';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { type FieldZone } from '../generated/prisma/client';
-import { PrismaService, type Tx } from '../prisma/prisma.service';
+import { type Tx } from '../prisma/prisma.service';
 import { type MemberPlace, worksInPost, writeHolder } from './posts';
-import { lockZones } from './zone-locks';
-import { ZonesService } from './zones.service';
 
 /** Who may hold a post of each kind (the 40b rule for a zone's responsible). */
 const HOLDER_ROLES: Record<ZoneKind, readonly Role[]> = {
@@ -27,71 +19,119 @@ const HOLDER_ROLES: Record<ZoneKind, readonly Role[]> = {
 /** Who comes back to a vacant post when it is filled. */
 const FIELD_ROLES = [Role.SELLER, Role.PREVENDEUR, Role.LIVREUR, Role.SUPERVISOR] as const;
 
+export interface HolderChange {
+  previousHolderId: string | null;
+  movedUserIds: string[];
+}
+
 /**
- * Changing who holds a post (phase 41a, docs/domain.md "Postes"). In one transaction: the
- * new history row, the zone's cached `responsibleUserId`, and the team of the post moved
- * to the new holder, each step audited.
+ * Changing who holds a post (phase 41a, docs/domain.md "Postes"). In the caller's
+ * transaction: the new history row, the zone's cached `responsibleUserId`, the new holder of
+ * a city placed under the holder of its area, and the team of the post moved to the new
+ * holder, each step audited. The one path for every change of a zone's responsible: the
+ * holder change (POST /field-zones/:id/holder) and a zone edit that changes it.
  */
 @Injectable()
 export class ZoneHoldersService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly audit: AuditService,
-    private readonly clock: ClockService,
-    private readonly zones: ZonesService,
-  ) {}
+  constructor(private readonly audit: AuditService) {}
 
+  /**
+   * `zone` was read under `lockZones` in `tx`, as it is now except that its responsible is
+   * still the old holder (a zone edit has already written its other fields). `bumpVersion`:
+   * whether this write increments the zone's version (a zone edit already did).
+   */
   async change(
-    zoneId: string,
-    input: ChangeZoneHolderInput,
-    user: CurrentUserInfo,
-  ): Promise<ZoneHolderChangeDto> {
-    const at = this.clock.now();
-    const result = await this.prisma.db.$transaction(async (tx) => {
-      // Zone writes and user writes of the company queue on this lock (zone-locks.ts), so
-      // the post check and the cycle check below see a settled hierarchy.
-      await lockZones(tx);
-      const zone = await tx.fieldZone.findFirst({ where: { id: zoneId, deletedAt: null } });
-      if (!zone) throw new AppException(ErrorCode.NOT_FOUND, 'Zone not found');
-      const kind = zone.kind;
-      if (input.userId !== null) await this.checkHolder(tx, zone, kind, input.userId);
-      const previous = zone.responsibleUserId;
-      if (previous === input.userId) {
-        return { previousHolderId: previous, movedUserIds: [] as string[] };
-      }
+    tx: Tx,
+    zone: FieldZone,
+    userId: string | null,
+    at: Date,
+    actor: CurrentUserInfo,
+    reason: string | null,
+    { bumpVersion }: { bumpVersion: boolean },
+  ): Promise<HolderChange> {
+    const kind = zone.kind;
+    const previous = zone.responsibleUserId;
+    // The same holder again changes nothing, so it is not checked again.
+    if (previous === userId) return { previousHolderId: previous, movedUserIds: [] };
+    // The team follows the post: a re-parenting, guarded like the users screen (04s S2).
+    requirePermission(actor, Permission.USERS_MANAGE, {
+      message: 'Changing the holder of a post moves his team: it needs the users permission',
+    });
+    if (userId !== null) await this.checkHolder(tx, zone, kind, userId);
 
-      await writeHolder(tx, zone, input.userId, at, { setBy: user.id, reason: input.reason });
-      const after = await tx.fieldZone.update({
-        where: { id: zone.id },
-        data: { responsibleUserId: input.userId, version: { increment: 1 } },
-      });
+    const written = await writeHolder(tx, zone, userId, at, { setBy: actor.id, reason });
+    if (written.started) {
       await this.audit.log(tx, {
-        action: 'ZONE_HOLDER_CHANGED',
+        action: 'ZONE_HOLDER_HISTORY_STARTED',
         entity: 'FieldZone',
         entityId: zone.id,
-        before: { responsibleUserId: previous, version: zone.version },
         after: {
-          responsibleUserId: after.responsibleUserId,
-          version: after.version,
-          fromAt: at.toISOString(),
-          reason: input.reason,
+          userId: written.started.userId,
+          fromAt: written.started.fromAt.toISOString(),
+          reason: written.started.reason,
         },
       });
-
-      // A post that had a holder: his team follows the post. A vacant post being filled:
-      // its people come back from where the vacancy put them (see moveTeam).
-      const from = previous
-        ? { managerId: previous, refill: false }
-        : { managerId: await this.fallbackBoss(tx, zone, kind), refill: true };
-      const movedUserIds = await this.moveTeam(tx, zone, kind, from, input.userId);
-      return { previousHolderId: previous, movedUserIds };
+    }
+    const after = await tx.fieldZone.update({
+      where: { id: zone.id },
+      data: { responsibleUserId: userId, ...(bumpVersion ? { version: { increment: 1 } } : {}) },
     });
-    return {
-      zone: await this.zones.get(zoneId, user),
-      previousHolderId: result.previousHolderId,
-      fromAt: at.toISOString(),
-      movedUserIds: result.movedUserIds,
-    };
+    await this.audit.log(tx, {
+      action: 'ZONE_HOLDER_CHANGED',
+      entity: 'FieldZone',
+      entityId: zone.id,
+      before: { responsibleUserId: previous, version: zone.version },
+      after: {
+        responsibleUserId: after.responsibleUserId,
+        version: after.version,
+        fromAt: at.toISOString(),
+        reason,
+      },
+    });
+
+    if (userId !== null) await this.joinArea(tx, zone, kind, userId);
+    // A post that had a holder: his team follows the post. A vacant post being filled:
+    // its people come back from where the vacancy put them (see moveTeam).
+    const from = previous
+      ? { managerId: previous, refill: false }
+      : { managerId: await this.fallbackBoss(tx, zone, kind), refill: true };
+    const movedUserIds = await this.moveTeam(tx, zone, kind, from, userId);
+    return { previousHolderId: previous, movedUserIds };
+  }
+
+  /**
+   * The new superviseur of a city reports to the holder of its area (04q F3): the chef de
+   * zone frozen with his team's sales is then the holder of the area frozen with them. A
+   * vacant area, or a city without an area, leaves his manager as it is. Audited like a team
+   * move; the hierarchy rules apply (MANAGER_CYCLE).
+   */
+  private async joinArea(tx: Tx, zone: FieldZone, kind: ZoneKind, holderId: string) {
+    if (kind !== ZoneKind.CITY) return;
+    const areaHolder = await this.fallbackBoss(tx, zone, kind);
+    if (!areaHolder || areaHolder === holderId) return;
+    const holder = await tx.user.findUniqueOrThrow({
+      where: { id: holderId },
+      select: { role: true, managerId: true },
+    });
+    if (holder.role !== Role.SUPERVISOR || holder.managerId === areaHolder) return;
+    if (await this.underAny(tx, [holderId], areaHolder)) {
+      throw new AppException(
+        ErrorCode.MANAGER_CYCLE,
+        "The area's holder is in the new holder's team",
+        {
+          userId: holderId,
+          managerId: areaHolder,
+        },
+      );
+    }
+    await tx.user.update({ where: { id: holderId }, data: { managerId: areaHolder } });
+    await this.audit.log(tx, {
+      action: 'USER_MANAGER_MOVED',
+      entity: 'User',
+      entityId: holderId,
+      before: { managerId: holder.managerId },
+      after: { managerId: areaHolder, zoneId: zone.parentZoneId },
+    });
   }
 
   /** A live user of a role that may hold this kind of post, holding no other post of it. */
@@ -174,10 +214,7 @@ export class ZoneHoldersService {
       childIds: new Set(live.filter((z) => z.parentZoneId === zone.id).map((z) => z.id)),
       cover: new Set(zoneCommuneCodes(zone)),
       holderHasOtherPost:
-        from.refill ||
-        live.some(
-          (z) => z.responsibleUserId === from.managerId && z.kind === kind && z.id !== zone.id,
-        ),
+        from.refill || live.some((z) => z.responsibleUserId === from.managerId && z.id !== zone.id),
     };
     const placeOf = (userId: string): MemberPlace => {
       const a = assignments.find((x) => x.userId === userId);

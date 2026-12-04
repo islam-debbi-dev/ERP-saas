@@ -550,7 +550,7 @@ describe('posts QA (phase 41a)', () => {
 
   // ------------------------------------------------------------------ rights
 
-  it('every role but the owner and the managers is refused the holder change', async () => {
+  it('every role but the owner and the managers with USERS_MANAGE is refused the holder change', async () => {
     const sup = await member('SUPERVISOR');
     const city = await zone({ kind: 'CITY', communeCodes: [3519], responsibleUserId: null });
     const roles: Role[] = [
@@ -567,7 +567,12 @@ describe('posts QA (phase 41a)', () => {
       expect([role, res.status]).toEqual([role, 403]);
     }
     expect(await historyOf(city.id)).toEqual([]);
+    // A manager also needs USERS_MANAGE (phase 41a fix, 04s S2).
     const manager = await member('MANAGER');
+    await change(city.id, sup.id, manager).expect(403);
+    await tamper(
+      t,
+    )`UPDATE users SET "permissionGrants" = ARRAY['USERS_MANAGE'] WHERE id = ${manager.id}::uuid`;
     await change(city.id, sup.id, manager).expect(200);
   });
 });

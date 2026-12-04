@@ -420,7 +420,7 @@ describe('posts and their holders (phase 41a)', () => {
       expect(await historyOf(c.id)).toHaveLength(1);
     });
 
-    it('is for the owner and managers only (the 40b rights on zones)', async () => {
+    it('is for the owner, and managers with USERS_MANAGE (the 40b rights on zones)', async () => {
       const sup = await member('SUPERVISOR', chef.id);
       // A city inside an area of the chef de zone: he still may not change its holder.
       const est = await zone({
@@ -440,6 +440,11 @@ describe('posts and their holders (phase 41a)', () => {
       await change(z.id, { userId: sup.id }, supA).expect(403);
       const seller = await member('SELLER', supA.id);
       await change(z.id, { userId: sup.id }, seller).expect(403);
+      // A manager also needs USERS_MANAGE: the team's managers change (phase 41a fix, 04s S2).
+      await change(z.id, { userId: sup.id }, manager).expect(403);
+      await tamper(
+        t,
+      )`UPDATE users SET "permissionGrants" = ARRAY['USERS_MANAGE'] WHERE id = ${manager.id}::uuid`;
       await change(z.id, { userId: sup.id }, manager).expect(200);
       await change(z.id, { userId: null }, d).expect(200);
     });
