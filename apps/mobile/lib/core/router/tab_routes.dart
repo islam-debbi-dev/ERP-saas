@@ -16,6 +16,10 @@ import '../../features/delivery/ui/my_deliveries_screen.dart';
 import '../../features/delivery/ui/order_delivery_screen.dart';
 import '../../features/inventory/ui/inventories_screen.dart';
 import '../../features/inventory/ui/inventory_count_screen.dart';
+import '../../features/leads/ui/area_team_screen.dart';
+import '../../features/leads/ui/clients_without_commune_screen.dart';
+import '../../features/leads/ui/lead_home_screen.dart';
+import '../../features/leads/ui/member_screen.dart';
 import '../../features/main_screen/ui/placeholder_tab.dart';
 import '../../features/objectives/ui/objectives_screen.dart';
 import '../../features/objectives/ui/team_objectives_screen.dart';
@@ -92,6 +96,23 @@ Widget tabPage(RoleTab tab) {
     return TeamScreen(
       onOpenMember: (context, member, date) =>
           context.push('$p/${member.seller.id}?date=$date'),
+    );
+  }
+  if (p == '/supervisor/home' || p == '/area/home') {
+    return LeadHomeScreen(
+      onOpenMember: (context, id, period) =>
+          context.push('$p/member/$id?period=$period'),
+      onOpenOrdersToAssign: p == '/supervisor/home'
+          ? (context) => context.go('/supervisor/orders')
+          : null,
+      onOpenClientsWithoutCommune: p == '/supervisor/home'
+          ? (context) => context.push('$p/clients-without-commune')
+          : null,
+    );
+  }
+  if (p == '/area/team') {
+    return AreaTeamScreen(
+      onOpenMember: (context, id) => context.push('$p/$id'),
     );
   }
   if (p == '/supervisor/orders') return TeamOrdersScreen(tabPath: p);
@@ -189,6 +210,17 @@ List<RouteBase> tabSubRoutes(RoleTab tab) {
       ),
     ];
   }
+  if (tab.path == '/supervisor/home') {
+    return [
+      _memberRoute('member/:userId'),
+      GoRoute(
+        path: 'clients-without-commune',
+        builder: (_, _) => const ClientsWithoutCommuneScreen(),
+      ),
+    ];
+  }
+  if (tab.path == '/area/home') return [_memberRoute('member/:userId')];
+  if (tab.path == '/area/team') return [_memberRoute(':userId')];
   if (tab.path == '/supervisor/controls') {
     return [
       // The team's client map: a sub-page (the bottom bar hides), GEO_CHECK
@@ -257,6 +289,15 @@ List<RouteBase> tabSubRoutes(RoleTab tab) {
   }
   return const [];
 }
+
+/// A member's page under a lead's tab (`?period=` keeps the home's month).
+GoRoute _memberRoute(String path) => GoRoute(
+  path: path,
+  builder: (_, state) => MemberScreen(
+    userId: state.pathParameters['userId']!,
+    period: state.uri.queryParameters['period'],
+  ),
+);
 
 /// A chargement / déchargement under a list: `[list]/new` (`?truck=` picks
 /// the truck; `?type=UNLOAD&rest=1` is the evening déchargement of its rest), `[list]/:transferId` and its `edit`. Every screen needs

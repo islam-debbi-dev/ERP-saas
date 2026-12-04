@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orvynt_starter/core/di/dependency_injection.dart';
 import 'package:orvynt_starter/core/models/auth_user.dart';
 import 'package:orvynt_starter/core/models/erp_codes.dart';
 import 'package:orvynt_starter/core/router/role_screens.dart';
@@ -7,6 +8,7 @@ import 'package:orvynt_starter/core/router/tab_routes.dart';
 import 'package:orvynt_starter/features/account/ui/account_screen.dart';
 
 import '../../helpers/pump_app.dart';
+import '../../features/leads/lead_api.dart';
 
 /// The home of each field role (phase 40g) and the pré-vendeur's limits as
 /// the phone shows them.
@@ -26,6 +28,11 @@ void main() {
     ]) {
       testWidgets('[$locale] $name lands on Accueil', (tester) async {
         final home = RoleScreens.visibleTabsFor(user).first;
+        // The Accueil tab is the lead home (task 04): it reads /stats/home.
+        LeadApi(
+          home: name == 'supervisor' ? teamHome() : areaHome(),
+        ).register();
+        addTearDown(getIt.reset);
         await pumpScreen(tester, tabPage(home), locale: locale, user: user);
         final word = locale == 'ar' ? 'الرئيسية' : 'Accueil';
         expect(find.text(word), findsWidgets);

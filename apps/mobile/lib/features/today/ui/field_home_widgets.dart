@@ -10,6 +10,7 @@ import '../../../core/di/dependency_injection.dart';
 import '../../../core/helpers/algiers_day.dart';
 import '../../../core/helpers/money.dart';
 import '../../../core/localization/tr.dart';
+import '../../../core/network/api_result.dart';
 import '../../../core/paging/load_cubit.dart';
 import '../../main_screen/ui/widgets/custom_bottom_navigation.dart';
 import '../../routes/data/route_days.dart';
@@ -544,10 +545,24 @@ class SectionFailed extends StatelessWidget {
 /// The stops of a date other than today, in order, with their status chips.
 /// A past day is read only (nothing to tap); a future day opens the client.
 class DayStopsView extends StatelessWidget {
-  const DayStopsView({super.key, required this.strip, this.onOpenClient});
+  const DayStopsView({
+    super.key,
+    required this.strip,
+    this.onOpenClient,
+    this.loader,
+    this.noRouteMessageKey = 'home.no_route_message',
+  });
 
   final StripDay strip;
+
+  /// What a day without a route says (a lead reads a member's day).
+  final String noRouteMessageKey;
   final void Function(String clientId)? onOpenClient;
+
+  /// Reads the stops of the day's routes; the caller's own days
+  /// (`/me/routes/:id/days/:date`) when null. A lead passes the member's
+  /// (`/routes/:id/days/:date`).
+  final Future<ApiResult<List<RouteDayView>>> Function(RouteDay day)? loader;
 
   @override
   Widget build(BuildContext context) {
@@ -559,14 +574,14 @@ class DayStopsView extends StatelessWidget {
           AppEmptyState(
             icon: Icons.event_busy_outlined,
             title: context.tr('home.no_route_title'),
-            message: context.tr('home.no_route_message'),
+            message: context.tr(noRouteMessageKey),
           ),
         ],
       );
     }
     return BlocProvider(
       create: (_) => LoadCubit<List<RouteDayView>>(
-        () => getIt<FieldHomeRepository>().stopsOf(day),
+        () => (loader ?? getIt<FieldHomeRepository>().stopsOf)(day),
       )..load(),
       child:
           BlocBuilder<
@@ -598,6 +613,7 @@ class _DayList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final past = strip.kind == DayKind.past;
+    final today = strip.kind == DayKind.today;
     return ListView(
       key: const Key('day-list'),
       padding: EdgeInsetsDirectional.fromSTEB(
@@ -607,10 +623,11 @@ class _DayList extends StatelessWidget {
         CustomBottomNavigation.listEnd(context),
       ),
       children: [
-        _DayNote(past: past),
+        // Today (a lead's view of a member) needs no note.
+        if (!today) _DayNote(past: past),
         for (final v in views) ...[
           AppSpacing.gapMd,
-          _DayRouteHeader(view: v, past: past),
+          _DayRouteHeader(view: v, past: past || today),
           for (final s in v.stops) ...[
             AppSpacing.gapSm,
             DayStopTile(stop: s, onOpenClient: onOpenClient),
