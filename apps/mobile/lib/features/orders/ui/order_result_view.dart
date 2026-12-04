@@ -119,6 +119,7 @@ class _OrderResultViewState extends State<OrderResultView> {
               ],
             ),
           ),
+          if (o.isConfirmed) ...[AppSpacing.gapMd, OrderDeliveryNote(order: o)],
           AppSpacing.gapMd,
           for (final l in o.lines)
             Padding(
@@ -162,6 +163,63 @@ class _OrderResultViewState extends State<OrderResultView> {
             estimated: false,
           ),
           ...widget.actions,
+        ],
+      ),
+    );
+  }
+}
+
+/// When and by whom a confirmed commande will be delivered (phase 40g),
+/// from the OrderDto: the API set the date (next working day) and the
+/// livreur (the driver of the pré-vendeur's linked truck), or left it to
+/// assign. The app only writes them; the date stays left to right.
+class OrderDeliveryNote extends StatelessWidget {
+  const OrderDeliveryNote({super.key, required this.order});
+
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = order;
+    final date = o.requestedDate == null
+        ? null
+        : Money.ltr(AlgiersDay.display(o.requestedDate!));
+    final suffix = date == null ? '_no_date' : '';
+    final String text;
+    if (o.livreur != null) {
+      text = context.tr(
+        'order.delivery_by$suffix',
+        args: {'date': ?date, 'livreur': o.livreur!.fullName},
+      );
+    } else if (o.deliveryVehicle != null && !o.toAssign) {
+      text = context.tr(
+        'order.delivery_truck$suffix',
+        args: {'date': ?date, 'truck': o.deliveryVehicle!.label},
+      );
+    } else {
+      text = context.tr('order.delivery_assign$suffix', args: {'date': ?date});
+    }
+    final assign = o.livreur == null && o.deliveryVehicle == null;
+    return AppCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            assign
+                ? Icons.person_search_outlined
+                : Icons.local_shipping_outlined,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          AppSpacing.gapMd,
+          Expanded(
+            child: Text(
+              text,
+              key: const Key('order-delivery'),
+              style: AppTextStyles.bodyLarge.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
         ],
       ),
     );

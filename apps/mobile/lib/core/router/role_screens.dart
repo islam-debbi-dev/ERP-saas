@@ -66,6 +66,31 @@ class RoleScreens {
         icon: Icons.more_horiz,
       ),
     ],
+    // Like the vendeur, without the truck and the sell tabs: he takes
+    // commandes only (phase 40g).
+    Role.prevendeur: [
+      RoleTab(
+        path: '/prevendeur/today',
+        labelKey: 'tabs.today',
+        icon: Icons.today_outlined,
+      ),
+      RoleTab(
+        path: '/prevendeur/clients',
+        labelKey: 'tabs.clients',
+        icon: Icons.people_alt_outlined,
+      ),
+      RoleTab(
+        path: '/prevendeur/orders',
+        labelKey: 'tabs.orders',
+        icon: Icons.receipt_long_outlined,
+        feature: Feature.tournees,
+      ),
+      RoleTab(
+        path: '/prevendeur/more',
+        labelKey: 'tabs.more',
+        icon: Icons.more_horiz,
+      ),
+    ],
     Role.livreur: [
       RoleTab(
         path: '/livreur/deliveries',
@@ -90,6 +115,12 @@ class RoleScreens {
     ],
     Role.supervisor: [
       RoleTab(
+        path: '/supervisor/home',
+        labelKey: 'tabs.home',
+        icon: Icons.space_dashboard_outlined,
+        feature: Feature.distributionStats,
+      ),
+      RoleTab(
         path: '/supervisor/team',
         labelKey: 'tabs.team',
         icon: Icons.groups_outlined,
@@ -108,6 +139,24 @@ class RoleScreens {
       ),
       RoleTab(
         path: '/supervisor/more',
+        labelKey: 'tabs.more',
+        icon: Icons.more_horiz,
+      ),
+    ],
+    Role.areaManager: [
+      RoleTab(
+        path: '/area/home',
+        labelKey: 'tabs.home',
+        icon: Icons.space_dashboard_outlined,
+        feature: Feature.distributionStats,
+      ),
+      RoleTab(
+        path: '/area/team',
+        labelKey: 'tabs.team',
+        icon: Icons.groups_outlined,
+      ),
+      RoleTab(
+        path: '/area/more',
         labelKey: 'tabs.more',
         icon: Icons.more_horiz,
       ),

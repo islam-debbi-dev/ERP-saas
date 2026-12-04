@@ -14,6 +14,7 @@ import '../../../core/paging/load_cubit.dart';
 import '../../../core/router/tab_badges.dart';
 import '../../../core/session/session_cubit.dart';
 import '../../orders/data/models/order.dart';
+import '../data/day_deliveries.dart' as day_api;
 import '../data/deliveries_repository.dart';
 import '../logic/delivery_groups.dart';
 import 'deliveries_map.dart';
@@ -157,7 +158,22 @@ class _DeliveriesList extends StatelessWidget {
   final Future<void> Function(OrderSummary order)? onOpenOrder;
 
   @override
-  Widget build(BuildContext context) => RefreshIndicator(
+  Widget build(BuildContext context) {
+    final day = board.day;
+    if (day != null && (day.groups.isNotEmpty || !board.isEmpty)) {
+      return RefreshIndicator(
+        onRefresh: onRefresh,
+        child: DayDeliveriesList(
+          board: board,
+          day: day,
+          onOpenOrder: onOpenOrder,
+        ),
+      );
+    }
+    return _byClient(context);
+  }
+
+  Widget _byClient(BuildContext context) => RefreshIndicator(
     onRefresh: onRefresh,
     child: board.isEmpty
         ? ListView(
@@ -355,6 +371,261 @@ class DeliveryTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Today's deliveries as `GET /me/deliveries` groups them (phase 40g): late
+/// ones first, then one group per pré-vendeur with his clients in route
+/// order, then the others and the undated ones. Each confirmed order keeps
+/// its phase 39 tile (short stock, open to deliver); one delivered today
+/// says so and opens nothing. Confirmed orders of another date follow under
+/// "Autres commandes à livrer", grouped by client as before.
+class DayDeliveriesList extends StatelessWidget {
+  const DayDeliveriesList({
+    super.key,
+    required this.board,
+    required this.day,
+    this.onOpenOrder,
+  });
+
+  final DeliveriesBoard board;
+  final day_api.DayDeliveries day;
+  final Future<void> Function(OrderSummary order)? onOpenOrder;
+
+  @override
+  Widget build(BuildContext context) {
+    final summaries = {
+      for (final g in board.groups)
+        for (final o in g.orders) o.id: o,
+    };
+    final inDay = {
+      for (final g in day.groups)
+        for (final o in g.orders) o.id,
+    };
+    final others = [
+      for (final g in board.groups)
+        if (g.orders.any((o) => !inDay.contains(o.id)))
+          DeliveryGroup(
+            clientId: g.clientId,
+            clientName: g.clientName,
+            stop: g.stop,
+            orders: [
+              for (final o in g.orders)
+                if (!inDay.contains(o.id)) o,
+            ],
+          ),
+    ];
+    return ListView(
+      key: const Key('deliveries-day'),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        CustomBottomNavigation.listEnd(context),
+      ),
+      children: [
+        Text(
+          context.tr(
+            'delivery.day_summary',
+            args: {'delivered': day.deliveredCount, 'count': day.orderCount},
+          ),
+          style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w600),
+        ),
+        for (var i = 0; i < day.groups.length; i++) ...[
+          AppSpacing.gapLg,
+          DeliveryDayGroupHeader(key: Key('dgroup-$i'), group: day.groups[i]),
+          for (final o in day.groups[i].orders) ...[
+            AppSpacing.gapSm,
+            _DayOrderTile(
+              key: Key('dorder-${o.id}'),
+              order: o,
+              summary: summaries[o.id],
+              onOpenOrder: onOpenOrder,
+            ),
+          ],
+        ],
+        if (others.isNotEmpty) ...[
+          AppSpacing.gapXl,
+          Text(
+            context.tr('delivery.others_title'),
+            key: const Key('deliveries-others'),
+            style: AppTextStyles.h3,
+          ),
+          AppSpacing.gapMd,
+          for (final g in others) ...[
+            DeliveryGroupHeader(group: g),
+            for (final o in g.orders) ...[
+              DeliveryTile(
+                order: o,
+                onTap: onOpenOrder == null ? null : () => onOpenOrder!(o),
+              ),
+              AppSpacing.gapSm,
+            ],
+            AppSpacing.gapSm,
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+/// A group of `/me/deliveries`: the pré-vendeur, "En retard" or "Sans
+/// date", its count and total (the API's).
+class DeliveryDayGroupHeader extends StatelessWidget {
+  const DeliveryDayGroupHeader({super.key, required this.group});
+
+  final day_api.DeliveryGroup group;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = group;
+    final name = g.preVendeur?.fullName;
+    final kind = g.late
+        ? context.tr('delivery.group_late')
+        : g.undated
+        ? context.tr('delivery.group_undated')
+        : null;
+    final title = kind == null
+        ? (name ?? context.tr('delivery.group_others'))
+        : (name == null ? kind : '$kind · $name');
+    final icon = g.late
+        ? Icons.schedule
+        : g.undated
+        ? Icons.event_busy_outlined
+        : name == null
+        ? Icons.inventory_2_outlined
+        : Icons.person_outline;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          icon,
+          key: g.late ? const Key('dgroup-late') : null,
+          color: g.late ? AppColors.error : context.textMain,
+        ),
+        AppSpacing.gapSm,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                key: const Key('dgroup-title'),
+                style: AppTextStyles.h3,
+              ),
+              Wrap(
+                spacing: AppSpacing.sm,
+                children: [
+                  Text(
+                    context.tr(
+                      'delivery.group_count',
+                      args: {'count': g.orderCount},
+                    ),
+                    style: AppTextStyles.body.copyWith(
+                      color: context.textMuted,
+                    ),
+                  ),
+                  AmountText(g.totalTtc, style: AppTextStyles.body),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// An order of a group, its place in the pré-vendeur's route first.
+class _DayOrderTile extends StatelessWidget {
+  const _DayOrderTile({
+    super.key,
+    required this.order,
+    this.summary,
+    this.onOpenOrder,
+  });
+
+  final day_api.DeliveryOrder order;
+
+  /// The phase 39 row of this order (confirmed, on the board); null for one
+  /// delivered today.
+  final OrderSummary? summary;
+  final Future<void> Function(OrderSummary order)? onOpenOrder;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final o = order;
+    final client = [
+      o.client.name,
+      if (o.client.commune != null && o.client.commune!.isNotEmpty)
+        o.client.commune!,
+    ].join(' · ');
+    final s = summary;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.md),
+          child: CircleAvatar(
+            radius: 16,
+            backgroundColor: scheme.primary.withValues(alpha: 0.12),
+            child: o.position == null
+                ? Icon(Icons.more_horiz, size: 18, color: scheme.primary)
+                : Text(
+                    '${o.position}',
+                    style: AppTextStyles.body.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+          ),
+        ),
+        AppSpacing.gapSm,
+        Expanded(
+          child: s != null && !o.delivered
+              ? DeliveryTile(
+                  order: s,
+                  detail: client,
+                  onTap: onOpenOrder == null ? null : () => onOpenOrder!(s),
+                )
+              : AppCard(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        o.number ?? context.tr('order.no_number'),
+                        textDirection: TextDirection.ltr,
+                        style: AppTextStyles.body.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(client, style: AppTextStyles.body),
+                      if (o.delivered)
+                        Row(
+                          key: Key('delivered-${o.id}'),
+                          children: [
+                            const Icon(
+                              Icons.check_circle_outline,
+                              size: 18,
+                              color: AppColors.success,
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Text(
+                              context.tr('delivery.delivered'),
+                              style: AppTextStyles.body.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+        ),
+      ],
     );
   }
 }

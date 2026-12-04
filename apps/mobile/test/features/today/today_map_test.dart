@@ -8,6 +8,7 @@ import 'package:orvynt_starter/core/map/client_marker.dart';
 import 'package:orvynt_starter/core/map/map_list_toggle.dart';
 import 'package:orvynt_starter/core/network/api_client.dart';
 import 'package:orvynt_starter/features/today/data/models/today.dart';
+import 'package:orvynt_starter/features/today/data/field_home_repository.dart';
 import 'package:orvynt_starter/features/today/data/repo/today_repository.dart';
 import 'package:orvynt_starter/features/today/ui/today_map.dart';
 import 'package:orvynt_starter/features/today/ui/today_screen.dart';
@@ -98,6 +99,9 @@ void main() {
     adapter = FakeAdapter(
       (o) => o.path == '/clients/map'
           ? FakeReply(200, mapJson)
+          // Phase 40g: the home also reads the strip's dated routes.
+          : o.path == '/me/routes'
+          ? const FakeReply(200, {'items': <Object>[], 'nextCursor': null})
           : FakeReply(200, _day),
     );
     final api = ApiClient(
@@ -105,6 +109,7 @@ void main() {
         ..httpClientAdapter = adapter,
     );
     getIt.registerSingleton<TodayRepository>(TodayRepository(api));
+    getIt.registerSingleton<FieldHomeRepository>(FieldHomeRepository.of(api));
     getIt.registerSingleton<ClientMapRepository>(ClientMapRepository(api));
   });
   tearDown(() => getIt.reset());

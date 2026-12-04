@@ -13,12 +13,19 @@ const _defaults = {
   'LIVREUR': <String>[],
   'SUPERVISOR': <String>[],
   'STOREKEEPER': ['STOCK_COUNT', 'STOCK_TRANSFER', 'PURCHASES_CREATE'],
+  'PREVENDEUR': ['CLIENTS_CREATE', 'CLIENTS_EDIT', 'TARGETS_VIEW'],
+  'AREA_MANAGER': ['TARGETS_VIEW', 'TARGETS_EDIT'],
 };
 
 AuthUser user(
   String role, {
   List<String>? permissions,
-  List<String> features = const ['MOBILE_APP', 'WAREHOUSES', 'TOURNEES'],
+  List<String> features = const [
+    'MOBILE_APP',
+    'WAREHOUSES',
+    'TOURNEES',
+    'DISTRIBUTION_STATS',
+  ],
 }) => AuthUser(
   id: 'u',
   fullName: 'U',
@@ -50,6 +57,7 @@ void main() {
         '/livreur/more',
       ]);
       expect(paths(user('SUPERVISOR')), [
+        '/supervisor/home',
         '/supervisor/team',
         '/supervisor/orders',
         '/supervisor/controls',
@@ -61,7 +69,75 @@ void main() {
         '/storekeeper/inventory',
         '/storekeeper/more',
       ]);
+      expect(paths(user('PREVENDEUR')), [
+        '/prevendeur/today',
+        '/prevendeur/clients',
+        '/prevendeur/orders',
+        '/prevendeur/more',
+      ]);
+      expect(paths(user('AREA_MANAGER')), [
+        '/area/home',
+        '/area/team',
+        '/area/more',
+      ]);
     });
+
+    test('the pré-vendeur and the chef de zone are field roles', () {
+      expect(user('PREVENDEUR').isFieldRole, isTrue);
+      expect(user('AREA_MANAGER').isFieldRole, isTrue);
+      expect(user('OWNER').isFieldRole, isFalse);
+    });
+
+    test('a pré-vendeur has no truck, no sell tab and no versement', () {
+      // Even if a grant slipped through, the app never offers them: the
+      // API refuses them to a pré-vendeur (ROLE_FORBIDDEN_PERMISSIONS).
+      final pre = user(
+        'PREVENDEUR',
+        permissions: const [
+          'SALES_CREATE',
+          'PAYMENTS_CREATE',
+          'STOCK_TRANSFER',
+        ],
+      );
+      expect(pre.can('SALES_CREATE'), isFalse);
+      expect(pre.can('PAYMENTS_CREATE'), isFalse);
+      expect(pre.can('STOCK_TRANSFER'), isFalse);
+      expect(pre.can('CLIENTS_CREATE'), isFalse);
+      expect(user('PREVENDEUR').can('CLIENTS_CREATE'), isTrue);
+      final all = RoleScreens.allTabsFor('PREVENDEUR').map((t) => t.path);
+      expect(all.where((p) => p.contains('truck')), isEmpty);
+      expect(all.where((p) => p.contains('sell')), isEmpty);
+      expect(user('PREVENDEUR').canTakeOrders, isTrue);
+    });
+
+    test('without the statistics module the homes hide', () {
+      const f = ['MOBILE_APP', 'TOURNEES'];
+      expect(
+        RoleScreens.homeFor(user('SUPERVISOR', features: f)),
+        '/supervisor/team',
+      );
+      expect(
+        RoleScreens.homeFor(user('AREA_MANAGER', features: f)),
+        '/area/team',
+      );
+      expect(
+        RoleScreens.allows(user('AREA_MANAGER', features: f), '/area/home'),
+        isFalse,
+      );
+    });
+
+    test(
+      'a pré-vendeur without TOURNEES keeps Aujourd\'hui, Clients, Plus',
+      () {
+        final pre = user('PREVENDEUR', features: const ['MOBILE_APP']);
+        expect(paths(pre), [
+          '/prevendeur/today',
+          '/prevendeur/clients',
+          '/prevendeur/more',
+        ]);
+        expect(pre.canTakeOrders, isFalse);
+      },
+    );
 
     test('a revoked permission hides its tab', () {
       final seller = user('SELLER', permissions: const ['PAYMENTS_CREATE']);
@@ -95,7 +171,10 @@ void main() {
 
     test('home is the first visible tab', () {
       expect(RoleScreens.homeFor(user('SELLER')), '/seller/today');
+      expect(RoleScreens.homeFor(user('PREVENDEUR')), '/prevendeur/today');
       expect(RoleScreens.homeFor(user('LIVREUR')), '/livreur/deliveries');
+      expect(RoleScreens.homeFor(user('SUPERVISOR')), '/supervisor/home');
+      expect(RoleScreens.homeFor(user('AREA_MANAGER')), '/area/home');
       final mag = user(
         'STOREKEEPER',
         permissions: const [],
@@ -115,6 +194,23 @@ void main() {
       final s = SessionState.signedIn(user('LIVREUR'));
       expect(sessionRedirect(s, Routes.home), '/livreur/deliveries');
       expect(sessionRedirect(s, Routes.login), '/livreur/deliveries');
+    });
+
+    test('the new roles cannot open another role\'s screens', () {
+      final pre = SessionState.signedIn(user('PREVENDEUR'));
+      expect(sessionRedirect(pre, '/seller/sell'), '/prevendeur/today');
+      expect(sessionRedirect(pre, '/seller/truck'), '/prevendeur/today');
+      expect(sessionRedirect(pre, '/area/home'), '/prevendeur/today');
+      expect(sessionRedirect(pre, '/prevendeur/clients/c1'), isNull);
+      final area = SessionState.signedIn(user('AREA_MANAGER'));
+      expect(sessionRedirect(area, '/supervisor/home'), '/area/home');
+      expect(sessionRedirect(area, '/prevendeur/orders'), '/area/home');
+      expect(sessionRedirect(area, '/area/team/u1'), isNull);
+      final sup = SessionState.signedIn(user('SUPERVISOR'));
+      expect(sessionRedirect(sup, '/area/home'), '/supervisor/home');
+      expect(sessionRedirect(sup, '/supervisor/home'), isNull);
+      final seller = SessionState.signedIn(user('SELLER'));
+      expect(sessionRedirect(seller, '/prevendeur/today'), '/seller/today');
     });
 
     test('a deep link to another role is refused', () {
@@ -150,7 +246,9 @@ void main() {
     test('only order-taking roles take orders', () {
       expect(user('SELLER').canTakeOrders, isTrue);
       expect(user('SUPERVISOR').canTakeOrders, isTrue);
+      expect(user('PREVENDEUR').canTakeOrders, isTrue);
       expect(user('LIVREUR').canTakeOrders, isFalse);
+      expect(user('AREA_MANAGER').canTakeOrders, isFalse);
       expect(
         user('SELLER', features: const ['MOBILE_APP']).canTakeOrders,
         isFalse,

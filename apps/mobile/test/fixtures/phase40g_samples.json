@@ -1,0 +1,2326 @@
+{
+ "_about": "Copied from phase 40g task 01 (01-samples.json): API answers of seeded test data of apps/api/test/app-40g.int-spec.ts, no real data. Clock 2027-03-10.",
+ "vendeur.today": {
+  "request": "GET /me/today",
+  "response": {
+   "day": "2027-03-10",
+   "weekday": 3,
+   "vehicle": {
+    "id": "14fe654a-52fe-4fc1-b423-286197f0df4d",
+    "code": null,
+    "name": "Camion 16",
+    "wilayaCode": null
+   },
+   "routes": [
+    {
+     "id": "069c86bb-f6fb-4c92-b80f-0ebabacd7bd2",
+     "name": "Route 19",
+     "segment": {
+      "id": "979a4591-bf64-492d-8187-7edde60726c2",
+      "code": "DET",
+      "name": "Détail"
+     }
+    }
+   ],
+   "stops": [
+    {
+     "routeId": "069c86bb-f6fb-4c92-b80f-0ebabacd7bd2",
+     "position": 1,
+     "client": {
+      "id": "bdae5a9b-86b1-4a51-b6bd-26b53de25a00",
+      "code": "KQ12",
+      "name": "Client 1",
+      "phone": null,
+      "address": null,
+      "commune": "M'Sila",
+      "lat": 35.700001,
+      "lng": 4.540001
+     },
+     "balance": "5712.00",
+     "lastVisit": {
+      "id": "aed595c6-1b42-4b9a-a4ae-e0ef7e340827",
+      "outcome": "NO_SALE",
+      "reason": "CLOSED",
+      "startedAt": "2027-03-10T09:00:00.000Z"
+     },
+     "lastSale": {
+      "id": "b651b0f5-56b6-4adc-a715-899c29ee572f",
+      "number": "BL-2026-000001",
+      "totalTtc": "5712.00",
+      "validatedAt": "2027-03-09T09:00:00.000Z"
+     },
+     "visitedToday": true,
+     "today": {
+      "saleId": null,
+      "orderId": null,
+      "paymentId": null
+     }
+    },
+    {
+     "routeId": "069c86bb-f6fb-4c92-b80f-0ebabacd7bd2",
+     "position": 2,
+     "client": {
+      "id": "afab7d16-b83a-4f7e-87ef-dcef2442ad59",
+      "code": "KQ13",
+      "name": "Client 2",
+      "phone": null,
+      "address": null,
+      "commune": "M'Sila",
+      "lat": null,
+      "lng": null
+     },
+     "balance": "5712.00",
+     "lastVisit": {
+      "id": "f5ea8f35-6fff-4f4f-9275-1770d47c4ae8",
+      "outcome": "SALE",
+      "reason": null,
+      "startedAt": "2027-03-10T10:00:00.000Z"
+     },
+     "lastSale": {
+      "id": "27ed5d58-2018-40aa-a7cd-86d4a9b1c671",
+      "number": "BL-2026-000002",
+      "totalTtc": "5712.00",
+      "validatedAt": "2027-03-10T09:00:00.000Z"
+     },
+     "visitedToday": true,
+     "today": {
+      "saleId": "27ed5d58-2018-40aa-a7cd-86d4a9b1c671",
+      "orderId": null,
+      "paymentId": null
+     }
+    }
+   ],
+   "planned": 2,
+   "visited": 2
+  }
+ },
+ "vendeur.routes": {
+  "request": "GET /me/routes?from=2027-03-03&to=2027-03-17",
+  "response": {
+   "items": [
+    {
+     "date": "2027-03-17",
+     "weekday": 3,
+     "planned": 2,
+     "visited": 0,
+     "productive": 0,
+     "routes": [
+      {
+       "id": "069c86bb-f6fb-4c92-b80f-0ebabacd7bd2",
+       "name": "Route 19",
+       "segment": {
+        "id": "979a4591-bf64-492d-8187-7edde60726c2",
+        "code": "DET",
+        "name": "Détail"
+       },
+       "planned": 2,
+       "visited": 0,
+       "productive": 0
+      }
+     ]
+    },
+    {
+     "date": "2027-03-16",
+     "weekday": 2,
+     "planned": 2,
+     "visited": 0,
+     "productive": 0,
+     "routes": [
+      {
+       "id": "069c86bb-f6fb-4c92-b80f-0ebabacd7bd2",
+       "name": "Route 19",
+       "segment": {
+        "id": "979a4591-bf64-492d-8187-7edde60726c2",
+        "code": "DET",
+        "name": "Détail"
+       },
+       "planned": 2,
+       "visited": 0,
+       "productive": 0
+      }
+     ]
+    },
+    {
+     "date": "2027-03-10",
+     "weekday": 3,
+     "planned": 2,
+     "visited": 2,
+     "productive": 1,
+     "routes": [
+      {
+       "id": "069c86bb-f6fb-4c92-b80f-0ebabacd7bd2",
+       "name": "Route 19",
+       "segment": {
+        "id": "979a4591-bf64-492d-8187-7edde60726c2",
+        "code": "DET",
+        "name": "Détail"
+       },
+       "planned": 2,
+       "visited": 2,
+       "productive": 1
+      }
+     ]
+    },
+    {
+     "date": "2027-03-09",
+     "weekday": 2,
+     "planned": 2,
+     "visited": 0,
+     "productive": 0,
+     "routes": [
+      {
+       "id": "069c86bb-f6fb-4c92-b80f-0ebabacd7bd2",
+       "name": "Route 19",
+       "segment": {
+        "id": "979a4591-bf64-492d-8187-7edde60726c2",
+        "code": "DET",
+        "name": "Détail"
+       },
+       "planned": 2,
+       "visited": 0,
+       "productive": 0
+      }
+     ]
+    },
+    {
+     "date": "2027-03-03",
+     "weekday": 3,
+     "planned": 2,
+     "visited": 0,
+     "productive": 0,
+     "routes": [
+      {
+       "id": "069c86bb-f6fb-4c92-b80f-0ebabacd7bd2",
+       "name": "Route 19",
+       "segment": {
+        "id": "979a4591-bf64-492d-8187-7edde60726c2",
+        "code": "DET",
+        "name": "Détail"
+       },
+       "planned": 2,
+       "visited": 0,
+       "productive": 0
+      }
+     ]
+    }
+   ],
+   "nextCursor": null
+  }
+ },
+ "vendeur.routeDay": {
+  "request": "GET /me/routes/069c86bb-f6fb-4c92-b80f-0ebabacd7bd2/days/2027-03-10",
+  "response": {
+   "date": "2027-03-10",
+   "weekday": 3,
+   "route": {
+    "id": "069c86bb-f6fb-4c92-b80f-0ebabacd7bd2",
+    "name": "Route 19",
+    "segment": {
+     "id": "979a4591-bf64-492d-8187-7edde60726c2",
+     "code": "DET",
+     "name": "Détail"
+    },
+    "vehicle": {
+     "id": "14fe654a-52fe-4fc1-b423-286197f0df4d",
+     "code": null,
+     "name": "Camion 16"
+    },
+    "seller": null
+   },
+   "runs": true,
+   "editable": false,
+   "planned": 2,
+   "visited": 2,
+   "productive": 1,
+   "stops": [
+    {
+     "position": 1,
+     "client": {
+      "id": "bdae5a9b-86b1-4a51-b6bd-26b53de25a00",
+      "code": "KQ12",
+      "name": "Client 1",
+      "commune": "M'Sila",
+      "communeCode": 2801
+     },
+     "status": "VISITED_NO_SALE",
+     "reason": "CLOSED",
+     "paymentOnly": false,
+     "added": false,
+     "offPlan": false
+    },
+    {
+     "position": 2,
+     "client": {
+      "id": "afab7d16-b83a-4f7e-87ef-dcef2442ad59",
+      "code": "KQ13",
+      "name": "Client 2",
+      "commune": "M'Sila",
+      "communeCode": 2801
+     },
+     "status": "VISITED_SALE",
+     "reason": null,
+     "paymentOnly": false,
+     "added": false,
+     "offPlan": false
+    }
+   ],
+   "removed": [],
+   "offPlan": []
+  }
+ },
+ "vendeur.objectives": {
+  "request": "GET /stats/objectives?period=2027-03",
+  "response": {
+   "period": "2027-03",
+   "scope": "member",
+   "subject": {
+    "id": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+    "fullName": "SELLER 005",
+    "role": "SELLER"
+   },
+   "calendar": {
+    "period": "2027-03",
+    "workingDays": 27,
+    "elapsed": 8,
+    "left": 19,
+    "today": "2027-03-10"
+   },
+   "targetsAvailable": true,
+   "totals": {
+    "nbBl": "2",
+    "visitsPlanned": "8",
+    "visitsDone": "2",
+    "visitsProductive": "1",
+    "visitsEstimated": false,
+    "successRate": "100.0",
+    "productiveRate": "50.0",
+    "coverage": "25.0",
+    "daysWorked": "2",
+    "memberDays": "2",
+    "daysLost": "7",
+    "universe": "2",
+    "activeClients": "2",
+    "activationRate": "100.0",
+    "dropCaisses": "2.00",
+    "dropDa": "5712.00",
+    "caisseUnknownLines": "0",
+    "caisses": {
+     "objectif": "10.000",
+     "realisation": "4.000",
+     "percent": "40.0",
+     "perDay": "2.000",
+     "remainingPerDay": "0.316",
+     "landing": "6.750",
+     "landingPercent": "67.5",
+     "estimated": false
+    },
+    "da": {
+     "objectif": "28560.00",
+     "realisation": "11424.00",
+     "percent": "40.0",
+     "perDay": "5712.00",
+     "remainingPerDay": "901.89",
+     "landing": "19278.00",
+     "landingPercent": "67.5",
+     "estimated": false
+    },
+    "factures": {
+     "objectif": "8",
+     "realisation": "2",
+     "percent": "25.0",
+     "perDay": "1.00",
+     "remainingPerDay": "0.32",
+     "landing": "3",
+     "landingPercent": "37.5",
+     "estimated": false
+    }
+   },
+   "members": [],
+   "products": [
+    {
+     "id": "af215440-cbb1-4420-8468-6977dfc02aaa",
+     "label": "KQ-1796347512976-10 · Jus orange",
+     "familyId": "c1a1d31c-7af2-4ca5-830c-00f5a330443f",
+     "isSubFamily": false,
+     "caisses": {
+      "objectif": "6.000",
+      "realisation": "3.000",
+      "percent": "50.0",
+      "perDay": "1.500",
+      "remainingPerDay": "0.158",
+      "landing": "6.750",
+      "landingPercent": "112.5",
+      "estimated": false
+     },
+     "da": {
+      "objectif": null,
+      "realisation": "8568.00",
+      "percent": null,
+      "perDay": "4284.00",
+      "remainingPerDay": null,
+      "landing": "19278.00",
+      "landingPercent": null,
+      "estimated": false
+     },
+     "perFormat": "1.50",
+     "weightCaisses": "75.0",
+     "weightDa": "75.0"
+    },
+    {
+     "id": "728e686b-e278-4bce-86c2-5bf372e3ac56",
+     "label": "KQ-1796347513071-11 · Eau 1,5 L",
+     "familyId": "c1a1d31c-7af2-4ca5-830c-00f5a330443f",
+     "isSubFamily": false,
+     "caisses": {
+      "objectif": "4.000",
+      "realisation": "1.000",
+      "percent": "25.0",
+      "perDay": "0.500",
+      "remainingPerDay": "0.158",
+      "landing": "1.000",
+      "landingPercent": "25.0",
+      "estimated": false
+     },
+     "da": {
+      "objectif": null,
+      "realisation": "2856.00",
+      "percent": null,
+      "perDay": "1428.00",
+      "remainingPerDay": null,
+      "landing": "2856.00",
+      "landingPercent": null,
+      "estimated": false
+     },
+     "perFormat": "0.50",
+     "weightCaisses": "25.0",
+     "weightDa": "25.0"
+    }
+   ],
+   "families": [
+    {
+     "id": "c1a1d31c-7af2-4ca5-830c-00f5a330443f",
+     "label": "Boissons",
+     "familyId": "c1a1d31c-7af2-4ca5-830c-00f5a330443f",
+     "isSubFamily": false,
+     "caisses": {
+      "objectif": null,
+      "realisation": "4.000",
+      "percent": null,
+      "perDay": "2.000",
+      "remainingPerDay": null,
+      "landing": "6.750",
+      "landingPercent": null,
+      "estimated": false
+     },
+     "da": {
+      "objectif": null,
+      "realisation": "11424.00",
+      "percent": null,
+      "perDay": "5712.00",
+      "remainingPerDay": null,
+      "landing": "19278.00",
+      "landingPercent": null,
+      "estimated": false
+     },
+     "perFormat": null,
+     "weightCaisses": "100.0",
+     "weightDa": "100.0"
+    }
+   ],
+   "canals": [
+    {
+     "id": "979a4591-bf64-492d-8187-7edde60726c2",
+     "label": "Détail",
+     "caisses": "4.000",
+     "da": "11424.00",
+     "nbBl": "2",
+     "weightCaisses": "100.0",
+     "weightDa": "100.0",
+     "dropCaisses": "2.00",
+     "dropDa": "5712.00",
+     "dropByProduct": [
+      {
+       "productId": "af215440-cbb1-4420-8468-6977dfc02aaa",
+       "label": "KQ-1796347512976-10 · Jus orange",
+       "caisses": "3.000",
+       "da": "8568.00",
+       "dropCaisses": "1.50"
+      },
+      {
+       "productId": "728e686b-e278-4bce-86c2-5bf372e3ac56",
+       "label": "KQ-1796347513071-11 · Eau 1,5 L",
+       "caisses": "1.000",
+       "da": "2856.00",
+       "dropCaisses": "0.50"
+      }
+     ]
+    }
+   ],
+   "comparisons": {
+    "monthToDate": {
+     "days": 10,
+     "current": {
+      "caisses": "4.000",
+      "da": "11424.00",
+      "estimated": false
+     },
+     "previous": {
+      "caisses": "0.000",
+      "da": "0.00",
+      "estimated": false
+     }
+    },
+    "lastYearQ4Average": {
+     "caisses": "0.000",
+     "da": "0.00",
+     "estimated": false
+    },
+    "trend": [
+     {
+      "month": "2026-04",
+      "caisses": "0.000",
+      "da": "0.00",
+      "estimated": false
+     },
+     {
+      "month": "2026-05",
+      "caisses": "0.000",
+      "da": "0.00",
+      "estimated": false
+     },
+     {
+      "month": "2026-06",
+      "caisses": "0.000",
+      "da": "0.00",
+      "estimated": false
+     },
+     {
+      "month": "2026-07",
+      "caisses": "0.000",
+      "da": "0.00",
+      "estimated": false
+     },
+     {
+      "month": "2026-08",
+      "caisses": "0.000",
+      "da": "0.00",
+      "estimated": false
+     },
+     {
+      "month": "2026-09",
+      "caisses": "0.000",
+      "da": "0.00",
+      "estimated": false
+     },
+     {
+      "month": "2026-10",
+      "caisses": "0.000",
+      "da": "0.00",
+      "estimated": false
+     },
+     {
+      "month": "2026-11",
+      "caisses": "0.000",
+      "da": "0.00",
+      "estimated": false
+     },
+     {
+      "month": "2026-12",
+      "caisses": "0.000",
+      "da": "0.00",
+      "estimated": false
+     },
+     {
+      "month": "2027-01",
+      "caisses": "0.000",
+      "da": "0.00",
+      "estimated": false
+     },
+     {
+      "month": "2027-02",
+      "caisses": "0.000",
+      "da": "0.00",
+      "estimated": false
+     },
+     {
+      "month": "2027-03",
+      "caisses": "4.000",
+      "da": "11424.00",
+      "estimated": false
+     }
+    ]
+   }
+  }
+ },
+ "vendeur.member": {
+  "request": "GET /stats/members/ecb8c12e-a95c-40aa-9e51-41828c46488f?period=2027-03",
+  "response": {
+   "period": "2027-03",
+   "member": {
+    "id": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+    "fullName": "SELLER 005",
+    "role": "SELLER",
+    "kind": "member",
+    "target": {
+     "basis": "CA_TTC",
+     "objectif": "28560.00",
+     "realisation": "11424.00",
+     "percent": "40.0",
+     "landing": "19278.00",
+     "landingPercent": "67.5",
+     "state": "LATE"
+    },
+    "visitsDone": "2",
+    "visitsPlanned": "8",
+    "visitsEstimated": false,
+    "activeClients": "2",
+    "universe": "2",
+    "nbBl": "2",
+    "daysWorked": "2",
+    "link": "/equipe/ecb8c12e-a95c-40aa-9e51-41828c46488f?period=2027-03",
+    "topProducts": [
+     {
+      "id": "af215440-cbb1-4420-8468-6977dfc02aaa",
+      "label": "KQ-1796347512976-10 · Jus orange",
+      "basis": "CAISSES",
+      "objectif": "6.000",
+      "realisation": "3.000",
+      "percent": "50.0"
+     },
+     {
+      "id": "728e686b-e278-4bce-86c2-5bf372e3ac56",
+      "label": "KQ-1796347513071-11 · Eau 1,5 L",
+      "basis": "CAISSES",
+      "objectif": "4.000",
+      "realisation": "1.000",
+      "percent": "25.0"
+     }
+    ],
+    "moreProducts": false
+   },
+   "calendar": {
+    "period": "2027-03",
+    "workingDays": 27,
+    "elapsed": 8,
+    "left": 19,
+    "today": "2027-03-10"
+   },
+   "targetsAvailable": true,
+   "cards": [
+    {
+     "measure": "caTtc",
+     "unit": "DA",
+     "value": "11424.00",
+     "estimated": false,
+     "trend": {
+      "previous": "0.00",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/caTtc?period=2027-03&scope=member&id=ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "objectif": "28560.00",
+     "outOf": null,
+     "percent": "40.0",
+     "landing": "19278.00",
+     "landingPercent": "67.5",
+     "state": "LATE"
+    },
+    {
+     "measure": "caisses",
+     "unit": "QTY",
+     "value": "4.000",
+     "estimated": false,
+     "trend": {
+      "previous": "0.000",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/caisses?period=2027-03&scope=member&id=ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "objectif": "10.000",
+     "outOf": null,
+     "percent": "40.0",
+     "landing": "6.750",
+     "landingPercent": "67.5",
+     "state": "LATE"
+    },
+    {
+     "measure": "nbBl",
+     "unit": "COUNT",
+     "value": "2",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/nbBl?period=2027-03&scope=member&id=ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "objectif": "8",
+     "outOf": null,
+     "percent": "25.0",
+     "landing": "3",
+     "landingPercent": "37.5",
+     "state": "LATE"
+    },
+    {
+     "measure": "visitsDone",
+     "unit": "COUNT",
+     "value": "2",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/visitsDone?period=2027-03&scope=member&id=ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "objectif": null,
+     "landing": null,
+     "landingPercent": null,
+     "state": null,
+     "outOf": {
+      "kind": "planned",
+      "value": "8"
+     },
+     "percent": "25.0"
+    },
+    {
+     "measure": "activeClients",
+     "unit": "COUNT",
+     "value": "2",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/activeClients?period=2027-03&scope=member&id=ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "objectif": null,
+     "landing": null,
+     "landingPercent": null,
+     "state": null,
+     "outOf": {
+      "kind": "universe",
+      "value": "2"
+     },
+     "percent": "100.0"
+    }
+   ],
+   "products": [
+    {
+     "id": "af215440-cbb1-4420-8468-6977dfc02aaa",
+     "label": "KQ-1796347512976-10 · Jus orange",
+     "familyId": "c1a1d31c-7af2-4ca5-830c-00f5a330443f",
+     "isSubFamily": false,
+     "caisses": {
+      "objectif": "6.000",
+      "realisation": "3.000",
+      "percent": "50.0",
+      "perDay": "1.500",
+      "remainingPerDay": "0.158",
+      "landing": "6.750",
+      "landingPercent": "112.5",
+      "estimated": false
+     },
+     "da": {
+      "objectif": null,
+      "realisation": "8568.00",
+      "percent": null,
+      "perDay": "4284.00",
+      "remainingPerDay": null,
+      "landing": "19278.00",
+      "landingPercent": null,
+      "estimated": false
+     },
+     "perFormat": "1.50",
+     "weightCaisses": "75.0",
+     "weightDa": "75.0"
+    },
+    {
+     "id": "728e686b-e278-4bce-86c2-5bf372e3ac56",
+     "label": "KQ-1796347513071-11 · Eau 1,5 L",
+     "familyId": "c1a1d31c-7af2-4ca5-830c-00f5a330443f",
+     "isSubFamily": false,
+     "caisses": {
+      "objectif": "4.000",
+      "realisation": "1.000",
+      "percent": "25.0",
+      "perDay": "0.500",
+      "remainingPerDay": "0.158",
+      "landing": "1.000",
+      "landingPercent": "25.0",
+      "estimated": false
+     },
+     "da": {
+      "objectif": null,
+      "realisation": "2856.00",
+      "percent": null,
+      "perDay": "1428.00",
+      "remainingPerDay": null,
+      "landing": "2856.00",
+      "landingPercent": null,
+      "estimated": false
+     },
+     "perFormat": "0.50",
+     "weightCaisses": "25.0",
+     "weightDa": "25.0"
+    }
+   ],
+   "families": [
+    {
+     "id": "c1a1d31c-7af2-4ca5-830c-00f5a330443f",
+     "label": "Boissons",
+     "familyId": "c1a1d31c-7af2-4ca5-830c-00f5a330443f",
+     "isSubFamily": false,
+     "caisses": {
+      "objectif": null,
+      "realisation": "4.000",
+      "percent": null,
+      "perDay": "2.000",
+      "remainingPerDay": null,
+      "landing": "6.750",
+      "landingPercent": null,
+      "estimated": false
+     },
+     "da": {
+      "objectif": null,
+      "realisation": "11424.00",
+      "percent": null,
+      "perDay": "5712.00",
+      "remainingPerDay": null,
+      "landing": "19278.00",
+      "landingPercent": null,
+      "estimated": false
+     },
+     "perFormat": null,
+     "weightCaisses": "100.0",
+     "weightDa": "100.0"
+    }
+   ]
+  }
+ },
+ "prevendeur.today": {
+  "request": "GET /me/today",
+  "response": {
+   "day": "2027-03-10",
+   "weekday": 3,
+   "vehicle": null,
+   "routes": [
+    {
+     "id": "0e97684a-9b22-45ee-9ea2-9192f2087c47",
+     "name": "Route 20",
+     "segment": {
+      "id": "979a4591-bf64-492d-8187-7edde60726c2",
+      "code": "DET",
+      "name": "Détail"
+     }
+    }
+   ],
+   "stops": [
+    {
+     "routeId": "0e97684a-9b22-45ee-9ea2-9192f2087c47",
+     "position": 1,
+     "client": {
+      "id": "b663a486-648c-4048-83e4-ee2fce30b25f",
+      "code": "KQ14",
+      "name": "Client 3",
+      "phone": null,
+      "address": null,
+      "commune": "M'Sila",
+      "lat": null,
+      "lng": null
+     },
+     "balance": "0.00",
+     "lastVisit": null,
+     "lastSale": null,
+     "visitedToday": false,
+     "today": {
+      "saleId": null,
+      "orderId": null,
+      "paymentId": null
+     }
+    },
+    {
+     "routeId": "0e97684a-9b22-45ee-9ea2-9192f2087c47",
+     "position": 2,
+     "client": {
+      "id": "afab7d16-b83a-4f7e-87ef-dcef2442ad59",
+      "code": "KQ13",
+      "name": "Client 2",
+      "phone": null,
+      "address": null,
+      "commune": "M'Sila",
+      "lat": null,
+      "lng": null
+     },
+     "balance": "5712.00",
+     "lastVisit": {
+      "id": "f5ea8f35-6fff-4f4f-9275-1770d47c4ae8",
+      "outcome": "SALE",
+      "reason": null,
+      "startedAt": "2027-03-10T10:00:00.000Z"
+     },
+     "lastSale": {
+      "id": "27ed5d58-2018-40aa-a7cd-86d4a9b1c671",
+      "number": "BL-2026-000002",
+      "totalTtc": "5712.00",
+      "validatedAt": "2027-03-10T09:00:00.000Z"
+     },
+     "visitedToday": false,
+     "today": {
+      "saleId": null,
+      "orderId": null,
+      "paymentId": null
+     }
+    }
+   ],
+   "planned": 2,
+   "visited": 0
+  }
+ },
+ "prevendeur.member": {
+  "request": "GET /stats/members/2150360f-c6af-4f14-bf71-2ddbdd7a33e0?period=2027-03",
+  "response": {
+   "period": "2027-03",
+   "member": {
+    "id": "2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+    "fullName": "PREVENDEUR 007",
+    "role": "PREVENDEUR",
+    "kind": "member",
+    "target": {
+     "basis": "CAISSES",
+     "objectif": "12.000",
+     "realisation": "0.000",
+     "percent": "0.0",
+     "landing": "0.000",
+     "landingPercent": "0.0",
+     "state": "LATE"
+    },
+    "visitsDone": "0",
+    "visitsPlanned": "8",
+    "visitsEstimated": false,
+    "activeClients": "0",
+    "universe": "2",
+    "nbBl": "0",
+    "daysWorked": "0",
+    "link": "/equipe/2150360f-c6af-4f14-bf71-2ddbdd7a33e0?period=2027-03",
+    "topProducts": [],
+    "moreProducts": false
+   },
+   "calendar": {
+    "period": "2027-03",
+    "workingDays": 27,
+    "elapsed": 8,
+    "left": 19,
+    "today": "2027-03-10"
+   },
+   "targetsAvailable": true,
+   "cards": [
+    {
+     "measure": "caTtc",
+     "unit": "DA",
+     "value": "0.00",
+     "estimated": false,
+     "trend": {
+      "previous": "0.00",
+      "percent": null,
+      "direction": "flat",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/caTtc?period=2027-03&scope=member&id=2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+     "objectif": null,
+     "outOf": null,
+     "percent": null,
+     "landing": "0.00",
+     "landingPercent": null,
+     "state": null
+    },
+    {
+     "measure": "caisses",
+     "unit": "QTY",
+     "value": "0.000",
+     "estimated": false,
+     "trend": {
+      "previous": "0.000",
+      "percent": null,
+      "direction": "flat",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/caisses?period=2027-03&scope=member&id=2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+     "objectif": "12.000",
+     "outOf": null,
+     "percent": "0.0",
+     "landing": "0.000",
+     "landingPercent": "0.0",
+     "state": "LATE"
+    },
+    {
+     "measure": "nbBl",
+     "unit": "COUNT",
+     "value": "0",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "flat",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/nbBl?period=2027-03&scope=member&id=2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+     "objectif": null,
+     "outOf": null,
+     "percent": null,
+     "landing": "0",
+     "landingPercent": null,
+     "state": null
+    },
+    {
+     "measure": "visitsDone",
+     "unit": "COUNT",
+     "value": "0",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "flat",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/visitsDone?period=2027-03&scope=member&id=2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+     "objectif": null,
+     "landing": null,
+     "landingPercent": null,
+     "state": null,
+     "outOf": {
+      "kind": "planned",
+      "value": "8"
+     },
+     "percent": "0.0"
+    },
+    {
+     "measure": "activeClients",
+     "unit": "COUNT",
+     "value": "0",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "flat",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/activeClients?period=2027-03&scope=member&id=2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+     "objectif": null,
+     "landing": null,
+     "landingPercent": null,
+     "state": null,
+     "outOf": {
+      "kind": "universe",
+      "value": "2"
+     },
+     "percent": "0.0"
+    }
+   ],
+   "products": [],
+   "families": [
+    {
+     "id": "c1a1d31c-7af2-4ca5-830c-00f5a330443f",
+     "label": "Boissons",
+     "familyId": "c1a1d31c-7af2-4ca5-830c-00f5a330443f",
+     "isSubFamily": false,
+     "caisses": {
+      "objectif": "12.000",
+      "realisation": "0.000",
+      "percent": "0.0",
+      "perDay": null,
+      "remainingPerDay": "0.632",
+      "landing": "0.000",
+      "landingPercent": "0.0",
+      "estimated": false
+     },
+     "da": {
+      "objectif": null,
+      "realisation": "0.00",
+      "percent": null,
+      "perDay": null,
+      "remainingPerDay": null,
+      "landing": "0.00",
+      "landingPercent": null,
+      "estimated": false
+     },
+     "perFormat": null,
+     "weightCaisses": null,
+     "weightDa": null
+    }
+   ]
+  }
+ },
+ "livreur.deliveries": {
+  "request": "GET /me/deliveries?date=2027-03-11",
+  "response": {
+   "date": "2027-03-11",
+   "orderCount": 3,
+   "deliveredCount": 0,
+   "totalTtc": "11424.00",
+   "groups": [
+    {
+     "preVendeur": {
+      "id": "2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+      "fullName": "PREVENDEUR 007"
+     },
+     "late": false,
+     "undated": false,
+     "orderCount": 2,
+     "totalTtc": "8568.00",
+     "orders": [
+      {
+       "id": "b7fbb238-c515-48a7-afb1-e565776a4df1",
+       "number": "BC-2026-000001",
+       "status": "CONFIRMED",
+       "position": 1,
+       "requestedDate": "2027-03-11",
+       "seller": {
+        "id": "2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+        "fullName": "PREVENDEUR 007"
+       },
+       "client": {
+        "id": "b663a486-648c-4048-83e4-ee2fce30b25f",
+        "code": "KQ14",
+        "name": "Client 3",
+        "phone": null,
+        "address": null,
+        "commune": "M'Sila",
+        "lat": null,
+        "lng": null
+       },
+       "totalHt": "4800.00",
+       "totalTva": "912.00",
+       "totalTtc": "5712.00",
+       "lineCount": 1,
+       "confirmedAt": "2027-03-10T09:00:00.000Z",
+       "deliveredAt": null,
+       "deliveryVehicle": {
+        "id": "8501a64d-e277-4761-a242-d2af36c7f19e",
+        "code": null,
+        "name": "Camion 17"
+       },
+       "sale": null
+      },
+      {
+       "id": "c349a9d6-e997-4089-b5e8-a54fd50822ae",
+       "number": "BC-2026-000003",
+       "status": "CONFIRMED",
+       "position": 2,
+       "requestedDate": "2027-03-11",
+       "seller": {
+        "id": "2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+        "fullName": "PREVENDEUR 007"
+       },
+       "client": {
+        "id": "afab7d16-b83a-4f7e-87ef-dcef2442ad59",
+        "code": "KQ13",
+        "name": "Client 2",
+        "phone": null,
+        "address": null,
+        "commune": "M'Sila",
+        "lat": null,
+        "lng": null
+       },
+       "totalHt": "2400.00",
+       "totalTva": "456.00",
+       "totalTtc": "2856.00",
+       "lineCount": 1,
+       "confirmedAt": "2027-03-10T09:00:00.000Z",
+       "deliveredAt": null,
+       "deliveryVehicle": {
+        "id": "8501a64d-e277-4761-a242-d2af36c7f19e",
+        "code": null,
+        "name": "Camion 17"
+       },
+       "sale": null
+      }
+     ]
+    },
+    {
+     "preVendeur": {
+      "id": "be69d7e8-9f6a-4b9d-a21f-893f81da7e0a",
+      "fullName": "PREVENDEUR 008"
+     },
+     "late": false,
+     "undated": false,
+     "orderCount": 1,
+     "totalTtc": "2856.00",
+     "orders": [
+      {
+       "id": "b0947726-cfdc-4ece-ab69-ffc1eadd0888",
+       "number": "BC-2026-000002",
+       "status": "CONFIRMED",
+       "position": 1,
+       "requestedDate": "2027-03-11",
+       "seller": {
+        "id": "be69d7e8-9f6a-4b9d-a21f-893f81da7e0a",
+        "fullName": "PREVENDEUR 008"
+       },
+       "client": {
+        "id": "6e75ab6a-5ece-4a68-a56e-bfb511677a1a",
+        "code": "KQ15",
+        "name": "Client 4",
+        "phone": null,
+        "address": null,
+        "commune": "Bou Saada",
+        "lat": null,
+        "lng": null
+       },
+       "totalHt": "2400.00",
+       "totalTva": "456.00",
+       "totalTtc": "2856.00",
+       "lineCount": 1,
+       "confirmedAt": "2027-03-10T09:00:00.000Z",
+       "deliveredAt": null,
+       "deliveryVehicle": {
+        "id": "8501a64d-e277-4761-a242-d2af36c7f19e",
+        "code": null,
+        "name": "Camion 17"
+       },
+       "sale": null
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "superviseur.home": {
+  "request": "GET /stats/home?period=2027-03",
+  "response": {
+   "period": "2027-03",
+   "subject": {
+    "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+    "fullName": "SUPERVISOR 003",
+    "role": "SUPERVISOR"
+   },
+   "calendar": {
+    "period": "2027-03",
+    "workingDays": 27,
+    "elapsed": 8,
+    "left": 19,
+    "today": "2027-03-10"
+   },
+   "targetsAvailable": true,
+   "strip": [
+    {
+     "measure": "caTtc",
+     "unit": "DA",
+     "value": "11424.00",
+     "estimated": false,
+     "trend": {
+      "previous": "0.00",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/caTtc?period=2027-03&scope=team&id=1f2f5a4f-874b-4950-8f21-4925384bff58",
+     "objectif": "28560.00",
+     "outOf": null,
+     "percent": "40.0",
+     "landing": "19278.00",
+     "landingPercent": "67.5",
+     "state": "LATE"
+    },
+    {
+     "measure": "caisses",
+     "unit": "QTY",
+     "value": "4.000",
+     "estimated": false,
+     "trend": {
+      "previous": "0.000",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/caisses?period=2027-03&scope=team&id=1f2f5a4f-874b-4950-8f21-4925384bff58",
+     "objectif": "22.000",
+     "outOf": null,
+     "percent": "18.2",
+     "landing": "6.750",
+     "landingPercent": "30.7",
+     "state": "LATE"
+    },
+    {
+     "measure": "nbBl",
+     "unit": "COUNT",
+     "value": "2",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/nbBl?period=2027-03&scope=team&id=1f2f5a4f-874b-4950-8f21-4925384bff58",
+     "objectif": "8",
+     "outOf": null,
+     "percent": "25.0",
+     "landing": "3",
+     "landingPercent": "37.5",
+     "state": "LATE"
+    },
+    {
+     "measure": "visitsDone",
+     "unit": "COUNT",
+     "value": "3",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/visitsDone?period=2027-03&scope=team&id=1f2f5a4f-874b-4950-8f21-4925384bff58",
+     "objectif": null,
+     "landing": null,
+     "landingPercent": null,
+     "state": null,
+     "outOf": {
+      "kind": "planned",
+      "value": "20"
+     },
+     "percent": "15.0"
+    },
+    {
+     "measure": "activeClients",
+     "unit": "COUNT",
+     "value": "2",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/activeClients?period=2027-03&scope=team&id=1f2f5a4f-874b-4950-8f21-4925384bff58",
+     "objectif": null,
+     "landing": null,
+     "landingPercent": null,
+     "state": null,
+     "outOf": {
+      "kind": "universe",
+      "value": "4"
+     },
+     "percent": "50.0"
+    }
+   ],
+   "kind": "team",
+   "members": [
+    {
+     "id": "2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+     "fullName": "PREVENDEUR 007",
+     "role": "PREVENDEUR",
+     "kind": "member",
+     "target": {
+      "basis": "CAISSES",
+      "objectif": "12.000",
+      "realisation": "0.000",
+      "percent": "0.0",
+      "landing": "0.000",
+      "landingPercent": "0.0",
+      "state": "LATE"
+     },
+     "visitsDone": "1",
+     "visitsPlanned": "8",
+     "visitsEstimated": false,
+     "activeClients": "0",
+     "universe": "2",
+     "nbBl": "0",
+     "daysWorked": "1",
+     "link": "/equipe/2150360f-c6af-4f14-bf71-2ddbdd7a33e0?period=2027-03",
+     "topProducts": [],
+     "moreProducts": false
+    },
+    {
+     "id": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "fullName": "SELLER 005",
+     "role": "SELLER",
+     "kind": "member",
+     "target": {
+      "basis": "CA_TTC",
+      "objectif": "28560.00",
+      "realisation": "11424.00",
+      "percent": "40.0",
+      "landing": "19278.00",
+      "landingPercent": "67.5",
+      "state": "LATE"
+     },
+     "visitsDone": "2",
+     "visitsPlanned": "8",
+     "visitsEstimated": false,
+     "activeClients": "2",
+     "universe": "2",
+     "nbBl": "2",
+     "daysWorked": "2",
+     "link": "/equipe/ecb8c12e-a95c-40aa-9e51-41828c46488f?period=2027-03",
+     "topProducts": [
+      {
+       "id": "af215440-cbb1-4420-8468-6977dfc02aaa",
+       "label": "KQ-1796347512976-10 · Jus orange",
+       "basis": "CAISSES",
+       "objectif": "6.000",
+       "realisation": "3.000",
+       "percent": "50.0"
+      },
+      {
+       "id": "728e686b-e278-4bce-86c2-5bf372e3ac56",
+       "label": "KQ-1796347513071-11 · Eau 1,5 L",
+       "basis": "CAISSES",
+       "objectif": "4.000",
+       "realisation": "1.000",
+       "percent": "25.0"
+      }
+     ],
+     "moreProducts": false
+    },
+    {
+     "id": "be69d7e8-9f6a-4b9d-a21f-893f81da7e0a",
+     "fullName": "PREVENDEUR 008",
+     "role": "PREVENDEUR",
+     "kind": "member",
+     "target": {
+      "basis": null,
+      "objectif": null,
+      "realisation": null,
+      "percent": null,
+      "landing": null,
+      "landingPercent": null,
+      "state": null
+     },
+     "visitsDone": "0",
+     "visitsPlanned": "4",
+     "visitsEstimated": false,
+     "activeClients": "0",
+     "universe": "1",
+     "nbBl": "0",
+     "daysWorked": "0",
+     "link": "/equipe/be69d7e8-9f6a-4b9d-a21f-893f81da7e0a?period=2027-03",
+     "topProducts": [],
+     "moreProducts": false
+    }
+   ],
+   "counters": {
+    "ordersToAssign": {
+     "count": 0,
+     "link": "/commandes?aAssigner=1"
+    },
+    "clientsWithoutCommune": {
+     "count": 0,
+     "link": "/clients/sans-commune"
+    }
+   }
+  }
+ },
+ "superviseur.sellers": {
+  "request": "GET /users/sellers?orderTakers=true",
+  "response": [
+   {
+    "id": "2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+    "fullName": "PREVENDEUR 007",
+    "role": "PREVENDEUR",
+    "linkedVehicle": {
+     "id": "8501a64d-e277-4761-a242-d2af36c7f19e",
+     "name": "Camion 17",
+     "driver": {
+      "id": "87724e93-26c4-4b90-9fdd-34a82074de8c",
+      "fullName": "LIVREUR 009"
+     }
+    }
+   },
+   {
+    "id": "be69d7e8-9f6a-4b9d-a21f-893f81da7e0a",
+    "fullName": "PREVENDEUR 008",
+    "role": "PREVENDEUR",
+    "linkedVehicle": {
+     "id": "8501a64d-e277-4761-a242-d2af36c7f19e",
+     "name": "Camion 17",
+     "driver": {
+      "id": "87724e93-26c4-4b90-9fdd-34a82074de8c",
+      "fullName": "LIVREUR 009"
+     }
+    }
+   },
+   {
+    "id": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+    "fullName": "SELLER 005",
+    "role": "SELLER",
+    "linkedVehicle": null
+   },
+   {
+    "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+    "fullName": "SUPERVISOR 003",
+    "role": "SUPERVISOR",
+    "linkedVehicle": null
+   }
+  ]
+ },
+ "superviseur.memberRoutes": {
+  "request": "GET /users/ecb8c12e-a95c-40aa-9e51-41828c46488f/routes?from=2027-03-03&to=2027-03-17",
+  "response": {
+   "items": [
+    {
+     "date": "2027-03-17",
+     "weekday": 3,
+     "planned": 2,
+     "visited": 0,
+     "productive": 0,
+     "routes": [
+      {
+       "id": "069c86bb-f6fb-4c92-b80f-0ebabacd7bd2",
+       "name": "Route 19",
+       "segment": {
+        "id": "979a4591-bf64-492d-8187-7edde60726c2",
+        "code": "DET",
+        "name": "Détail"
+       },
+       "planned": 2,
+       "visited": 0,
+       "productive": 0
+      }
+     ]
+    },
+    {
+     "date": "2027-03-16",
+     "weekday": 2,
+     "planned": 2,
+     "visited": 0,
+     "productive": 0,
+     "routes": [
+      {
+       "id": "069c86bb-f6fb-4c92-b80f-0ebabacd7bd2",
+       "name": "Route 19",
+       "segment": {
+        "id": "979a4591-bf64-492d-8187-7edde60726c2",
+        "code": "DET",
+        "name": "Détail"
+       },
+       "planned": 2,
+       "visited": 0,
+       "productive": 0
+      }
+     ]
+    },
+    {
+     "date": "2027-03-10",
+     "weekday": 3,
+     "planned": 2,
+     "visited": 2,
+     "productive": 1,
+     "routes": [
+      {
+       "id": "069c86bb-f6fb-4c92-b80f-0ebabacd7bd2",
+       "name": "Route 19",
+       "segment": {
+        "id": "979a4591-bf64-492d-8187-7edde60726c2",
+        "code": "DET",
+        "name": "Détail"
+       },
+       "planned": 2,
+       "visited": 2,
+       "productive": 1
+      }
+     ]
+    },
+    {
+     "date": "2027-03-09",
+     "weekday": 2,
+     "planned": 2,
+     "visited": 0,
+     "productive": 0,
+     "routes": [
+      {
+       "id": "069c86bb-f6fb-4c92-b80f-0ebabacd7bd2",
+       "name": "Route 19",
+       "segment": {
+        "id": "979a4591-bf64-492d-8187-7edde60726c2",
+        "code": "DET",
+        "name": "Détail"
+       },
+       "planned": 2,
+       "visited": 0,
+       "productive": 0
+      }
+     ]
+    },
+    {
+     "date": "2027-03-03",
+     "weekday": 3,
+     "planned": 2,
+     "visited": 0,
+     "productive": 0,
+     "routes": [
+      {
+       "id": "069c86bb-f6fb-4c92-b80f-0ebabacd7bd2",
+       "name": "Route 19",
+       "segment": {
+        "id": "979a4591-bf64-492d-8187-7edde60726c2",
+        "code": "DET",
+        "name": "Détail"
+       },
+       "planned": 2,
+       "visited": 0,
+       "productive": 0
+      }
+     ]
+    }
+   ],
+   "nextCursor": null
+  }
+ },
+ "superviseur.routeDay": {
+  "request": "GET /routes/0e97684a-9b22-45ee-9ea2-9192f2087c47/days/2027-03-16",
+  "response": {
+   "date": "2027-03-16",
+   "weekday": 2,
+   "route": {
+    "id": "0e97684a-9b22-45ee-9ea2-9192f2087c47",
+    "name": "Route 20",
+    "segment": {
+     "id": "979a4591-bf64-492d-8187-7edde60726c2",
+     "code": "DET",
+     "name": "Détail"
+    },
+    "vehicle": null,
+    "seller": {
+     "id": "2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+     "fullName": "PREVENDEUR 007"
+    }
+   },
+   "runs": true,
+   "editable": true,
+   "planned": 2,
+   "visited": 0,
+   "productive": 0,
+   "stops": [
+    {
+     "position": 1,
+     "client": {
+      "id": "b663a486-648c-4048-83e4-ee2fce30b25f",
+      "code": "KQ14",
+      "name": "Client 3",
+      "commune": "M'Sila",
+      "communeCode": 2801
+     },
+     "status": "NOT_VISITED",
+     "reason": null,
+     "paymentOnly": false,
+     "added": false,
+     "offPlan": false
+    },
+    {
+     "position": 2,
+     "client": {
+      "id": "afab7d16-b83a-4f7e-87ef-dcef2442ad59",
+      "code": "KQ13",
+      "name": "Client 2",
+      "commune": "M'Sila",
+      "communeCode": 2801
+     },
+     "status": "NOT_VISITED",
+     "reason": null,
+     "paymentOnly": false,
+     "added": false,
+     "offPlan": false
+    }
+   ],
+   "removed": [],
+   "offPlan": []
+  }
+ },
+ "chefDeZone.home": {
+  "request": "GET /stats/home?period=2027-03",
+  "response": {
+   "period": "2027-03",
+   "subject": {
+    "id": "9ebf4f10-8721-4773-b829-1e8dbea70ccb",
+    "fullName": "AREA_MANAGER 001",
+    "role": "AREA_MANAGER"
+   },
+   "calendar": {
+    "period": "2027-03",
+    "workingDays": 27,
+    "elapsed": 8,
+    "left": 19,
+    "today": "2027-03-10"
+   },
+   "targetsAvailable": true,
+   "strip": [
+    {
+     "measure": "caTtc",
+     "unit": "DA",
+     "value": "11424.00",
+     "estimated": false,
+     "trend": {
+      "previous": "0.00",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/caTtc?period=2027-03&scope=area&id=9ebf4f10-8721-4773-b829-1e8dbea70ccb",
+     "objectif": "28560.00",
+     "outOf": null,
+     "percent": "40.0",
+     "landing": "19278.00",
+     "landingPercent": "67.5",
+     "state": "LATE"
+    },
+    {
+     "measure": "caisses",
+     "unit": "QTY",
+     "value": "4.000",
+     "estimated": false,
+     "trend": {
+      "previous": "0.000",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/caisses?period=2027-03&scope=area&id=9ebf4f10-8721-4773-b829-1e8dbea70ccb",
+     "objectif": "22.000",
+     "outOf": null,
+     "percent": "18.2",
+     "landing": "6.750",
+     "landingPercent": "30.7",
+     "state": "LATE"
+    },
+    {
+     "measure": "nbBl",
+     "unit": "COUNT",
+     "value": "2",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/nbBl?period=2027-03&scope=area&id=9ebf4f10-8721-4773-b829-1e8dbea70ccb",
+     "objectif": "8",
+     "outOf": null,
+     "percent": "25.0",
+     "landing": "3",
+     "landingPercent": "37.5",
+     "state": "LATE"
+    },
+    {
+     "measure": "visitsDone",
+     "unit": "COUNT",
+     "value": "3",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/visitsDone?period=2027-03&scope=area&id=9ebf4f10-8721-4773-b829-1e8dbea70ccb",
+     "objectif": null,
+     "landing": null,
+     "landingPercent": null,
+     "state": null,
+     "outOf": {
+      "kind": "planned",
+      "value": "20"
+     },
+     "percent": "15.0"
+    },
+    {
+     "measure": "activeClients",
+     "unit": "COUNT",
+     "value": "2",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/activeClients?period=2027-03&scope=area&id=9ebf4f10-8721-4773-b829-1e8dbea70ccb",
+     "objectif": null,
+     "landing": null,
+     "landingPercent": null,
+     "state": null,
+     "outOf": {
+      "kind": "universe",
+      "value": "4"
+     },
+     "percent": "50.0"
+    }
+   ],
+   "kind": "area",
+   "ranking": [
+    {
+     "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+     "fullName": "SUPERVISOR 003",
+     "role": "SUPERVISOR",
+     "kind": "team",
+     "target": {
+      "basis": "CA_TTC",
+      "objectif": "28560.00",
+      "realisation": "11424.00",
+      "percent": "40.0",
+      "landing": "19278.00",
+      "landingPercent": "67.5",
+      "state": "LATE"
+     },
+     "visitsDone": "3",
+     "visitsPlanned": "20",
+     "visitsEstimated": false,
+     "activeClients": "2",
+     "universe": "4",
+     "nbBl": "2",
+     "daysWorked": "2",
+     "link": "/statistiques/kpi/caTtc?period=2027-03&scope=team&id=1f2f5a4f-874b-4950-8f21-4925384bff58"
+    }
+   ],
+   "communes": [
+    {
+     "code": 2801,
+     "label": "M'Sila",
+     "current": "11424.00",
+     "previous": "0.00",
+     "percent": null,
+     "level": null,
+     "point": {
+      "lat": 35.700001,
+      "lng": 4.540001
+     }
+    }
+   ],
+   "mapAvailable": true
+  }
+ },
+ "chefDeZone.member": {
+  "request": "GET /stats/members/2150360f-c6af-4f14-bf71-2ddbdd7a33e0?period=2027-03",
+  "response": {
+   "period": "2027-03",
+   "member": {
+    "id": "2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+    "fullName": "PREVENDEUR 007",
+    "role": "PREVENDEUR",
+    "kind": "member",
+    "target": {
+     "basis": "CAISSES",
+     "objectif": "12.000",
+     "realisation": "0.000",
+     "percent": "0.0",
+     "landing": "0.000",
+     "landingPercent": "0.0",
+     "state": "LATE"
+    },
+    "visitsDone": "1",
+    "visitsPlanned": "8",
+    "visitsEstimated": false,
+    "activeClients": "0",
+    "universe": "2",
+    "nbBl": "0",
+    "daysWorked": "1",
+    "link": "/equipe/2150360f-c6af-4f14-bf71-2ddbdd7a33e0?period=2027-03",
+    "topProducts": [],
+    "moreProducts": false
+   },
+   "calendar": {
+    "period": "2027-03",
+    "workingDays": 27,
+    "elapsed": 8,
+    "left": 19,
+    "today": "2027-03-10"
+   },
+   "targetsAvailable": true,
+   "cards": [
+    {
+     "measure": "caTtc",
+     "unit": "DA",
+     "value": "0.00",
+     "estimated": false,
+     "trend": {
+      "previous": "0.00",
+      "percent": null,
+      "direction": "flat",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/caTtc?period=2027-03&scope=member&id=2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+     "objectif": null,
+     "outOf": null,
+     "percent": null,
+     "landing": "0.00",
+     "landingPercent": null,
+     "state": null
+    },
+    {
+     "measure": "caisses",
+     "unit": "QTY",
+     "value": "0.000",
+     "estimated": false,
+     "trend": {
+      "previous": "0.000",
+      "percent": null,
+      "direction": "flat",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/caisses?period=2027-03&scope=member&id=2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+     "objectif": "12.000",
+     "outOf": null,
+     "percent": "0.0",
+     "landing": "0.000",
+     "landingPercent": "0.0",
+     "state": "LATE"
+    },
+    {
+     "measure": "nbBl",
+     "unit": "COUNT",
+     "value": "0",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "flat",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/nbBl?period=2027-03&scope=member&id=2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+     "objectif": null,
+     "outOf": null,
+     "percent": null,
+     "landing": "0",
+     "landingPercent": null,
+     "state": null
+    },
+    {
+     "measure": "visitsDone",
+     "unit": "COUNT",
+     "value": "1",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "up",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/visitsDone?period=2027-03&scope=member&id=2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+     "objectif": null,
+     "landing": null,
+     "landingPercent": null,
+     "state": null,
+     "outOf": {
+      "kind": "planned",
+      "value": "8"
+     },
+     "percent": "12.5"
+    },
+    {
+     "measure": "activeClients",
+     "unit": "COUNT",
+     "value": "0",
+     "estimated": false,
+     "trend": {
+      "previous": "0",
+      "percent": null,
+      "direction": "flat",
+      "estimated": false
+     },
+     "link": "/statistiques/kpi/activeClients?period=2027-03&scope=member&id=2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+     "objectif": null,
+     "landing": null,
+     "landingPercent": null,
+     "state": null,
+     "outOf": {
+      "kind": "universe",
+      "value": "2"
+     },
+     "percent": "0.0"
+    }
+   ],
+   "products": [],
+   "families": [
+    {
+     "id": "c1a1d31c-7af2-4ca5-830c-00f5a330443f",
+     "label": "Boissons",
+     "familyId": "c1a1d31c-7af2-4ca5-830c-00f5a330443f",
+     "isSubFamily": false,
+     "caisses": {
+      "objectif": "12.000",
+      "realisation": "0.000",
+      "percent": "0.0",
+      "perDay": "0.000",
+      "remainingPerDay": "0.632",
+      "landing": "0.000",
+      "landingPercent": "0.0",
+      "estimated": false
+     },
+     "da": {
+      "objectif": null,
+      "realisation": "0.00",
+      "percent": null,
+      "perDay": "0.00",
+      "remainingPerDay": null,
+      "landing": "0.00",
+      "landingPercent": null,
+      "estimated": false
+     },
+     "perFormat": null,
+     "weightCaisses": null,
+     "weightDa": null
+    }
+   ]
+  }
+ },
+ "superviseur.linkableVehicles": {
+  "request": "GET /users/2150360f-c6af-4f14-bf71-2ddbdd7a33e0/linkable-vehicles",
+  "response": [
+   {
+    "id": "14fe654a-52fe-4fc1-b423-286197f0df4d",
+    "name": "Camion 16",
+    "driver": {
+     "id": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "fullName": "SELLER 005"
+    }
+   },
+   {
+    "id": "8501a64d-e277-4761-a242-d2af36c7f19e",
+    "name": "Camion 17",
+    "driver": {
+     "id": "87724e93-26c4-4b90-9fdd-34a82074de8c",
+     "fullName": "LIVREUR 009"
+    }
+   }
+  ]
+ },
+ "superviseur.setLinkedVehicle": {
+  "request": "PUT /users/2150360f-c6af-4f14-bf71-2ddbdd7a33e0/linked-vehicle",
+  "body": {
+   "vehicleId": "8501a64d-e277-4761-a242-d2af36c7f19e"
+  },
+  "response": {
+   "userId": "2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+   "linkedVehicle": {
+    "id": "8501a64d-e277-4761-a242-d2af36c7f19e",
+    "name": "Camion 17",
+    "driver": {
+     "id": "87724e93-26c4-4b90-9fdd-34a82074de8c",
+     "fullName": "LIVREUR 009"
+    }
+   }
+  }
+ },
+ "superviseur.zones": {
+  "request": "GET /field-zones",
+  "response": [
+   {
+    "id": "2fcf810e-c824-489d-bd26-ca59602d5372",
+    "name": "Ville Bou Saada",
+    "kind": "CITY",
+    "parentZoneId": "3da73c32-3092-4bb9-b59b-4d66428e0a24",
+    "parentZoneName": "Zone Hodna",
+    "wilayaCodes": [],
+    "communeCodes": [
+     2820
+    ],
+    "responsible": {
+     "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+     "fullName": "SUPERVISOR 003",
+     "role": "SUPERVISOR"
+    },
+    "version": 1
+   },
+   {
+    "id": "23200284-95ef-401b-9dc2-9f148145f3bf",
+    "name": "Ville M'Sila",
+    "kind": "CITY",
+    "parentZoneId": "3da73c32-3092-4bb9-b59b-4d66428e0a24",
+    "parentZoneName": "Zone Hodna",
+    "wilayaCodes": [],
+    "communeCodes": [
+     2801
+    ],
+    "responsible": {
+     "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+     "fullName": "SUPERVISOR 003",
+     "role": "SUPERVISOR"
+    },
+    "version": 1
+   }
+  ]
+ },
+ "superviseur.zoneAssignment": {
+  "request": "POST /users/ecb8c12e-a95c-40aa-9e51-41828c46488f/zone-assignment",
+  "body": {
+   "zoneId": "2fcf810e-c824-489d-bd26-ca59602d5372"
+  },
+  "response": {
+   "id": "e719e063-974a-47d5-bada-4afbb8929145",
+   "userId": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+   "zone": {
+    "id": "2fcf810e-c824-489d-bd26-ca59602d5372",
+    "name": "Ville Bou Saada",
+    "deleted": false
+   },
+   "communeCodes": [
+    2820
+   ],
+   "validFrom": "2027-03-10T09:00:00.000Z",
+   "validTo": null,
+   "assignedBy": {
+    "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+    "fullName": "SUPERVISOR 003"
+   }
+  }
+ },
+ "superviseur.zoneHistory": {
+  "request": "GET /users/ecb8c12e-a95c-40aa-9e51-41828c46488f/zone-assignments",
+  "response": {
+   "current": {
+    "id": "e719e063-974a-47d5-bada-4afbb8929145",
+    "userId": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+    "zone": {
+     "id": "2fcf810e-c824-489d-bd26-ca59602d5372",
+     "name": "Ville Bou Saada",
+     "deleted": false
+    },
+    "communeCodes": [
+     2820
+    ],
+    "validFrom": "2027-03-10T09:00:00.000Z",
+    "validTo": null,
+    "assignedBy": {
+     "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+     "fullName": "SUPERVISOR 003"
+    }
+   },
+   "items": [
+    {
+     "id": "e719e063-974a-47d5-bada-4afbb8929145",
+     "userId": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "zone": {
+      "id": "2fcf810e-c824-489d-bd26-ca59602d5372",
+      "name": "Ville Bou Saada",
+      "deleted": false
+     },
+     "communeCodes": [
+      2820
+     ],
+     "validFrom": "2027-03-10T09:00:00.000Z",
+     "validTo": null,
+     "assignedBy": {
+      "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+      "fullName": "SUPERVISOR 003"
+     }
+    },
+    {
+     "id": "399b526c-f82c-410c-aa77-9f7f192ce675",
+     "userId": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "zone": {
+      "id": "23200284-95ef-401b-9dc2-9f148145f3bf",
+      "name": "Ville M'Sila",
+      "deleted": false
+     },
+     "communeCodes": [
+      2801
+     ],
+     "validFrom": "2027-03-10T09:00:00.000Z",
+     "validTo": "2027-03-10T09:00:00.000Z",
+     "assignedBy": {
+      "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+      "fullName": "SUPERVISOR 003"
+     }
+    }
+   ],
+   "nextCursor": null
+  }
+ },
+ "superviseur.routeDayCandidates": {
+  "request": "GET /routes/0e97684a-9b22-45ee-9ea2-9192f2087c47/days/2027-03-16/candidates?search=Client",
+  "response": {
+   "items": [
+    {
+     "id": "bdae5a9b-86b1-4a51-b6bd-26b53de25a00",
+     "code": "KQ12",
+     "name": "Client 1",
+     "commune": "M'Sila",
+     "communeCode": 2801
+    },
+    {
+     "id": "6e75ab6a-5ece-4a68-a56e-bfb511677a1a",
+     "code": "KQ15",
+     "name": "Client 4",
+     "commune": "Bou Saada",
+     "communeCode": 2820
+    }
+   ]
+  }
+ },
+ "superviseur.routeDayOverrides": {
+  "request": "GET /routes/0e97684a-9b22-45ee-9ea2-9192f2087c47/days/2027-03-16/overrides",
+  "response": {
+   "date": "2027-03-16",
+   "runs": true,
+   "editable": true,
+   "overrides": []
+  }
+ },
+ "superviseur.putRouteDayOverrides": {
+  "request": "PUT /routes/0e97684a-9b22-45ee-9ea2-9192f2087c47/days/2027-03-16/overrides",
+  "body": {
+   "overrides": [
+    {
+     "clientId": "bdae5a9b-86b1-4a51-b6bd-26b53de25a00",
+     "action": "ADD",
+     "position": null
+    }
+   ]
+  },
+  "response": {
+   "date": "2027-03-16",
+   "runs": true,
+   "editable": true,
+   "overrides": [
+    {
+     "client": {
+      "id": "bdae5a9b-86b1-4a51-b6bd-26b53de25a00",
+      "code": "KQ12",
+      "name": "Client 1",
+      "commune": "M'Sila",
+      "communeCode": 2801
+     },
+     "action": "ADD",
+     "position": null,
+     "createdBy": {
+      "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+      "fullName": "SUPERVISOR 003"
+     },
+     "createdAt": "2027-03-10T09:00:00.000Z"
+    }
+   ]
+  }
+ },
+ "superviseur.targets": {
+  "request": "GET /targets?period=2027-03",
+  "response": {
+   "period": "2027-03",
+   "lead": {
+    "id": "1f2f5a4f-874b-4950-8f21-4925384bff58",
+    "fullName": "SUPERVISOR 003",
+    "role": "SUPERVISOR"
+   },
+   "canEdit": true,
+   "columns": [
+    {
+     "key": "total",
+     "kind": "TOTAL",
+     "scope": null,
+     "label": "",
+     "parentKey": null
+    },
+    {
+     "key": "c:c1a1d31c-7af2-4ca5-830c-00f5a330443f",
+     "kind": "FAMILY",
+     "scope": {
+      "categoryId": "c1a1d31c-7af2-4ca5-830c-00f5a330443f"
+     },
+     "label": "Boissons",
+     "parentKey": null
+    },
+    {
+     "key": "p:728e686b-e278-4bce-86c2-5bf372e3ac56",
+     "kind": "PRODUCT",
+     "scope": {
+      "productId": "728e686b-e278-4bce-86c2-5bf372e3ac56"
+     },
+     "label": "Eau 1,5 L",
+     "parentKey": "c:c1a1d31c-7af2-4ca5-830c-00f5a330443f"
+    },
+    {
+     "key": "p:af215440-cbb1-4420-8468-6977dfc02aaa",
+     "kind": "PRODUCT",
+     "scope": {
+      "productId": "af215440-cbb1-4420-8468-6977dfc02aaa"
+     },
+     "label": "Jus orange",
+     "parentKey": "c:c1a1d31c-7af2-4ca5-830c-00f5a330443f"
+    }
+   ],
+   "rows": [
+    {
+     "id": "2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+     "fullName": "PREVENDEUR 007",
+     "role": "PREVENDEUR",
+     "team": false,
+     "group": null,
+     "under": null,
+     "cells": {
+      "total": {
+       "caisses": "12.000",
+       "da": null,
+       "nbBl": null
+      },
+      "c:c1a1d31c-7af2-4ca5-830c-00f5a330443f": {
+       "caisses": "12.000",
+       "da": null,
+       "nbBl": null
+      }
+     }
+    },
+    {
+     "id": "be69d7e8-9f6a-4b9d-a21f-893f81da7e0a",
+     "fullName": "PREVENDEUR 008",
+     "role": "PREVENDEUR",
+     "team": false,
+     "group": null,
+     "under": null,
+     "cells": {}
+    },
+    {
+     "id": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "fullName": "SELLER 005",
+     "role": "SELLER",
+     "team": false,
+     "group": null,
+     "under": null,
+     "cells": {
+      "total": {
+       "caisses": "10.000",
+       "da": "28560.00",
+       "nbBl": "8"
+      },
+      "p:af215440-cbb1-4420-8468-6977dfc02aaa": {
+       "caisses": "6.000",
+       "da": null,
+       "nbBl": null
+      },
+      "p:728e686b-e278-4bce-86c2-5bf372e3ac56": {
+       "caisses": "4.000",
+       "da": null,
+       "nbBl": null
+      }
+     }
+    }
+   ],
+   "received": {},
+   "remaining": {}
+  }
+ },
+ "superviseur.putTargets": {
+  "request": "PUT /targets?period=2027-03",
+  "body": {
+   "cells": [
+    {
+     "userId": "ecb8c12e-a95c-40aa-9e51-41828c46488f",
+     "metric": "CAISSES",
+     "scope": {
+      "productId": "af215440-cbb1-4420-8468-6977dfc02aaa"
+     },
+     "value": "7"
+    }
+   ]
+  },
+  "response": {
+   "created": 0,
+   "updated": 1,
+   "removed": 0
+  }
+ }
+}

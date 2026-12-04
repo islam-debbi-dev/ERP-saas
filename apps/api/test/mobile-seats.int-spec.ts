@@ -160,6 +160,26 @@ describe('mobile access and seat limit (phase 39 A1)', () => {
     await login(s5).expect(200);
   });
 
+  it('the pré-vendeur and the chef de zone (phase 40b) are gated and take a seat like a seller', async () => {
+    const noMobile = await tenant('Seats 40g NoMobile', { edition: 'ESSENTIEL' });
+    for (const role of ['PREVENDEUR', 'AREA_MANAGER'] as const) {
+      const res = await login(await member(noMobile, role)).expect(403);
+      expect(res.body).toMatchObject({ code: ErrorCode.FEATURE_NOT_IN_PLAN });
+    }
+
+    const a = await tenant('Seats 40g Starter');
+    const pre = await member(a, 'PREVENDEUR');
+    const chef = await member(a, 'AREA_MANAGER');
+    await login(pre).expect(200);
+    await login(chef).expect(200);
+    expect((await sessionsOf(a, chef))[0]!.clientType).toBe('NATIVE');
+    const refused = await login(await member(a, 'SELLER')).expect(409);
+    expect(refused.body).toMatchObject({
+      code: ErrorCode.MOBILE_SELLER_LIMIT,
+      details: { limit: 2, current: 2 },
+    });
+  });
+
   it('web logins never take a seat', async () => {
     const a = await tenant('Seats Web');
     const users = [

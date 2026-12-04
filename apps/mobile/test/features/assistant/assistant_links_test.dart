@@ -61,6 +61,20 @@ void main() {
       );
     });
 
+    test('pré-vendeur: his clients and commandes, never a versement', () {
+      final u = prevendeur();
+      expect(target('/clients/$id', u), 'go /prevendeur/clients/$id');
+      expect(target('/commandes/$id', u), 'order $id');
+      expect(target('/versements', u), 'web $dash/versements');
+      expect(
+        target(
+          '/versements',
+          prevendeur(permissions: const [Permission.paymentsCreate]),
+        ),
+        'web $dash/versements',
+      );
+    });
+
     test('supervisor and storekeeper: every link on the dashboard', () {
       for (final u in [supervisor(), storekeeper()]) {
         for (final href in [

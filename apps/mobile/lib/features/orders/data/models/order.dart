@@ -25,6 +25,7 @@ class Order {
     this.livreur,
     this.deliveryVehicle,
     this.sale,
+    this.toAssign = false,
     this.lines = const [],
   });
 
@@ -42,6 +43,11 @@ class Order {
   /// The BL of the delivery, once delivered.
   @JsonKey(fromJson: _docRef)
   final DocRef? sale;
+
+  /// Confirmed with neither a livreur nor a delivery truck: the superviseur
+  /// assigns it (phase 40d). The API decides it.
+  @JsonKey(defaultValue: false)
+  final bool toAssign;
 
   /// The tenant's TVA regime when the order was priced.
   final bool assujettiTva;

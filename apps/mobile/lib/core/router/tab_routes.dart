@@ -16,6 +16,10 @@ import '../../features/delivery/ui/my_deliveries_screen.dart';
 import '../../features/delivery/ui/order_delivery_screen.dart';
 import '../../features/inventory/ui/inventories_screen.dart';
 import '../../features/inventory/ui/inventory_count_screen.dart';
+import '../../features/leads/ui/area_team_screen.dart';
+import '../../features/leads/ui/clients_without_commune_screen.dart';
+import '../../features/leads/ui/lead_home_screen.dart';
+import '../../features/leads/ui/member_screen.dart';
 import '../../features/main_screen/ui/placeholder_tab.dart';
 import '../../features/objectives/ui/objectives_screen.dart';
 import '../../features/objectives/ui/team_objectives_screen.dart';
@@ -51,11 +55,11 @@ final rootNavigatorKey = GlobalKey<NavigatorState>();
 /// is the account screen until its menu exists.
 Widget tabPage(RoleTab tab) {
   final p = tab.path;
-  if (p == '/seller/today') {
+  if (p == '/seller/today' || p == '/prevendeur/today') {
     return Builder(
       builder: (context) => TodayScreen(
         onOpenClient: (context, stop) => context.push(
-          '/seller/today/client/${stop.client.id}',
+          '$p/client/${stop.client.id}',
           extra: VisitStart(
             startedAt: DateTime.now(),
             routeId: stop.routeId,
@@ -66,15 +70,17 @@ Widget tabPage(RoleTab tab) {
             ),
           ),
         ),
-        onOpenClients: () => context.go('/seller/clients'),
-        onOpenClientId: (context, id) =>
-            context.push('/seller/today/client/$id'),
+        onOpenClients: () => context.go(p.replaceFirst('/today', '/clients')),
+        onOpenClientId: (context, id) => context.push('$p/client/$id'),
       ),
     );
   }
-  if (p == '/seller/clients' || p == '/livreur/clients') {
+  if (p == '/seller/clients' ||
+      p == '/livreur/clients' ||
+      p == '/prevendeur/clients') {
     return ClientsScreen(basePath: p);
   }
+  if (p == '/prevendeur/orders') return const MyOrdersScreen();
   if (p == '/seller/sell') return SellScreen(basePath: p);
   if (p == '/seller/truck' || p == '/livreur/truck') {
     return const TruckScreen();
@@ -90,6 +96,23 @@ Widget tabPage(RoleTab tab) {
     return TeamScreen(
       onOpenMember: (context, member, date) =>
           context.push('$p/${member.seller.id}?date=$date'),
+    );
+  }
+  if (p == '/supervisor/home' || p == '/area/home') {
+    return LeadHomeScreen(
+      onOpenMember: (context, id, period) =>
+          context.push('$p/member/$id?period=$period'),
+      onOpenOrdersToAssign: p == '/supervisor/home'
+          ? (context) => context.go('/supervisor/orders')
+          : null,
+      onOpenClientsWithoutCommune: p == '/supervisor/home'
+          ? (context) => context.push('$p/clients-without-commune')
+          : null,
+    );
+  }
+  if (p == '/area/team') {
+    return AreaTeamScreen(
+      onOpenMember: (context, id) => context.push('$p/$id'),
     );
   }
   if (p == '/supervisor/orders') return TeamOrdersScreen(tabPath: p);
@@ -133,6 +156,16 @@ Widget tabPage(RoleTab tab) {
       builder: (context) => AccountScreen(menu: storekeeperMenu(context)),
     );
   }
+  if (p == '/prevendeur/more') {
+    return Builder(
+      builder: (context) => AccountScreen(menu: prevendeurMenu(context)),
+    );
+  }
+  if (p == '/area/more') {
+    return Builder(
+      builder: (context) => AccountScreen(menu: areaManagerMenu(context)),
+    );
+  }
   if (p.endsWith('/more')) return const AccountScreen();
   return PlaceholderTab(tab: tab);
 }
@@ -140,10 +173,12 @@ Widget tabPage(RoleTab tab) {
 /// Screens under a tab (`<tab>/:id`...). Their paths start with the tab's,
 /// so `RoleScreens.allows` keeps them to the tab's role.
 List<RouteBase> tabSubRoutes(RoleTab tab) {
-  if (tab.path == '/seller/clients' || tab.path == '/livreur/clients') {
+  if (tab.path == '/seller/clients' ||
+      tab.path == '/livreur/clients' ||
+      tab.path == '/prevendeur/clients') {
     return clientRoutes(tab.path);
   }
-  if (tab.path == '/seller/today') {
+  if (tab.path == '/seller/today' || tab.path == '/prevendeur/today') {
     return [clientDetailRoute(tab.path, prefix: 'client/')];
   }
   if (tab.path == '/seller/sell') {
@@ -175,6 +210,17 @@ List<RouteBase> tabSubRoutes(RoleTab tab) {
       ),
     ];
   }
+  if (tab.path == '/supervisor/home') {
+    return [
+      _memberRoute('member/:userId'),
+      GoRoute(
+        path: 'clients-without-commune',
+        builder: (_, _) => const ClientsWithoutCommuneScreen(),
+      ),
+    ];
+  }
+  if (tab.path == '/area/home') return [_memberRoute('member/:userId')];
+  if (tab.path == '/area/team') return [_memberRoute(':userId')];
   if (tab.path == '/supervisor/controls') {
     return [
       // The team's client map: a sub-page (the bottom bar hides), GEO_CHECK
@@ -213,8 +259,14 @@ List<RouteBase> tabSubRoutes(RoleTab tab) {
       grantedLoadsRoute('/supervisor/more/loads'),
     ];
   }
-  if (tab.path == '/storekeeper/more') {
+  if (tab.path == '/storekeeper/more' || tab.path == '/area/more') {
     return [assistantRoute()];
+  }
+  if (tab.path == '/prevendeur/more') {
+    return [
+      GoRoute(path: 'objectives', builder: (_, _) => const ObjectivesScreen()),
+      assistantRoute(),
+    ];
   }
   if (tab.path == '/livreur/more') {
     return [
@@ -237,6 +289,15 @@ List<RouteBase> tabSubRoutes(RoleTab tab) {
   }
   return const [];
 }
+
+/// A member's page under a lead's tab (`?period=` keeps the home's month).
+GoRoute _memberRoute(String path) => GoRoute(
+  path: path,
+  builder: (_, state) => MemberScreen(
+    userId: state.pathParameters['userId']!,
+    period: state.uri.queryParameters['period'],
+  ),
+);
 
 /// A chargement / déchargement under a list: `[list]/new` (`?truck=` picks
 /// the truck; `?type=UNLOAD&rest=1` is the evening déchargement of its rest), `[list]/:transferId` and its `edit`. Every screen needs
@@ -458,6 +519,30 @@ List<MoreItem> sellerMenu(BuildContext context) {
       ),
     ...assistantItem(context, '/seller/more'),
   ];
+}
+
+/// The pré-vendeur's "Plus" menu: his objectives (INCENTIVES) and the
+/// assistant. No sale, no versement: his commandes have their own tab.
+List<MoreItem> prevendeurMenu(BuildContext context) {
+  final user = context.watch<SessionCubit>().state.user;
+  if (user == null) return const [];
+  return [
+    if (user.hasFeature(Feature.incentives))
+      MoreItem(
+        labelKey: 'objectives.title',
+        icon: Icons.flag_outlined,
+        onTap: (c) => c.push('/prevendeur/more/objectives'),
+      ),
+    ...assistantItem(context, '/prevendeur/more'),
+  ];
+}
+
+/// The chef de zone's "Plus" menu: the assistant (when available). He
+/// enters targets on the web (plan decision 3).
+List<MoreItem> areaManagerMenu(BuildContext context) {
+  final user = context.watch<SessionCubit>().state.user;
+  if (user == null) return const [];
+  return [...assistantItem(context, '/area/more')];
 }
 
 /// The livreur's "Plus" menu: his deliveries, and his versements only when

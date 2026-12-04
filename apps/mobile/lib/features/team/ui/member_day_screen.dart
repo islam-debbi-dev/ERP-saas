@@ -7,7 +7,9 @@ import '../../../core/di/dependency_injection.dart';
 import '../../../core/helpers/algiers_day.dart';
 import '../../../core/helpers/money.dart';
 import '../../../core/localization/tr.dart';
+import '../../../core/session/session_cubit.dart';
 import '../../../core/network/error_messages.dart';
+import '../../leads/ui/member_actions_screen.dart';
 import '../../sales/ui/sale_screen.dart' show MoneyErrorCard;
 import '../data/team_models.dart';
 import '../data/team_repository.dart';
@@ -156,6 +158,21 @@ class _MemberDayView extends StatelessWidget {
                 ),
               ],
             ),
+            actions: [
+              // The superviseur's actions on this member (phase 40g).
+              if (day != null &&
+                  canActOnMembers(context.watch<SessionCubit>().state.user))
+                IconButton(
+                  key: const Key('member-actions'),
+                  tooltip: context.tr('action.open'),
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  icon: const Icon(Icons.tune),
+                  onPressed: () => openMemberActions(context, day.seller.id),
+                ),
+            ],
           ),
           bottomNavigationBar: action == null
               ? null
