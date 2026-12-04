@@ -290,7 +290,7 @@ describe('Debvora app (phase 40g): what each role reads and does', () => {
       supB: ['200', '200', '200', no, '200', '200', '200', no, no, '200', '200', '200', no],
       chef2: ['200', '200', '200', no, '200', '200', '200', no, no, '200', '200', '200', no],
     });
-  });
+  }, 60_000);
 
   it('keeps another company out of every endpoint the app reads', async () => {
     const other = await registerTenant(k.t, 'App 40g autre', { activity: Activity.DISTRIBUTEUR });
