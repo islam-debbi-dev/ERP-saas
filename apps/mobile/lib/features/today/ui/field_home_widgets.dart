@@ -566,14 +566,33 @@ class SectionFailed extends StatelessWidget {
 
 /// The stops of a date other than today, in order, with their status chips.
 /// A past day is read only (nothing to tap); a future day opens the client.
+/// The stops of the dates already read, kept by the screen for its life
+/// (perf P4). Today is never kept: its visits change while the day runs.
+/// The screen clears it on pull to refresh and after a day edit.
+class DayStopsCache {
+  final Map<String, List<RouteDayView>> _views = {};
+
+  List<RouteDayView>? of(String date) => _views[date];
+
+  void put(String date, List<RouteDayView> views) => _views[date] = views;
+
+  void remove(String date) => _views.remove(date);
+
+  void clear() => _views.clear();
+}
+
 class DayStopsView extends StatelessWidget {
   const DayStopsView({
     super.key,
     required this.strip,
     this.onOpenClient,
     this.loader,
+    this.cache,
     this.noRouteMessageKey = 'home.no_route_message',
   });
+
+  /// The screen's dates already read; null = always read.
+  final DayStopsCache? cache;
 
   final StripDay strip;
 
@@ -601,25 +620,43 @@ class DayStopsView extends StatelessWidget {
         ],
       );
     }
+    final keep = strip.kind != DayKind.today ? cache : null;
+    Future<ApiResult<List<RouteDayView>>> read() async {
+      final hit = keep?.of(day.date);
+      if (hit != null) return Success(hit);
+      final r = await (loader ?? getIt<FieldHomeRepository>().stopsOf)(day);
+      if (r is Success<List<RouteDayView>>) keep?.put(day.date, r.data);
+      return r;
+    }
+
     return BlocProvider(
-      create: (_) => LoadCubit<List<RouteDayView>>(
-        () => (loader ?? getIt<FieldHomeRepository>().stopsOf)(day),
-      )..load(),
+      create: (_) => LoadCubit<List<RouteDayView>>(read)..load(),
       child:
           BlocBuilder<
             LoadCubit<List<RouteDayView>>,
             LoadState<List<RouteDayView>>
           >(
-            builder: (context, state) => LoadStateView<List<RouteDayView>>(
-              state: state,
-              onRetry: context.read<LoadCubit<List<RouteDayView>>>().load,
-              skeleton: const ListSkeleton(),
-              builder: (context, views) => _DayList(
-                strip: strip,
-                views: views,
-                onOpenClient: strip.kind == DayKind.past ? null : onOpenClient,
-              ),
-            ),
+            builder: (context, state) {
+              final cubit = context.read<LoadCubit<List<RouteDayView>>>();
+              return LoadStateView<List<RouteDayView>>(
+                state: state,
+                onRetry: cubit.load,
+                skeleton: const ListSkeleton(),
+                builder: (context, views) => RefreshIndicator(
+                  onRefresh: () {
+                    cache?.remove(day.date);
+                    return cubit.load();
+                  },
+                  child: _DayList(
+                    strip: strip,
+                    views: views,
+                    onOpenClient: strip.kind == DayKind.past
+                        ? null
+                        : onOpenClient,
+                  ),
+                ),
+              );
+            },
           ),
     );
   }

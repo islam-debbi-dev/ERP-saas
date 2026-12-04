@@ -289,13 +289,21 @@ class _MemberRoutesState extends State<_MemberRoutes>
   /// Bumped after a day edit: the day's stops are read again.
   int _edits = 0;
 
+  /// The dates' stops already read (perf P4); cleared after a day edit.
+  final _stops = DayStopsCache();
+
   Future<void> _editDay(String routeId, String date) async {
     await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         builder: (_) => RouteDayEditScreen(routeId: routeId, date: date),
       ),
     );
-    if (mounted) setState(() => _edits++);
+    if (mounted) {
+      setState(() {
+        _stops.clear();
+        _edits++;
+      });
+    }
   }
 
   @override
@@ -371,6 +379,7 @@ class _MemberRoutesState extends State<_MemberRoutes>
                     key: ValueKey('${strip.date}-$_edits'),
                     strip: strip,
                     loader: repo.stopsOf,
+                    cache: _stops,
                     noRouteMessageKey: 'lead.no_route_message',
                   ),
                 ),

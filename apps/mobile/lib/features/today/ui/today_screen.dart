@@ -105,6 +105,14 @@ class _TodayBodyState extends State<_TodayBody> {
   /// The date picked on the strip; null = the API's today.
   String? _picked;
 
+  /// Other dates' stops already read (perf P4); cleared on pull to refresh.
+  final _stops = DayStopsCache();
+
+  Future<void> _refresh() {
+    _stops.clear();
+    return context.read<LoadCubit<FieldHome>>().load();
+  }
+
   Future<void> _openStop(TodayStop stop) async {
     final open = widget.onOpenClient;
     if (open == null) return;
@@ -123,11 +131,10 @@ class _TodayBodyState extends State<_TodayBody> {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<LoadCubit<FieldHome>>();
     return BlocBuilder<LoadCubit<FieldHome>, LoadState<FieldHome>>(
       builder: (context, state) => LoadStateView<FieldHome>(
         state: state,
-        onRetry: cubit.load,
+        onRetry: _refresh,
         skeleton: const ListSkeleton(),
         builder: (context, home) {
           final selected = _picked ?? home.day;
@@ -142,13 +149,13 @@ class _TodayBodyState extends State<_TodayBody> {
                 _TodayList(
                   home: home,
                   prevendeur: widget.prevendeur,
-                  onRefresh: cubit.load,
+                  onRefresh: _refresh,
                   onOpenStop: widget.onOpenClient == null ? null : _openStop,
                 ),
                 if (_mapBuilt)
                   TodayMap(
                     today: home.today,
-                    onRefresh: cubit.load,
+                    onRefresh: _refresh,
                     onOpenStop: widget.onOpenClient == null ? null : _openStop,
                     onOpenClient: widget.onOpenClientId == null
                         ? null
@@ -162,6 +169,7 @@ class _TodayBodyState extends State<_TodayBody> {
             content = DayStopsView(
               key: ValueKey(selected),
               strip: strip.firstWhere((d) => d.date == selected),
+              cache: _stops,
               onOpenClient: widget.onOpenClientId == null ? null : _openClient,
             );
           }

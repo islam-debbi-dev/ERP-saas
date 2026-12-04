@@ -8,6 +8,7 @@ import '../../../core/di/dependency_injection.dart';
 import '../../../core/design/design.dart';
 import '../../../core/helpers/algiers_day.dart';
 import '../../../core/localization/tr.dart';
+import '../../../core/network/api_result.dart';
 import '../../../core/paging/load_cubit.dart';
 import '../../main_screen/ui/widgets/custom_bottom_navigation.dart';
 import '../../stats/data/stats_models.dart';
@@ -52,6 +53,18 @@ class _LeadHomeScreenState extends State<LeadHomeScreen> {
   /// The current month: the API's own day once a home has loaded.
   late String _current = _period;
 
+  /// The months already read (perf P9: /stats/home is one of the heaviest
+  /// calls), kept for the life of the screen; pull to refresh reads again.
+  final Map<String, StatsHome> _homes = {};
+
+  Future<ApiResult<StatsHome>> _read(String period) async {
+    final hit = _homes[period];
+    if (hit != null) return Success(hit);
+    final r = await getIt<StatsRepository>().home(period);
+    if (r is Success<StatsHome>) _homes[period] = r.data;
+    return r;
+  }
+
   void _setCurrent(StatsHome h) {
     final c = LeadMonth.of(h.calendar.today);
     if (c != _current) setState(() => _current = c);
@@ -63,9 +76,10 @@ class _LeadHomeScreenState extends State<LeadHomeScreen> {
       appBar: AppBar(title: Text(context.tr('tabs.home'))),
       body: BlocProvider(
         key: ValueKey(_period),
-        create: (_) =>
-            LoadCubit<StatsHome>(() => getIt<StatsRepository>().home(_period))
-              ..load(),
+        create: (_) {
+          final period = _period;
+          return LoadCubit<StatsHome>(() => _read(period))..load();
+        },
         child: BlocConsumer<LoadCubit<StatsHome>, LoadState<StatsHome>>(
           listenWhen: (_, s) => s.data != null && !s.loading,
           listener: (_, s) => _setCurrent(s.data!),
@@ -89,7 +103,10 @@ class _LeadHomeScreenState extends State<LeadHomeScreen> {
                     onRetry: cubit.load,
                     skeleton: const ListSkeleton(),
                     builder: (context, home) => RefreshIndicator(
-                      onRefresh: cubit.load,
+                      onRefresh: () {
+                        _homes.remove(_period);
+                        return cubit.load();
+                      },
                       child: _HomeList(home: home, screen: widget),
                     ),
                   ),
