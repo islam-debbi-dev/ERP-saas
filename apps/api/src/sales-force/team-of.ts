@@ -1,7 +1,8 @@
 import { Role, ZoneKind } from '@erp/shared';
 import { zoneCommuneCodes } from '@erp/shared/communes';
+import { tenantContext } from '../common/tenant-context';
 import { type Tx } from '../prisma/prisma.service';
-import { postsHeldAt } from './posts';
+import { postsHeldByAt } from './posts';
 
 /** The people of a team (phase 40e) and their posts (phase 41a), frozen together. */
 export interface FrozenTeam {
@@ -86,7 +87,11 @@ export async function sellerPlaceAt(tx: Tx, userId: string, at: Date): Promise<S
   return { zoneId: a.zoneId, communes: a.zone ? zoneCommuneCodes(a.zone) : a.communeCodes };
 }
 
-/** The posts of a frozen team at `at`, from the holder history (phase 41a). */
+/**
+ * The posts of a frozen team at `at`, from the holder history (phase 41a): one query for
+ * the city of the supervisor and the area of the chef de zone, with what each covers, so a
+ * holder of several posts needs only the seller's assignment more (audit 04p P1).
+ */
 export async function postsOf(
   tx: Tx,
   team: Pick<FrozenTeam, 'supervisorId' | 'areaManagerId'>,
@@ -94,24 +99,19 @@ export async function postsOf(
   at: Date,
 ): Promise<FrozenPosts> {
   if (!team.supervisorId && !team.areaManagerId) return NO_POSTS;
-  const [cities, areas] = await Promise.all([
-    team.supervisorId ? postsHeldAt(tx, team.supervisorId, ZoneKind.CITY, at) : [],
-    team.areaManagerId ? postsHeldAt(tx, team.areaManagerId, ZoneKind.AREA, at) : [],
-  ]);
-  const choosing = cities.length > 1 || areas.length > 1;
-  const covers = new Map<string, Set<number>>();
-  if (choosing) {
-    const zones = await tx.fieldZone.findMany({
-      where: { id: { in: [...cities, ...areas].map((p) => p.zoneId) } },
-      select: { id: true, wilayaCodes: true, communeCodes: true },
-    });
-    for (const z of zones) covers.set(z.id, new Set(zoneCommuneCodes(z)));
-  }
-  const shape = (p: { zoneId: string; parentZoneId: string | null }): PostZone => ({
+  const held = await postsHeldByAt(
+    tx,
+    [team.supervisorId, team.areaManagerId].filter((id): id is string => id !== null),
+    at,
+  );
+  const shape = (p: (typeof held)[number]): PostZone => ({
     id: p.zoneId,
     parentZoneId: p.parentZoneId,
-    cover: covers.get(p.zoneId) ?? new Set(),
+    cover: new Set(zoneCommuneCodes(p)),
   });
+  const cities = held.filter((p) => p.userId === team.supervisorId && p.kind === ZoneKind.CITY);
+  const areas = held.filter((p) => p.userId === team.areaManagerId && p.kind === ZoneKind.AREA);
+  const choosing = cities.length > 1 || areas.length > 1;
   return resolvePosts({
     cities: cities.map(shape),
     areas: areas.map(shape),
@@ -133,28 +133,36 @@ async function peopleOf(
   userId: string,
 ): Promise<Pick<FrozenTeam, 'supervisorId' | 'areaManagerId'>> {
   const none = { supervisorId: null, areaManagerId: null };
-  const user = await tx.user.findUnique({
-    where: { id: userId },
-    select: {
-      role: true,
-      manager: {
-        select: { id: true, role: true, manager: { select: { id: true, role: true } } },
-      },
-    },
-  });
+  const tenantId = tenantContext.requireTenantId();
+  // One round trip for the user, his manager and the manager's manager (audit 04p P1).
+  const [user] = await tx.$queryRaw<
+    {
+      role: string;
+      bossId: string | null;
+      bossRole: string | null;
+      boss2Id: string | null;
+      boss2Role: string | null;
+    }[]
+  >`
+    SELECT u.role::text AS role, b.id AS "bossId", b.role::text AS "bossRole",
+      b2.id AS "boss2Id", b2.role::text AS "boss2Role"
+    FROM users u
+    LEFT JOIN users b ON b.id = u."managerId"
+    LEFT JOIN users b2 ON b2.id = b."managerId"
+    WHERE u.id = ${userId}::uuid AND u."tenantId" = ${tenantId}::uuid`;
   if (user?.role === Role.AREA_MANAGER) return { supervisorId: null, areaManagerId: userId };
-  const boss = user?.manager;
   if (user?.role === Role.SUPERVISOR) {
     return {
       supervisorId: userId,
-      areaManagerId: boss?.role === Role.AREA_MANAGER ? boss.id : null,
+      areaManagerId: user.bossRole === Role.AREA_MANAGER ? user.bossId : null,
     };
   }
-  if (!boss) return none;
-  if (boss.role === Role.AREA_MANAGER) return { supervisorId: null, areaManagerId: boss.id };
-  if (boss.role !== Role.SUPERVISOR) return none;
-  const chef = boss.manager?.role === Role.AREA_MANAGER ? boss.manager.id : null;
-  return { supervisorId: boss.id, areaManagerId: chef };
+  if (!user?.bossId) return none;
+  if (user.bossRole === Role.AREA_MANAGER)
+    return { supervisorId: null, areaManagerId: user.bossId };
+  if (user.bossRole !== Role.SUPERVISOR) return none;
+  const chef = user.boss2Role === Role.AREA_MANAGER ? user.boss2Id : null;
+  return { supervisorId: user.bossId, areaManagerId: chef };
 }
 
 /**

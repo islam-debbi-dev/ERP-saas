@@ -259,6 +259,12 @@ export class SaleWorkflowService {
       warehouseId,
       sale.lines.map((l) => l.productId),
     );
+    // Frozen with the sale (phase 40e): the seller's team and its posts (41a) at `now`, the
+    // instant stored as teamFrozenAt. Read here, before the stock rows and the number are
+    // locked, so the freeze holds no lock longer (audit 04p P1); it only reads.
+    const now = this.clock.now();
+    const counted = sale.sellerId ?? sale.createdBy;
+    const team = await teamOf(tx, counted, now);
     // Locks the stock rows first (see the class comment) and gives the CUMP for margins.
     const levels = await this.stock.lockedLevels(
       tx,
@@ -390,11 +396,8 @@ export class SaleWorkflowService {
       });
     }
 
-    // Frozen with the sale (phase 40e): the seller's team now, and the route planned today
-    // with this client for the seller's truck (null = off plan).
-    const now = this.clock.now();
-    const counted = sale.sellerId ?? sale.createdBy;
-    const team = await teamOf(tx, counted, now);
+    // Frozen with the sale (phase 40e): the team (read above, before the locks), and the
+    // route planned today with this client for the seller's truck (null = off plan).
     // The BL of a pré-vente commande: the pré-vendeur's route of the day it was taken, even
     // when that is none; any other sale: the plan of today for the seller's truck.
     const preSaleRoute = opts.takenOn
