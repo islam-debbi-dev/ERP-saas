@@ -33,8 +33,9 @@ import {
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
 import type { CurrentUserInfo } from '../auth/auth.types';
-import { can } from '../auth/permissions';
+import { can, requirePermission } from '../auth/permissions';
 import { AppException } from '../common/app-exception';
+import { chunks } from '../common/chunks';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ClockService } from '../clock/clock.service';
@@ -49,6 +50,7 @@ import {
 } from './incentive-common';
 import {
   carrierKey,
+  carrierPeople,
   carriersOf,
   carrierWhere,
   COMPANY_ROW,
@@ -56,6 +58,11 @@ import {
 } from './target-carriers';
 
 const TOTAL = 'total';
+/**
+ * The transfer of a big company (thousands of person rows: people x figures x families)
+ * runs longer than Prisma's default 5 s; its statements are one per truck or post and batch.
+ */
+const TRANSFER_TX = { timeout: 120_000, maxWait: 10_000 };
 const CAISSES = IncentiveMetric.CAISSES;
 const CA_TTC = IncentiveMetric.CA_TTC;
 const NB_BL = IncentiveMetric.NB_BL;
@@ -141,7 +148,7 @@ export class TargetsGridService {
     // Without TARGETS_EDIT: his own row, nothing else (the phase 18 read rule).
     if (!can(user, Permission.TARGETS_EDIT)) {
       const team = isTeamLead(user.role);
-      const on = (await carriersOf(db, [user])).get(user.id) ?? null;
+      const on = (await carriersOf(db, [user], this.clock.now())).get(user.id) ?? null;
       const person = team ? { teamManagerId: user.id } : { userId: user.id };
       const targets = await this.targetsOf(periodStart, columnKeys, {
         OR: [person, ...(on ? [carrierWhere(on)] : [])],
@@ -206,7 +213,7 @@ export class TargetsGridService {
           })),
         ];
 
-    const carriers = await carriersOf(db, [...rowUsers, ...(lead ? [lead] : [])]);
+    const carriers = await carriersOf(db, [...rowUsers, ...(lead ? [lead] : [])], this.clock.now());
     const leadOn = lead ? (carriers.get(lead.id) ?? null) : null;
     const memberIds = rowUsers.filter((u) => !u.team).map((u) => u.id);
     const teamIds = rowUsers.filter((u) => u.team).map((u) => u.id);
@@ -339,9 +346,40 @@ export class TargetsGridService {
           }
           seen.add(id);
         }
+        if (editScope !== null) {
+          await this.assertCarriersInScope(
+            tx,
+            cells.map((c) => c.carrier).filter((c): c is TargetCarrierDto => c !== null),
+            editScope,
+          );
+        }
         return this.writeCells(tx, query, period, periodStart, cells, user);
       }),
     );
+  }
+
+  /**
+   * A team lead writes or clears a truck or post target only when every live person on that
+   * truck or post is in his team (audit 04s S1): a truck shared with another team's driver
+   * or pré-vendeur is the office's to set. Refused whole, nothing written.
+   */
+  private async assertCarriersInScope(
+    db: Db,
+    carriers: readonly TargetCarrierDto[],
+    scope: readonly string[],
+  ): Promise<void> {
+    if (carriers.length === 0) return;
+    const people = await carrierPeople(db, carriers, this.clock.now());
+    for (const c of carriers) {
+      const outside = (people.get(carrierKey(c)) ?? []).filter((id) => !scope.includes(id));
+      if (outside.length > 0) {
+        throw new AppException(
+          ErrorCode.FORBIDDEN,
+          'This truck or post also carries the targets of people outside your team',
+          { carrier: { kind: c.kind, id: c.id, label: c.label }, outside: outside.sort() },
+        );
+      }
+    }
   }
 
   /** The truck or post of each line subject (live users only; others are refused later). */
@@ -350,7 +388,7 @@ export class TargetsGridService {
       where: { id: { in: [...new Set(ids)] }, deletedAt: null },
       select: { id: true, role: true },
     });
-    return carriersOf(db, people);
+    return carriersOf(db, people, this.clock.now());
   }
 
   private async writeCells(
@@ -504,7 +542,7 @@ export class TargetsGridService {
       allowed = await this.scope.teamIds(input.teamOf);
     }
 
-    return onceMoreOnClash(() => this.copyCells(input, target, source, allowed, user));
+    return onceMoreOnClash(() => this.copyCells(input, target, source, allowed, editScope, user));
   }
 
   private copyCells(
@@ -512,6 +550,7 @@ export class TargetsGridService {
     target: ReturnType<typeof runPeriod>,
     source: ReturnType<typeof runPeriod>,
     allowed: readonly string[] | null,
+    editScope: readonly string[] | null,
     user: CurrentUserInfo,
   ): Promise<CopyTargetsResultDto> {
     const tenantId = requireTenant();
@@ -526,7 +565,7 @@ export class TargetsGridService {
         },
         select: { id: true, role: true },
       });
-      const carriers = await carriersOf(tx, people);
+      const carriers = await carriersOf(tx, people, this.clock.now());
       const on = [...carriers.values()];
       const found = await tx.salesTarget.findMany({
         where: {
@@ -594,6 +633,20 @@ export class TargetsGridService {
       ]);
       const live = await this.liveScopeIds(tx, rows);
       const grid = await this.gridRows(tx);
+      // A lead's copy leaves out a truck or post shared with people outside his team
+      // (audit 04s S1): the office copies those.
+      const shared = new Set<string>();
+      if (editScope !== null) {
+        const landing = [
+          ...on,
+          ...ids('vehicleId').map((id): TargetCarrierDto => ({ kind: 'VEHICLE', id, label: '' })),
+          ...ids('zoneId').map((id): TargetCarrierDto => ({ kind: 'ZONE', id, label: '' })),
+        ];
+        const people = await carrierPeople(tx, landing, this.clock.now());
+        for (const [key, ids] of people) {
+          if (ids.some((id) => !editScope.includes(id))) shared.add(key);
+        }
+      }
 
       let copied = 0;
       let skipped = 0;
@@ -617,7 +670,8 @@ export class TargetsGridService {
           zoneId: now ? (now.kind === 'ZONE' ? now.id : null) : r.zoneId,
         };
         const id = idOf({ ...to, metric: r.metric, scopeKey: r.scopeKey });
-        if (dead || filled.has(id)) {
+        const carrier = to.vehicleId ? `v${to.vehicleId}` : to.zoneId ? `z${to.zoneId}` : null;
+        if (dead || filled.has(id) || (carrier !== null && shared.has(carrier))) {
           skipped++;
           continue;
         }
@@ -668,10 +722,11 @@ export class TargetsGridService {
     if (user.role !== Role.OWNER && user.role !== Role.MANAGER) {
       throw new AppException(ErrorCode.FORBIDDEN, 'The transfer is for the office');
     }
+    // It writes targets: the permission of every target write (audit 04s S4).
+    requirePermission(user, Permission.TARGETS_EDIT, { message: 'You may not enter targets' });
     const month = algiersDay(this.clock.now()).slice(0, 7);
     const period = runPeriod(month, IncentivePeriod.MONTH);
     const periodStart = fromDay(period.firstDay);
-    const tenantId = requireTenant();
     return onceMoreOnClash(() =>
       this.prisma.db.$transaction(async (tx) => {
         await assertPeriodOpen(tx, period.firstDay, period.lastDay);
@@ -690,7 +745,7 @@ export class TargetsGridService {
           },
           select: { id: true, role: true },
         });
-        const carriers = await carriersOf(tx, people);
+        const carriers = await carriersOf(tx, people, this.clock.now());
         const taken = new Set(
           (
             await tx.salesTarget.findMany({
@@ -711,7 +766,9 @@ export class TargetsGridService {
           skipped: 0,
           withoutCarrier: 0,
         };
+        const moving = new Map<string, { on: TargetCarrierDto; ids: string[] }>();
         const moves: {
+          id: string;
           subject: string;
           team: boolean;
           on: TargetCarrierDto;
@@ -733,25 +790,15 @@ export class TargetsGridService {
             result.skipped++;
             continue;
           }
-          await tx.salesTarget.create({
-            data: {
-              tenantId,
-              periodStart,
-              ...carrierWhere(on),
-              metric: r.metric,
-              scopeKey: r.scopeKey,
-              brandId: r.brandId,
-              categoryId: r.categoryId,
-              productId: r.productId,
-              targetValue: r.targetValue,
-              createdBy: user.id,
-              updatedBy: user.id,
-            },
-          });
-          await tx.salesTarget.delete({ where: { id: r.id } });
+          // Moved in place below: the same row, now on the truck or post (audit 04p P3).
+          (
+            moving.get(carrierKey(on)) ??
+            moving.set(carrierKey(on), { on, ids: [] }).get(carrierKey(on))!
+          ).ids.push(r.id);
           taken.add(id);
           result.moved++;
           moves.push({
+            id: r.id,
             subject,
             team: r.teamManagerId !== null,
             on,
@@ -759,6 +806,15 @@ export class TargetsGridService {
             scopeKey: r.scopeKey,
             value: r.targetValue.toString(),
           });
+        }
+        // One statement per truck or post and per batch, whatever the size of the grid.
+        for (const { on, ids } of moving.values()) {
+          for (const batch of chunks(ids)) {
+            await tx.salesTarget.updateMany({
+              where: { id: { in: batch } },
+              data: { ...carrierWhere(on), userId: null, teamManagerId: null, updatedBy: user.id },
+            });
+          }
         }
         if (result.moved > 0) {
           await this.audit.log(tx, {
@@ -768,7 +824,7 @@ export class TargetsGridService {
           });
         }
         return result;
-      }),
+      }, TRANSFER_TX),
     );
   }
 

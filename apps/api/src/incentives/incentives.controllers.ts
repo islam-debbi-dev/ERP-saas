@@ -130,11 +130,12 @@ export class TargetsGridController {
   }
 
   /**
-   * Phase 41a, OWNER and MANAGER: the current month's person targets go to the person's truck
-   * or post. Naturally idempotent: a second run moves nothing.
+   * Phase 41a, OWNER and MANAGER with TARGETS_EDIT: the current month's person targets go to
+   * the person's truck or post. Naturally idempotent: a second run moves nothing.
    */
   @Post('transfer')
   @Roles(...MANAGERS)
+  @RequirePermission(Permission.TARGETS_EDIT)
   @HttpCode(HttpStatus.OK)
   transfer(@CurrentUser() user: CurrentUserInfo): Promise<TransferTargetsResultDto> {
     return this.grid.transfer(user);

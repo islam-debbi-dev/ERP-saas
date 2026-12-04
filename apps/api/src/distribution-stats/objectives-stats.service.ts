@@ -847,7 +847,7 @@ export class ObjectivesStatsService {
         else company.set(figure, value);
         keys.add(t.scopeKey);
       }
-      if (carrierRows.size > 0) carriers = await carriersOf(this.prisma.db, live);
+      if (carrierRows.size > 0) carriers = await carriersOf(this.prisma.db, live, this.clock.now());
     }
     const lead = (role: Role) => role === Role.SUPERVISOR || role === Role.AREA_MANAGER;
     const byId = new Map(live.map((u) => [u.id, u] as const));

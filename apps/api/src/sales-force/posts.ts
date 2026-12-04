@@ -1,5 +1,6 @@
 import { type ZoneKind } from '@erp/shared';
-import { type Tx } from '../prisma/prisma.service';
+import { tenantContext } from '../common/tenant-context';
+import { type PrismaService, type Tx } from '../prisma/prisma.service';
 
 /**
  * Posts and who held them (phase 41a, docs/domain.md "Postes"). A post is a field zone: a
@@ -52,49 +53,57 @@ export interface HeldPost {
   parentZoneId: string | null;
 }
 
+/** A post one of the asked users held at T, with what it covers (the freeze reads it). */
+export interface HeldPostAt extends HeldPost {
+  userId: string;
+  wilayaCodes: number[];
+  communeCodes: number[];
+}
+
 /**
- * The posts of `kind` that `userId` held at `at`, by name. A zone deleted at or before
- * `at` was no post any more. Since phase 41a a user takes at most one post of a kind, but
- * zones written before may give him several.
+ * The live posts, of both kinds, that each of `userIds` held at `at`, in one query (phase
+ * 41a; audit 04p P1: one round trip instead of six on every sale validation). For every
+ * zone whose history names one of them up to `at`: its last row at `at` (by fromAt, then
+ * the row written last, then id, as `holderFromHistory`), kept when it names that user and
+ * the zone was not deleted at or before `at`. By name, then id. Since phase 41a a user takes
+ * at most one post of a kind, but zones written before may give him several.
  */
+export async function postsHeldByAt(
+  db: Tx | PrismaService['db'],
+  userIds: readonly string[],
+  at: Date,
+): Promise<HeldPostAt[]> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return [];
+  const tenantId = tenantContext.requireTenantId();
+  const rows = await db.$queryRaw<HeldPostAt[]>`
+    SELECT h."userId", z.id AS "zoneId", z.name, z.kind::text AS kind, z."parentZoneId",
+      z."wilayaCodes"::int[] AS "wilayaCodes", z."communeCodes"
+    FROM (
+      SELECT DISTINCT ON (r."zoneId") r."zoneId", r."userId"
+      FROM zone_responsible_assignments r
+      WHERE r."tenantId" = ${tenantId}::uuid AND r."fromAt" <= ${at}
+        AND r."zoneId" IN (
+          SELECT m."zoneId" FROM zone_responsible_assignments m
+          WHERE m."tenantId" = ${tenantId}::uuid AND m."userId" = ANY(${ids}::uuid[])
+            AND m."fromAt" <= ${at})
+      ORDER BY r."zoneId", r."fromAt" DESC, r."createdAt" DESC, r.id DESC
+    ) h
+    JOIN field_zones z ON z.id = h."zoneId" AND z."tenantId" = ${tenantId}::uuid
+    WHERE h."userId" = ANY(${ids}::uuid[]) AND (z."deletedAt" IS NULL OR z."deletedAt" > ${at})`;
+  return rows.sort((a, b) => a.name.localeCompare(b.name) || a.zoneId.localeCompare(b.zoneId));
+}
+
+/** The posts of `kind` that `userId` held at `at`, by name (see `postsHeldByAt`). */
 export async function postsHeldAt(
   tx: Tx,
   userId: string,
   kind: ZoneKind,
   at: Date,
 ): Promise<HeldPost[]> {
-  const mine = await tx.zoneResponsibleAssignment.findMany({
-    where: { userId, fromAt: { lte: at }, zone: { kind } },
-    select: { zoneId: true },
-    distinct: ['zoneId'],
-  });
-  if (mine.length === 0) return [];
-  const rows = await tx.zoneResponsibleAssignment.findMany({
-    where: { zoneId: { in: mine.map((r) => r.zoneId) }, fromAt: { lte: at } },
-    select: {
-      id: true,
-      zoneId: true,
-      userId: true,
-      fromAt: true,
-      createdAt: true,
-      zone: { select: { name: true, kind: true, parentZoneId: true, deletedAt: true } },
-    },
-  });
-  const byZone = new Map<string, typeof rows>();
-  for (const r of rows) byZone.set(r.zoneId, [...(byZone.get(r.zoneId) ?? []), r]);
-  const held: HeldPost[] = [];
-  for (const [zoneId, history] of byZone) {
-    const zone = history[0]!.zone;
-    if (zone.deletedAt && zone.deletedAt.getTime() <= at.getTime()) continue;
-    if (holderFromHistory(history, at) !== userId) continue;
-    held.push({
-      zoneId,
-      name: zone.name,
-      kind: zone.kind,
-      parentZoneId: zone.parentZoneId,
-    });
-  }
-  return held.sort((a, b) => a.name.localeCompare(b.name) || a.zoneId.localeCompare(b.zoneId));
+  return (await postsHeldByAt(tx, [userId], at))
+    .filter((p) => p.kind === kind)
+    .map(({ zoneId, name, kind: k, parentZoneId }) => ({ zoneId, name, kind: k, parentZoneId }));
 }
 
 /** The post of `kind` that `userId` held at `at` (the first by name if several), or null. */
