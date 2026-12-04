@@ -46,7 +46,11 @@ class AuthUser {
   final bool mustChangePassword;
   final bool impersonating;
 
-  bool can(String permission) => permissions.contains(permission);
+  /// The user holds [permission] and his role may hold it (a pré-vendeur
+  /// never sells or collects, whatever the list says).
+  bool can(String permission) =>
+      permissions.contains(permission) &&
+      !(Role.forbiddenPermissions[role]?.contains(permission) ?? false);
   bool hasFeature(String feature) => features.contains(feature);
 
   bool get isFieldRole => Role.fieldRoles.contains(role);

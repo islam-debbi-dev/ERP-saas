@@ -287,6 +287,8 @@ void main() {
         'livreur': livreur(),
         'supervisor': supervisor(),
         'storekeeper': storekeeper(),
+        'prevendeur': prevendeur(),
+        'areaManager': areaManager(),
       };
       for (final MapEntry(key: name, value: user) in roles.entries) {
         testWidgets('$name: bar on every tab root', (tester) async {

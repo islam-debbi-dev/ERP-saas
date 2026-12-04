@@ -101,10 +101,16 @@ class ApiClient {
   Future<ApiResult<T>> put<T>(
     String path, {
     Object? data,
+    Map<String, dynamic>? query,
     Decode<T>? decode,
     IdempotencyKey? idempotencyKey,
   }) => _send(
-    () => _dio.put<Object?>(path, data: data, options: idempotencyKey?.options),
+    () => _dio.put<Object?>(
+      path,
+      data: data,
+      queryParameters: _clean(query),
+      options: idempotencyKey?.options,
+    ),
     decode,
   );
 

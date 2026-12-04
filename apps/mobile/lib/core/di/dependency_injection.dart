@@ -1,5 +1,10 @@
 import 'package:get_it/get_it.dart';
 
+import '../../features/leads/data/actions_repository.dart';
+import '../../features/leads/data/leads_repository.dart';
+import '../../features/delivery/data/day_deliveries.dart';
+import '../../features/routes/data/routes_repository.dart';
+import '../../features/stats/data/stats_repository.dart';
 import '../../features/assistant/data/assistant_repository.dart';
 import '../../features/assistant/logic/assistant_status_cubit.dart';
 import '../../features/auth/data/repo/auth_repository.dart';
@@ -18,6 +23,7 @@ import '../../features/truck/data/current_truck.dart';
 import '../../features/truck/data/truck_repository.dart';
 import '../../features/visits/data/visits_repository.dart';
 import '../../features/clients/data/repo/clients_repository.dart';
+import '../../features/today/data/field_home_repository.dart';
 import '../../features/today/data/repo/today_repository.dart';
 import '../geo/geo_service.dart';
 import '../helpers/connectivity_services.dart';
@@ -52,7 +58,7 @@ Future<void> setupGetIt() async {
     () => OrdersRepository(getIt()),
   );
   getIt.registerLazySingleton<DeliveriesRepository>(
-    () => DeliveriesRepository(getIt(), getIt()),
+    () => DeliveriesRepository(getIt(), getIt(), getIt()),
   );
 
   getIt.registerLazySingleton<PaymentsRepository>(
@@ -80,6 +86,23 @@ Future<void> setupGetIt() async {
   );
   getIt.registerLazySingleton<TeamOrdersRepository>(
     () => TeamOrdersRepository(getIt(), getIt(), getIt()),
+  );
+  getIt.registerLazySingleton<StatsRepository>(() => StatsRepository(getIt()));
+  getIt.registerLazySingleton<RoutesRepository>(
+    () => RoutesRepository(getIt()),
+  );
+  getIt.registerLazySingleton<LeadsRepository>(
+    () => LeadsRepository(getIt(), getIt()),
+  );
+  // The superviseur's actions; route days through RoutesRepository.day.
+  getIt.registerLazySingleton<MemberActionsRepository>(
+    () => MemberActionsRepository(getIt(), getIt()),
+  );
+  getIt.registerLazySingleton<FieldHomeRepository>(
+    () => FieldHomeRepository(getIt(), getIt(), getIt()),
+  );
+  getIt.registerLazySingleton<DayDeliveriesRepository>(
+    () => DayDeliveriesRepository(getIt()),
   );
   getIt.registerLazySingleton<ObjectivesRepository>(
     () => ObjectivesRepository(getIt()),

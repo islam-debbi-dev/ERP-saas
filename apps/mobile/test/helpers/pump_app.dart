@@ -83,11 +83,65 @@ AuthUser supervisor({
     Feature.geoCheck,
     Feature.incentives,
     Feature.aiAssistant,
+    Feature.distributionStats,
   ],
 }) => AuthUser(
   id: 'sup-1',
   fullName: 'Nadia Superviseur',
   role: Role.supervisor,
+  tenantId: 't',
+  tenantName: 'Grossiste Demo',
+  edition: 'DISTRIBUTION',
+  permissions: permissions,
+  features: features,
+);
+
+/// A pré-vendeur of the demo tenant: VIEW_ALL + CLIENTS_CREATE,
+/// CLIENTS_EDIT and TARGETS_VIEW by default (no sale, versement or truck).
+AuthUser prevendeur({
+  List<String> permissions = const [
+    Permission.clientsCreate,
+    Permission.clientsEdit,
+    Permission.targetsView,
+  ],
+  List<String> features = const [
+    Feature.mobileApp,
+    Feature.tournees,
+    Feature.warehouses,
+    Feature.geoCheck,
+    Feature.incentives,
+    Feature.distributionStats,
+  ],
+}) => AuthUser(
+  id: 'pre-1',
+  fullName: 'Yacine Prevendeur',
+  role: Role.prevendeur,
+  tenantId: 't',
+  tenantName: 'Grossiste Demo',
+  edition: 'DISTRIBUTION',
+  permissions: permissions,
+  features: features,
+);
+
+/// A chef de zone of the demo tenant: VIEW_ALL + FIELD + TARGETS_VIEW and
+/// TARGETS_EDIT by default.
+AuthUser areaManager({
+  List<String> permissions = const [
+    Permission.targetsView,
+    Permission.targetsEdit,
+  ],
+  List<String> features = const [
+    Feature.mobileApp,
+    Feature.tournees,
+    Feature.geoCheck,
+    Feature.incentives,
+    Feature.distributionStats,
+    Feature.aiAssistant,
+  ],
+}) => AuthUser(
+  id: 'area-1',
+  fullName: 'Farid Chef de zone',
+  role: Role.areaManager,
   tenantId: 't',
   tenantName: 'Grossiste Demo',
   edition: 'DISTRIBUTION',

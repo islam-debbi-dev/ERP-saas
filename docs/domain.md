@@ -128,7 +128,7 @@ The official list is `packages/shared/src/communes.ts`: 69 wilayas, their commun
 - Deleting is soft, and refused (`ZONE_IN_USE`) while a city sits in the zone or somebody is assigned to it.
 - A chef de zone reads the zones he is responsible for and the cities in them; a superviseur the zones he is responsible for.
 
-**Where a seller works** (`seller_zone_assignments`): a vendeur or pré-vendeur is assigned either one zone (he follows its communes when they change) or a list of communes. A move closes the open row and opens a new one in one transaction; there is at most one open row per user and the history is never rewritten. The owner and managers assign anyone anywhere. A superviseur or chef de zone assigns only people of his team(s), only inside the zones he is responsible for (`ZONE_OUTSIDE_SCOPE`).
+**Where a seller works** (`seller_zone_assignments`): a vendeur or pré-vendeur is assigned either one zone (he follows its communes when they change) or a list of communes. A move closes the open row and opens a new one in one transaction; there is at most one open row per user and the history is never rewritten. A move to where he already works (the same zone, or the same list of communes) changes nothing: the open row is returned as it is, with no new row and no audit row, so a replay after a lost answer leaves no "X to X" line in the history. The owner and managers assign anyone anywhere. A superviseur or chef de zone assigns only people of his team(s), only inside the zones he is responsible for (`ZONE_OUTSIDE_SCOPE`).
 
 **Who sees which clients** with SALES_FORCE on (all of it in `scope.service.ts`):
 | Role | Clients |

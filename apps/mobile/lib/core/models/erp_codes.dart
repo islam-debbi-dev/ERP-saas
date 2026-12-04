@@ -11,12 +11,44 @@ class Role {
   static const supervisor = 'SUPERVISOR';
   static const livreur = 'LIVREUR';
 
+  /// Takes commandes and records visits only: no sale, versement or truck
+  /// (phase 40b).
+  static const prevendeur = 'PREVENDEUR';
+
+  /// Chef de zone: follows the superviseurs of his area (phase 40b).
+  static const areaManager = 'AREA_MANAGER';
+
   /// Roles that use the phone app. Owners and managers use the web dashboard.
-  static const fieldRoles = {seller, livreur, supervisor, storekeeper};
+  static const fieldRoles = {
+    seller,
+    prevendeur,
+    livreur,
+    supervisor,
+    areaManager,
+    storekeeper,
+  };
 
   /// Field roles that take bons de commande (`POST /orders` is for SELLERS
   /// and the planners in tournees.controllers.ts); a livreur only delivers.
-  static const orderTakers = {seller, supervisor};
+  static const orderTakers = {seller, prevendeur, supervisor};
+
+  /// What a role can never hold, even when granted
+  /// (`ROLE_FORBIDDEN_PERMISSIONS` in permissions.ts). The API refuses them
+  /// anyway; the app never offers them.
+  static const forbiddenPermissions = <String, Set<String>>{
+    prevendeur: {
+      Permission.salesCreate,
+      Permission.saleCancel,
+      Permission.salesReturn,
+      Permission.saleReassignSeller,
+      Permission.paymentsCreate,
+      Permission.paymentCancel,
+      Permission.paymentsBounce,
+      Permission.stockAdjust,
+      Permission.stockCount,
+      Permission.stockTransfer,
+    },
+  };
 
   static const officeRoles = {owner, manager};
 }
@@ -35,6 +67,9 @@ class Feature {
   static const packaging = 'PACKAGING';
   static const multiUnit = 'MULTI_UNIT';
   static const aiAssistant = 'AI_ASSISTANT';
+
+  /// KPI cards, homes and member pages (phase 40f).
+  static const distributionStats = 'DISTRIBUTION_STATS';
 }
 
 /// Rights of a user (`Permission` in permissions.ts): role defaults plus
@@ -57,4 +92,11 @@ class Permission {
   static const paymentsCreate = 'PAYMENTS_CREATE';
   static const purchasesCreate = 'PURCHASES_CREATE';
   static const useAssistant = 'USE_ASSISTANT';
+  static const saleCancel = 'SALE_CANCEL';
+  static const salesReturn = 'SALES_RETURN';
+  static const saleReassignSeller = 'SALE_REASSIGN_SELLER';
+  static const paymentCancel = 'PAYMENT_CANCEL';
+  static const paymentsBounce = 'PAYMENTS_BOUNCE';
+  static const targetsView = 'TARGETS_VIEW';
+  static const targetsEdit = 'TARGETS_EDIT';
 }

@@ -576,7 +576,14 @@ describe('field teams: zones, new roles and zone scope (phase 40b)', () => {
       const rows = await asTenant(d.tenantId, () =>
         t.prisma.db.sellerZoneAssignment.findMany({ where: { userId: s.id } }),
       );
-      expect(rows).toHaveLength(7);
+      // Phase 40g: a move to where he already is writes nothing, so the count depends on which
+      // request of a round wins. Every write is a real move: no two rows in a row are the same.
+      expect(rows.length).toBeGreaterThanOrEqual(4);
+      expect(rows.length).toBeLessThanOrEqual(7);
+      const byTime = [...rows].sort((a, b) => a.validFrom.getTime() - b.validFrom.getTime());
+      for (let i = 1; i < byTime.length; i++) {
+        expect(byTime[i]!.communeCodes).not.toEqual(byTime[i - 1]!.communeCodes);
+      }
       expect(rows.filter((r) => r.validTo === null)).toHaveLength(1);
     });
 

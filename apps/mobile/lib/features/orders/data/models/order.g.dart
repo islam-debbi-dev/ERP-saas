@@ -23,6 +23,7 @@ Order _$OrderFromJson(Map<String, dynamic> json) => Order(
   livreur: _userRef(json['livreur']),
   deliveryVehicle: _vehicleRef(json['deliveryVehicle']),
   sale: _docRef(json['sale']),
+  toAssign: json['toAssign'] as bool? ?? false,
   lines:
       (json['lines'] as List<dynamic>?)
           ?.map((e) => OrderLine.fromJson(e as Map<String, dynamic>))
