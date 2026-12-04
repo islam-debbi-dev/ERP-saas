@@ -869,6 +869,7 @@
     "communes": "Communes",
     "month_title": "Mon mois",
     "days_left": "{left} jours de travail restants",
+    "month_updated_at": "Mis à jour à {time}",
     "objectif_title": "Mon objectif du mois",
     "done_of_objectif": "de l'objectif",
     "realise": "Réalisé",

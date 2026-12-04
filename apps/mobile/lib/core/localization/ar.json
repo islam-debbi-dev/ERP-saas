@@ -869,6 +869,7 @@
     "communes": "البلديات",
     "month_title": "شهري",
     "days_left": "أيام العمل المتبقية: {left}",
+    "month_updated_at": "تم التحديث على الساعة {time}",
     "objectif_title": "هدفي لهذا الشهر",
     "done_of_objectif": "من الهدف",
     "realise": "المحقق",

@@ -14,6 +14,7 @@ import '../../../core/session/session_cubit.dart';
 import '../data/models/today.dart';
 import '../data/field_home_repository.dart';
 import '../logic/field_home.dart';
+import '../logic/field_home_cubit.dart';
 import 'field_home_widgets.dart';
 import 'today_map.dart';
 import '../../main_screen/ui/widgets/custom_bottom_navigation.dart';
@@ -49,9 +50,10 @@ class TodayScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('today.title'))),
       body: hasTournees
-          ? BlocProvider(
-              create: (_) => LoadCubit<FieldHome>(
-                () => getIt<FieldHomeRepository>().load(withMonth: withMonth),
+          ? BlocProvider<LoadCubit<FieldHome>>(
+              create: (_) => FieldHomeCubit(
+                getIt<FieldHomeRepository>(),
+                withMonth: withMonth,
               )..load(),
               child: _TodayBody(
                 onOpenClient: onOpenClient,
@@ -106,17 +108,17 @@ class _TodayBodyState extends State<_TodayBody> {
   Future<void> _openStop(TodayStop stop) async {
     final open = widget.onOpenClient;
     if (open == null) return;
-    final cubit = context.read<LoadCubit<FieldHome>>();
+    final cubit = context.read<LoadCubit<FieldHome>>() as FieldHomeCubit;
     await open(context, stop);
-    await cubit.load();
+    await cubit.afterVisit();
   }
 
   Future<void> _openClient(String id) async {
     final open = widget.onOpenClientId;
     if (open == null) return;
-    final cubit = context.read<LoadCubit<FieldHome>>();
+    final cubit = context.read<LoadCubit<FieldHome>>() as FieldHomeCubit;
     await open(context, id);
-    await cubit.load();
+    await cubit.afterVisit();
   }
 
   @override
@@ -230,6 +232,10 @@ class _TodayList extends StatelessWidget {
             if (month.products.isNotEmpty) ...[
               AppSpacing.gapMd,
               ProductsCard(products: month.products),
+            ],
+            if (home.monthAt != null) ...[
+              AppSpacing.gapSm,
+              MonthUpdatedAt(at: home.monthAt!),
             ],
           ] else if (home.monthFailed) ...[
             AppSpacing.gapMd,

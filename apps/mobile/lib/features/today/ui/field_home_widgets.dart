@@ -225,6 +225,28 @@ class MonthGoal {
 /// "Mon mois": % of his objectif (big), réalisé, reste à faire par jour,
 /// then Nb BL (vendeur) or the visits with commande of today and the BL of
 /// his commandes (pré-vendeur: gap G1, the app never counts commandes).
+/// "Mis à jour à 09:05" under the month: the phone's local time of the
+/// last read of `/stats/objectives` (the home reads it at most every 10
+/// minutes on a return from a client).
+class MonthUpdatedAt extends StatelessWidget {
+  const MonthUpdatedAt({super.key, required this.at});
+
+  final DateTime at;
+
+  @override
+  Widget build(BuildContext context) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    return Text(
+      context.tr(
+        'home.month_updated_at',
+        args: {'time': Money.ltr('${two(at.hour)}:${two(at.minute)}')},
+      ),
+      key: const Key('home-month-updated'),
+      style: AppTextStyles.body.copyWith(color: context.textMuted),
+    );
+  }
+}
+
 class MonthCard extends StatelessWidget {
   const MonthCard({
     super.key,
