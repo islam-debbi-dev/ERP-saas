@@ -4,6 +4,7 @@ import '../../../core/helpers/money.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/idempotency_key.dart';
+import 'team_members.dart';
 import 'team_models.dart';
 
 /// The supervisor's team day (`/seller-sessions`, phase 16) and today's
@@ -104,6 +105,16 @@ class TeamRepository {
     },
     idempotencyKey: key,
     decode: (json) => SellerSession.fromJson(json.asMap),
+  );
+
+  /// His sellers and pré-vendeurs. Without `orderTakers=true` the API
+  /// leaves the pré-vendeurs out (phase 40g note A3).
+  Future<ApiResult<List<TeamMember>>> members() => _api.get(
+    '/users/sellers',
+    query: {'orderTakers': 'true'},
+    decode: (json) => [
+      for (final m in json.asList) TeamMember.fromJson(m.asMap),
+    ],
   );
 
   /// The trucks in the supervisor's reach.
