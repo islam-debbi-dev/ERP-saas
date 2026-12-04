@@ -188,9 +188,17 @@ export async function writeHolder(
 ): Promise<HolderWrite> {
   if (zone.responsibleUserId === userId) return { written: false, started: null };
   let started: HolderWrite['started'] = null;
+  // The caller holds the zone lock, so this is the last row written. The new row is written
+  // strictly after it: two changes in the same millisecond never tie in ORDER (a tie fell
+  // to the random id, and the history could disagree with responsibleUserId).
+  const last = await tx.zoneResponsibleAssignment.findFirst({
+    where: { zoneId: zone.id },
+    orderBy: { createdAt: 'desc' },
+    select: { createdAt: true },
+  });
+  const createdAt = new Date(Math.max(Date.now(), (last?.createdAt.getTime() ?? 0) + 1));
   if (zone.responsibleUserId !== null) {
-    const known = await tx.zoneResponsibleAssignment.count({ where: { zoneId: zone.id } });
-    if (known === 0) {
+    if (last === null) {
       started = { userId: zone.responsibleUserId, fromAt: zone.createdAt, reason: BACKFILL_REASON };
       await tx.zoneResponsibleAssignment.create({
         data: { tenantId: zone.tenantId, zoneId: zone.id, ...started, setBy: null },
@@ -198,7 +206,7 @@ export async function writeHolder(
     }
   }
   await tx.zoneResponsibleAssignment.create({
-    data: { tenantId: zone.tenantId, zoneId: zone.id, userId, fromAt: at, ...by },
+    data: { tenantId: zone.tenantId, zoneId: zone.id, userId, fromAt: at, createdAt, ...by },
   });
   return { written: true, started };
 }
