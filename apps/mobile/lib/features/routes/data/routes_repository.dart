@@ -40,4 +40,11 @@ class RoutesRepository {
     query: {'from': from, 'to': to, 'cursor': cursor},
     decode: (json) => RouteDayPage.fromJson(json.asMap),
   );
+
+  /// One day of a route for a lead (`GET /routes/:id/days/:date`): stops in
+  /// order with their status; `editable` false on a past day.
+  Future<ApiResult<RouteDayView>> day(String routeId, String date) => _api.get(
+    '/routes/$routeId/days/$date',
+    decode: (json) => RouteDayView.fromJson(json.asMap),
+  );
 }

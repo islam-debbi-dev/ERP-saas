@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 
+import '../../features/leads/data/leads_repository.dart';
 import '../../features/delivery/data/day_deliveries.dart';
 import '../../features/routes/data/routes_repository.dart';
 import '../../features/stats/data/stats_repository.dart';
@@ -88,6 +89,9 @@ Future<void> setupGetIt() async {
   getIt.registerLazySingleton<StatsRepository>(() => StatsRepository(getIt()));
   getIt.registerLazySingleton<RoutesRepository>(
     () => RoutesRepository(getIt()),
+  );
+  getIt.registerLazySingleton<LeadsRepository>(
+    () => LeadsRepository(getIt(), getIt()),
   );
   getIt.registerLazySingleton<FieldHomeRepository>(
     () => FieldHomeRepository(getIt(), getIt(), getIt()),
