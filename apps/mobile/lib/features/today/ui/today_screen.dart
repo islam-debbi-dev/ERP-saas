@@ -12,7 +12,9 @@ import '../../../core/models/erp_codes.dart';
 import '../../../core/paging/load_cubit.dart';
 import '../../../core/session/session_cubit.dart';
 import '../data/models/today.dart';
-import '../data/repo/today_repository.dart';
+import '../data/field_home_repository.dart';
+import '../logic/field_home.dart';
+import 'field_home_widgets.dart';
 import 'today_map.dart';
 import '../../main_screen/ui/widgets/custom_bottom_navigation.dart';
 
@@ -43,16 +45,19 @@ class TodayScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = context.watch<SessionCubit>().state.user;
     final hasTournees = user?.hasFeature(Feature.tournees) ?? false;
+    final withMonth = user?.hasFeature(Feature.distributionStats) ?? false;
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('today.title'))),
       body: hasTournees
           ? BlocProvider(
-              create: (_) =>
-                  LoadCubit<Today>(getIt<TodayRepository>().today)..load(),
+              create: (_) => LoadCubit<FieldHome>(
+                () => getIt<FieldHomeRepository>().load(withMonth: withMonth),
+              )..load(),
               child: _TodayBody(
                 onOpenClient: onOpenClient,
                 onOpenClientId: onOpenClientId,
                 withMap: user?.hasFeature(Feature.geoCheck) ?? false,
+                prevendeur: user?.role == Role.prevendeur,
               ),
             )
           : AppEmptyState(
@@ -71,6 +76,7 @@ class _TodayBody extends StatefulWidget {
     this.onOpenClient,
     this.onOpenClientId,
     this.withMap = false,
+    this.prevendeur = false,
   });
 
   final Future<Object?> Function(BuildContext context, TodayStop stop)?
@@ -78,8 +84,11 @@ class _TodayBody extends StatefulWidget {
   final Future<Object?> Function(BuildContext context, String clientId)?
   onOpenClientId;
 
-  /// GEO_CHECK: the Liste / Carte toggle shows.
+  /// GEO_CHECK: the Liste / Carte toggle shows (today only).
   final bool withMap;
+
+  /// No truck, commandes instead of Nb BL.
+  final bool prevendeur;
 
   @override
   State<_TodayBody> createState() => _TodayBodyState();
@@ -91,10 +100,13 @@ class _TodayBodyState extends State<_TodayBody> {
   /// The map is built the first time it is shown, then kept (as the list).
   bool _mapBuilt = false;
 
+  /// The date picked on the strip; null = the API's today.
+  String? _picked;
+
   Future<void> _openStop(TodayStop stop) async {
     final open = widget.onOpenClient;
     if (open == null) return;
-    final cubit = context.read<LoadCubit<Today>>();
+    final cubit = context.read<LoadCubit<FieldHome>>();
     await open(context, stop);
     await cubit.load();
   }
@@ -102,170 +114,241 @@ class _TodayBodyState extends State<_TodayBody> {
   Future<void> _openClient(String id) async {
     final open = widget.onOpenClientId;
     if (open == null) return;
-    final cubit = context.read<LoadCubit<Today>>();
+    final cubit = context.read<LoadCubit<FieldHome>>();
     await open(context, id);
     await cubit.load();
   }
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<LoadCubit<Today>>();
-    final content = BlocBuilder<LoadCubit<Today>, LoadState<Today>>(
-      builder: (context, state) => LoadStateView<Today>(
+    final cubit = context.read<LoadCubit<FieldHome>>();
+    return BlocBuilder<LoadCubit<FieldHome>, LoadState<FieldHome>>(
+      builder: (context, state) => LoadStateView<FieldHome>(
         state: state,
         onRetry: cubit.load,
         skeleton: const ListSkeleton(),
-        builder: (context, today) => IndexedStack(
-          index: _view == ListOrMap.list ? 0 : 1,
-          sizing: StackFit.expand,
-          children: [
-            _TodayList(
-              today: today,
-              onRefresh: cubit.load,
-              onOpenStop: widget.onOpenClient == null ? null : _openStop,
-            ),
-            if (_mapBuilt)
-              TodayMap(
-                today: today,
-                onRefresh: cubit.load,
-                onOpenStop: widget.onOpenClient == null ? null : _openStop,
-                onOpenClient: widget.onOpenClientId == null
-                    ? null
-                    : _openClient,
-              )
-            else
-              const SizedBox.shrink(),
-          ],
-        ),
+        builder: (context, home) {
+          final selected = _picked ?? home.day;
+          final strip = stripDays(home.day, home.days);
+          final isToday = selected == home.day;
+          final Widget content;
+          if (isToday) {
+            content = IndexedStack(
+              index: _view == ListOrMap.list ? 0 : 1,
+              sizing: StackFit.expand,
+              children: [
+                _TodayList(
+                  home: home,
+                  prevendeur: widget.prevendeur,
+                  onRefresh: cubit.load,
+                  onOpenStop: widget.onOpenClient == null ? null : _openStop,
+                ),
+                if (_mapBuilt)
+                  TodayMap(
+                    today: home.today,
+                    onRefresh: cubit.load,
+                    onOpenStop: widget.onOpenClient == null ? null : _openStop,
+                    onOpenClient: widget.onOpenClientId == null
+                        ? null
+                        : _openClient,
+                  )
+                else
+                  const SizedBox.shrink(),
+              ],
+            );
+          } else {
+            content = DayStopsView(
+              key: ValueKey(selected),
+              strip: strip.firstWhere((d) => d.date == selected),
+              onOpenClient: widget.onOpenClientId == null ? null : _openClient,
+            );
+          }
+          return Column(
+            children: [
+              DateStripBar(
+                days: strip,
+                selected: selected,
+                onPick: (d) => setState(() => _picked = d),
+              ),
+              if (isToday && widget.withMap)
+                MapListToggle(
+                  value: _view,
+                  onChanged: (v) => setState(() {
+                    _view = v;
+                    if (v == ListOrMap.map) _mapBuilt = true;
+                  }),
+                ),
+              Expanded(child: content),
+            ],
+          );
+        },
       ),
-    );
-    if (!widget.withMap) return content;
-    return Column(
-      children: [
-        MapListToggle(
-          value: _view,
-          onChanged: (v) => setState(() {
-            _view = v;
-            if (v == ListOrMap.map) _mapBuilt = true;
-          }),
-        ),
-        Expanded(child: content),
-      ],
     );
   }
 }
 
 class _TodayList extends StatelessWidget {
   const _TodayList({
-    required this.today,
+    required this.home,
+    required this.prevendeur,
     required this.onRefresh,
     this.onOpenStop,
   });
 
-  final Today today;
+  final FieldHome home;
+  final bool prevendeur;
   final Future<void> Function() onRefresh;
   final Future<void> Function(TodayStop stop)? onOpenStop;
 
   @override
-  Widget build(BuildContext context) => RefreshIndicator(
-    onRefresh: onRefresh,
-    child: ListView(
-      padding: EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        CustomBottomNavigation.listEnd(context),
-      ),
-      children: [
-        TodayHeader(today: today),
-        AppSpacing.gapLg,
-        if (today.stops.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xl),
-            child: AppEmptyState(
-              icon: Icons.event_available_outlined,
-              title: context.tr('today.no_stops_title'),
-              message: context.tr('today.no_stops_message'),
-            ),
-          )
-        else
-          for (var i = 0; i < today.stops.length; i++) ...[
-            StopTile(
-              index: i + 1,
-              stop: today.stops[i],
-              onTap: onOpenStop == null
-                  ? null
-                  : () => onOpenStop!(today.stops[i]),
-            ),
-            AppSpacing.gapSm,
+  Widget build(BuildContext context) {
+    final today = home.today;
+    final month = home.month;
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView(
+        key: const Key('home-list'),
+        padding: EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.lg,
+          AppSpacing.sm,
+          AppSpacing.lg,
+          CustomBottomNavigation.listEnd(context),
+        ),
+        children: [
+          TodayHeader(today: today, showTruck: !prevendeur),
+          if (home.daysFailed) ...[
+            AppSpacing.gapMd,
+            SectionFailed(onRetry: onRefresh),
           ],
-      ],
-    ),
-  );
+          if (month != null) ...[
+            AppSpacing.gapMd,
+            MonthCard(
+              month: month,
+              prevendeur: prevendeur,
+              todayRoute: home.todayRoute,
+            ),
+            if (month.products.isNotEmpty) ...[
+              AppSpacing.gapMd,
+              ProductsCard(products: month.products),
+            ],
+          ] else if (home.monthFailed) ...[
+            AppSpacing.gapMd,
+            SectionFailed(onRetry: onRefresh),
+          ],
+          AppSpacing.gapLg,
+          if (today.stops.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xl),
+              child: AppEmptyState(
+                icon: Icons.event_available_outlined,
+                title: context.tr('today.no_stops_title'),
+                message: context.tr('today.no_stops_message'),
+              ),
+            )
+          else ...[
+            Text(context.tr('home.stops_title'), style: AppTextStyles.h3),
+            AppSpacing.gapSm,
+            for (var i = 0; i < today.stops.length; i++) ...[
+              StopTile(
+                index: i + 1,
+                stop: today.stops[i],
+                onTap: onOpenStop == null
+                    ? null
+                    : () => onOpenStop!(today.stops[i]),
+              ),
+              AppSpacing.gapSm,
+            ],
+          ],
+        ],
+      ),
+    );
+  }
 }
 
-/// Truck chip and the visited / planned progress.
+/// Today's route: the truck (vendeur only: a pré-vendeur has none), the
+/// route names, their canal, the communes of today's stops and the visits
+/// done of planned, all from `/me/today`.
 class TodayHeader extends StatelessWidget {
-  const TodayHeader({super.key, required this.today});
+  const TodayHeader({super.key, required this.today, this.showTruck = true});
 
   final Today today;
+  final bool showTruck;
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final vehicle = today.vehicle;
     final progress = today.planned == 0 ? 0.0 : today.visited / today.planned;
+    final canals = today.canals;
+    final communes = today.communes;
     return AppCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Icon(
-                Icons.local_shipping_outlined,
-                color: vehicle == null ? context.textFaint : scheme.primary,
-              ),
-              AppSpacing.gapSm,
-              Expanded(
-                child: Text(
-                  vehicle?.label ?? context.tr('today.no_truck'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleMedium,
+          if (showTruck) ...[
+            Row(
+              key: const Key('today-truck'),
+              children: [
+                Icon(
+                  Icons.local_shipping_outlined,
+                  color: vehicle == null ? context.textFaint : scheme.primary,
                 ),
-              ),
-            ],
-          ),
-          AppSpacing.gapMd,
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.tr(
-                    'today.progress',
-                    args: {'visited': today.visited, 'planned': today.planned},
-                  ),
-                  style: text.bodyMedium?.copyWith(color: context.textMuted),
-                ),
-              ),
-              if (today.routes.isNotEmpty)
-                Flexible(
+                AppSpacing.gapSm,
+                Expanded(
                   child: Text(
-                    today.routes.map((r) => r.name).join(' · '),
+                    vehicle?.label ?? context.tr('today.no_truck'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: text.bodySmall?.copyWith(color: context.textMuted),
+                    style: AppTextStyles.bodyLarge.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-            ],
+              ],
+            ),
+            AppSpacing.gapSm,
+          ],
+          if (today.routes.isNotEmpty) ...[
+            Row(
+              children: [
+                Icon(Icons.route_outlined, color: context.textMain),
+                AppSpacing.gapSm,
+                Expanded(
+                  child: Text(
+                    today.routes.map((r) => r.name).join(' · '),
+                    style: AppTextStyles.h3,
+                  ),
+                ),
+              ],
+            ),
+            if (canals.isNotEmpty)
+              _InfoLine(
+                label: context.tr('home.canal'),
+                value: canals.join(' · '),
+              ),
+            if (communes.isNotEmpty)
+              _InfoLine(
+                label: context.tr('home.communes'),
+                value: communes.join(' · '),
+              ),
+          ],
+          AppSpacing.gapMd,
+          Text(
+            context.tr(
+              'today.progress',
+              args: {'visited': today.visited, 'planned': today.planned},
+            ),
+            key: const Key('home-visits'),
+            style: AppTextStyles.bodyLarge.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
           ),
           AppSpacing.gapSm,
           ClipRRect(
             borderRadius: AppRadius.pillAll,
             child: LinearProgressIndicator(
               value: progress,
-              minHeight: 6,
+              minHeight: 8,
               backgroundColor: context.fieldBorder,
             ),
           ),
@@ -273,6 +356,33 @@ class TodayHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+class _InfoLine extends StatelessWidget {
+  const _InfoLine({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.xs),
+    child: Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: context.tr('home.label_value', args: {'label': label}),
+            style: TextStyle(color: context.textMuted),
+          ),
+          TextSpan(
+            text: value,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+      style: AppTextStyles.body,
+    ),
+  );
 }
 
 /// One stop: order number, client, commune, balance, visited mark.

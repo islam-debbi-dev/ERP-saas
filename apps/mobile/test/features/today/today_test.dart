@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orvynt_starter/core/di/dependency_injection.dart';
 import 'package:orvynt_starter/core/network/api_client.dart';
 import 'package:orvynt_starter/features/today/data/models/today.dart';
+import 'package:orvynt_starter/features/today/data/field_home_repository.dart';
 import 'package:orvynt_starter/features/today/data/repo/today_repository.dart';
 import 'package:orvynt_starter/features/today/ui/today_screen.dart';
 
@@ -87,9 +88,17 @@ void main() {
   group('TodayScreen at 360 dp', () {
     setUp(() {
       final dio = Dio(BaseOptions(baseUrl: 'http://api.test'))
-        ..httpClientAdapter = FakeAdapter((_) => FakeReply(200, todayJson));
+        ..httpClientAdapter = FakeAdapter(
+          (o) => o.path == '/me/routes'
+              // Phase 40g: the home also reads the strip's dated routes.
+              ? const FakeReply(200, {'items': <Object>[], 'nextCursor': null})
+              : FakeReply(200, todayJson),
+        );
       getIt.registerSingleton<TodayRepository>(
         TodayRepository(ApiClient(dio: dio)),
+      );
+      getIt.registerSingleton<FieldHomeRepository>(
+        FieldHomeRepository.of(ApiClient(dio: dio)),
       );
     });
     tearDown(() => getIt.reset());
@@ -101,8 +110,23 @@ void main() {
         await pumpScreen(tester, const TodayScreen(), locale: locale);
         expect(find.text('CAM-01 · Hyundai HD35'), findsOneWidget);
         expect(find.text('Supérette El Baraka'), findsOneWidget);
-        expect(find.byType(StopTile), findsNWidgets(3));
         expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+        // Phase 40g: the date strip sits above, so the last stop is below
+        // the fold: scroll to it; the three stops are all there, in order.
+        await tester.scrollUntilVisible(
+          find.text('Épicerie du Centre'),
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const Key('home-list')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.pumpAndSettle();
+        final tiles = tester.widgetList<StopTile>(find.byType(StopTile));
+        expect(tiles.last.index, 3);
+        expect(tiles.last.stop.client.name, 'Épicerie du Centre');
         expectNoOverflow(tester);
       });
     }

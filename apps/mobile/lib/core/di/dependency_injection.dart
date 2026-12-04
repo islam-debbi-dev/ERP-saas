@@ -21,6 +21,7 @@ import '../../features/truck/data/current_truck.dart';
 import '../../features/truck/data/truck_repository.dart';
 import '../../features/visits/data/visits_repository.dart';
 import '../../features/clients/data/repo/clients_repository.dart';
+import '../../features/today/data/field_home_repository.dart';
 import '../../features/today/data/repo/today_repository.dart';
 import '../geo/geo_service.dart';
 import '../helpers/connectivity_services.dart';
@@ -87,6 +88,9 @@ Future<void> setupGetIt() async {
   getIt.registerLazySingleton<StatsRepository>(() => StatsRepository(getIt()));
   getIt.registerLazySingleton<RoutesRepository>(
     () => RoutesRepository(getIt()),
+  );
+  getIt.registerLazySingleton<FieldHomeRepository>(
+    () => FieldHomeRepository(getIt(), getIt(), getIt()),
   );
   getIt.registerLazySingleton<DayDeliveriesRepository>(
     () => DayDeliveriesRepository(getIt()),
