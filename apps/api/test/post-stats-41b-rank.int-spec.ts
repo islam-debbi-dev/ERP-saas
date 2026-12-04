@@ -438,7 +438,12 @@ describe('objectives and homes ranked by post (phase 41b, task 01b)', () => {
     expect(lead.holds.truck).toBeNull();
     const seller = (await as(manager).get(`/stats/members/${sM.id}?period=${MONTH}`).expect(200))
       .body as StatsMemberDto;
-    expect(seller.holds.truck).toEqual({ id: t28.id, label: 'VAN-MIX-MSILA' });
+    expect(seller.holds.truck).toEqual({
+      id: t28.id,
+      label: 'VAN-MIX-MSILA',
+      holder: sM.fullName,
+    });
+    expect(lead.holds.posts[0]!.holder).toBe(supNew.fullName);
     expect(seller.holds.posts).toEqual([]);
     expect(seller.member.id).toBe(sM.id);
   });

@@ -117,6 +117,8 @@ export interface KpiBreakdownRowDto {
   share: string | null;
   estimated: boolean;
   link: string | null;
+  /** Phase 41b, a truck or a post row only: its driver or holder now (null: vacant). */
+  holder?: string | null;
 }
 
 export interface KpiBreakdownDto {
@@ -262,8 +264,10 @@ export interface StatsMemberDto {
       kind: 'CITY' | 'AREA';
       label: string;
       labels: { ar: string; fr: string; en: string };
+      /** The holder now, from the history (null: vacant). */
+      holder: string | null;
     }[];
-    truck: { id: string; label: string } | null;
+    truck: { id: string; label: string; holder: string | null } | null;
   };
   calendar: ObjectivesCalendarDto;
   targetsAvailable: boolean;

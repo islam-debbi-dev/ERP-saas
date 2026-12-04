@@ -1,5 +1,6 @@
 import { type StatHolderDto, postLabels } from '@erp/shared';
 import { tenantContext } from '../common/tenant-context';
+import { type LeadReach } from '../sales-force/lead-reach';
 import { type PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -102,6 +103,19 @@ export const toHolderDtos = (spans: readonly HolderSpan[] | undefined): StatHold
     to: s.to?.toISOString() ?? null,
   }));
 
+/**
+ * Who holds it now, from the history: the open span of the page's window (the last one, no
+ * row after it) when there is one, else the cached holder (a window that ends before the
+ * latest row, or a history not backfilled yet). A vacant open span is vacant (null).
+ */
+export function currentHolder(
+  spans: readonly HolderSpan[] | undefined,
+  cached: string | null,
+): string | null {
+  const last = spans?.at(-1);
+  return last && last.to === null ? last.name : cached;
+}
+
 /** What a post row carries: its label (three languages), the holder now and the holders. */
 export interface PostFacts {
   label: string;
@@ -112,22 +126,41 @@ export interface PostFacts {
 }
 
 /**
+ * Whose history a lead may read (audit 03s F2): a post he holds, or a city inside one he
+ * holds. Another post (the area above a supervisor) carries only its current holder.
+ */
+export function postHistoryOf(
+  lead: LeadReach | undefined,
+): ((zone: { id: string; parentZoneId: string | null }) => boolean) | undefined {
+  if (!lead) return undefined;
+  const mine = new Set(lead.zoneIds());
+  return (z) => mine.has(z.id) || (z.parentZoneId !== null && mine.has(z.parentZoneId));
+}
+
+/**
  * The labels and holders of the posts `zoneIds` for a page (phase 41b): the zones in one
- * query (name, kind, the holder now = the cached `responsibleUserId`), the holders over the
- * period in one more.
+ * query (name, kind, the cached holder as a fallback), the holders over the period in one
+ * more. `history` limits whose `holders` list is given (default: every post's).
  */
 export async function postFacts(
   db: Db,
   zoneIds: string[],
   start: Date,
   end: Date,
+  history?: (zone: { id: string; parentZoneId: string | null }) => boolean,
 ): Promise<Map<string, PostFacts>> {
   const out = new Map<string, PostFacts>();
   if (zoneIds.length === 0) return out;
   const [zones, spans] = await Promise.all([
     db.fieldZone.findMany({
       where: { id: { in: zoneIds } },
-      select: { id: true, name: true, kind: true, responsible: { select: { fullName: true } } },
+      select: {
+        id: true,
+        name: true,
+        kind: true,
+        parentZoneId: true,
+        responsible: { select: { fullName: true } },
+      },
     }),
     zoneHolders(db, zoneIds, start, end),
   ]);
@@ -136,8 +169,8 @@ export async function postFacts(
     out.set(z.id, {
       label: labels.fr,
       labels,
-      holder: z.responsible?.fullName ?? null,
-      holders: toHolderDtos(spans.get(z.id)),
+      holder: currentHolder(spans.get(z.id), z.responsible?.fullName ?? null),
+      holders: !history || history(z) ? toHolderDtos(spans.get(z.id)) : [],
     });
   }
   return out;
@@ -150,12 +183,17 @@ export interface TruckFacts {
   holders: StatHolderDto[];
 }
 
-/** The labels and drivers of the trucks `vehicleIds` for a page: the trucks in one query, the drivers in one more. */
+/**
+ * The labels and drivers of the trucks `vehicleIds` for a page: the trucks in one query, the
+ * drivers in one more. `history` limits whose `holders` list is given (audit 03s F3: a truck
+ * outside the reach carries its current driver only); default: every truck's.
+ */
 export async function truckFacts(
   db: Db,
   vehicleIds: string[],
   start: Date,
   end: Date,
+  history?: (id: string) => boolean,
 ): Promise<Map<string, TruckFacts>> {
   const out = new Map<string, TruckFacts>();
   if (vehicleIds.length === 0) return out;
@@ -169,8 +207,8 @@ export async function truckFacts(
   for (const v of trucks) {
     out.set(v.id, {
       label: v.code ?? v.name,
-      holder: v.assignedUser?.fullName ?? null,
-      holders: toHolderDtos(spans.get(v.id)),
+      holder: currentHolder(spans.get(v.id), v.assignedUser?.fullName ?? null),
+      holders: !history || history(v.id) ? toHolderDtos(spans.get(v.id)) : [],
     });
   }
   return out;

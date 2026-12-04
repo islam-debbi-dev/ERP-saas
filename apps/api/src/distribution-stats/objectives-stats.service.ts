@@ -57,7 +57,8 @@ import { WorkCalendarService } from '../tenants/work-calendar.service';
 import { tenantContext } from '../common/tenant-context';
 import { carrierKey, carriersOf, targetSubjectKey } from '../incentives/target-carriers';
 import { type EngineDimension } from './registry';
-import { postFacts, truckFacts } from './stats-holders';
+import { postFacts, postHistoryOf, truckFacts } from './stats-holders';
+import { type LeadReach } from '../sales-force/lead-reach';
 import {
   type EngineFilters,
   type StatsReach,
@@ -411,7 +412,6 @@ export class ObjectivesStatsService {
     const first = range.from;
     // Phase 41b: rows are carriers first (a truck, a post); `by=person` gives the person rows.
     const carrierMode = ctx.by === 'carrier' && subject.scope !== 'member';
-    const ref = carrierMode ? await this.carrierRef(ctx) : null;
     const rowSets = carrierMode ? this.carrierRowSets(subject.scope) : this.rowSets(subject.scope);
     const teamSets = rowSets.filter((s) => s[s.length - 1] !== 'member');
     // The atterrissage extrapolates the réalisation up to the end of yesterday (today is in
@@ -422,6 +422,9 @@ export class ObjectivesStatsService {
       elapsedSpan ? run(['caisses', 'caTtc', 'nbBl'], [[], ...rowSets], elapsedSpan) : null,
     ]);
 
+    const ref = carrierMode
+      ? await this.carrierRef(ctx, [main, ...(priorMain ? [priorMain] : [])])
+      : null;
     const totalCells = main.sets[0]![0]!.cells;
     const daysOfScope = days.sets[0]!.filter((r) => Number(val(r.cells, 'daysWorked')) > 0).length;
     const daysByRow = this.distinctDays(days, teamSets);
@@ -499,7 +502,7 @@ export class ObjectivesStatsService {
       ctx,
       [...rowSources, scopeSources].flatMap((x) => [x.caisses.on, x.da.on, x.factures.on]),
     );
-    const facts = await this.carrierLabels(rowsOf, range);
+    const facts = await this.carrierLabels(rowsOf, range, ctx.filters.lead);
     const members: ObjectiveMemberRowDto[] = rowsOf.map((r, i) => {
       const ids = r.id === null ? [] : r.kind === 'member' ? [r.id] : [r.id, ...underOf(r.id)];
       return {
@@ -818,11 +821,26 @@ export class ObjectivesStatsService {
     }
   }
 
-  /** The zones, the trucks' drivers and the carriers of the people, read once per page. */
-  private async carrierRef(ctx: ObjectivesContext): Promise<CarrierRef> {
+  /**
+   * The zones, the trucks' drivers and the carriers of the people, read once per page: the
+   * live zones (a vacant post is listed) and what the rows of the runs name (a deleted zone
+   * or truck only when a fact is on it).
+   */
+  private async carrierRef(
+    ctx: ObjectivesContext,
+    results: readonly StatsRunResult[],
+  ): Promise<CarrierRef> {
     const db = this.prisma.db;
+    const named = [
+      ...new Set(
+        results.flatMap((r) =>
+          r.sets.flatMap((rows) => rows.flatMap((row) => row.keys.filter((k): k is string => !!k))),
+        ),
+      ),
+    ];
     const [zones, trucks, carriers] = await Promise.all([
       db.fieldZone.findMany({
+        where: { OR: [{ deletedAt: null }, { id: { in: named } }] },
         select: {
           id: true,
           name: true,
@@ -834,7 +852,7 @@ export class ObjectivesStatsService {
         },
       }),
       db.warehouse.findMany({
-        where: { type: 'VEHICLE' },
+        where: { type: 'VEHICLE', id: { in: named } },
         select: { id: true, code: true, name: true, assignedUserId: true },
       }),
       carriersOf(db, ctx.live, this.clock.now(), (ids) => this.scope.heldPosts(ids)),
@@ -1006,13 +1024,13 @@ export class ObjectivesStatsService {
   }
 
   /** The labels and holders of the trucks and posts of the rows: one query per history. */
-  private async carrierLabels(rows: readonly RowSpec[], range: DayRange) {
+  private async carrierLabels(rows: readonly RowSpec[], range: DayRange, lead?: LeadReach) {
     const { start, end } = algiersRange(range.from, range.to);
     const ids = (kind: 'vehicle' | 'post') =>
       rows.flatMap((r) => (r.carrier.kind === kind && r.carrier.id ? [r.carrier.id] : []));
     const [trucks, posts] = await Promise.all([
       truckFacts(this.prisma.db, ids('vehicle'), start, end),
-      postFacts(this.prisma.db, ids('post'), start, end),
+      postFacts(this.prisma.db, ids('post'), start, end, postHistoryOf(lead)),
     ]);
     return { trucks, posts };
   }

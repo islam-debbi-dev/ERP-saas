@@ -55,6 +55,8 @@ import { can } from '../auth/permissions';
 import { ClientsService } from '../clients/clients.service';
 import { ClockService } from '../clock/clock.service';
 import { carriersOf } from '../incentives/target-carriers';
+import { algiersRange } from '../common/algiers';
+import { postFacts, truckFacts } from './stats-holders';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { PrismaService } from '../prisma/prisma.service';
@@ -146,8 +148,13 @@ export class KpiStatsService {
     const breakdowns: KpiBreakdownDto[] = [];
     for (const dimension of KPI_BREAKDOWNS) {
       breakdowns.push(
-        await this.breakdown(measure, dimension, splits.get(dimension), card.value, (key, cells) =>
-          lists.row(measure, dimension, key, cells),
+        await this.breakdown(
+          measure,
+          dimension,
+          splits.get(dimension),
+          card.value,
+          ctx.range,
+          (key, cells) => lists.row(measure, dimension, key, cells),
         ),
       );
     }
@@ -229,6 +236,7 @@ export class KpiStatsService {
     dimension: KpiBreakdown,
     rows: StatsRow[] | undefined,
     total: string,
+    range: DayRange,
     linkOf: (key: string | null, cells: readonly StatCell[]) => string | null,
   ): Promise<KpiBreakdownDto> {
     // A BL may carry two products: it counts in each. A client may have two sellers.
@@ -254,6 +262,12 @@ export class KpiStatsService {
       dimension,
       top.map((r) => r.keys[0] ?? null),
     );
+    // A truck or a post row names who drives or holds it (the page's own two queries).
+    const holders = await this.holdersOf(
+      dimension,
+      top.flatMap((r) => (r.keys[0] ? [r.keys[0]] : [])),
+      range,
+    );
     return {
       dimension,
       available: true,
@@ -263,6 +277,7 @@ export class KpiStatsService {
         return {
           key,
           label: key === null ? null : (labels.get(key) ?? null),
+          ...(holders && key !== null ? { holder: holders.get(key) ?? null } : {}),
           value: value(r),
           share: additive ? shareOf(value(r), total) : null,
           estimated: cellOf(r.cells, measure)?.estimated ?? false,
@@ -278,6 +293,25 @@ export class KpiStatsService {
           }
         : null,
     };
+  }
+
+  /** The holder now of each truck or post of a split; null for any other split. */
+  private async holdersOf(
+    dimension: KpiBreakdown,
+    ids: string[],
+    range: DayRange,
+  ): Promise<Map<string, string | null> | null> {
+    const { start, end } = algiersRange(range.from, range.to);
+    const db = this.prisma.db;
+    if (dimension === 'vehicle') {
+      const trucks = await truckFacts(db, ids, start, end, () => false);
+      return new Map([...trucks].map(([id, f]) => [id, f.holder] as const));
+    }
+    if (dimension === 'supervisorPost' || dimension === 'areaPost') {
+      const posts = await postFacts(db, ids, start, end, () => false);
+      return new Map([...posts].map(([id, f]) => [id, f.holder] as const));
+    }
+    return null;
   }
 
   /**
@@ -678,14 +712,31 @@ export class KpiStatsService {
         : new Map<string, TargetCarrierDto>(),
     ]);
     const truck = carriers.get(userId);
+    // Who holds each one now, from the history (a one millisecond window at now).
+    const end = new Date(at.getTime() + 1);
+    const vehicleId = truck?.kind === 'VEHICLE' ? truck.id : null;
+    const [postInfo, truckInfo] = await Promise.all([
+      postFacts(
+        db,
+        posts.map((p) => p.zoneId),
+        at,
+        end,
+        () => false,
+      ),
+      truckFacts(db, vehicleId ? [vehicleId] : [], at, end, () => false),
+    ]);
     return {
       posts: posts.map((p) => ({
         id: p.zoneId,
         kind: p.kind,
         label: postLabels(p.kind, p.name).fr,
         labels: postLabels(p.kind, p.name),
+        holder: postInfo.get(p.zoneId)?.holder ?? null,
       })),
-      truck: truck?.kind === 'VEHICLE' ? { id: truck.id, label: truck.label } : null,
+      truck:
+        truck?.kind === 'VEHICLE'
+          ? { id: truck.id, label: truck.label, holder: truckInfo.get(truck.id)?.holder ?? null }
+          : null,
     };
   }
 

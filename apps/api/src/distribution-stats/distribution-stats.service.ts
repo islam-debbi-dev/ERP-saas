@@ -66,7 +66,13 @@ import { fromIsoDate } from '../sales/sale.mapper';
 import { VehiclesService } from '../stock/vehicles.service';
 import { type EngineDimension, type FactCtx, vehicleOfSql } from './registry';
 import { statLabels } from './stats-labels';
-import { postFacts, toHolderDtos, vehicleHolders } from './stats-holders';
+import {
+  currentHolder,
+  postFacts,
+  postHistoryOf,
+  toHolderDtos,
+  vehicleHolders,
+} from './stats-holders';
 import { dimensionLink, measureLink, salesLink } from './stats-links';
 import {
   activeFilters,
@@ -316,8 +322,12 @@ export class DistributionStatsService {
       vehicle,
       drivers: driversOf(vehicle.id),
       label: vehicle.code ?? vehicle.name,
-      holder: today.get(vehicle.id)?.fullName ?? null,
-      holders: toHolderDtos(spans.get(vehicle.id)),
+      holder: currentHolder(spans.get(vehicle.id), today.get(vehicle.id)?.fullName ?? null),
+      // A truck outside the dépôts of his reach (reached through a post) shows its driver only.
+      holders:
+        !reach.warehouseIds || reach.warehouseIds.includes(vehicle.id)
+          ? toHolderDtos(spans.get(vehicle.id))
+          : [],
       cells: byKey.get(vehicle.id) ?? result.blank,
       objectives: objectives.get(vehicle.id) ?? [],
       link: salesLink(range, { warehouseId: vehicle.id }),
@@ -493,6 +503,7 @@ export class DistributionStatsService {
           top.flatMap((r) => (r.keys[0] ? [r.keys[0]] : [])),
           start,
           end,
+          postHistoryOf(reach.lead),
         )
       : null;
     const rows: StatDimensionRowDto[] = top.map((r) => {

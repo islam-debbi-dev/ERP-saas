@@ -115,10 +115,32 @@ export class PostTopsService {
     );
 
     const { start, end } = algiersRange(month.from, month.to);
-    const truckIds = [
-      ...new Set([...truckCa.keys(), ...reachTrucks.filter((id) => objective.has(id))]),
-    ];
-    const postIds = [...new Set([...postCa.keys(), ...cities.filter((id) => objective.has(id))])];
+    // Rank on the figures first, then read labels and drivers for the rows kept only.
+    const figureOf = (id: string, ca: Map<string, string>) => {
+      const ttc = toMoneyString(ca.get(id) ?? '0');
+      const target = objective.get(id);
+      const positive = target !== undefined && money(target).gt(0);
+      return {
+        id,
+        ttc,
+        objectif: positive ? toMoneyString(target) : null,
+        percent: positive ? achievementPercent(ttc, target) : null,
+      };
+    };
+    const keep = (ids: string[], ca: Map<string, string>): string[] => {
+      const figures = ids.map((id) => figureOf(id, ca)).sort(byFigure);
+      const edge = figures[TOP_ROWS - 1];
+      // Rows tied with the last one kept stay: their labels decide (see `rank`).
+      return (edge ? figures.filter((f) => byFigure(f, edge) <= 0) : figures).map((f) => f.id);
+    };
+    const truckIds = keep(
+      [...new Set([...truckCa.keys(), ...reachTrucks.filter((id) => objective.has(id))])],
+      truckCa,
+    );
+    const postIds = keep(
+      [...new Set([...postCa.keys(), ...cities.filter((id) => objective.has(id))])],
+      postCa,
+    );
     const [trucks, drivers, posts] = await Promise.all([
       truckIds.length
         ? this.prisma.db.warehouse.findMany({
@@ -136,17 +158,8 @@ export class PostTopsService {
       holder: string | null,
       ca: Map<string, string>,
     ): DashboardPostTopDto => {
-      const ttc = toMoneyString(ca.get(id) ?? '0');
-      const target = objective.get(id);
-      const positive = target !== undefined && money(target).gt(0);
-      return {
-        id,
-        label,
-        holder,
-        ttc,
-        objectif: positive ? toMoneyString(target) : null,
-        percent: positive ? achievementPercent(ttc, target) : null,
-      };
+      const { ttc, objectif, percent } = figureOf(id, ca);
+      return { id, label, holder, ttc, objectif, percent };
     };
     return {
       trucks: rank(
@@ -168,21 +181,23 @@ export class PostTopsService {
   }
 }
 
-/** By % of the objective (those without one last), then CA, then label. */
+/** By % of the objective (those without one last), then CA: the part of the order the figures give. */
+function byFigure(
+  a: Pick<DashboardPostTopDto, 'percent' | 'ttc'>,
+  b: Pick<DashboardPostTopDto, 'percent' | 'ttc'>,
+): number {
+  if (a.percent !== null && b.percent !== null) {
+    const diff = money(b.percent).comparedTo(money(a.percent));
+    if (diff !== 0) return diff;
+  } else if (a.percent !== null || b.percent !== null) {
+    return a.percent !== null ? -1 : 1;
+  }
+  return money(b.ttc).comparedTo(money(a.ttc));
+}
+
+/** By the figures (`byFigure`), then label, then id; the first rows only. */
 function rank(rows: DashboardPostTopDto[]): DashboardPostTopDto[] {
   return rows
-    .sort((a, b) => {
-      if (a.percent !== null && b.percent !== null) {
-        const diff = money(b.percent).comparedTo(money(a.percent));
-        if (diff !== 0) return diff;
-      } else if (a.percent !== null || b.percent !== null) {
-        return a.percent !== null ? -1 : 1;
-      }
-      return (
-        money(b.ttc).comparedTo(money(a.ttc)) ||
-        a.label.localeCompare(b.label) ||
-        a.id.localeCompare(b.id)
-      );
-    })
+    .sort((a, b) => byFigure(a, b) || a.label.localeCompare(b.label) || a.id.localeCompare(b.id))
     .slice(0, TOP_ROWS);
 }
