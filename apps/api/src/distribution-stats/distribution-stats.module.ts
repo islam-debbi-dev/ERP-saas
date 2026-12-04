@@ -13,6 +13,7 @@ import { KpiStatsController } from './kpi-stats.controller';
 import { KpiStatsService } from './kpi-stats.service';
 import { ObjectivesStatsController } from './objectives-stats.controller';
 import { ObjectivesStatsService } from './objectives-stats.service';
+import { PostTopsService } from './post-tops.service';
 import { StatsQueryService } from './stats-query.service';
 import { StatsScopeService } from './stats-scope.service';
 import { VehicleTargetsService } from './vehicle-targets.service';
@@ -35,9 +36,11 @@ import { VehicleTargetsService } from './vehicle-targets.service';
     DistributionStatsService,
     KpiStatsService,
     ObjectivesStatsService,
+    PostTopsService,
     StatsQueryService,
     StatsScopeService,
     VehicleTargetsService,
   ],
+  exports: [PostTopsService],
 })
 export class DistributionStatsModule {}

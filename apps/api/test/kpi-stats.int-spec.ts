@@ -275,15 +275,15 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
   };
   const P = `period=${PERIOD}`;
   const kpi = (who: Parameters<typeof read>[0], m: string, extra = '', today = TODAY) =>
-    read<KpiPageDto>(who, `/stats/kpi/${m}?${P}${extra}`, today);
+    read<KpiPageDto>(who, `/stats/kpi/${m}?${P}&by=person${extra}`, today);
   const teamHome = (who: Member, today = TODAY, period = PERIOD) =>
-    read<TeamHomeDto>(who, `/stats/home?period=${period}`, today);
+    read<TeamHomeDto>(who, `/stats/home?period=${period}&by=person`, today);
   const areaHome = (who: Member, today = TODAY, period = PERIOD) =>
-    read<AreaHomeDto>(who, `/stats/home?period=${period}`, today);
+    read<AreaHomeDto>(who, `/stats/home?period=${period}&by=person`, today);
   const page = (who: Parameters<typeof read>[0], m: Member, today = TODAY, period = PERIOD) =>
     read<StatsMemberDto>(who, `/stats/members/${m.id}?period=${period}`, today);
   const objectives = (who: Parameters<typeof read>[0], extra = '', today = TODAY) =>
-    read<ObjectivesDto>(who, `/stats/objectives?${P}${extra}`, today);
+    read<ObjectivesDto>(who, `/stats/objectives?${P}&by=person${extra}`, today);
   const cardOf = (cards: KpiCardDto[], m: string) => cards.find((c) => c.measure === m)!;
 
   beforeAll(async () => {
@@ -520,6 +520,9 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
         for (const measure of KPI_MEASURES) {
           const dto = await kpi(who, measure);
           expect(dto.breakdowns.map((b) => b.dimension)).toEqual([
+            'vehicle',
+            'supervisorPost',
+            'areaPost',
             'member',
             'product',
             'category',
@@ -555,7 +558,7 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
         Object.fromEntries(
           (await kpi(supA, m)).breakdowns.map((b) => [b.dimension, [b.available, b.additive]]),
         );
-      expect(await of('visitsDone')).toEqual({
+      expect(await of('visitsDone')).toMatchObject({
         member: [true, true],
         product: [false, false],
         category: [false, false],
@@ -580,7 +583,8 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
         const { card, breakdowns } = await kpi(who, 'caTtc');
         expect(card.link).toContain('/ventes?');
         expect(await total(who, card.link!)).toBe(card.value);
-        for (const r of breakdowns[0]!.rows) expect(await total(who, r.link!)).toBe(r.value);
+        for (const r of breakdowns.find((b) => b.dimension === 'member')!.rows)
+          expect(await total(who, r.link!)).toBe(r.value);
       }
       expect((await kpi(d, 'caisses')).card.link).toContain('/ventes?');
       expect((await kpi(supA, 'visitsDone')).card.link).toBeNull();
@@ -962,6 +966,9 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
     // The sales list knows today's team only: no link where it would show another number.
     const teamB = await read<KpiPageDto>(supB, `/stats/kpi/caTtc?period=${JUNE}`, today);
     expect(teamB.card).toMatchObject({ value: '5712.00', link: null });
-    expect(teamB.breakdowns[0]!.rows[0]).toMatchObject({ key: vm.id, link: null });
+    expect(teamB.breakdowns.find((b) => b.dimension === 'member')!.rows[0]).toMatchObject({
+      key: vm.id,
+      link: null,
+    });
   });
 });

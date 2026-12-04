@@ -1,7 +1,7 @@
 'use client';
 
-import { ClipboardList, UserRound, UsersRound } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { ClipboardList, MapPinned, Truck, UserRound, UsersRound } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import type { HomeMemberDto, HomePersonDto, HomeProductDto, HomeTargetBasis } from '@erp/shared';
 import {
   BigNumber,
@@ -11,6 +11,7 @@ import {
   KpiBar,
   KpiStateBadge,
 } from '@/components/kpi/kpi-parts';
+import { carrierName } from '@/components/shared/carrier-label';
 import { formatStat } from '@/lib/distribution-stats';
 import { kpiNumber, kpiText, unitCount } from '@/lib/kpi';
 
@@ -25,7 +26,15 @@ export function PersonCard({ person }: { person: HomePersonDto | HomeMemberDto }
   const t = useTranslations('home');
   const tk = useTranslations('kpi');
   const tr = useTranslations('roles');
+  const ts = useTranslations('stats');
+  const locale = useLocale();
   const { target } = person;
+  // Phase 41b: a truck or a post is the main line, its holder small under it.
+  const carrier = 'carrier' in person && person.carrier.kind !== 'person' ? person.carrier : null;
+  const title = carrier ? carrierName(carrier.label, carrier.labels, locale) : person.fullName;
+  const holderLine = carrier
+    ? (carrier.holder ?? (carrier.kind === 'post' ? ts('vacantPost') : null))
+    : null;
   const count = (v: string) => kpiNumber(v, 'COUNT');
   const percent = target.percent === null ? null : formatStat(target.percent, 'PERCENT');
   const estimated = person.visitsEstimated ? (
@@ -34,21 +43,38 @@ export function PersonCard({ person }: { person: HomePersonDto | HomeMemberDto }
   const products = 'topProducts' in person ? person : null;
   return (
     <FigureCard
-      icon={person.kind === 'member' ? UserRound : UsersRound}
+      icon={
+        carrier
+          ? carrier.kind === 'vehicle'
+            ? Truck
+            : MapPinned
+          : person.kind === 'member'
+            ? UserRound
+            : UsersRound
+      }
       label={
         <>
           <bdi data-testid="person-name" className="block text-lg leading-tight">
-            {person.fullName}
+            {title}
           </bdi>
-          {person.role ? (
+          {carrier ? (
+            holderLine ? (
+              <bdi
+                data-testid="person-holder"
+                className="block text-base font-normal text-muted-foreground"
+              >
+                {holderLine}
+              </bdi>
+            ) : null
+          ) : person.role ? (
             <span className="text-base font-normal text-muted-foreground">{tr(person.role)}</span>
           ) : null}
         </>
       }
-      name={person.fullName}
+      name={title}
       badge={target.state ? <KpiStateBadge state={target.state} /> : null}
       link={person.link}
-      linkLabel={person.kind === 'member' ? t('openMember') : undefined}
+      linkLabel={person.kind === 'member' && !carrier ? t('openMember') : undefined}
       testId="person-card"
     >
       {target.basis && percent !== null ? (
@@ -62,7 +88,7 @@ export function PersonCard({ person }: { person: HomePersonDto | HomeMemberDto }
           <KpiBar
             percent={target.percent!}
             state={target.state}
-            label={`${person.fullName}, ${t(`basis_${target.basis}`)}`}
+            label={`${title}, ${t(`basis_${target.basis}`)}`}
             text={percent}
           />
           <FigureRow label={t('done')} testId="person-done">

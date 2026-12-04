@@ -361,12 +361,24 @@ for (const locale of ['ar', 'fr'] as const) {
     await expect(page.getByTestId('kpi-caTtc')).toContainText(t.kpi['noObjectif']!);
   });
 
-  test(`KPI page: five tabs, the sorted table, the groups with no name, ${locale}`, async () => {
+  test(`KPI page: eight tabs, trucks and posts first, the sorted table, the groups with no name, ${locale}`, async () => {
     const t = labels(locale);
     const page = await open(owner, locale, kpi('caTtc'));
     await settled(page);
     const tabs = page.getByRole('tab');
-    await expect(tabs).toHaveCount(5);
+    // Phase 41b: the truck and the two posts come first and the page opens on the truck;
+    // the people are "Par personne".
+    await expect(tabs).toHaveCount(8);
+    await expect(page.locator('#kpi-tab-vehicle')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#kpi-tab-member')).toHaveText(t.kpi['tab_member']!);
+    for (const tab of ['vehicle', 'supervisorPost', 'areaPost']) {
+      const button = page.getByRole('tab', { name: t.kpi[`tab_${tab}`]!, exact: true });
+      await button.click();
+      await expect(button).toHaveAttribute('aria-selected', 'true');
+      await expect(page.locator('#kpi-split')).toBeVisible();
+      await settled(page);
+      await expectNoHorizontalOverflow(page);
+    }
     const split = page.locator('#kpi-split');
     const table = page.getByTestId('kpi-split-table');
     for (const tab of ['member', 'product', 'category', 'clientCommune', 'canal']) {
@@ -401,7 +413,7 @@ for (const locale of ['ar', 'fr'] as const) {
 
   test(`KPI page: a line of the table opens its sales, and the splits that cannot be, ${locale}`, async () => {
     const t = labels(locale);
-    let page = await open(owner, locale, kpi('caTtc'));
+    let page = await open(owner, locale, kpi('caTtc', '&tab=member'));
     await settled(page);
     await page
       .locator('#kpi-split')

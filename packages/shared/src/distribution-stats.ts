@@ -239,6 +239,13 @@ export const STAT_DIMENSIONS = [
    */
   'supervisor',
   'areaManager',
+  /**
+   * Phase 41b. The posts frozen on the sale or the visit (`supervisorZoneId`, `areaZoneId`):
+   * a city (a superviseur's post) and an area (a chef de zone's). The figures follow the
+   * post whoever holds it; a row without a frozen post is the one null bucket "Sans poste".
+   */
+  'supervisorPost',
+  'areaPost',
   /** The field zone that holds the client's commune (a city before an area); none = "Sans zone". */
   'zone',
   /** The route frozen on the sale (the visit's route); none = "Sans route". */
@@ -723,3 +730,28 @@ export function previousMonthStart(periodStart: string): string {
   const p = shiftMonths(y, m, -1);
   return `${p.y}-${pad(p.m)}-01`;
 }
+
+// ---------------------------------------------------------------- posts (phase 41b)
+
+/** The kind of a post's zone, as the labels name it. */
+export const POST_KIND_WORDS = {
+  CITY: { ar: 'مشرف', fr: 'Superviseur', en: 'Supervisor' },
+  AREA: { ar: 'رئيس المنطقة', fr: 'Chef de zone', en: 'Area manager' },
+} as const;
+
+/** "Superviseur · M'Sila": a post's label, in the three languages (`fr` is the default). */
+export function postLabels(
+  kind: keyof typeof POST_KIND_WORDS,
+  name: string,
+): { ar: string; fr: string; en: string } {
+  const words = POST_KIND_WORDS[kind];
+  return {
+    ar: `${words.ar} · ${name}`,
+    fr: `${words.fr} · ${name}`,
+    en: `${words.en} · ${name}`,
+  };
+}
+
+/** The dimensions whose rows are posts (they come with `holder` and `holders`). */
+export const POST_DIMENSIONS = ['supervisorPost', 'areaPost'] as const;
+export type PostDimensionKey = (typeof POST_DIMENSIONS)[number];

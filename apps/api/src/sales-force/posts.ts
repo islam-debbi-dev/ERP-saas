@@ -1,5 +1,6 @@
 import { type ZoneKind } from '@erp/shared';
 import { tenantContext } from '../common/tenant-context';
+import { Prisma } from '../generated/prisma/client';
 import { type PrismaService, type Tx } from '../prisma/prisma.service';
 
 /**
@@ -58,6 +59,8 @@ export interface HeldPostAt extends HeldPost {
   userId: string;
   wilayaCodes: number[];
   communeCodes: number[];
+  /** With `withCities`: the wilayas of the live cities inside this post (an area's). */
+  cityWilayaCodes?: number[];
 }
 
 /**
@@ -72,13 +75,20 @@ export async function postsHeldByAt(
   db: Tx | PrismaService['db'],
   userIds: readonly string[],
   at: Date,
+  opts: { withCities?: boolean } = {},
 ): Promise<HeldPostAt[]> {
   const ids = [...new Set(userIds)];
   if (ids.length === 0) return [];
   const tenantId = tenantContext.requireTenantId();
+  // The wilayas of the cities inside each post, in the same statement (the filter lists).
+  const cities = opts.withCities
+    ? Prisma.sql`, ARRAY(SELECT DISTINCT w FROM field_zones c, unnest(c."wilayaCodes"::int[]) w
+        WHERE c."tenantId" = ${tenantId}::uuid AND c."parentZoneId" = z.id
+          AND (c."deletedAt" IS NULL OR c."deletedAt" > ${at}) ORDER BY w) AS "cityWilayaCodes"`
+    : Prisma.empty;
   const rows = await db.$queryRaw<HeldPostAt[]>`
     SELECT h."userId", z.id AS "zoneId", z.name, z.kind::text AS kind, z."parentZoneId",
-      z."wilayaCodes"::int[] AS "wilayaCodes", z."communeCodes"
+      z."wilayaCodes"::int[] AS "wilayaCodes", z."communeCodes"${cities}
     FROM (
       SELECT DISTINCT ON (r."zoneId") r."zoneId", r."userId"
       FROM zone_responsible_assignments r
@@ -178,9 +188,17 @@ export async function writeHolder(
 ): Promise<HolderWrite> {
   if (zone.responsibleUserId === userId) return { written: false, started: null };
   let started: HolderWrite['started'] = null;
+  // The caller holds the zone lock, so this is the last row written. The new row is written
+  // strictly after it: two changes in the same millisecond never tie in ORDER (a tie fell
+  // to the random id, and the history could disagree with responsibleUserId).
+  const last = await tx.zoneResponsibleAssignment.findFirst({
+    where: { zoneId: zone.id },
+    orderBy: { createdAt: 'desc' },
+    select: { createdAt: true },
+  });
+  const createdAt = new Date(Math.max(Date.now(), (last?.createdAt.getTime() ?? 0) + 1));
   if (zone.responsibleUserId !== null) {
-    const known = await tx.zoneResponsibleAssignment.count({ where: { zoneId: zone.id } });
-    if (known === 0) {
+    if (last === null) {
       started = { userId: zone.responsibleUserId, fromAt: zone.createdAt, reason: BACKFILL_REASON };
       await tx.zoneResponsibleAssignment.create({
         data: { tenantId: zone.tenantId, zoneId: zone.id, ...started, setBy: null },
@@ -188,7 +206,7 @@ export async function writeHolder(
     }
   }
   await tx.zoneResponsibleAssignment.create({
-    data: { tenantId: zone.tenantId, zoneId: zone.id, userId, fromAt: at, ...by },
+    data: { tenantId: zone.tenantId, zoneId: zone.id, userId, fromAt: at, createdAt, ...by },
   });
   return { written: true, started };
 }

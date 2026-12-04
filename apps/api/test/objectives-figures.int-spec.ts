@@ -311,7 +311,7 @@ describe('objectives figures (phase 40e)', () => {
     today = TODAY,
   ): Promise<ObjectivesDto> => {
     clock.set(today);
-    return (await as(who).get(`/stats/objectives?${query}`).expect(200)).body as ObjectivesDto;
+    return (await as(who).get(`/stats/objectives?${query}&by=person`).expect(200)).body as ObjectivesDto;
   };
   const q = (extra = '') => `period=${PERIOD}${extra}`;
   const rowOf = (dto: ObjectivesDto, id: string) => dto.members.find((m) => m.id === id)!;
@@ -898,6 +898,8 @@ describe('objectives figures (phase 40e)', () => {
         'member',
         'supervisor',
         'areaManager',
+        'supervisorPost',
+        'areaPost',
         'zone',
         'route',
         'canal',
@@ -932,7 +934,7 @@ describe('objectives figures (phase 40e)', () => {
         // Someone is always in "Sans ...": a sale off any route, a client with no zone...
         expect(result.sets[1]!.length).toBeGreaterThan(0);
       }
-      expect(checked).toBe(66);
+      expect(checked).toBe(88);
     });
 
     it('puts a sale off the plan under "Sans route", and a client without a zone under "Sans zone"', async () => {

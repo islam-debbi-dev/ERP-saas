@@ -7,11 +7,13 @@ import {
   type StatUnit,
 } from '../distribution-stats';
 import { type Role } from '../enums';
+import { wilayaCodesQuery } from './common';
 import { monthString } from './incentives';
 import {
   type ObjectiveItemRowDto,
   type ObjectivesCalendarDto,
   type ObjectiveScope,
+  type ObjectiveRowCarrierDto,
   objectivesQuerySchema,
 } from './objectives-stats';
 
@@ -33,7 +35,12 @@ export const kpiMeasureSchema = z.enum(KPI_MEASURES);
 export const kpiQuerySchema = objectivesQuerySchema;
 export type KpiQuery = z.infer<typeof kpiQuerySchema>;
 
-export const statsMonthQuerySchema = z.object({ period: monthString });
+export const statsMonthQuerySchema = z.object({
+  period: monthString,
+  /** Phase 41b, as `GET /stats/objectives`: carriers first, or `person` rows. */
+  by: z.enum(['carrier', 'person']).default('carrier'),
+  wilayaCodes: wilayaCodesQuery,
+});
 export type StatsMonthQuery = z.infer<typeof statsMonthQuerySchema>;
 
 export interface KpiTrendDto extends KpiTrend {
@@ -85,7 +92,20 @@ export interface KpiDayDto {
   objectif: string | null;
 }
 
-export const KPI_BREAKDOWNS = ['member', 'product', 'category', 'clientCommune', 'canal'] as const;
+/**
+ * The splits of a KPI page. Phase 41b: the trucks and the posts come first (the page's
+ * default), the people ("Par personne") after them.
+ */
+export const KPI_BREAKDOWNS = [
+  'vehicle',
+  'supervisorPost',
+  'areaPost',
+  'member',
+  'product',
+  'category',
+  'clientCommune',
+  'canal',
+] as const;
 export type KpiBreakdown = (typeof KPI_BREAKDOWNS)[number];
 
 export interface KpiBreakdownRowDto {
@@ -97,6 +117,8 @@ export interface KpiBreakdownRowDto {
   share: string | null;
   estimated: boolean;
   link: string | null;
+  /** Phase 41b, a truck or a post row only: its driver or holder now (null: vacant). */
+  holder?: string | null;
 }
 
 export interface KpiBreakdownDto {
@@ -140,8 +162,11 @@ export interface HomeTargetDto {
 }
 
 export interface HomePersonDto {
+  /** The person the row opens (the holder of a post, the driver of a truck); null: vacant. */
   id: string | null;
   fullName: string;
+  /** Phase 41b: what the row is about (a truck, a post, or the person). */
+  carrier: ObjectiveRowCarrierDto;
   role: Role | null;
   /** `member`: one person; `team`: a supervisor with his team. */
   kind: 'member' | 'team' | 'area';
@@ -201,6 +226,8 @@ export interface HomeCommuneDto {
 
 interface HomeBase {
   period: string;
+  /** Phase 41b: the wilayas he may filter on, as `StatsOverviewDto.wilayaCodes`. */
+  wilayaCodes: number[];
   subject: { id: string; fullName: string; role: string } | null;
   calendar: ObjectivesCalendarDto;
   targetsAvailable: boolean;
@@ -230,6 +257,18 @@ export type StatsHomeDto = TeamHomeDto | AreaHomeDto;
 export interface StatsMemberDto {
   period: string;
   member: HomeMemberDto;
+  /** Phase 41b: the post(s) and the truck he holds now (the page itself stays the person's). */
+  holds: {
+    posts: {
+      id: string;
+      kind: 'CITY' | 'AREA';
+      label: string;
+      labels: { ar: string; fr: string; en: string };
+      /** The holder now, from the history (null: vacant). */
+      holder: string | null;
+    }[];
+    truck: { id: string; label: string; holder: string | null } | null;
+  };
   calendar: ObjectivesCalendarDto;
   targetsAvailable: boolean;
   cards: KpiCardDto[];

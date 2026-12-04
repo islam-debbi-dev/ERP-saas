@@ -103,7 +103,7 @@ function Page({ measure }: { measure: KpiMeasure }) {
         <MonthPanel data={data} />
         <KpiBreakdowns
           data={data}
-          value={(url.tab || 'member') as KpiBreakdown}
+          value={(url.tab || 'vehicle') as KpiBreakdown}
           onChange={(tab) => setUrl({ tab })}
         />
       </div>

@@ -183,6 +183,8 @@ export function dimensionLink(
     case 'member':
     case 'supervisor':
     case 'areaManager':
+    case 'supervisorPost':
+    case 'areaPost':
     case 'zone':
     case 'route':
     case 'canal':

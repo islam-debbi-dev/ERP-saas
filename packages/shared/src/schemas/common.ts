@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CURRENCIES } from '../landed-cost';
 import { parseDA } from '../money';
+import { WILAYA_MAX, WILAYA_MIN } from '../wilayas';
 
 /** C0 controls and DEL. PostgreSQL refuses U+0000 in text; none of them belongs in a search. */
 // eslint-disable-next-line no-control-regex
@@ -95,3 +96,17 @@ export const quantityString = (opts: { positive: boolean }) =>
 export function normalizeDecimal(value: string): string {
   return parseDA(value)?.toString() ?? value;
 }
+
+/** `wilayaCodes` of a query string (`28,5` or a repeated key): wilaya numbers, at most 100 (phase 41b). */
+export const wilayaCodesQuery = z
+  .preprocess(
+    (v) => {
+      if (v === undefined || v === '') return undefined;
+      if (typeof v !== 'string' && !Array.isArray(v)) return v;
+      const parts: unknown[] = Array.isArray(v) ? v : v.split(',');
+      const texts = parts.map((p) => (typeof p === 'string' ? p.trim() : p));
+      return [...new Set(texts.filter((p) => p !== ''))];
+    },
+    z.array(z.coerce.number().int().min(WILAYA_MIN).max(WILAYA_MAX)).max(100).optional(),
+  )
+  .optional();

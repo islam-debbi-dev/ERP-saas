@@ -43,7 +43,7 @@ export class KpiStatsController {
     @Query(new ZodValidationPipe(statsMonthQuerySchema)) query: StatsMonthQuery,
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<StatsHomeDto> {
-    return this.kpi.home(query.period, user);
+    return this.kpi.home(query.period, user, { by: query.by, wilayaCodes: query.wilayaCodes });
   }
 
   @Get('members/:userId')

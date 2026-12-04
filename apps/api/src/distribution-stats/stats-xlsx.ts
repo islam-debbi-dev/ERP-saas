@@ -78,6 +78,8 @@ const DIMENSION_TITLES: Record<StatDimension, string> = {
   member: 'Vendeur',
   supervisor: 'Superviseur',
   areaManager: 'Chef de zone',
+  supervisorPost: 'Poste superviseur',
+  areaPost: 'Poste chef de zone',
   zone: 'Zone',
   route: 'Route',
   canal: 'Canal',

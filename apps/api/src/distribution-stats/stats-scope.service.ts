@@ -3,6 +3,7 @@ import { ErrorCode, Permission, Role, FIELD_SELLER_ROLES, isTeamLead } from '@er
 import { type CurrentUserInfo } from '../auth/auth.types';
 import { AppException } from '../common/app-exception';
 import { PrismaService } from '../prisma/prisma.service';
+import { LeadReach } from '../sales-force/lead-reach';
 import { ScopeService } from '../sales-force/scope.service';
 import { VehiclesService } from '../stock/vehicles.service';
 import { type StatsReach } from './stats-query.service';
@@ -14,7 +15,8 @@ const ROAD_ROLES: readonly Role[] = [...FIELD_SELLER_ROLES, Role.LIVREUR];
  * Whose figures a user sees in the distribution statistics: exactly the phase 14 / 24
  * rules, written once.
  * - owner, and anyone with VIEW_ALL_WAREHOUSES: everything;
- * - a supervisor or chef de zone: the trucks his team(s) drive, plus the dépôts he has
+ * - a supervisor or chef de zone: the rows of the post(s) he holds now (phase 41b), and for
+ *   the rows with no frozen post the trucks his team(s) drive, plus the dépôts he has
  *   access to (and their trucks) when the company uses MULTI_UNIT. A chef de zone's
  *   location filters also stay inside his area (phase 40b): a sale of his team to a client
  *   outside it still counts in his figures;
@@ -56,11 +58,20 @@ export class StatsScopeService {
     const depots = multiUnit ? (units.statsWarehouseIds ?? []) : [];
     const area =
       user.role === Role.AREA_MANAGER ? (await this.scope.of(user)).clientCommuneCodes : null;
+    // Phase 41b: his team is the rows of the post(s) he holds now (`LeadReach`).
+    const lead = await this.scope.leadReachOf(user.id, LeadReach.kindOf(user.role));
     return {
       warehouseIds: [...new Set([...driven, ...depots])],
       defaultWarehouseId,
+      lead,
       ...(area ? { clientCommuneCodes: area } : {}),
     };
+  }
+
+  /** The wilayas the user may filter on (`ScopeService.wilayasOf`). */
+  wilayas(user: CurrentUserInfo): Promise<number[]> {
+    this.assertOffice(user);
+    return this.scope.wilayasOf(user);
   }
 
   /** The reach of "Mon véhicule": the one truck the user drives now, or nothing. */

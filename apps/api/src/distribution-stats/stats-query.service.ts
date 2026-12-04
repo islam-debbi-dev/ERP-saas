@@ -25,6 +25,7 @@ import { WorkCalendarService } from '../tenants/work-calendar.service';
 import { ClockService } from '../clock/clock.service';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { type LeadReach } from '../sales-force/lead-reach';
 import { VehiclesService } from '../stock/vehicles.service';
 import { communeCodesOfDairas, DAIRA_OF_COMMUNE, wilayaCodesOf } from './client-places';
 import { type ZoneMap, zoneMapOf } from './zone-map';
@@ -47,6 +48,13 @@ export interface StatsReach {
   defaultWarehouseId: string | null;
   /** A chef de zone's area (phase 40b): what a location filter may name. */
   clientCommuneCodes?: number[];
+  /**
+   * Phase 41b, a supervisor or chef de zone: his team by post (`LeadReach`). A sale or a visit
+   * with a frozen post is his when that post is one he holds (whoever drove or sold); one with
+   * no frozen post of his kind stays visible through the truck rule of `warehouseIds`, the
+   * person rule as before; a fact without a team (loads, stock) follows `warehouseIds` alone.
+   */
+  lead?: LeadReach;
 }
 
 /**
@@ -56,10 +64,26 @@ export interface StatsReach {
  */
 export const POST_FILTER_KEYS = ['supervisorZoneIds', 'areaZoneIds'] as const;
 type PostFilterKey = (typeof POST_FILTER_KEYS)[number];
-export type EngineFilters = StatFilters & Partial<Record<PostFilterKey, string[]>>;
-type EngineFilterKey = StatFilterKey | PostFilterKey;
+export type EngineFilters = StatFilters &
+  Partial<Record<PostFilterKey, string[]>> & { lead?: LeadReach };
+type EngineFilterKey = StatFilterKey | PostFilterKey | 'lead';
 const isStatFilter = (k: EngineFilterKey): k is StatFilterKey =>
-  !(POST_FILTER_KEYS as readonly string[]).includes(k);
+  k !== 'lead' && !(POST_FILTER_KEYS as readonly string[]).includes(k);
+
+/**
+ * The one rule of "a lead's team by post" (phase 41b), over the aliases of a fact: it is his
+ * when it is frozen on a post he holds, in either column, or when it has no frozen post of his
+ * own kind (a superviseur's city, a chef de zone's area) and `person` gives it to him (the
+ * truck rule of the reach, the person of the objectives scope; null: no further condition).
+ * So a row with only one of the two posts never vanishes.
+ */
+function leadWhere(lead: LeadReach, person: Prisma.Sql | null): Prisma.Sql {
+  const ids = lead.zoneIds();
+  const own = Prisma.sql`(r."fSupZone" = ANY(${ids}::uuid[]) OR r."fAreaZone" = ANY(${ids}::uuid[]))`;
+  const column = Prisma.raw(lead.kind === 'CITY' ? `r."fSupZone"` : `r."fAreaZone"`);
+  const unposted = Prisma.sql`(${column} IS NULL${person ? Prisma.sql` AND ${person}` : Prisma.empty})`;
+  return Prisma.sql`(${own} OR ${unposted})`;
+}
 
 export interface StatsRunInput {
   range: DayRange;
@@ -120,6 +144,8 @@ const FILTER_NEED: Record<EngineFilterKey, DimensionNeed> = {
   routeIds: 'team',
   zoneIds: 'client',
   canalIds: 'team',
+  wilayaCodes: 'vehicle',
+  lead: 'team',
 };
 
 /**
@@ -153,6 +179,7 @@ function runFilters(filters: EngineFilters): EngineFilterKey[] {
   return [
     ...activeFilters(filters),
     ...POST_FILTER_KEYS.filter((k) => (filters[k]?.length ?? 0) > 0),
+    ...(filters.lead ? (['lead'] as const) : []),
   ];
 }
 
@@ -533,13 +560,21 @@ export class StatsQueryService {
     const truck = Prisma.sql`w.type = 'VEHICLE'`;
 
     const where: Prisma.Sql[] = [];
+    // The truck rule of the reach; null = no restriction by truck.
+    let byTruck: Prisma.Sql | null = null;
     if (reach.warehouseIds) {
       const ids = reach.warehouseIds;
-      where.push(
+      byTruck =
         reach.defaultWarehouseId && ids.includes(reach.defaultWarehouseId)
           ? Prisma.sql`(r.wh IS NULL OR r.wh = ANY(${ids}::uuid[]))`
-          : Prisma.sql`r.wh = ANY(${ids}::uuid[])`,
-      );
+          : Prisma.sql`r.wh = ANY(${ids}::uuid[])`;
+    }
+    if (reach.lead && def.has.team === true) {
+      // Phase 41b: his posts; a fact with no frozen post of his kind stays under the truck
+      // rule, which is the person rule as before (the same rule as the `lead` filter).
+      where.push(leadWhere(reach.lead, byTruck));
+    } else if (byTruck) {
+      where.push(byTruck);
     }
     const any = <T>(list: T[] | undefined, sql: (values: T[]) => Prisma.Sql) => {
       if (list && list.length > 0) where.push(sql(list));
@@ -558,6 +593,15 @@ export class StatsQueryService {
       filters.vehicleWilayas,
       (v) => Prisma.sql`(${truck} AND w."wilayaCode" = ANY(${v}::int[]))`,
     );
+    any(filters.wilayaCodes, (v) => {
+      const ofTruck = Prisma.sql`(${truck} AND w."wilayaCode" = ANY(${v}::int[]))`;
+      if (def.has.team !== true) return ofTruck;
+      // A sale or a visit also counts for the wilayas of its most specific frozen post: its
+      // city, else its area (an area covers several wilayas, so its city comes first).
+      return Prisma.sql`(${ofTruck} OR EXISTS (
+        SELECT 1 FROM field_zones wz WHERE wz.id = COALESCE(r."fSupZone", r."fAreaZone")
+          AND wz."wilayaCodes"::int[] && ${v}::int[]))`;
+    });
     if (withClient) {
       any(filters.clientIds, (v) => Prisma.sql`r."clientId" = ANY(${v}::uuid[])`);
       any(filters.segmentIds, (v) => Prisma.sql`c."segmentId" = ANY(${v}::uuid[])`);
@@ -582,6 +626,10 @@ export class StatsQueryService {
       any(filters.areaManagerIds, (v) => Prisma.sql`${AREA_MANAGER_OF} = ANY(${v}::uuid[])`);
       any(filters.routeIds, (v) => Prisma.sql`r."routeId" = ANY(${v}::uuid[])`);
       any(filters.canalIds, (v) => Prisma.sql`${CANAL_OF} = ANY(${v}::uuid[])`);
+      if (filters.lead) {
+        const person = filters.lead.kind === 'CITY' ? SUPERVISOR_OF : AREA_MANAGER_OF;
+        where.push(leadWhere(filters.lead, Prisma.sql`${person} = ${filters.lead.userId}::uuid`));
+      }
       any(filters.supervisorZoneIds, (v) => Prisma.sql`r."fSupZone" = ANY(${v}::uuid[])`);
       any(filters.areaZoneIds, (v) => Prisma.sql`r."fAreaZone" = ANY(${v}::uuid[])`);
     }

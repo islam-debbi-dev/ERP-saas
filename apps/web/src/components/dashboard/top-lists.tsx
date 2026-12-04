@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import type { DashboardTopDto } from '@erp/shared';
+import type { DashboardPostTopDto, DashboardTopDto } from '@erp/shared';
 import { useCanOpen } from '@/components/layout/use-visible-nav';
 import { Amount } from '@/components/shared/amount';
+import { formatStat } from '@/lib/distribution-stats';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useUnitLabel } from '@/lib/catalog';
 import { formatQty } from '@/lib/stock';
@@ -23,12 +24,12 @@ function TopCard({ title, hint, rows }: { title: string; hint?: string; rows: Ro
   const t = useTranslations('dashboard');
   const canOpen = useCanOpen();
   return (
-    <Card className="gap-3 py-4">
+    <Card className="gap-3 py-4" data-testid="top-card">
       <CardHeader>
         <CardTitle role="heading" aria-level={2} className="text-base">
           {title}
         </CardTitle>
-        {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+        {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
       </CardHeader>
       <CardContent>
         {rows.length === 0 ? (
@@ -42,7 +43,7 @@ function TopCard({ title, hint, rows }: { title: string; hint?: string; rows: Ro
                     <span dir="auto" className="block truncate text-sm font-medium">
                       {r.name}
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground">{r.detail}</span>
+                    <span className="block truncate text-sm text-muted-foreground">{r.detail}</span>
                   </span>
                   <span dir="ltr" className="num shrink-0 text-sm font-medium">
                     <Amount value={r.amount} />
@@ -71,9 +72,35 @@ function TopCard({ title, hint, rows }: { title: string; hint?: string; rows: Ro
   );
 }
 
-/** Top products, top clients and the clients who stopped buying (phase 33). */
+/** A truck or a post of a lead's home: the holder (or "Poste vacant") and the % of the objective. */
+function carrierRows(
+  list: DashboardPostTopDto[],
+  vacant: string,
+  noObjective: string,
+  href: string,
+  kind: 'truck' | 'post',
+): Row[] {
+  return list.map((c) => ({
+    id: `${kind}-${c.id}`,
+    href,
+    name: c.label,
+    detail: [
+      c.holder ?? (kind === 'post' ? vacant : null),
+      c.percent === null ? noObjective : formatStat(c.percent, 'PERCENT'),
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    amount: c.ttc,
+  }));
+}
+
+/**
+ * Top products, then top clients (owner, manager, sellers) or top trucks and posts (a
+ * superviseur, a chef de zone), then the clients who stopped buying (phases 33 and 41b).
+ */
 export function TopLists({ top }: { top: DashboardTopDto }) {
   const t = useTranslations('dashboard');
+  const ts = useTranslations('stats');
   const format = useFormatter();
   const unitLabel = useUnitLabel();
   const day = (iso: string) =>
@@ -94,16 +121,44 @@ export function TopLists({ top }: { top: DashboardTopDto }) {
           amount: p.ttc,
         }))}
       />
-      <TopCard
-        title={t('topClients')}
-        rows={top.clients.map((c) => ({
-          id: c.id,
-          href: `/clients/${c.id}`,
-          name: c.name,
-          detail: t('documents', { count: c.count }),
-          amount: c.ttc,
-        }))}
-      />
+      {top.clients ? (
+        <TopCard
+          title={t('topClients')}
+          rows={top.clients.map((c) => ({
+            id: c.id,
+            href: `/clients/${c.id}`,
+            name: c.name,
+            detail: t('documents', { count: c.count }),
+            amount: c.ttc,
+          }))}
+        />
+      ) : null}
+      {top.trucks ? (
+        <TopCard
+          title={t('topTrucks')}
+          hint={t('topCarrierHint')}
+          rows={carrierRows(
+            top.trucks,
+            ts('vacantPost'),
+            t('topNoObjective'),
+            '/statistiques?view=vehicles',
+            'truck',
+          )}
+        />
+      ) : null}
+      {top.supervisorPosts ? (
+        <TopCard
+          title={t('topSupervisorPosts')}
+          hint={t('topCarrierHint')}
+          rows={carrierRows(
+            top.supervisorPosts,
+            ts('vacantPost'),
+            t('topNoObjective'),
+            '/statistiques?view=zones',
+            'post',
+          )}
+        />
+      ) : null}
       <TopCard
         title={t('dormantTitle')}
         hint={t('dormantHint')}

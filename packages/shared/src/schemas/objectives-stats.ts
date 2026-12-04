@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { type TargetCarrierDto } from './targets-grid';
+import { wilayaCodesQuery } from './common';
 import { monthString } from './incentives';
+import { type StatHolderDto } from './distribution-stats';
 
 /**
  * `GET /stats/objectives` (phase 40e): the figures of the SVP sheet for a month and a scope.
@@ -17,6 +19,13 @@ export const objectivesQuerySchema = z.object({
   scope: z.enum(OBJECTIVE_SCOPES).optional(),
   /** The member, or the lead (supervisor, chef de zone) of the team or area. */
   id: z.uuid().optional(),
+  /**
+   * Phase 41b: the rows are carriers first (`carrier`, the default): a truck for a seller
+   * line, a post for a team line. `person` gives the person rows (primes, HR).
+   */
+  by: z.enum(['carrier', 'person']).default('carrier'),
+  /** Phase 41b: the wilayas of the posts and the trucks, inside the caller's scope. */
+  wilayaCodes: wilayaCodesQuery,
 });
 export type ObjectivesQuery = z.infer<typeof objectivesQuerySchema>;
 
@@ -107,9 +116,31 @@ export interface ObjectiveFiguresDto extends ObjectiveActivityDto {
   factures: ObjectiveLineDto;
 }
 
-export interface ObjectiveMemberRowDto extends ObjectiveFiguresDto {
+/**
+ * What a row of the objectives is about (phase 41b): a truck, a post (a city or an area), or
+ * a person (a seller with no truck; every row of `by=person`). `labels`, `holder` and
+ * `holders` as on the statistics rows; a post with no holder has `holder` null (vacant).
+ */
+export interface ObjectiveRowCarrierDto {
+  kind: 'vehicle' | 'post' | 'person';
+  /** The truck's or the zone's id; the person's id for a person row (null: nobody). */
   id: string | null;
+  label: string;
+  labels: { ar: string; fr: string; en: string } | null;
+  holder: string | null;
+  holders: StatHolderDto[];
+}
+
+export interface ObjectiveMemberRowDto extends ObjectiveFiguresDto {
+  /**
+   * The person the row opens: the holder of a post, the driver of a truck, the person of a
+   * person row. null: a vacant post, a truck nobody drives, the "Sans ..." row.
+   */
+  id: string | null;
+  /** That person's name ("" when `id` is null). */
   fullName: string;
+  /** Phase 41b: what the row is about; the figures are its own. */
+  carrier: ObjectiveRowCarrierDto;
   /** `member` is a seller or pré-vendeur, `team` a supervisor, `area` a chef de zone. */
   kind: 'member' | 'team' | 'area';
 }

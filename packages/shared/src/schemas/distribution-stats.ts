@@ -61,6 +61,11 @@ export const STAT_FILTER_KEYS = [
   'routeIds',
   'zoneIds',
   'canalIds',
+  /**
+   * Phase 41b: the wilayas of the posts and the trucks. A row passes when its truck is in one
+   * of them, or (a sale, a visit) the city or area post frozen on it covers one.
+   */
+  'wilayaCodes',
 ] as const;
 export type StatFilterKey = (typeof STAT_FILTER_KEYS)[number];
 
@@ -95,6 +100,8 @@ const filterFields = {
   routeIds: list(id),
   zoneIds: list(id),
   canalIds: list(id),
+  /** Wilaya numbers: `FieldZone.wilayaCodes` of a post, `Warehouse.wilayaCode` of a truck. */
+  wilayaCodes: list(z.coerce.number().int().min(WILAYA_MIN).max(WILAYA_MAX)),
 };
 
 const baseFields = {
@@ -224,6 +231,12 @@ export interface StatsMetaDto extends DayRange {
 }
 
 export interface StatsOverviewDto extends StatsMetaDto {
+  /**
+   * Phase 41b: the wilayas the caller may filter on (`wilayaCodes`), sorted. Owner and
+   * manager: where the company has zones, trucks or clients; a chef de zone: his area posts
+   * and the cities inside them; a supervisor: his city posts.
+   */
+  wilayaCodes: number[];
   tiles: StatTileDto[];
   /** Bons de commande of the day before the period's end ("J-1"). */
   bcPreviousDay: { day: string; count: StatCell; ttc: StatCell };
@@ -255,6 +268,10 @@ export interface StatVehicleRowDto {
   vehicle: StatVehicleRef | null;
   /** Who drove it during the period, in order. */
   drivers: { id: string; fullName: string; fromAt: string }[];
+  /** Phase 41b: the truck's code (else its name), its driver now, and the drivers over the period. */
+  label: string | null;
+  holder: string | null;
+  holders: StatHolderDto[];
   cells: StatCell[];
   objectives: StatObjectiveDto[];
   link: string | null;
@@ -273,8 +290,22 @@ export interface StatDimensionRowDto {
    * Daïras and communes (keys: daïra key, commune code) come with their French name.
    */
   label: string | null;
+  /**
+   * Phase 41b, post rows only (`supervisorPost`, `areaPost`): the label in the three
+   * languages, the holder now (null = vacant) and the holders over the selected period.
+   */
+  labels?: { ar: string; fr: string; en: string } | null;
+  holder?: string | null;
+  holders?: StatHolderDto[];
   cells: StatCell[];
   link: string | null;
+}
+
+/** Who held a post, or drove a truck, and when: `to` is null while it lasts, name null = vacant. */
+export interface StatHolderDto {
+  name: string | null;
+  from: string;
+  to: string | null;
 }
 
 export interface StatsByDimensionDto extends StatsMetaDto {

@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import {
+  postLabels,
+  type StatFilterKey,
+  type TargetCarrierDto,
   achievementPercent,
   activationRate,
   type AreaHomeDto,
@@ -50,6 +53,10 @@ import { communeByCode } from '@erp/shared/communes';
 import { type CurrentUserInfo } from '../auth/auth.types';
 import { can } from '../auth/permissions';
 import { ClientsService } from '../clients/clients.service';
+import { ClockService } from '../clock/clock.service';
+import { carriersOf } from '../incentives/target-carriers';
+import { algiersRange } from '../common/algiers';
+import { postFacts, truckFacts } from './stats-holders';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { PrismaService } from '../prisma/prisma.service';
@@ -112,13 +119,17 @@ export class KpiStatsService {
     private readonly scope: ScopeService,
     private readonly orders: OrdersService,
     private readonly clients: ClientsService,
+    private readonly clock: ClockService,
   ) {}
 
   // ------------------------------------------------------------------ the KPI page
 
   async page(measure: KpiMeasure, query: KpiQuery, user: CurrentUserInfo): Promise<KpiPageDto> {
     const subject = await this.scope.objectivesSubject(user, query.scope, query.id);
-    const ctx = await this.objectives.context(subject, query.period);
+    const ctx = await this.objectives.context(subject, query.period, {
+      by: query.by,
+      wilayaCodes: query.wilayaCodes,
+    });
     const [people, previous, days, splits, lists] = await Promise.all([
       this.objectives.people(ctx),
       this.previousCells(ctx),
@@ -137,8 +148,13 @@ export class KpiStatsService {
     const breakdowns: KpiBreakdownDto[] = [];
     for (const dimension of KPI_BREAKDOWNS) {
       breakdowns.push(
-        await this.breakdown(measure, dimension, splits.get(dimension), card.value, (key, cells) =>
-          lists.row(measure, dimension, key, cells),
+        await this.breakdown(
+          measure,
+          dimension,
+          splits.get(dimension),
+          card.value,
+          ctx.range,
+          (key, cells) => lists.row(measure, dimension, key, cells),
         ),
       );
     }
@@ -188,7 +204,11 @@ export class KpiStatsService {
     measure: KpiMeasure,
     ctx: ObjectivesContext,
   ): Promise<Map<KpiBreakdown, StatsRow[]>> {
-    const filters = activeFilters(ctx.filters);
+    // A lead's scope (`lead`) is a team filter like `supervisorIds` for what a figure can follow.
+    const filters: StatFilterKey[] = [
+      ...activeFilters(ctx.filters),
+      ...(ctx.filters.lead ? (['supervisorIds'] as const) : []),
+    ];
     const served = KPI_BREAKDOWNS.filter((d) => this.engine.canApply(measure, [d], filters));
     // By product the CA is read per line: not in the same run as the others.
     const groups = [
@@ -216,6 +236,7 @@ export class KpiStatsService {
     dimension: KpiBreakdown,
     rows: StatsRow[] | undefined,
     total: string,
+    range: DayRange,
     linkOf: (key: string | null, cells: readonly StatCell[]) => string | null,
   ): Promise<KpiBreakdownDto> {
     // A BL may carry two products: it counts in each. A client may have two sellers.
@@ -241,6 +262,12 @@ export class KpiStatsService {
       dimension,
       top.map((r) => r.keys[0] ?? null),
     );
+    // A truck or a post row names who drives or holds it (the page's own two queries).
+    const holders = await this.holdersOf(
+      dimension,
+      top.flatMap((r) => (r.keys[0] ? [r.keys[0]] : [])),
+      range,
+    );
     return {
       dimension,
       available: true,
@@ -250,6 +277,7 @@ export class KpiStatsService {
         return {
           key,
           label: key === null ? null : (labels.get(key) ?? null),
+          ...(holders && key !== null ? { holder: holders.get(key) ?? null } : {}),
           value: value(r),
           share: additive ? shareOf(value(r), total) : null,
           estimated: cellOf(r.cells, measure)?.estimated ?? false,
@@ -265,6 +293,25 @@ export class KpiStatsService {
           }
         : null,
     };
+  }
+
+  /** The holder now of each truck or post of a split; null for any other split. */
+  private async holdersOf(
+    dimension: KpiBreakdown,
+    ids: string[],
+    range: DayRange,
+  ): Promise<Map<string, string | null> | null> {
+    const { start, end } = algiersRange(range.from, range.to);
+    const db = this.prisma.db;
+    if (dimension === 'vehicle') {
+      const trucks = await truckFacts(db, ids, start, end, () => false);
+      return new Map([...trucks].map(([id, f]) => [id, f.holder] as const));
+    }
+    if (dimension === 'supervisorPost' || dimension === 'areaPost') {
+      const posts = await postFacts(db, ids, start, end, () => false);
+      return new Map([...posts].map(([id, f]) => [id, f.holder] as const));
+    }
+    return null;
   }
 
   /**
@@ -389,18 +436,23 @@ export class KpiStatsService {
 
   // ------------------------------------------------------------------ the homes
 
-  async home(period: string, user: CurrentUserInfo): Promise<StatsHomeDto> {
+  async home(
+    period: string,
+    user: CurrentUserInfo,
+    opts: { by?: 'carrier' | 'person'; wilayaCodes?: number[] } = {},
+  ): Promise<StatsHomeDto> {
     if (user.role !== Role.SUPERVISOR && user.role !== Role.AREA_MANAGER) {
       throw new AppException(ErrorCode.FORBIDDEN, 'This home is for the team leads');
     }
     const subject = await this.scope.objectivesSubject(user, undefined, undefined);
-    const ctx = await this.objectives.context(subject, period);
+    const ctx = await this.objectives.context(subject, period, opts);
     const [people, previous] = await Promise.all([
       this.objectives.people(ctx),
       this.previousCells(ctx),
     ]);
     const base = {
       period,
+      wilayaCodes: await this.scope.wilayasOf(user),
       subject: this.objectives.subjectRef(ctx),
       calendar: ctx.cal,
       targetsAvailable: ctx.targetsAvailable,
@@ -578,6 +630,7 @@ export class KpiStatsService {
     return {
       id: row.id,
       fullName: row.fullName,
+      carrier: row.carrier,
       role: row.id ? (ctx.byId.get(row.id)?.role ?? null) : null,
       kind: row.kind,
       target: this.target(row),
@@ -644,17 +697,61 @@ export class KpiStatsService {
     };
   }
 
+  /** The post(s) and the truck a person holds now (the member page header, phase 41b). */
+  private async holds(userId: string): Promise<StatsMemberDto['holds']> {
+    const db = this.prisma.db;
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true },
+    });
+    const at = this.clock.now();
+    const [posts, carriers] = await Promise.all([
+      this.scope.heldPosts([userId]),
+      user
+        ? carriersOf(db, [user], at, (ids) => this.scope.heldPosts(ids))
+        : new Map<string, TargetCarrierDto>(),
+    ]);
+    const truck = carriers.get(userId);
+    // Who holds each one now, from the history (a one millisecond window at now).
+    const end = new Date(at.getTime() + 1);
+    const vehicleId = truck?.kind === 'VEHICLE' ? truck.id : null;
+    const [postInfo, truckInfo] = await Promise.all([
+      postFacts(
+        db,
+        posts.map((p) => p.zoneId),
+        at,
+        end,
+        () => false,
+      ),
+      truckFacts(db, vehicleId ? [vehicleId] : [], at, end, () => false),
+    ]);
+    return {
+      posts: posts.map((p) => ({
+        id: p.zoneId,
+        kind: p.kind,
+        label: postLabels(p.kind, p.name).fr,
+        labels: postLabels(p.kind, p.name),
+        holder: postInfo.get(p.zoneId)?.holder ?? null,
+      })),
+      truck:
+        truck?.kind === 'VEHICLE'
+          ? { id: truck.id, label: truck.label, holder: truckInfo.get(truck.id)?.holder ?? null }
+          : null,
+    };
+  }
+
   // ------------------------------------------------------------------ the member page
 
   async member(userId: string, period: string, user: CurrentUserInfo): Promise<StatsMemberDto> {
     const subject = await this.scope.objectivesSubject(user, 'member', userId);
     const ctx = await this.objectives.context(subject, period);
-    const [people, previous, runs, withProducts, reach] = await Promise.all([
+    const [people, previous, runs, withProducts, reach, held] = await Promise.all([
       this.objectives.people(ctx),
       this.previousCells(ctx),
       this.objectives.itemRuns(ctx),
       this.withProducts(ctx),
       this.scope.objectivesReach(user),
+      this.holds(userId),
     ]);
     const who = this.objectives.subjectRef(ctx)!;
     const tables = await this.objectives.itemTables(ctx, people, runs);
@@ -666,8 +763,17 @@ export class KpiStatsService {
           id: who.id,
           fullName: who.fullName,
           kind: 'member',
+          carrier: {
+            kind: 'person',
+            id: who.id,
+            label: who.fullName,
+            labels: null,
+            holder: who.fullName,
+            holders: [],
+          },
         }),
       ),
+      holds: held,
       calendar: ctx.cal,
       targetsAvailable: ctx.targetsAvailable,
       cards: this.strip(ctx, people, previous),

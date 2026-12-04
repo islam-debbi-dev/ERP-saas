@@ -427,7 +427,7 @@ describe('dashboard and reports', () => {
       const his = await get(seller, 'period=7d');
       expect(his.sales?.current).toEqual({ ttc: '2737.00', count: 1 });
       expect(his.sales?.series.every((p) => p.cash === null && p.margin === null)).toBe(true);
-      expect(his.top?.clients.map((c) => c.id)).toEqual([c1.id]);
+      expect(his.top?.clients?.map((c) => c.id)).toEqual([c1.id]);
 
       // Tenant B's period holds its own sale only.
       expect((await get(b, 'period=7d')).sales?.current).toEqual({ ttc: '13685.00', count: 1 });
