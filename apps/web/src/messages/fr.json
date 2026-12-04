@@ -4961,5 +4961,32 @@
     "day_past": "Passée",
     "visited": "Visités",
     "productive": "Avec vente ou commande"
+  },
+  "posts": {
+    "vacant": "Poste vacant",
+    "since": "Depuis le {date}",
+    "holder": "Titulaire",
+    "changeHolder": "Changer le titulaire",
+    "history": "Historique des titulaires",
+    "historyFor": "Historique des titulaires : {name}",
+    "historyEmpty": "Aucun historique pour l'instant.",
+    "historyLoading": "Chargement de l'historique",
+    "historyNow": "jusqu'à aujourd'hui",
+    "historyRange": "Du {from} au {to}",
+    "historyFrom": "Depuis le {from}",
+    "historyReason": "Motif : {reason}",
+    "historySetBy": "Par {name}",
+    "newHolder": "Nouveau titulaire",
+    "noHolder": "Laisser le poste vacant",
+    "pickHolder": "Choisir une personne",
+    "reason": "Motif (facultatif)",
+    "reasonHelp": "120 caractères au plus",
+    "confirmChange": "Confirmer le changement",
+    "changed": "Titulaire changé",
+    "teamMoved": "{count, plural, one {# membre de l'équipe suit le nouveau titulaire} other {# membres de l'équipe suivent le nouveau titulaire}}",
+    "changeHelp": "Le changement prend effet maintenant. L'historique ne se réécrit jamais et l'équipe suit le poste.",
+    "err_FORBIDDEN": "Vous n'avez pas le droit de changer le titulaire d'un poste. Il faut être propriétaire ou gérant, avec le droit de gérer les utilisateurs.",
+    "holderNow": "Titulaire actuel : {name}",
+    "holds": "Poste et camion"
   }
 }

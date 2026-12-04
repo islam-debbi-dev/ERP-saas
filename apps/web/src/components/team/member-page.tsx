@@ -3,7 +3,12 @@
 import { ArrowLeft, ChartColumn, ShieldAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
-import { Feature, type ObjectiveItemRowDto, statsMonthQuerySchema } from '@erp/shared';
+import {
+  Feature,
+  type ObjectiveItemRowDto,
+  type StatsMemberDto,
+  statsMonthQuerySchema,
+} from '@erp/shared';
 import { PersonCard } from '@/components/home/person-card';
 import { KpiCard } from '@/components/kpi/kpi-card';
 import { KpiGrid } from '@/components/kpi/kpi-parts';
@@ -11,6 +16,7 @@ import { MonthPicker, NoTargets } from '@/components/kpi/month-picker';
 import { EmptyState } from '@/components/shared/empty-state';
 import { ErrorState } from '@/components/shared/error-state';
 import { FeatureLocked } from '@/components/shared/feature-gate';
+import { PostLabel } from '@/components/posts/post-label';
 import { PageHeader } from '@/components/shared/page-header';
 import { Num, StatPanel, StatTable } from '@/components/statistics/stat-panel';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -120,6 +126,7 @@ function Page({ userId, stats, zone }: { userId: string; stats: boolean; zone: Z
           ) : (
             <div className="min-w-0 space-y-6" aria-busy={query.isPlaceholderData}>
               {data.targetsAvailable ? null : <NoTargets />}
+              <Holds holds={data.holds} />
               <KpiGrid>
                 {/* This is his page already: the card has no link to it. */}
                 <PersonCard person={{ ...data.member, link: null }} />
@@ -212,5 +219,31 @@ function Items({
         }
       />
     </div>
+  );
+}
+
+/**
+ * Phase 41c: the post(s) and the truck this person holds now, each as the shared label. The
+ * page and its figures stay the person's; this only says what he holds.
+ */
+function Holds({ holds }: { holds: StatsMemberDto['holds'] }) {
+  const t = useTranslations('posts');
+  if (holds.posts.length === 0 && !holds.truck) return null;
+  return (
+    <section aria-label={t('holds')} className="space-y-2" data-testid="member-holds">
+      <h2 className="text-base font-semibold">{t('holds')}</h2>
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
+        {holds.posts.map((p) => (
+          <li key={p.id} className="rounded-lg border bg-card p-3">
+            <PostLabel kind="post" label={p.label} labels={p.labels} holder={p.holder} />
+          </li>
+        ))}
+        {holds.truck ? (
+          <li className="rounded-lg border bg-card p-3">
+            <PostLabel kind="vehicle" label={holds.truck.label} holder={holds.truck.holder} />
+          </li>
+        ) : null}
+      </ul>
+    </section>
   );
 }

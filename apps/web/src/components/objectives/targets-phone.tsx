@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { type ColumnNode, columnTree, figuresOf, rowKeyOf, topRowOf } from '@/lib/objectives';
 import { cn } from '@/lib/utils';
-import { CarrierNote } from './carrier-note';
+import { CarrierNote, RowHead } from './carrier-note';
 import { FIGURE_LABEL, FigureInput, type GridState, Remaining } from './figure-inputs';
 
 interface Pick {
@@ -81,7 +81,11 @@ export function TargetsPhone({ grid, state }: { grid: TargetsGridDto; state: Gri
                 <UserRound className="size-6 shrink-0 text-primary" aria-hidden />
               )}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-base font-semibold">{p.name}</span>
+                {p.row ? (
+                  <RowHead row={p.row} className="text-base font-semibold" />
+                ) : (
+                  <span className="block truncate text-base font-semibold">{p.name}</span>
+                )}
                 <span className="block truncate text-sm text-muted-foreground">{p.detail}</span>
                 {p.row ? <CarrierNote row={p.row} className="mt-0.5" /> : null}
               </span>
@@ -110,7 +114,11 @@ export function TargetsPhone({ grid, state }: { grid: TargetsGridDto; state: Gri
         </Button>
       )}
       <div className="px-1">
-        <p className="text-lg font-semibold">{current.name}</p>
+        {current.row ? (
+          <RowHead row={current.row} className="text-lg font-semibold" />
+        ) : (
+          <p className="text-lg font-semibold">{current.name}</p>
+        )}
         <p className="text-sm text-muted-foreground">{current.detail}</p>
         {current.row ? <CarrierNote row={current.row} className="mt-1" /> : null}
       </div>

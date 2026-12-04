@@ -16,7 +16,7 @@ import {
   Role,
 } from '@erp/shared';
 import { Amount } from '@/components/shared/amount';
-import { CarrierLabel } from '@/components/shared/carrier-label';
+import { PostLabel } from '@/components/posts/post-label';
 import { RowsBySwitch } from '@/components/shared/rows-by-switch';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
@@ -495,11 +495,12 @@ function Members({
       cell: (m) => (
         <span>
           {m.carrier && m.carrier.kind !== 'person' ? (
-            <CarrierLabel
+            <PostLabel
               kind={m.carrier.kind}
               label={m.carrier.label}
               labels={m.carrier.labels}
               holder={m.carrier.holder}
+              holders={m.carrier.holders}
             />
           ) : (
             m.fullName

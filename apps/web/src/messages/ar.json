@@ -4961,5 +4961,32 @@
     "day_past": "سابقة",
     "visited": "تمت زيارتهم",
     "productive": "مع بيع أو طلبية"
+  },
+  "posts": {
+    "vacant": "منصب شاغر",
+    "since": "منذ {date}",
+    "holder": "شاغل المنصب",
+    "changeHolder": "تغيير شاغل المنصب",
+    "history": "سجل شاغلي المنصب",
+    "historyFor": "سجل شاغلي المنصب : {name}",
+    "historyEmpty": "لا يوجد سجل بعد.",
+    "historyLoading": "جار تحميل السجل",
+    "historyNow": "حتى الآن",
+    "historyRange": "من {from} إلى {to}",
+    "historyFrom": "منذ {from}",
+    "historyReason": "السبب : {reason}",
+    "historySetBy": "بواسطة {name}",
+    "newHolder": "الشاغل الجديد",
+    "noHolder": "ترك المنصب شاغرا",
+    "pickHolder": "اختر شخصا",
+    "reason": "السبب (اختياري)",
+    "reasonHelp": "120 حرفا كحد أقصى",
+    "confirmChange": "تأكيد التغيير",
+    "changed": "تم تغيير شاغل المنصب",
+    "teamMoved": "{count, plural, one {انتقل عضو واحد من الفريق إلى الشاغل الجديد} other {انتقل # أعضاء من الفريق إلى الشاغل الجديد}}",
+    "changeHelp": "التغيير يسري من الآن. السجل لا يُعدَّل، ويتبع الفريق المنصب.",
+    "err_FORBIDDEN": "ليس لديك الصلاحية لتغيير شاغل منصب. هذا الإجراء للمالك والمدير مع صلاحية إدارة المستخدمين.",
+    "holderNow": "الشاغل الحالي : {name}",
+    "holds": "المنصب والشاحنة"
   }
 }

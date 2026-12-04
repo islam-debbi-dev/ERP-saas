@@ -4961,5 +4961,32 @@
     "day_past": "Past",
     "visited": "Visited",
     "productive": "With a sale or an order"
+  },
+  "posts": {
+    "vacant": "Vacant post",
+    "since": "Since {date}",
+    "holder": "Holder",
+    "changeHolder": "Change the holder",
+    "history": "Holder history",
+    "historyFor": "Holder history: {name}",
+    "historyEmpty": "No history yet.",
+    "historyLoading": "Loading the history",
+    "historyNow": "until today",
+    "historyRange": "From {from} to {to}",
+    "historyFrom": "Since {from}",
+    "historyReason": "Reason: {reason}",
+    "historySetBy": "By {name}",
+    "newHolder": "New holder",
+    "noHolder": "Leave the post vacant",
+    "pickHolder": "Pick a person",
+    "reason": "Reason (optional)",
+    "reasonHelp": "120 characters at most",
+    "confirmChange": "Confirm the change",
+    "changed": "Holder changed",
+    "teamMoved": "{count, plural, one {# team member follows the new holder} other {# team members follow the new holder}}",
+    "changeHelp": "The change takes effect now. The history is never rewritten and the team follows the post.",
+    "err_FORBIDDEN": "You are not allowed to change the holder of a post. It needs the owner or a manager with the right to manage users.",
+    "holderNow": "Current holder: {name}",
+    "holds": "Post and truck"
   }
 }

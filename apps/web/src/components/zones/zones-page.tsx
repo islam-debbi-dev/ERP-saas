@@ -1,14 +1,15 @@
 'use client';
 
-import { ChevronRight, MapPinHouse, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, History, MapPinHouse, Pencil, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Feature, isFieldSeller, Role, type ZoneDto } from '@erp/shared';
+import { Feature, isFieldSeller, Permission, postLabels, Role, type ZoneDto } from '@erp/shared';
 import { WithoutCommuneCard } from '@/components/clients/without-commune-card';
 import { EmptyState } from '@/components/shared/empty-state';
 import { FeatureGate } from '@/components/shared/feature-gate';
+import { PostLabel } from '@/components/posts/post-label';
 import { PageHeader } from '@/components/shared/page-header';
 import {
   AlertDialog,
@@ -24,10 +25,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth } from '@/lib/auth';
+import { useAuth, usePermission } from '@/lib/auth';
 import { useSellers } from '@/lib/sales-force';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { useDeleteZone, useZones } from '@/lib/zones';
+import { HolderDrawer } from './holder-drawer';
 import { PlaceNames } from './place-names';
 import { ZoneDialog } from './zone-dialog';
 import { ZoneError } from './zone-error';
@@ -45,6 +47,7 @@ function Zones() {
   const t = useTranslations('zones');
   const tc = useTranslations('common');
   const tr = useTranslations('roles');
+  const tp = useTranslations('posts');
   const errorMessage = useErrorMessage();
   const role = useAuth().state.user?.role;
   const writer = role === Role.OWNER || role === Role.MANAGER;
@@ -53,6 +56,9 @@ function Zones() {
   // `opened` changes on a reload after a conflict: the form is then filled again.
   const [editing, setEditing] = useState<{ zone: ZoneDto | null; opened: number } | null>(null);
   const [deleting, setDeleting] = useState<ZoneDto | null>(null);
+  const [holderOf, setHolderOf] = useState<ZoneDto | null>(null);
+  const hasUsersRight = usePermission(Permission.USERS_MANAGE);
+  const canChangeHolder = writer && hasUsersRight;
   const list = zones.data ?? [];
 
   const reload = async () => {
@@ -105,8 +111,14 @@ function Zones() {
               <li key={z.id} data-testid="zone-row" className="space-y-2 px-4 py-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 space-y-1">
-                    <h2 dir="auto" className="font-medium break-words">
-                      {z.name}
+                    <h2 className="text-base">
+                      <PostLabel
+                        kind="post"
+                        label={postLabels(z.kind, z.name).fr}
+                        labels={postLabels(z.kind, z.name)}
+                        holder={z.responsible?.fullName ?? null}
+                        since={z.holderSince}
+                      />
                     </h2>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                       <Badge variant="outline" className="font-normal">
@@ -116,40 +128,49 @@ function Zones() {
                         <span>{t('insideArea', { name: z.parentZoneName })}</span>
                       ) : null}
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                      {z.responsible
-                        ? `${t('responsible')} : ${z.responsible.fullName} (${tr(z.responsible.role)})`
-                        : t('noResponsible')}
-                    </p>
+                    {z.responsible ? (
+                      <p className="text-sm text-muted-foreground">{tr(z.responsible.role)}</p>
+                    ) : null}
                   </div>
-                  {writer ? (
-                    <div className="flex shrink-0 items-center gap-2">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-11"
-                        aria-label={t('editNamed', { name: z.name })}
-                        onClick={() => {
-                          remove.reset();
-                          setEditing({ zone: z, opened: 0 });
-                        }}
-                      >
-                        <Pencil aria-hidden />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-11"
-                        aria-label={t('deleteNamed', { name: z.name })}
-                        onClick={() => {
-                          remove.reset();
-                          setDeleting(z);
-                        }}
-                      >
-                        <Trash2 aria-hidden />
-                      </Button>
-                    </div>
-                  ) : null}
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11"
+                      aria-label={tp('historyFor', { name: z.name })}
+                      onClick={() => setHolderOf(z)}
+                    >
+                      <History aria-hidden />
+                    </Button>
+                    {writer ? (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-11"
+                          aria-label={t('editNamed', { name: z.name })}
+                          onClick={() => {
+                            remove.reset();
+                            setEditing({ zone: z, opened: 0 });
+                          }}
+                        >
+                          <Pencil aria-hidden />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-11"
+                          aria-label={t('deleteNamed', { name: z.name })}
+                          onClick={() => {
+                            remove.reset();
+                            setDeleting(z);
+                          }}
+                        >
+                          <Trash2 aria-hidden />
+                        </Button>
+                      </>
+                    ) : null}
+                  </div>
                 </div>
                 <PlaceNames wilayaCodes={z.wilayaCodes} communeCodes={z.communeCodes} />
               </li>
@@ -167,6 +188,14 @@ function Zones() {
           zones={list}
           onClose={() => setEditing(null)}
           onReload={() => void reload()}
+        />
+      ) : null}
+      {holderOf ? (
+        <HolderDrawer
+          key={holderOf.id}
+          zone={list.find((z) => z.id === holderOf.id) ?? holderOf}
+          canChange={canChangeHolder}
+          onClose={() => setHolderOf(null)}
         />
       ) : null}
       {deleting ? (

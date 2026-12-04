@@ -34,7 +34,7 @@ import {
   wilayaLabel,
 } from '@erp/shared';
 import { KPI_ICONS } from '@/components/kpi/kpi-card';
-import { CarrierLabel, carrierName } from '@/components/shared/carrier-label';
+import { PostLabel, postName } from '@/components/posts/post-label';
 import { BigNumber, FigureCard, TREND_ICONS } from '@/components/kpi/kpi-parts';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -397,7 +397,7 @@ export function DimensionBlock({
     // Phase 41b: a post is named in the screen's language, whoever holds it.
     const post = isPost && key !== null ? dto.rows.find((r) => r.key === key) : undefined;
     return post?.labels
-      ? carrierName(post.label ?? key!, post.labels, locale)
+      ? postName(post.label ?? key!, post.labels, locale)
       : labels.dimensionKey(dimension, key, label, communes.data);
   };
   const rows = dimensionRows(dto, [chartMeasure], name);
@@ -418,12 +418,13 @@ export function DimensionBlock({
                 {name(r.key, r.label)}
               </Link>
             ) : isPost && r.key !== null ? (
-              <CarrierLabel
+              <PostLabel
                 key="n"
                 kind="post"
                 label={r.label ?? r.key}
                 labels={r.labels}
                 holder={r.holder}
+                holders={r.holders}
               />
             ) : (
               name(r.key, r.label)

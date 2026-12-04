@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { DashboardPostTopDto, DashboardTopDto } from '@erp/shared';
 import { useCanOpen } from '@/components/layout/use-visible-nav';
+import { PostLabel } from '@/components/posts/post-label';
 import { Amount } from '@/components/shared/amount';
 import { formatStat } from '@/lib/distribution-stats';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,6 +16,8 @@ interface Row {
   id: string;
   href: string;
   name: string;
+  /** A truck or a post: the shared label replaces the plain name. */
+  main?: ReactNode;
   detail: ReactNode;
   amount: string;
 }
@@ -40,9 +43,11 @@ function TopCard({ title, hint, rows }: { title: string; hint?: string; rows: Ro
               const body = (
                 <>
                   <span className="min-w-0 flex-1">
-                    <span dir="auto" className="block truncate text-sm font-medium">
-                      {r.name}
-                    </span>
+                    {r.main ?? (
+                      <span dir="auto" className="block truncate text-sm font-medium">
+                        {r.name}
+                      </span>
+                    )}
                     <span className="block truncate text-sm text-muted-foreground">{r.detail}</span>
                   </span>
                   <span dir="ltr" className="num shrink-0 text-sm font-medium">
@@ -72,10 +77,9 @@ function TopCard({ title, hint, rows }: { title: string; hint?: string; rows: Ro
   );
 }
 
-/** A truck or a post of a lead's home: the holder (or "Poste vacant") and the % of the objective. */
+/** A truck or a post of a lead's home: the shared label, then the % of the objective. */
 function carrierRows(
   list: DashboardPostTopDto[],
-  vacant: string,
   noObjective: string,
   href: string,
   kind: 'truck' | 'post',
@@ -84,12 +88,16 @@ function carrierRows(
     id: `${kind}-${c.id}`,
     href,
     name: c.label,
-    detail: [
-      c.holder ?? (kind === 'post' ? vacant : null),
-      c.percent === null ? noObjective : formatStat(c.percent, 'PERCENT'),
-    ]
-      .filter(Boolean)
-      .join(' · '),
+    main: (
+      <PostLabel
+        kind={kind === 'post' ? 'post' : 'vehicle'}
+        label={c.label}
+        labels={c.labels}
+        holder={c.holder}
+        className="text-sm"
+      />
+    ),
+    detail: c.percent === null ? noObjective : formatStat(c.percent, 'PERCENT'),
     amount: c.ttc,
   }));
 }
@@ -100,7 +108,6 @@ function carrierRows(
  */
 export function TopLists({ top }: { top: DashboardTopDto }) {
   const t = useTranslations('dashboard');
-  const ts = useTranslations('stats');
   const format = useFormatter();
   const unitLabel = useUnitLabel();
   const day = (iso: string) =>
@@ -139,7 +146,6 @@ export function TopLists({ top }: { top: DashboardTopDto }) {
           hint={t('topCarrierHint')}
           rows={carrierRows(
             top.trucks,
-            ts('vacantPost'),
             t('topNoObjective'),
             '/statistiques?view=vehicles',
             'truck',
@@ -152,7 +158,6 @@ export function TopLists({ top }: { top: DashboardTopDto }) {
           hint={t('topCarrierHint')}
           rows={carrierRows(
             top.supervisorPosts,
-            ts('vacantPost'),
             t('topNoObjective'),
             '/statistiques?view=zones',
             'post',

@@ -11,7 +11,7 @@ import {
   KpiBar,
   KpiStateBadge,
 } from '@/components/kpi/kpi-parts';
-import { carrierName } from '@/components/shared/carrier-label';
+import { PostLabel, postName } from '@/components/posts/post-label';
 import { formatStat } from '@/lib/distribution-stats';
 import { kpiNumber, kpiText, unitCount } from '@/lib/kpi';
 
@@ -26,15 +26,11 @@ export function PersonCard({ person }: { person: HomePersonDto | HomeMemberDto }
   const t = useTranslations('home');
   const tk = useTranslations('kpi');
   const tr = useTranslations('roles');
-  const ts = useTranslations('stats');
   const locale = useLocale();
   const { target } = person;
   // Phase 41b: a truck or a post is the main line, its holder small under it.
   const carrier = 'carrier' in person && person.carrier.kind !== 'person' ? person.carrier : null;
-  const title = carrier ? carrierName(carrier.label, carrier.labels, locale) : person.fullName;
-  const holderLine = carrier
-    ? (carrier.holder ?? (carrier.kind === 'post' ? ts('vacantPost') : null))
-    : null;
+  const title = carrier ? postName(carrier.label, carrier.labels, locale) : person.fullName;
   const count = (v: string) => kpiNumber(v, 'COUNT');
   const percent = target.percent === null ? null : formatStat(target.percent, 'PERCENT');
   const estimated = person.visitsEstimated ? (
@@ -53,23 +49,27 @@ export function PersonCard({ person }: { person: HomePersonDto | HomeMemberDto }
             : UsersRound
       }
       label={
-        <>
-          <bdi data-testid="person-name" className="block text-lg leading-tight">
-            {title}
-          </bdi>
-          {carrier ? (
-            holderLine ? (
-              <bdi
-                data-testid="person-holder"
-                className="block text-base font-normal text-muted-foreground"
-              >
-                {holderLine}
-              </bdi>
-            ) : null
-          ) : person.role ? (
-            <span className="text-base font-normal text-muted-foreground">{tr(person.role)}</span>
-          ) : null}
-        </>
+        carrier ? (
+          <PostLabel
+            kind={carrier.kind}
+            label={carrier.label}
+            labels={carrier.labels}
+            holder={carrier.holder}
+            holders={carrier.holders}
+            mainTestId="person-name"
+            holderTestId="person-holder"
+            className="text-lg leading-tight [&_[data-testid=person-holder]]:text-base"
+          />
+        ) : (
+          <>
+            <bdi data-testid="person-name" className="block text-lg leading-tight">
+              {title}
+            </bdi>
+            {person.role ? (
+              <span className="text-base font-normal text-muted-foreground">{tr(person.role)}</span>
+            ) : null}
+          </>
+        )
       }
       name={title}
       badge={target.state ? <KpiStateBadge state={target.state} /> : null}

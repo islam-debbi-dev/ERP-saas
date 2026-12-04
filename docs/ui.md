@@ -38,6 +38,7 @@ Arabic (RTL) is the default language, so check every screen in `ar` first, then 
 | Header buttons | `PageHeader`: `actions` stay visible, `more` (back, edit, cancel…) fold into one menu on a phone. |
 | The main action of a form | `StickyActions` (fixed above the home indicator on a phone, a plain row from `md`). |
 | An amount | `<Amount value={…} />` (never `{formatDA(…)}` in JSX). |
+| A truck or a post (a row, a card, a header) | `<PostLabel kind label labels holder holders />` (`components/posts/post-label.tsx`, phase 41c). Big line: the post's label in the page language (`labels` from the API) or the truck code, always left to right and wrapping, never cut. Small muted line: the holder or driver. A post with no holder says "Poste vacant" in the amber warning colour. "Depuis le ..." of the holder is the tooltip of the small line, or a visible line with `showSince`. It takes the API fields as they are: no figure is computed in the web, and a person is not a post (the primes screen keeps the person first). Give a screen its own test ids with `mainTestId` / `holderTestId`. |
 | Print | `PrintButton` / `usePrint`: a new tab on a computer, the share sheet or the downloads on a phone. |
 
 ## Tests (every phase that adds or changes a screen)
