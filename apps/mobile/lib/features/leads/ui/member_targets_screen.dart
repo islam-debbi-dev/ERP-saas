@@ -26,12 +26,22 @@ import 'lead_widgets.dart';
 /// `PUT /targets?period=` carries only the changed cells. canEdit false:
 /// read only. A 409 TARGETS_CHANGED reloads and says someone else saved.
 class MemberTargetsScreen extends StatefulWidget {
-  const MemberTargetsScreen({super.key, required this.userId, this.period});
+  const MemberTargetsScreen({
+    super.key,
+    required this.userId,
+    this.period,
+    this.today,
+  });
 
   final String userId;
 
-  /// `YYYY-MM`; the current Algiers month when null.
+  /// `YYYY-MM`; the month of [today] when null.
   final String? period;
+
+  /// The API's day (`YYYY-MM-DD`) as the screen that opened it read it: the
+  /// first month and the forward limit (next month) come from it. The
+  /// phone's Algiers day only when the opener had none yet.
+  final String? today;
 
   @override
   State<MemberTargetsScreen> createState() => _MemberTargetsScreenState();
@@ -58,7 +68,9 @@ String _editable(String? v) {
 class _MemberTargetsScreenState extends State<MemberTargetsScreen> {
   final _repo = getIt<MemberActionsRepository>();
 
-  late String _period = widget.period ?? LeadMonth.of(AlgiersDay.of());
+  late final String _today = widget.today ?? AlgiersDay.of();
+
+  late String _period = widget.period ?? LeadMonth.of(_today);
 
   TargetsGrid? _grid;
   ApiError? _loadError;
@@ -169,7 +181,7 @@ class _MemberTargetsScreenState extends State<MemberTargetsScreen> {
   @override
   Widget build(BuildContext context) {
     final grid = _grid;
-    final current = LeadMonth.next(LeadMonth.of(AlgiersDay.of()));
+    final current = LeadMonth.next(LeadMonth.of(_today));
     final row = grid == null ? null : memberRow(grid, widget.userId);
     final editable = grid != null && grid.canEdit && row != null;
 

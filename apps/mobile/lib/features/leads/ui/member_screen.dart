@@ -8,6 +8,7 @@ import '../../../core/di/dependency_injection.dart';
 import '../../../core/design/design.dart';
 import '../../../core/helpers/algiers_day.dart';
 import '../../../core/localization/tr.dart';
+import '../../../core/network/api_result.dart';
 import '../../../core/paging/load_cubit.dart';
 import '../../../core/session/session_cubit.dart';
 import '../../main_screen/ui/widgets/custom_bottom_navigation.dart';
@@ -75,8 +76,12 @@ class MemberScreen extends StatelessWidget {
                         minHeight: 48,
                       ),
                       icon: const Icon(Icons.tune),
-                      onPressed: () =>
-                          openMemberActions(context, userId, period: month),
+                      onPressed: () => openMemberActions(
+                        context,
+                        userId,
+                        period: month,
+                        today: data?.calendar.today,
+                      ),
                     ),
                 ],
                 bottom: TabBar(
@@ -110,9 +115,11 @@ class MemberScreen extends StatelessWidget {
                   _MemberRoutes(
                     userId: userId,
                     canEdit: lead,
-                    // The API's day once the figures are in; the phone's
-                    // Algiers day until then.
-                    today: data?.calendar.today ?? AlgiersDay.of(),
+                    // The API's day: the figures' one, or /me/today's when
+                    // the figures failed.
+                    today: data?.calendar.today,
+                    figuresFailed:
+                        data == null && !state.loading && state.error != null,
                   ),
                 ],
               ),
@@ -258,11 +265,16 @@ class _MemberRoutes extends StatefulWidget {
   const _MemberRoutes({
     required this.userId,
     required this.today,
+    required this.figuresFailed,
     this.canEdit = false,
   });
 
   final String userId;
-  final String today;
+
+  /// The API's day from the figures; null until they load or when they
+  /// failed ([figuresFailed]: then `/me/today` gives it).
+  final String? today;
+  final bool figuresFailed;
   final bool canEdit;
 
   @override
@@ -271,7 +283,8 @@ class _MemberRoutes extends StatefulWidget {
 
 class _MemberRoutesState extends State<_MemberRoutes>
     with AutomaticKeepAliveClientMixin {
-  late String _selected = widget.today;
+  /// The date picked on the strip; null = the API's today.
+  String? _selected;
 
   /// Bumped after a day edit: the day's stops are read again.
   int _edits = 0;
@@ -292,18 +305,22 @@ class _MemberRoutesState extends State<_MemberRoutes>
   Widget build(BuildContext context) {
     super.build(context);
     final repo = getIt<LeadsRepository>();
+    final known = widget.today;
+    // The figures still loading: their day comes with them (one read of the
+    // routes, on the right day).
+    if (known == null && !widget.figuresFailed) return const ListSkeleton();
     return BlocProvider(
-      key: ValueKey(widget.today),
-      create: (_) => LoadCubit<List<RouteDay>>(
-        () => repo.memberDays(widget.userId, widget.today),
+      key: ValueKey(known),
+      create: (_) => LoadCubit<_MemberDays>(
+        () => _MemberDays.load(repo, widget.userId, known),
       )..load(),
-      child: BlocBuilder<LoadCubit<List<RouteDay>>, LoadState<List<RouteDay>>>(
-        builder: (context, state) => LoadStateView<List<RouteDay>>(
+      child: BlocBuilder<LoadCubit<_MemberDays>, LoadState<_MemberDays>>(
+        builder: (context, state) => LoadStateView<_MemberDays>(
           state: state,
-          onRetry: context.read<LoadCubit<List<RouteDay>>>().load,
+          onRetry: context.read<LoadCubit<_MemberDays>>().load,
           skeleton: const ListSkeleton(),
-          builder: (context, items) {
-            final days = stripDays(widget.today, items);
+          builder: (context, member) {
+            final days = stripDays(member.today, member.items);
             final strip = days.firstWhere(
               (d) => d.date == _selected,
               orElse: () => days.firstWhere((d) => d.kind == DayKind.today),
@@ -363,5 +380,33 @@ class _MemberRoutesState extends State<_MemberRoutes>
         ),
       ),
     );
+  }
+}
+
+/// A member's route days and the API's day they were read around.
+class _MemberDays {
+  const _MemberDays(this.today, this.items);
+
+  final String today;
+  final List<RouteDay> items;
+
+  /// [known] is the figures' day; without it `/me/today` gives it, and the
+  /// phone's Algiers day only when that fails too (the day edit screen
+  /// reads `editable` from the API, and the API refuses a past day).
+  static Future<ApiResult<_MemberDays>> load(
+    LeadsRepository repo,
+    String userId,
+    String? known,
+  ) async {
+    var today = known;
+    if (today == null) {
+      final r = await repo.apiDay();
+      today = r is Success<String> ? r.data : AlgiersDay.of();
+    }
+    final days = await repo.memberDays(userId, today);
+    return switch (days) {
+      Success(:final data) => Success(_MemberDays(today, data)),
+      Failure(:final error) => Failure(error),
+    };
   }
 }

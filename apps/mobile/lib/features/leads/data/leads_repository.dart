@@ -2,6 +2,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_result.dart';
 import '../../routes/data/route_days.dart';
 import '../../routes/data/routes_repository.dart';
+import '../../today/data/models/today.dart';
 import '../../today/logic/field_home.dart';
 import 'lead_models.dart';
 
@@ -33,6 +34,11 @@ class LeadsRepository {
         query: {'limit': 50, 'cursor': cursor},
         decode: (json) => NoCommunePage.fromJson(json.asMap),
       );
+
+  /// The API's own day (`GET /me/today`, any signed in user with TOURNEES):
+  /// "today" of a member page whose figures did not load.
+  Future<ApiResult<String>> apiDay() =>
+      _api.get('/me/today', decode: (json) => Today.fromJson(json.asMap).day);
 
   /// A member's route days from 7 days before [today] (the API's day) to 7
   /// after, newest first, only the dates a route runs.

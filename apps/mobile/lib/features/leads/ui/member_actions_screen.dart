@@ -27,9 +27,11 @@ Future<void> openMemberActions(
   BuildContext context,
   String userId, {
   String? period,
+  String? today,
 }) => Navigator.of(context, rootNavigator: true).push(
   MaterialPageRoute<void>(
-    builder: (_) => MemberActionsScreen(userId: userId, period: period),
+    builder: (_) =>
+        MemberActionsScreen(userId: userId, period: period, today: today),
   ),
 );
 
@@ -40,12 +42,20 @@ Future<void> openMemberActions(
 /// it gets no action. Each action shows only with the module and the right
 /// it needs; the API refuses anyway.
 class MemberActionsScreen extends StatelessWidget {
-  const MemberActionsScreen({super.key, required this.userId, this.period});
+  const MemberActionsScreen({
+    super.key,
+    required this.userId,
+    this.period,
+    this.today,
+  });
 
   final String userId;
 
   /// The month of the screen that opened it (targets).
   final String? period;
+
+  /// The API's day the screen that opened it read (targets' month limit).
+  final String? today;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
@@ -80,6 +90,7 @@ class MemberActionsScreen extends StatelessWidget {
                         : _Actions(
                             member: member,
                             period: period,
+                            today: today,
                             onChanged: cubit.load,
                           ),
                   );
@@ -99,10 +110,12 @@ class _Actions extends StatelessWidget {
     required this.member,
     required this.period,
     required this.onChanged,
+    this.today,
   });
 
   final TeamMember member;
   final String? period;
+  final String? today;
   final Future<void> Function() onChanged;
 
   Future<void> _push(BuildContext context, Widget screen) async {
@@ -192,7 +205,7 @@ class _Actions extends StatelessWidget {
             help: context.tr('action.targets_help'),
             onTap: () => _push(
               context,
-              MemberTargetsScreen(userId: m.id, period: period),
+              MemberTargetsScreen(userId: m.id, period: period, today: today),
             ),
           ),
         ],
