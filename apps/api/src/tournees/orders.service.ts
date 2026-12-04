@@ -678,6 +678,8 @@ export class OrdersService {
           query.deliveryVehicleId ? { deliveryVehicleId: query.deliveryVehicleId } : {},
           query.clientId ? { clientId: query.clientId } : {},
           query.warehouseId ? { warehouseId: query.warehouseId } : {},
+          // The wilaya filter (phase 41c): the client's wilaya.
+          query.wilayaCodes?.length ? { client: { wilayaCode: { in: query.wilayaCodes } } } : {},
           query.from || query.to ? { requestedDate } : {},
           query.confirmedFrom || query.confirmedTo
             ? {

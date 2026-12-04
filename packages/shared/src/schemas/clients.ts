@@ -1,7 +1,14 @@
 import { z } from 'zod';
 import { ClientType, type ClientLedgerType } from '../enums';
 import { parseDA } from '../money';
-import { amountString, decimalQuery, normalizeDecimal, searchText, fitsMoney } from './common';
+import {
+  amountString,
+  decimalQuery,
+  normalizeDecimal,
+  searchText,
+  fitsMoney,
+  wilayaCodesQuery,
+} from './common';
 import { communeCodeInput, wilayaCodeInput } from './location';
 import { type ClientLocationDto } from './geo';
 
@@ -85,6 +92,8 @@ export const clientListQuerySchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((v) => (v === undefined ? undefined : v === 'true')),
+  /** Phase 41c, the wilaya filter: clients of one of these wilayas (`Client.wilayaCode`). */
+  wilayaCodes: wilayaCodesQuery,
   /** `balance_desc`: who owes the most first (the dashboard's crédit card, phase 33). Default by name. */
   sort: z.enum(['name', 'balance_desc']).default('name'),
   cursor: id.optional(),
@@ -111,6 +120,8 @@ const mapFilterFields = {
   overLimit: flag,
   /** Inactive clients (`active = false`) are left out unless asked for. */
   includeInactive: flag,
+  /** Phase 41c, the wilaya filter: clients of one of these wilayas. */
+  wilayaCodes: wilayaCodesQuery,
 };
 
 const latQ = decimalQuery.pipe(z.number().min(-90).max(90));

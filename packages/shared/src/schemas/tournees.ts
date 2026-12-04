@@ -15,7 +15,7 @@ import {
   type VisitOutcome as VisitOutcomeValue,
 } from '../enums';
 import { rangeLength } from '../periods';
-import { amountString, normalizeDecimal, quantityString } from './common';
+import { amountString, normalizeDecimal, quantityString, wilayaCodesQuery } from './common';
 import { type GeoCheckResultDto, geoInputSchema } from './geo';
 import { packagingReturnedSchema, saleLineInputSchema, type SaleWarning } from './sales';
 import { type VehicleRef, type VehicleTypeRef } from './vehicles';
@@ -99,6 +99,8 @@ export const routeListQuerySchema = z.object({
   vehicleId: id.optional(),
   /** Only routes that run on this weekday. */
   weekday: z.coerce.number().int().min(0).max(6).optional(),
+  /** Phase 41c, the wilaya filter: routes whose truck is in one of these wilayas. */
+  wilayaCodes: wilayaCodesQuery,
 });
 export type RouteListQuery = z.infer<typeof routeListQuerySchema>;
 
@@ -537,6 +539,8 @@ export const orderListQuerySchema = z.object({
   /** Confirmed between these Algiers days (phase 37, the statistics' drill-down). */
   confirmedFrom: dateString.optional(),
   confirmedTo: dateString.optional(),
+  /** Phase 41c, the wilaya filter: orders of clients in one of these wilayas. */
+  wilayaCodes: wilayaCodesQuery,
   cursor: id.optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });

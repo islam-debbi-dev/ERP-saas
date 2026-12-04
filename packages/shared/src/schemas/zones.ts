@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type Role, ZONE_KINDS, type ZoneKind } from '../enums';
 import { WILAYA_MAX, WILAYA_MIN } from '../wilayas';
+import { wilayaCodesQuery } from './common';
 
 /**
  * Field zones and seller zone assignments (phase 40b). Whether a commune exists, is free and
@@ -16,6 +17,18 @@ const wilayaCodes = z
   .array(z.number().int().min(WILAYA_MIN).max(WILAYA_MAX))
   .max(WILAYA_MAX)
   .transform((v) => [...new Set(v)]);
+
+/**
+ * Filters of `GET /field-zones` (phase 41c). `wilayaCodes`: the zones that cover one of these
+ * wilayas, as a whole wilaya or through a commune of it; empty = every zone in reach.
+ */
+export const zoneListQuerySchema = z.object({ wilayaCodes: wilayaCodesQuery });
+export type ZoneListQuery = z.infer<typeof zoneListQuerySchema>;
+
+/** `GET /wilayas/mine`: the wilayas the caller may filter lists on (phase 41c), sorted. */
+export interface MyWilayasDto {
+  wilayaCodes: number[];
+}
 
 const zoneFields = z.object({
   name: z.string().trim().min(1).max(120),

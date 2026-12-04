@@ -143,13 +143,21 @@ export class WarehousesService {
     await this.defaultId();
     const reach = user ? (await this.scope.warehouses(user)).statsWarehouseIds : null;
     const search = query.search ? { contains: query.search, mode: 'insensitive' as const } : null;
+    // `wilayaCode` (one) and `wilayaCodes` (the filter, phase 41c) both narrow; given together,
+    // a truck must pass both.
+    const wilayas =
+      query.wilayaCode !== undefined || query.wilayaCodes?.length
+        ? (query.wilayaCodes?.length ? query.wilayaCodes : [query.wilayaCode!]).filter(
+            (c) => query.wilayaCode === undefined || c === query.wilayaCode,
+          )
+        : null;
     const rows = await this.prisma.db.warehouse.findMany({
       where: {
         deletedAt: null,
         ...(reach ? { id: { in: reach } } : {}),
         ...(query.type ? { type: query.type } : {}),
         ...(query.vehicleTypeId ? { vehicleTypeId: query.vehicleTypeId } : {}),
-        ...(query.wilayaCode ? { wilayaCode: query.wilayaCode } : {}),
+        ...(wilayas ? { wilayaCode: { in: wilayas } } : {}),
         ...(query.parentWarehouseId ? { parentWarehouseId: query.parentWarehouseId } : {}),
         ...(search ? { OR: [{ code: search }, { name: search }, { plateNumber: search }] } : {}),
       },

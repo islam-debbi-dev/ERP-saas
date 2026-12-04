@@ -125,6 +125,8 @@ export class ClientsService {
       this.scope.clientSql(scope, 'c'),
     ];
     if (query.sectorId) filters.push(Prisma.sql`c."sectorId" = ${query.sectorId}::uuid`);
+    if (query.wilayaCodes?.length)
+      filters.push(Prisma.sql`c."wilayaCode" = ANY(${query.wilayaCodes}::int[])`);
     if (query.segmentId) filters.push(Prisma.sql`c."segmentId" = ${query.segmentId}::uuid`);
     if (query.assignedSellerId)
       filters.push(Prisma.sql`c."assignedSellerId" = ${query.assignedSellerId}::uuid`);

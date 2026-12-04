@@ -9,6 +9,7 @@ import {
   type ZoneDto,
   type ZoneHolderChangeDto,
   type ZoneHolderHistoryDto,
+  type ZoneListQuery,
 } from '@erp/shared';
 import { communeByCode, isCommuneUnderReview, zoneCommuneCodes } from '@erp/shared/communes';
 import { AuditService } from '../audit/audit.service';
@@ -78,12 +79,25 @@ export class ZonesService {
     private readonly holders: ZoneHoldersService,
   ) {}
 
-  async list(user: CurrentUserInfo): Promise<ZoneDto[]> {
-    const rows = await this.prisma.db.fieldZone.findMany({
+  async list(user: CurrentUserInfo, query: ZoneListQuery = {}): Promise<ZoneDto[]> {
+    const found = await this.prisma.db.fieldZone.findMany({
       where: this.visible(user),
       include,
       orderBy: [{ kind: 'asc' }, { name: 'asc' }, { id: 'asc' }],
     });
+    // The wilaya filter (phase 41c): a zone covers a wilaya whole or through one commune of it.
+    const wanted = new Set(query.wilayaCodes ?? []);
+    const rows =
+      wanted.size === 0
+        ? found
+        : found.filter(
+            (z) =>
+              z.wilayaCodes.some((w) => wanted.has(w)) ||
+              z.communeCodes.some((c) => {
+                const wilaya = communeByCode(c)?.wilayaCode;
+                return wilaya !== undefined && wanted.has(wilaya);
+              }),
+          );
     const since = await this.holdersSince(rows.map((r) => r.id));
     return rows.map((r) => toDto(r, since.get(r.id) ?? null));
   }
