@@ -107,6 +107,6 @@ export const wilayaCodesQuery = z
       const texts = parts.map((p) => (typeof p === 'string' ? p.trim() : p));
       return [...new Set(texts.filter((p) => p !== ''))];
     },
-    z.array(z.coerce.number().int().min(WILAYA_MIN).max(WILAYA_MAX)).max(100),
+    z.array(z.coerce.number().int().min(WILAYA_MIN).max(WILAYA_MAX)).max(100).optional(),
   )
   .optional();

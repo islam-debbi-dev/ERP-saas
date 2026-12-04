@@ -7,7 +7,7 @@ import {
   type SalesTargetProgress,
 } from '../dashboard';
 import { rangeLength } from '../periods';
-import { WILAYA_MAX, WILAYA_MIN } from '../wilayas';
+import { wilayaCodesQuery } from './common';
 import { type DebtorDto } from './clients';
 import { type DueChequesDto } from './credit';
 import { type CashBalances } from './treasury';
@@ -94,18 +94,7 @@ export const dashboardQuerySchema = z
      * Phase 41b: wilaya numbers (`a,b` or a repeated key) narrowing the tops of trucks and
      * posts of a chef de zone and a supervisor, as `wilayaCodes` of the statistics.
      */
-    wilayaCodes: z
-      .preprocess(
-        (v) => {
-          if (v === undefined || v === '') return undefined;
-          if (typeof v !== 'string' && !Array.isArray(v)) return v;
-          const parts: unknown[] = Array.isArray(v) ? v : v.split(',');
-          const texts = parts.map((p) => (typeof p === 'string' ? p.trim() : p));
-          return [...new Set(texts.filter((p) => p !== ''))];
-        },
-        z.array(z.coerce.number().int().min(WILAYA_MIN).max(WILAYA_MAX)).max(100),
-      )
-      .optional(),
+    wilayaCodes: wilayaCodesQuery,
   })
   .refine((q) => q.period !== 'custom' || (q.from !== undefined && q.to !== undefined), {
     message: 'range_required',
