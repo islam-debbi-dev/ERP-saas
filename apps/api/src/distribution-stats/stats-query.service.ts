@@ -612,7 +612,8 @@ export class StatsQueryService {
         ${
           withTeam
             ? Prisma.sql`, r."sellerId" AS "memberId", ${SUPERVISOR_OF} AS "supervisorId",
-                ${AREA_MANAGER_OF} AS "areaManagerId"`
+                ${AREA_MANAGER_OF} AS "areaManagerId", r."fSupZone" AS "supervisorPostId",
+                r."fAreaZone" AS "areaPostId"`
             : Prisma.empty
         }
         ${withCanal ? Prisma.sql`, ${CANAL_OF} AS "canalId"` : Prisma.empty}

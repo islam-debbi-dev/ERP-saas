@@ -16,6 +16,7 @@ import {
   type ZoneDto,
 } from '@erp/shared';
 import { ClockService } from '../src/clock/clock.service';
+import { StatsQueryService } from '../src/distribution-stats/stats-query.service';
 import {
   asTenant,
   bearer,
@@ -499,6 +500,38 @@ describe('targets on the truck and the post (phase 41a)', () => {
         realisation: '357.00',
         percent: '17.9',
       });
+    });
+
+    it('measures every truck and every post in a bounded number of engine runs (audit 04p P2)', async () => {
+      const engine = t.app.get(StatsQueryService);
+      const today = day(MONTH, 26);
+      const runsOf = async () => {
+        const spy = jest.spyOn(engine, 'run');
+        try {
+          const page = await objectives(d, `period=${MONTH}&scope=area&id=${chef.id}`, today);
+          return { runs: spy.mock.calls.length, page };
+        } finally {
+          spy.mockRestore();
+        }
+      };
+      const before = await runsOf();
+      // Three more posts (the area's lines) and trucks, each with a target of the month.
+      clock.set(day(MONTH, 20));
+      for (const [name, commune] of [
+        ['Hammam Dalaa', 2811],
+        ['Ouanougha', 2812],
+        ['Tarmount', 2813],
+      ] as const) {
+        const { sup } = await post(name, commune);
+        const s = await member(d, 'SELLER', sup.id);
+        await truck(`VAN-${commune}`, s.id);
+        await put(d, MONTH, [da(u(s), '100'), da(team(sup), '300')]).expect(200);
+      }
+      const after = await runsOf();
+      const carriers = (p: ObjectivesDto) =>
+        p.members.filter((m) => m.da.on || m.caisses.on || m.factures.on).length;
+      expect(carriers(after.page)).toBeGreaterThan(carriers(before.page));
+      expect(after.runs).toBe(before.runs);
     });
   });
 

@@ -476,7 +476,14 @@ export class ObjectivesStatsService {
     return out;
   }
 
-  /** The whole-figure caisses, CA TTC and Nb BL of each truck or post, month and to yesterday. */
+  /**
+   * The whole-figure caisses, CA TTC and Nb BL of each truck or post, month and to
+   * yesterday, in at most four engine runs whatever the number of carriers (audit 04p P2):
+   * the trucks grouped by `vehicle` (filtered to them), the posts grouped by the city and
+   * by the area frozen on the facts (one run, two grouping sets), each for the month and for
+   * the 1st to yesterday. Each carrier's cells are those of its own group, the same rows the
+   * filter of one carrier reads (`carrierFilters`).
+   */
   private async carrierCells(
     ctx: ObjectivesContext,
     ons: readonly (TargetCarrierDto | null)[],
@@ -484,18 +491,31 @@ export class ObjectivesStatsService {
     const out: CarriedCells = new Map();
     const measures: StatMeasure[] = ['caisses', 'caTtc', 'nbBl'];
     const filters = await this.carrierFilters(ons);
-    await Promise.all(
-      [...filters].map(async ([key, only]) => {
-        const [main, prior] = await Promise.all([
-          ctx.run(measures, [[]], ctx.range, only),
-          ctx.elapsedSpan ? ctx.run(measures, [[]], ctx.elapsedSpan, only) : null,
-        ]);
-        out.set(key, {
-          cells: main.sets[0]![0]?.cells ?? main.blank,
-          prior: prior ? (prior.sets[0]![0]?.cells ?? prior.blank) : [],
-        });
-      }),
-    );
+    if (filters.size === 0) return out;
+    const trucks = [...filters.values()].flatMap((f) => f.vehicleIds ?? []);
+    const posts = [...filters.values()].some((f) => f.supervisorZoneIds || f.areaZoneIds);
+    const both = (sets: EngineDimension[][], only: EngineFilters) =>
+      Promise.all([
+        ctx.run(measures, sets, ctx.range, only),
+        ctx.elapsedSpan ? ctx.run(measures, sets, ctx.elapsedSpan, only) : null,
+      ]);
+    const [truckRuns, postRuns] = await Promise.all([
+      trucks.length ? both([['vehicle']], { vehicleIds: trucks }) : null,
+      posts ? both([['supervisorPost'], ['areaPost']], {}) : null,
+    ]);
+    const cellsOf = (run: StatsRunResult | null, set: number, id: string) =>
+      run ? (run.sets[set]!.find((r) => r.keys[0] === id)?.cells ?? run.blank) : [];
+    for (const [key, only] of filters) {
+      const [runs, set, id] = only.vehicleIds
+        ? ([truckRuns, 0, only.vehicleIds[0]!] as const)
+        : only.supervisorZoneIds
+          ? ([postRuns, 0, only.supervisorZoneIds[0]!] as const)
+          : ([postRuns, 1, only.areaZoneIds![0]!] as const);
+      out.set(key, {
+        cells: cellsOf(runs![0], set, id),
+        prior: runs![1] ? cellsOf(runs![1], set, id) : [],
+      });
+    }
     return out;
   }
 

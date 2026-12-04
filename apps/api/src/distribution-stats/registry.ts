@@ -728,10 +728,19 @@ export const MEASURE_SOURCES: Partial<Record<StatMeasure, readonly (readonly Mea
 // ---------------------------------------------------------------- dimensions
 
 /**
- * Everything `run()` can group by: the public dimensions, time buckets, the reason, and the
- * client's first day.
+ * Everything `run()` can group by: the public dimensions, time buckets, the reason, the
+ * client's first day, and (phase 41a, engine only, never a query parameter) the posts frozen
+ * on a fact.
  */
-export type EngineDimension = StatDimension | StatGroupBy | 'noSaleReason' | 'clientFirstDay';
+export type EngineDimension =
+  StatDimension | StatGroupBy | 'noSaleReason' | 'clientFirstDay' | PostDimension;
+
+/**
+ * The city and the area frozen on a sale or a visit (`supervisorZoneId`, `areaZoneId`):
+ * services only (the objectives readers measure every post target in one run, audit 04p
+ * P2). A fact without a frozen post groups under null, never under today's holder.
+ */
+export type PostDimension = 'supervisorPost' | 'areaPost';
 
 /** The join a dimension needs on a fact: `vehicle` and `time` are on every fact. */
 export type DimensionNeed = 'vehicle' | 'time' | 'client' | 'product' | 'reason' | 'team';
@@ -779,6 +788,8 @@ export const DIMENSIONS: Record<EngineDimension, DimensionDef> = {
   },
   month: { needs: 'time', key: Prisma.sql`to_char(${day}, 'YYYY-MM-01')` },
   noSaleReason: { needs: 'reason', key: col('reason') },
+  supervisorPost: { needs: 'team', key: col('supervisorPostId') },
+  areaPost: { needs: 'team', key: col('areaPostId') },
   /** The first day the client has in the run's own rows (its range, filters and reach). */
   clientFirstDay: {
     needs: 'client',
