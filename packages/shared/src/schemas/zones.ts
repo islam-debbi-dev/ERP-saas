@@ -89,7 +89,22 @@ export interface ZoneDto {
   wilayaCodes: number[];
   communeCodes: number[];
   responsible: { id: string; fullName: string; role: Role } | null;
+  /** Phase 41c: when the holder now began (ISO); null when the post is vacant or has no history. */
+  holderSince: string | null;
   version: number;
+}
+
+/** One holding of a post (phase 41c), newest first; `holder` null is a stretch of vacancy. */
+export interface ZoneHolderHistoryDto {
+  id: string;
+  holder: { id: string; fullName: string } | null;
+  /** ISO. */
+  fromAt: string;
+  /** ISO: when the next holding began; null on the open one. */
+  toAt: string | null;
+  reason: string | null;
+  /** Who made the change; null on the rows the backfill wrote. */
+  setBy: { id: string; fullName: string } | null;
 }
 
 export interface SellerZoneAssignmentDto {

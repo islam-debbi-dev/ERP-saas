@@ -222,6 +222,9 @@ describe('statistics by post, history and labels (phase 41b, task 04)', () => {
   interface KpiRow {
     key: string | null;
     holder?: string | null;
+    label?: string | null;
+    labels?: { ar: string; fr: string; en: string } | null;
+    holders?: { name: string | null; from: string; to: string | null }[];
   }
   const kpi = async (who: Who, query: string) =>
     (await as(who).get(`/stats/kpi/caTtc?period=${MONTH}&${query}`).expect(200)).body as {
@@ -370,6 +373,28 @@ describe('statistics by post, history and labels (phase 41b, task 04)', () => {
     expect(ofOwner.find((r) => r.key === areaY.id)!.holder).toBe(chefY.fullName);
     // The splits that are not a truck or a post carry none.
     expect(of('member').every((r) => r.holder === undefined)).toBe(true);
+  });
+
+  it('KPI split rows of a post carry the label in three languages and the open holding (41c)', async () => {
+    const page = await kpi(chefY, `scope=area&id=${chefY.id}`);
+    const rows = (dimension: string) =>
+      page.breakdowns.find((b) => b.dimension === dimension)!.rows;
+    const post = rows('supervisorPost').find((r) => r.key === late.id)!;
+    expect(post.labels?.fr).toMatch(/^Superviseur · /);
+    expect(post.labels?.ar).toMatch(/^مشرف · /);
+    expect(post.labels?.en).toMatch(/^Supervisor · /);
+    expect(post.labels?.fr).toBe(post.label);
+    const open = (post.holders ?? []).filter((h) => h.to === null);
+    expect(open.map((h) => h.name)).toEqual([s2sup.fullName]);
+    // A truck row has its holders (its driver now), a person split has neither.
+    const truck = rows('vehicle').find((r) => r.key === t2.id)!;
+    expect((truck.holders ?? []).filter((h) => h.to === null).map((h) => h.name)).toEqual([
+      s2.fullName,
+    ]);
+    expect(truck.labels).toBeUndefined();
+    expect(rows('member').every((r) => r.labels === undefined && r.holders === undefined)).toBe(
+      true,
+    );
   });
 
   it('the member page names the holder of his posts and of his truck', async () => {

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   postLabels,
   type StatFilterKey,
+  type StatHolderDto,
   type TargetCarrierDto,
   achievementPercent,
   activationRate,
@@ -110,6 +111,22 @@ function byRatio<T>(
  * `ObjectivesStatsService` (so of `/stats/objectives`), the splits and days are runs of the
  * phase 37 engine on the same scope. Reads only.
  */
+/** What a truck or post row of a KPI split says about who holds it. */
+interface HolderFacts {
+  holder: string | null;
+  holders: StatHolderDto[];
+  labels?: { ar: string; fr: string; en: string };
+}
+
+/** The row fields of `HolderFacts`: the open holding only (`to` null), no history. */
+function holderFields(f: HolderFacts | undefined) {
+  return {
+    holder: f?.holder ?? null,
+    holders: (f?.holders ?? []).filter((h) => h.to === null),
+    ...(f?.labels ? { labels: f.labels } : {}),
+  };
+}
+
 @Injectable()
 export class KpiStatsService {
   constructor(
@@ -277,7 +294,7 @@ export class KpiStatsService {
         return {
           key,
           label: key === null ? null : (labels.get(key) ?? null),
-          ...(holders && key !== null ? { holder: holders.get(key) ?? null } : {}),
+          ...(holders && key !== null ? holderFields(holders.get(key)) : {}),
           value: value(r),
           share: additive ? shareOf(value(r), total) : null,
           estimated: cellOf(r.cells, measure)?.estimated ?? false,
@@ -295,21 +312,32 @@ export class KpiStatsService {
     };
   }
 
-  /** The holder now of each truck or post of a split; null for any other split. */
+  /**
+   * The holder now of each truck or post of a split, and for a post its label in the three
+   * languages; null for any other split. `holders` is the open holding only, which gives the
+   * web its "depuis le ..." without a second reading of the history.
+   */
   private async holdersOf(
     dimension: KpiBreakdown,
     ids: string[],
     range: DayRange,
-  ): Promise<Map<string, string | null> | null> {
+  ): Promise<Map<string, HolderFacts> | null> {
     const { start, end } = algiersRange(range.from, range.to);
     const db = this.prisma.db;
     if (dimension === 'vehicle') {
-      const trucks = await truckFacts(db, ids, start, end, () => false);
-      return new Map([...trucks].map(([id, f]) => [id, f.holder] as const));
+      // The history is read for these rows only (the first rows of one split); `holderFields`
+      // keeps the open holding, whose holder the row names already.
+      const trucks = await truckFacts(db, ids, start, end, () => true);
+      return new Map([...trucks].map(([id, f]) => [id, { holder: f.holder, holders: f.holders }]));
     }
     if (dimension === 'supervisorPost' || dimension === 'areaPost') {
-      const posts = await postFacts(db, ids, start, end, () => false);
-      return new Map([...posts].map(([id, f]) => [id, f.holder] as const));
+      const posts = await postFacts(db, ids, start, end, () => true);
+      return new Map(
+        [...posts].map(([id, f]) => [
+          id,
+          { holder: f.holder, holders: f.holders, labels: f.labels },
+        ]),
+      );
     }
     return null;
   }

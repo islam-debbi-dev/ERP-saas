@@ -157,9 +157,10 @@ export class PostTopsService {
       label: string,
       holder: string | null,
       ca: Map<string, string>,
+      labels?: { ar: string; fr: string; en: string },
     ): DashboardPostTopDto => {
       const { ttc, objectif, percent } = figureOf(id, ca);
-      return { id, label, holder, ttc, objectif, percent };
+      return { id, label, ...(labels ? { labels } : {}), holder, ttc, objectif, percent };
     };
     return {
       trucks: rank(
@@ -172,7 +173,7 @@ export class PostTopsService {
             supervisorPosts: rank(
               postIds.flatMap((id) => {
                 const p = posts.get(id);
-                return p ? [row(id, p.label, p.holder, postCa)] : [];
+                return p ? [row(id, p.label, p.holder, postCa, p.labels)] : [];
               }),
             ),
           }

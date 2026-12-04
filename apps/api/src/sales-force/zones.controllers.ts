@@ -30,6 +30,7 @@ import {
   zoneAssignmentQuerySchema,
   type ZoneDto,
   type ZoneHolderChangeDto,
+  type ZoneHolderHistoryDto,
 } from '@erp/shared';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, RequireFeature, RequirePermission, Roles } from '../auth/decorators';
@@ -61,6 +62,16 @@ export class FieldZonesController {
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<ZoneDto> {
     return this.zones.get(id, user);
+  }
+
+  /** The holdings of a post, newest first (phase 41c). */
+  @Get(':id/holders')
+  @Roles(...LEADS)
+  holders(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<ZoneHolderHistoryDto[]> {
+    return this.zones.history(id, user);
   }
 
   @Post()

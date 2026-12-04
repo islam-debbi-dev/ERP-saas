@@ -210,6 +210,8 @@ export interface DashboardPostTopDto {
   /** The truck's or the zone's id. */
   id: string;
   label: string;
+  /** Phase 41c, a post only: its label in the three languages (`label` is the French one). */
+  labels?: { ar: string; fr: string; en: string };
   /** The holder or the driver now; null = vacant. */
   holder: string | null;
   /** CA TTC of the period. */

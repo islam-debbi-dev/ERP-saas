@@ -8,6 +8,7 @@ import {
   ZoneKind,
   type ZoneDto,
   type ZoneHolderChangeDto,
+  type ZoneHolderHistoryDto,
 } from '@erp/shared';
 import { communeByCode, isCommuneUnderReview, zoneCommuneCodes } from '@erp/shared/communes';
 import { AuditService } from '../audit/audit.service';
@@ -36,7 +37,7 @@ const RESPONSIBLE_ROLES: Record<ZoneKind, readonly Role[]> = {
 /** Details of a refusal list this many communes at most. */
 const SHOWN = 20;
 
-function toDto(z: Row): ZoneDto {
+function toDto(z: Row, holderSince: Date | null = null): ZoneDto {
   return {
     id: z.id,
     name: z.name,
@@ -46,6 +47,7 @@ function toDto(z: Row): ZoneDto {
     wilayaCodes: z.wilayaCodes,
     communeCodes: z.communeCodes,
     responsible: z.responsible,
+    holderSince: z.responsible ? (holderSince?.toISOString() ?? null) : null,
     version: z.version,
   };
 }
@@ -82,7 +84,49 @@ export class ZonesService {
       include,
       orderBy: [{ kind: 'asc' }, { name: 'asc' }, { id: 'asc' }],
     });
-    return rows.map(toDto);
+    const since = await this.holdersSince(rows.map((r) => r.id));
+    return rows.map((r) => toDto(r, since.get(r.id) ?? null));
+  }
+
+  /** When each zone's current holding began: the start of its last history row. */
+  private async holdersSince(zoneIds: string[]): Promise<Map<string, Date>> {
+    const out = new Map<string, Date>();
+    if (zoneIds.length === 0) return out;
+    const last = await this.prisma.db.zoneResponsibleAssignment.findMany({
+      where: { zoneId: { in: zoneIds } },
+      orderBy: [{ zoneId: 'asc' }, { createdAt: 'desc' }],
+      distinct: ['zoneId'],
+      select: { zoneId: true, userId: true, fromAt: true },
+    });
+    for (const r of last) if (r.userId !== null) out.set(r.zoneId, r.fromAt);
+    return out;
+  }
+
+  /** The holdings of a post, newest first, for a user who may see the zone. */
+  async history(id: string, user: CurrentUserInfo): Promise<ZoneHolderHistoryDto[]> {
+    const zone = await this.prisma.db.fieldZone.findFirst({
+      where: { AND: [{ id }, this.visible(user)] },
+      select: { id: true },
+    });
+    if (!zone) throw notFound();
+    const rows = await this.prisma.db.zoneResponsibleAssignment.findMany({
+      where: { zoneId: id },
+      orderBy: { createdAt: 'asc' },
+      include: {
+        user: { select: { id: true, fullName: true } },
+        setter: { select: { id: true, fullName: true } },
+      },
+    });
+    return rows
+      .map((r, i) => ({
+        id: r.id,
+        holder: r.user,
+        fromAt: r.fromAt.toISOString(),
+        toAt: rows[i + 1]?.fromAt.toISOString() ?? null,
+        reason: r.reason,
+        setBy: r.setter,
+      }))
+      .reverse();
   }
 
   async get(id: string, user: CurrentUserInfo): Promise<ZoneDto> {
@@ -91,7 +135,7 @@ export class ZonesService {
       include,
     });
     if (!row) throw notFound();
-    return toDto(row);
+    return toDto(row, (await this.holdersSince([id])).get(id) ?? null);
   }
 
   async create(input: CreateZoneInput, user: CurrentUserInfo): Promise<ZoneDto> {
