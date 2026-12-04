@@ -363,7 +363,13 @@
     "none": "لا توجد طلبيات",
     "cancel": "إلغاء الطلبية",
     "cancel_title": "إلغاء الطلبية",
-    "cancel_reason": "سبب الإلغاء"
+    "cancel_reason": "سبب الإلغاء",
+    "delivery_by": "سيتم التسليم يوم {date} بواسطة {livreur}",
+    "delivery_by_no_date": "سيتم التسليم بواسطة {livreur}",
+    "delivery_truck": "سيتم التسليم يوم {date} بالشاحنة {truck}",
+    "delivery_truck_no_date": "سيتم التسليم بالشاحنة {truck}",
+    "delivery_assign": "سيتم التسليم يوم {date}. سيعيّن مشرفك الموزع.",
+    "delivery_assign_no_date": "سيعيّن مشرفك الموزع."
   },
   "more": {
     "my_work": "عملي"

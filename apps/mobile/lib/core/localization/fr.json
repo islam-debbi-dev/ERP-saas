@@ -363,7 +363,13 @@
     "none": "Aucune commande",
     "cancel": "Annuler la commande",
     "cancel_title": "Annuler la commande",
-    "cancel_reason": "Motif d'annulation"
+    "cancel_reason": "Motif d'annulation",
+    "delivery_by": "Sera livrée le {date} par {livreur}",
+    "delivery_by_no_date": "Sera livrée par {livreur}",
+    "delivery_truck": "Sera livrée le {date} par le camion {truck}",
+    "delivery_truck_no_date": "Sera livrée par le camion {truck}",
+    "delivery_assign": "Sera livrée le {date}. Le livreur sera assigné par votre superviseur.",
+    "delivery_assign_no_date": "Le livreur sera assigné par votre superviseur."
   },
   "more": {
     "my_work": "Mon activité"

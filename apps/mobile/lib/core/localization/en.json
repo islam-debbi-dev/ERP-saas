@@ -363,7 +363,13 @@
     "none": "No orders",
     "cancel": "Cancel the order",
     "cancel_title": "Cancel the order",
-    "cancel_reason": "Reason"
+    "cancel_reason": "Reason",
+    "delivery_by": "Will be delivered on {date} by {livreur}",
+    "delivery_by_no_date": "Will be delivered by {livreur}",
+    "delivery_truck": "Will be delivered on {date} by the truck {truck}",
+    "delivery_truck_no_date": "Will be delivered by the truck {truck}",
+    "delivery_assign": "Will be delivered on {date}. Your supervisor will assign the delivery person.",
+    "delivery_assign_no_date": "Your supervisor will assign the delivery person."
   },
   "more": {
     "my_work": "My work"
