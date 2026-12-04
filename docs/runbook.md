@@ -464,11 +464,22 @@ Phase 41a makes the post (a field zone) the key before the person. The migration
 
    ```bash
    pnpm --filter @erp/shared build && pnpm --filter @erp/api build   # reaches no database
-   DATABASE_URL_MIGRATE="$NEON_OWNER" DATABASE_URL="$NEON_APP" pnpm --filter @erp/api db:backfill-posts   # "Zones given the first row of their holder history: N."
-   DATABASE_URL_MIGRATE="$NEON_OWNER" DATABASE_URL="$NEON_APP" pnpm --filter @erp/api db:backfill-posts   # second run: 0
+   DATABASE_URL_MIGRATE="$NEON_OWNER" DATABASE_URL="$NEON_APP" pnpm --filter @erp/api db:backfill-posts   # first run, see the four lines below
+   DATABASE_URL_MIGRATE="$NEON_OWNER" DATABASE_URL="$NEON_APP" pnpm --filter @erp/api db:backfill-posts   # second run: 0 zones, 0 sales, 0 visits given
    ```
 
-   It writes one row per zone that has a responsible and no history yet (deleted zones too): that responsible, from the zone's creation. A zone with any history row is never touched. A zone whose holder was changed through the 41a API before the backfill already has its rows (the change writes the same first row itself).
+   One command runs two parts, part 2 after part 1, and prints:
+
+   ```text
+   Posts backfill over T tenants.
+   Zones given the first row of their holder history: N.
+   Sales given their posts: N; left without a post: M.
+   Visits given their posts: N; left without a post: M.
+   ```
+
+   **Part 1** writes one row per zone that has a responsible and no history yet (deleted zones too): that responsible, from the zone's creation. A zone with any history row is never touched. A zone whose holder was changed through the 41a API before the backfill already has its rows (the change writes the same first row itself).
+
+   **Part 2** then reads every sale and visit that has no post yet, by batches of 5 000 (one transaction per batch), and gives it the posts of its frozen team at the moment it was frozen, from the history part 1 completed. "Left without a post" counts the rows it could not resolve: from before the team freeze (40e / 40f), or whose team held no post then. They stay "Sans poste" and are read again by every run, so the second run prints the same "left without a post" and **0 given**. Sales made between the deploy and the backfill by supervisors whose zone had no history yet are among those given a post by the first run.
 
 ```sql
 -- after step 5: every zone with a responsible has a history
