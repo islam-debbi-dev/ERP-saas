@@ -50,7 +50,8 @@ const LEADS = [...MANAGERS, ...TEAM_LEAD_ROLES];
 /**
  * The wilayas the caller may filter lists on (phase 41c): the company's for the office, those
  * of his posts for a team lead (`ScopeService.wilayasOf`, as the statistics' own list). Any
- * signed in user may ask; it only names wilaya numbers, never a row.
+ * other role (seller, livreur, cashier...) gets an empty list: the filter is a screen of
+ * responsables and must not tell them where the company works.
  */
 @Controller('wilayas')
 export class WilayasController {
@@ -58,6 +59,7 @@ export class WilayasController {
 
   @Get('mine')
   async mine(@CurrentUser() user: CurrentUserInfo): Promise<MyWilayasDto> {
+    if (!LEADS.includes(user.role)) return { wilayaCodes: [] };
     return { wilayaCodes: await this.scope.wilayasOf(user) };
   }
 }
