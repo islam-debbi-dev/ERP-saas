@@ -18,6 +18,7 @@ import { api, ApiError } from './api-client';
 import { useAuth } from './auth';
 import { clientKeys } from './clients';
 import { communeDisplay, type CommunesModule } from './locations';
+import { wilayaParam, withWilayas } from './wilaya-query';
 
 /** Field zones, seller zone assignments and clients without a commune (phase 40b). */
 export const zoneKeys = {
@@ -31,13 +32,11 @@ export const leadsOrOffice = (role: Role | undefined): boolean =>
 
 /** Zones; `wilayaCodes` (phase 41c): the zones that cover one of these wilayas. */
 export function useZones(enabled = true, wilayaCodes: readonly number[] = []) {
-  const wilayas = wilayaCodes.join(',');
+  const wilayas = wilayaParam(wilayaCodes);
   return useQuery({
     queryKey: wilayas ? [...zoneKeys.all, 'wilayas', wilayas] : zoneKeys.all,
     queryFn: ({ signal }) =>
-      api.request<ZoneDto[]>(wilayas ? `/field-zones?wilayaCodes=${wilayas}` : '/field-zones', {
-        signal,
-      }),
+      api.request<ZoneDto[]>(withWilayas('/field-zones', wilayaCodes), { signal }),
     enabled,
   });
 }

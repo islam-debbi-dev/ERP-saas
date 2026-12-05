@@ -22,6 +22,7 @@ import { useAuth, useFeature } from './auth';
 import { useSellers } from './sales-force';
 import { stockKeys, useWarehouses } from './stock';
 import { tourneeKeys, useDeliverers } from './tournees';
+import { wilayaParam, withWilayas } from './wilaya-query';
 
 export const vehicleKeys = {
   types: ['vehicle-types'] as const,
@@ -77,13 +78,13 @@ export function useVehicles(wilayaCodes: readonly number[] = []): {
   isPending: boolean;
 } {
   const warehouses = useWarehouses();
-  const wilayas = wilayaCodes.join(',');
+  const wilayas = wilayaParam(wilayaCodes);
   const enabled = useFeature(Feature.WAREHOUSES);
   // The wilaya filter (phase 41c) asks the API: the trucks whose wilaya is one of these.
   const filtered = useQuery({
     queryKey: [...stockKeys.warehouses, 'vehicles', wilayas],
     queryFn: ({ signal }) =>
-      api.request<WarehouseDto[]>(`/warehouses?type=VEHICLE&wilayaCodes=${wilayas}`, { signal }),
+      api.request<WarehouseDto[]>(withWilayas('/warehouses?type=VEHICLE', wilayaCodes), { signal }),
     enabled: enabled && wilayas !== '',
     staleTime: 60_000,
   });

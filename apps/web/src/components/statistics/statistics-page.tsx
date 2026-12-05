@@ -77,18 +77,8 @@ function Statistics() {
   const t = useTranslations('stats');
   const allowed = useHasDistributionStats();
   const [state, setUrl] = useStatsState();
-  const remembered = useWilayaFilter();
+  const wilayaFilter = useWilayaFilter();
   if (!allowed) return <p className="rounded-md border p-4 text-sm">{t('notAllowed')}</p>;
-  // What is applied: the wilayas of the link, else the remembered ones (see `useStatsState`).
-  const applied = (state.filters.wilayaCodes ?? []).map(Number);
-  const wilayaFilter = {
-    ...remembered,
-    codes: applied,
-    setCodes: (codes: readonly number[]) => {
-      remembered.setCodes(codes);
-      setUrl({ wilayaCodes: '' });
-    },
-  };
   return (
     <>
       <FilterBar state={state} setUrl={setUrl} />

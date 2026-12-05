@@ -21,6 +21,7 @@ import { api } from './api-client';
 import { useAuth, useFeature } from './auth';
 import { formatStat } from './distribution-stats';
 import { formatFigure } from './objectives';
+import { appendWilayas, wilayaParam } from './wilaya-query';
 
 /** KPI cards and KPI pages (phase 40f). Every figure comes from the API; this only formats. */
 export const kpiKeys = {
@@ -34,10 +35,6 @@ export const kpiKeys = {
 /** Phase 41b: the rows are carriers (trucks, posts) by default; `person` keeps the people. */
 export type RowsBy = 'carrier' | 'person';
 
-/** `wilayaCodes` as the API reads it (`28,5`); 41c adds the screen that sets it. */
-export const wilayaCodesParam = (codes: readonly number[] | undefined): string =>
-  (codes ?? []).join(',');
-
 export function kpiQueryString(q: {
   period: string;
   scope?: ObjectiveScope | '';
@@ -49,8 +46,7 @@ export function kpiQueryString(q: {
   if (q.scope) params.set('scope', q.scope);
   if (q.id) params.set('id', q.id);
   if (q.by === 'person') params.set('by', 'person');
-  if (q.wilayaCodes && q.wilayaCodes.length > 0)
-    params.set('wilayaCodes', wilayaCodesParam(q.wilayaCodes));
+  appendWilayas(params, q.wilayaCodes);
   return params.toString();
 }
 
@@ -86,7 +82,7 @@ export function useStatsHome(
 ) {
   const query = kpiQueryString({ period, by, wilayaCodes });
   return useQuery({
-    queryKey: [...kpiKeys.home(period, by), wilayaCodesParam(wilayaCodes)],
+    queryKey: [...kpiKeys.home(period, by), wilayaParam(wilayaCodes)],
     queryFn: ({ signal }) => api.request<StatsHomeDto>(`/stats/home?${query}`, { signal }),
     placeholderData: keepPreviousData,
     staleTime: 60_000,

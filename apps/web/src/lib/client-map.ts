@@ -13,6 +13,7 @@ import {
 } from '@erp/shared';
 import { api } from './api-client';
 import { useFeature } from './auth';
+import { appendWilayas } from './wilaya-query';
 
 /** Filters of the client map (phase 35), the same as the client list's. */
 export interface ClientMapFilters {
@@ -49,7 +50,7 @@ function filterParams(f: ClientMapFilters): URLSearchParams {
   if (f.hasDebt) p.set('hasDebt', 'true');
   if (f.overLimit) p.set('overLimit', 'true');
   if (f.includeInactive) p.set('includeInactive', 'true');
-  if (f.wilayaCodes?.length) p.set('wilayaCodes', f.wilayaCodes.join(','));
+  appendWilayas(p, f.wilayaCodes);
   return p;
 }
 

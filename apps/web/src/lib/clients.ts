@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { type ClientDto, type ClientPage, type ClientStatementDto, money, Role } from '@erp/shared';
 import { api } from './api-client';
 import { useAuth } from './auth';
+import { appendWilayas } from './wilaya-query';
 
 export interface ClientFilters {
   search: string;
@@ -41,7 +42,7 @@ export function useClientPages(filters: ClientFilters) {
       if (filters.assignedSellerId) params.set('assignedSellerId', filters.assignedSellerId);
       if (filters.hasLocation !== undefined) params.set('hasLocation', String(filters.hasLocation));
       if (filters.sort) params.set('sort', filters.sort);
-      if (filters.wilayaCodes?.length) params.set('wilayaCodes', filters.wilayaCodes.join(','));
+      appendWilayas(params, filters.wilayaCodes);
       if (pageParam) params.set('cursor', pageParam);
       return api.request<ClientPage>(`/clients?${params.toString()}`, { signal });
     },

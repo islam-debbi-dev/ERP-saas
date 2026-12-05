@@ -15,6 +15,7 @@ const filter = (over: Partial<Filter> = {}): Filter => ({
   codes: [],
   setCodes: vi.fn(),
   show: true,
+  ready: true,
   param: '',
   ...over,
 });

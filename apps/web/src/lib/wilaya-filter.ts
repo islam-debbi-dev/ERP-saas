@@ -82,6 +82,8 @@ export interface WilayaFilter {
   setCodes: (codes: readonly number[]) => void;
   /** The filter shows only when there is a choice to make (two wilayas or more). */
   show: boolean;
+  /** `/wilayas/mine` has answered (or failed): `available` is final. */
+  ready: boolean;
   /** `28,5` for a query string, '' for all. */
   param: string;
 }
@@ -95,9 +97,14 @@ export function useWilayaFilter(): WilayaFilter {
     () => read(userId),
     () => '',
   );
+  // While `mine` is pending the remembered wilayas apply as they are: a list then asks once,
+  // already filtered, instead of once unfiltered and again when `mine` answers. The API limits
+  // to the caller's scope anyway, so a stale value can only narrow. If `mine` fails (an older
+  // API) nothing applies and the filter is hidden: the lists load unfiltered.
+  const pending = mine.isPending;
   const codes = useMemo(
-    () => effectiveWilayas(parseWilayas(stored), available),
-    [stored, available],
+    () => (pending ? parseWilayas(stored) : effectiveWilayas(parseWilayas(stored), available)),
+    [pending, stored, available],
   );
   const setCodes = useCallback(
     (next: readonly number[]) => {
@@ -110,9 +117,14 @@ export function useWilayaFilter(): WilayaFilter {
     },
     [userId],
   );
-  return { available, codes, setCodes, show: available.length >= 2, param: codes.join(',') };
+  return {
+    available,
+    codes,
+    setCodes,
+    show: available.length >= 2,
+    ready: !pending,
+    param: codes.join(','),
+  };
 }
 
-/** `&wilayaCodes=28,5` to append to a query string, '' when no wilaya is chosen. */
-export const wilayaQuery = (codes: readonly number[]): string =>
-  codes.length > 0 ? `wilayaCodes=${codes.join(',')}` : '';
+export { wilayaQuery } from './wilaya-query';

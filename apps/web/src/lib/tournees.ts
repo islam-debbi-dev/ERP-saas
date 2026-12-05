@@ -20,6 +20,7 @@ import {
 import { api } from './api-client';
 import { useWarehouseFilter } from './warehouse-scope';
 import { useFeature } from './auth';
+import { appendWilayas, wilayaParam, withWilayas } from './wilaya-query';
 
 export const tourneeKeys = {
   routes: ['routes'] as const,
@@ -55,11 +56,11 @@ export interface OrderFilters {
 /** Routes; `wilayaCodes` (phase 41c): the routes whose truck is in these wilayas. */
 export function useRoutes(wilayaCodes: readonly number[] = []) {
   const on = useFeature(Feature.TOURNEES);
-  const wilayas = wilayaCodes.join(',');
+  const wilayas = wilayaParam(wilayaCodes);
   return useQuery({
     queryKey: wilayas ? [...tourneeKeys.routes, 'wilayas', wilayas] : tourneeKeys.routes,
     queryFn: ({ signal }) =>
-      api.request<RouteDto[]>(wilayas ? `/routes?wilayaCodes=${wilayas}` : '/routes', { signal }),
+      api.request<RouteDto[]>(withWilayas('/routes', wilayaCodes), { signal }),
     enabled: on,
   });
 }
@@ -143,7 +144,7 @@ export function useOrderPages(filters: OrderFilters = {}) {
       if (filters.livreurId) params.set('livreurId', filters.livreurId);
       if (filters.deliveryVehicleId) params.set('deliveryVehicleId', filters.deliveryVehicleId);
       if (filters.toAssign) params.set('toAssign', 'true');
-      if (filters.wilayaCodes?.length) params.set('wilayaCodes', filters.wilayaCodes.join(','));
+      appendWilayas(params, filters.wilayaCodes);
       if (warehouseId) params.set('warehouseId', warehouseId);
       if (pageParam) params.set('cursor', pageParam);
       return api.request<OrderPage>(`/orders?${params.toString()}`, { signal });
