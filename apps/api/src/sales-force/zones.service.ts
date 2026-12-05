@@ -11,7 +11,12 @@ import {
   type ZoneHolderHistoryDto,
   type ZoneListQuery,
 } from '@erp/shared';
-import { communeByCode, isCommuneUnderReview, zoneCommuneCodes } from '@erp/shared/communes';
+import {
+  communeByCode,
+  isCommuneUnderReview,
+  zoneCommuneCodes,
+  zoneWilayas,
+} from '@erp/shared/communes';
 import { AuditService } from '../audit/audit.service';
 import { type CurrentUserInfo } from '../auth/auth.types';
 import { ClockService } from '../clock/clock.service';
@@ -88,16 +93,7 @@ export class ZonesService {
     // The wilaya filter (phase 41c): a zone covers a wilaya whole or through one commune of it.
     const wanted = new Set(query.wilayaCodes ?? []);
     const rows =
-      wanted.size === 0
-        ? found
-        : found.filter(
-            (z) =>
-              z.wilayaCodes.some((w) => wanted.has(w)) ||
-              z.communeCodes.some((c) => {
-                const wilaya = communeByCode(c)?.wilayaCode;
-                return wilaya !== undefined && wanted.has(wilaya);
-              }),
-          );
+      wanted.size === 0 ? found : found.filter((z) => zoneWilayas(z).some((w) => wanted.has(w)));
     const since = await this.holdersSince(rows.map((r) => r.id));
     return rows.map((r) => toDto(r, since.get(r.id) ?? null));
   }

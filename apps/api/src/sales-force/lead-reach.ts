@@ -1,5 +1,5 @@
 import { Role, ZoneKind } from '@erp/shared';
-import { communeByCode } from '@erp/shared/communes';
+import { zoneWilayas } from '@erp/shared/communes';
 import { type HeldPostAt } from './posts';
 
 /**
@@ -39,11 +39,7 @@ export class LeadReach {
    * only (phase 41c) counts for the wilaya of each of its communes.
    */
   wilayaCodes(): number[] {
-    const all = this.posts.flatMap((p) => [
-      ...p.wilayaCodes,
-      ...(p.cityWilayaCodes ?? []),
-      ...p.communeCodes.flatMap((c) => communeByCode(c)?.wilayaCode ?? []),
-    ]);
+    const all = this.posts.flatMap((p) => [...zoneWilayas(p), ...(p.cityWilayaCodes ?? [])]);
     return [...new Set(all)].sort((a, b) => a - b);
   }
 }
