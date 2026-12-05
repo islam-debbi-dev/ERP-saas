@@ -17,6 +17,7 @@ import {
   type ZoneDto,
 } from '@erp/shared';
 import { ClockService } from '../src/clock/clock.service';
+import { StatsQueryService } from '../src/distribution-stats/stats-query.service';
 import {
   asTenant,
   bearer,
@@ -397,6 +398,11 @@ describe('wilaya filter and the truck over 12 months (phase 41c)', () => {
       const second = await member(d, 'SELLER');
       const v = await truck('VAN-12M-41C', 28, first.id);
       const c = await client(28);
+      // Another truck sells too: the filtered run must leave its rows out and keep ours the same.
+      const rival = await member(d, 'SELLER');
+      const rivalTruck = await truck('VAN-RIVAL-41C', 28, rival.id);
+      await sell(day(1, 12), rival.id, c.id, 7);
+      await sell(day(3, 12), rival.id, c.id, 3);
       // Two months of sales on the truck; the second driver takes it over in between.
       await sell(day(1, 10), first.id, c.id, 10);
       clock.set(day(2, 1));
@@ -445,6 +451,31 @@ describe('wilaya filter and the truck over 12 months (phase 41c)', () => {
         by(`${YEAR}-03-01`).caTtc.value,
       );
       expect(res.vehicle.code).toBe('VAN-12M-41C');
+      // Pushing `vehicleIds` into the fact scans changes nothing: the truck's cells of a run
+      // filtered on it are those of an unfiltered run grouped by month and truck (41c fix 6).
+      const engine = t.app.get(StatsQueryService);
+      const runBy = (sets: ('month' | 'vehicle')[][], vehicleIds?: string[]) =>
+        asTenant(d.tenantId, () =>
+          engine.run({
+            range: { from: `${YEAR - 1}-05-01`, to: `${YEAR}-04-30` },
+            measures: ['caTtc', 'caisses', 'visitsDone'],
+            sets,
+            filters: vehicleIds ? { vehicleIds } : {},
+            reach: { warehouseIds: null, defaultWarehouseId: null },
+            finance: true,
+          }),
+        );
+      const filtered = await runBy([['month']], [v.id]);
+      const everyone = await runBy([['month', 'vehicle']]);
+      const ofTruck = everyone.sets[0]!.filter((r) => r.keys[1] === v.id);
+      expect(ofTruck.length).toBeGreaterThan(0);
+      for (const r of ofTruck) {
+        expect(filtered.sets[0]!.find((x) => x.keys[0] === r.keys[0])!.cells).toEqual(r.cells);
+      }
+      expect(everyone.sets[0]!.some((r) => r.keys[1] === rivalTruck.id)).toBe(true);
+      expect(filtered.sets[0]!.reduce((n, r) => n + Number(r.cells[0]!.value), 0)).toBe(
+        ofTruck.reduce((n, r) => n + Number(r.cells[0]!.value), 0),
+      );
       // The drivers timeline: who drove it and when, oldest first.
       expect(res.drivers.map((x) => x.name)).toEqual([
         expect.stringContaining('SELLER'),

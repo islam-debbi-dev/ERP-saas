@@ -444,6 +444,7 @@ export class StatsQueryService {
       workDays: extra.workDays,
       driverIntervals: this.vehicles.driverIntervalsSql(),
       vehicleOfPayment: this.vehicles.vehicleOfPayment('py'),
+      vehicleIds: input.filters.vehicleIds,
     };
     const need = (kind: DimensionNeed) =>
       dims.some((d) => DIMENSIONS[d].needs === kind) ||
