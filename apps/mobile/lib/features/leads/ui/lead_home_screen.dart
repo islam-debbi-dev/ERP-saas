@@ -218,9 +218,16 @@ class _HomeList extends StatelessWidget {
               title: context.tr('lead.no_members'),
               message: context.tr('lead.no_members_help'),
             ),
-          for (final m in h.members)
+          for (final (i, m) in h.members.indexed)
             PersonCard(
-              key: Key('person-${m.id ?? m.fullName}'),
+              // A row with no user (a vacant post, a truck) has no id and an
+              // empty name: several of them must still get distinct keys.
+              key: Key(
+                m.id != null
+                    ? 'person-${m.id}'
+                    : 'person-${m.kind}-${m.carrier?.kind}-'
+                          '${m.carrier?.id ?? m.carrier?.label}-$i',
+              ),
               person: m,
               onTap: _opens(m.link) ? () => _open(context, m.link) : null,
             ),

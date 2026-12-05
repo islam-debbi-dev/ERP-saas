@@ -11,7 +11,7 @@ import 'core/helpers/connectivity_services.dart';
 import 'core/locations/communes_licence.dart';
 import 'core/localization/locale_cubit.dart';
 import 'core/theme/cubit/theme_cubit.dart';
-import 'soft_smart.dart';
+import 'debvora.dart';
 
 Future<void> main() async {
   // Set up global error handling
@@ -60,7 +60,7 @@ Future<void> main() async {
       final ThemeMode savedThemeMode = await ThemeCubit.getSavedThemeMode();
       final Locale savedLocale = await LocaleCubit.getSavedLocale();
       runApp(
-        SoftSmart(initialThemeMode: savedThemeMode, initialLocale: savedLocale),
+        Debvora(initialThemeMode: savedThemeMode, initialLocale: savedLocale),
       );
     },
     (error, stackTrace) {

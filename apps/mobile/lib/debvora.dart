@@ -16,8 +16,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/config/app_env.dart';
 import 'core/design/responsive.dart';
 
-class SoftSmart extends StatefulWidget {
-  const SoftSmart({
+class Debvora extends StatefulWidget {
+  const Debvora({
     super.key,
     required this.initialLocale,
     required this.initialThemeMode,
@@ -26,10 +26,10 @@ class SoftSmart extends StatefulWidget {
 
   final Locale initialLocale;
   @override
-  State<SoftSmart> createState() => _SoftSmartState();
+  State<Debvora> createState() => _SoftSmartState();
 }
 
-class _SoftSmartState extends State<SoftSmart> {
+class _SoftSmartState extends State<Debvora> {
   // This widget is the root of your application.
 
   /// Design canvas for ScreenUtil. Phones are drawn at 375x812; tablets at
