@@ -12,6 +12,7 @@ import {
   kgToTonnes,
   lineWeightKg,
   monthRange,
+  lastMonthStarts,
   previousMonthStart,
   ratePercent,
   skuPerBl,
@@ -321,5 +322,15 @@ describe('query schemas', () => {
     expect(bad({ period: '2026-11-01', targets: [row, row] })).toBe(false);
     expect(bad({ period: '2026-11-01', targets: [{ ...row, targetValue: '0' }] })).toBe(false);
     expect(bad({ period: '2026-11-01', targets: [{ ...row, targetValue: null }] })).toBe(true);
+  });
+});
+
+describe('lastMonthStarts (phase 41c)', () => {
+  it('lists the months ending with the month of the day, oldest first', () => {
+    const months = lastMonthStarts('2026-04-17', 12);
+    expect(months).toHaveLength(12);
+    expect(months[0]).toBe('2025-05-01');
+    expect(months.at(-1)).toBe('2026-04-01');
+    expect(lastMonthStarts('2026-01-31', 3)).toEqual(['2025-11-01', '2025-12-01', '2026-01-01']);
   });
 });

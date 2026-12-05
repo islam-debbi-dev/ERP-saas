@@ -21,6 +21,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { RowsBySwitch } from '@/components/shared/rows-by-switch';
 import { ErrorState } from '@/components/shared/error-state';
 import { PageHeader } from '@/components/shared/page-header';
+import { WilayaFilter } from '@/components/wilaya/wilaya-filter';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api-client';
@@ -28,6 +29,7 @@ import { useAuth } from '@/lib/auth';
 import { useHasDistributionStats } from '@/lib/distribution-stats';
 import { currentMonth } from '@/lib/incentives';
 import { useStatsHome } from '@/lib/kpi';
+import { useWilayaFilter } from '@/lib/wilaya-filter';
 import { todayInAlgiers } from '@/lib/purchases';
 import { todoKeys } from '@/lib/todo';
 import { useUrlFilters } from '@/lib/url-filters';
@@ -46,7 +48,8 @@ export function LeadHome() {
   const [url, setUrl] = useUrlFilters(URL_FILTERS);
   const period = url.period || currentMonth();
   const [by, setBy] = useState<'carrier' | 'person'>('carrier');
-  const home = useStatsHome(period, by);
+  const wilayaFilter = useWilayaFilter();
+  const home = useStatsHome(period, by, wilayaFilter.codes);
   const hasStats = useHasDistributionStats();
   const [more, setMore] = useState(false);
   const queryClient = useQueryClient();
@@ -115,6 +118,7 @@ export function LeadHome() {
             </Button>
           ) : null}
         </div>
+        <WilayaFilter filter={wilayaFilter} meaning={t('wilayaMeaning')} />
         <RowsBySwitch
           value={by}
           onChange={setBy}

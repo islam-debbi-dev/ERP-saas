@@ -120,6 +120,8 @@ export class RoutesService {
           query.sellerId ? { sellerId: query.sellerId } : {},
           query.vehicleId ? { vehicleId: query.vehicleId } : {},
           query.weekday !== undefined ? { weekdays: { has: query.weekday } } : {},
+          // The wilaya filter (phase 41c): the wilaya of the route's truck.
+          query.wilayaCodes?.length ? { vehicle: { wilayaCode: { in: query.wilayaCodes } } } : {},
         ],
       },
       include: routeInclude,

@@ -105,8 +105,14 @@ export const wilayaCodesQuery = z
       if (typeof v !== 'string' && !Array.isArray(v)) return v;
       const parts: unknown[] = Array.isArray(v) ? v : v.split(',');
       const texts = parts.map((p) => (typeof p === 'string' ? p.trim() : p));
-      return [...new Set(texts.filter((p) => p !== ''))];
+      return texts.filter((p) => p !== '');
     },
-    z.array(z.coerce.number().int().min(WILAYA_MIN).max(WILAYA_MAX)).max(100).optional(),
+    // The cap counts the values sent, before duplicates go: 101 values are refused even if
+    // they are all the same wilaya, so the limit means something.
+    z
+      .array(z.coerce.number().int().min(WILAYA_MIN).max(WILAYA_MAX))
+      .max(100)
+      .transform((codes) => [...new Set(codes)])
+      .optional(),
   )
   .optional();

@@ -13,6 +13,7 @@ import {
 } from '@erp/shared';
 import { api } from './api-client';
 import { useFeature } from './auth';
+import { appendWilayas } from './wilaya-query';
 
 /** Filters of the client map (phase 35), the same as the client list's. */
 export interface ClientMapFilters {
@@ -22,6 +23,8 @@ export interface ClientMapFilters {
   hasDebt?: boolean;
   overLimit?: boolean;
   includeInactive?: boolean;
+  /** Phase 41c, the wilaya filter: clients of these wilayas; omitted or empty = all. */
+  wilayaCodes?: readonly number[];
 }
 
 /** A view box, rounded so a tiny pan does not make a new query. */
@@ -47,6 +50,7 @@ function filterParams(f: ClientMapFilters): URLSearchParams {
   if (f.hasDebt) p.set('hasDebt', 'true');
   if (f.overLimit) p.set('overLimit', 'true');
   if (f.includeInactive) p.set('includeInactive', 'true');
+  appendWilayas(p, f.wilayaCodes);
   return p;
 }
 

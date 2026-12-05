@@ -2,6 +2,8 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
+import { useEffect } from 'react';
+import { effectiveWilayas, parseWilayas, useWilayaFilter } from './wilaya-filter';
 import {
   addDays,
   type ClientSegmentDto,
@@ -115,6 +117,20 @@ export function useStatsState(): [StatsState, (patch: Partial<StatsUrl>) => void
     const values = url[key].split(',').filter(Boolean);
     if (values.length > 0) filters[key] = values;
   }
+  // The wilaya filter (phase 41c) has one source, the remembered choice. A link that names
+  // wilayas is read once: cut to the wilayas the user may pick, written into the remembered
+  // choice, then removed from the URL (never merged again on a later render).
+  const wilaya = useWilayaFilter();
+  const linked = url.wilayaCodes;
+  const { ready, available, setCodes } = wilaya;
+  useEffect(() => {
+    if (!linked || !ready) return;
+    const wanted = effectiveWilayas(parseWilayas(linked), available);
+    if (wanted.length > 0) setCodes(wanted);
+    setUrl({ wilayaCodes: '' });
+  }, [linked, ready, available, setCodes, setUrl]);
+  delete filters.wilayaCodes;
+  if (wilaya.codes.length > 0) filters.wilayaCodes = wilaya.codes.map(String);
   return [
     {
       view: (url.view || 'global') as StatView,

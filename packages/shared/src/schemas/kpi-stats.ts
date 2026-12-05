@@ -8,6 +8,7 @@ import {
 } from '../distribution-stats';
 import { type Role } from '../enums';
 import { wilayaCodesQuery } from './common';
+import type { StatHolderDto } from './distribution-stats';
 import { monthString } from './incentives';
 import {
   type ObjectiveItemRowDto,
@@ -119,6 +120,10 @@ export interface KpiBreakdownRowDto {
   link: string | null;
   /** Phase 41b, a truck or a post row only: its driver or holder now (null: vacant). */
   holder?: string | null;
+  /** Phase 41c, post rows only: the post's label in the three languages (`label` is the French one). */
+  labels?: { ar: string; fr: string; en: string } | null;
+  /** Phase 41c, truck and post rows: the holding that is open now (the holder's `from`). */
+  holders?: StatHolderDto[];
 }
 
 export interface KpiBreakdownDto {

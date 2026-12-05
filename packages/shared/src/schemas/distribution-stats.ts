@@ -446,6 +446,13 @@ const targetValue = z
   }, 'invalid_target')
   .transform(normalizeDecimal);
 
+/** Months of the truck page's statistics tab (phase 41c). */
+export const VEHICLE_MONTHS_COUNT = 12;
+
+/** `GET /stats/distribution/vehicles/:id/months`: the 12 months ending with `to` (default: this month). */
+export const vehicleMonthsQuerySchema = z.object({ to: monthStartString.optional() });
+export type VehicleMonthsQuery = z.infer<typeof vehicleMonthsQuerySchema>;
+
 export const vehicleTargetsQuerySchema = z.object({ period: monthStartString });
 export type VehicleTargetsQuery = z.infer<typeof vehicleTargetsQuerySchema>;
 
@@ -482,4 +489,38 @@ export interface VehicleTargetDto {
 export interface VehicleTargetsDto {
   period: string;
   targets: VehicleTargetDto[];
+}
+
+// ---------------------------------------------------------------- a truck over 12 months (phase 41c)
+
+export interface VehicleMonthDto {
+  /** First day of the month, `YYYY-MM-01`. */
+  month: string;
+  /** CA TTC, DA. */
+  caTtc: StatCell;
+  /** Caisses sold, as the engine's `caisses` measure. */
+  caisses: StatCell;
+  /** Visits done (the truck's visits frozen on it). */
+  visitsDone: StatCell;
+  /**
+   * The truck's target of the month (phase 41a, `sales_targets.vehicleId`, whole figure): the
+   * CA TTC target when it has one, else the caisses one; null without any. `pct` is
+   * `achievementPercent` of the month's figure on it.
+   */
+  objective: {
+    metric: 'CA_TTC' | 'CAISSES';
+    target: string;
+    achieved: string;
+    pct: string | null;
+  } | null;
+}
+
+export interface VehicleMonthsDto {
+  vehicle: StatVehicleRef;
+  /** The 12 months, oldest first. */
+  months: VehicleMonthDto[];
+  /** Who drove the truck over these months (`vehicle_assignments`), oldest first; name null = no driver. */
+  drivers: StatHolderDto[];
+  /** True when a figure counts old visits through today's hierarchy. */
+  estimated: boolean;
 }

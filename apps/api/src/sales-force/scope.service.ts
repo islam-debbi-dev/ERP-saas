@@ -19,6 +19,7 @@ import {
   WarehouseType,
   type ZoneKind,
 } from '@erp/shared';
+import { zoneWilayas } from '@erp/shared/communes';
 import { type CurrentUserInfo } from '../auth/auth.types';
 import { FeaturesService } from '../billing/features.service';
 import { requirePermission } from '../auth/permissions';
@@ -505,7 +506,14 @@ export class ScopeService {
         SELECT "wilayaCode" FROM clients
           WHERE "tenantId" = ${tenantId}::uuid AND "deletedAt" IS NULL
       ) w WHERE code IS NOT NULL ORDER BY code`;
-    return rows.map((r) => r.code);
+    // A zone given by communes only counts for the wilaya of each commune (phase 41c); only the
+    // zones that have communes are read, the others are in the query above.
+    const zones = await this.prisma.db.fieldZone.findMany({
+      where: { deletedAt: null, NOT: { communeCodes: { isEmpty: true } } },
+      select: { wilayaCodes: true, communeCodes: true },
+    });
+    const fromCommunes = zones.flatMap((z) => zoneWilayas(z));
+    return [...new Set([...rows.map((r) => r.code), ...fromCommunes])].sort((a, b) => a - b);
   }
 
   /** The user and everyone under him, any depth (live or not: history stays visible). */

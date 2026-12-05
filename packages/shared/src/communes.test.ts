@@ -9,6 +9,7 @@ import {
   findWilaya,
   isCommuneUnderReview,
   zoneCommuneCodes,
+  zoneWilayas,
   resolveLocation,
   type CommuneCandidate,
   type ResolvedLocation,
@@ -223,6 +224,23 @@ describe('zoneCommuneCodes', () => {
 
   it('is empty for an empty zone', () => {
     expect(zoneCommuneCodes({ wilayaCodes: [], communeCodes: [] })).toEqual([]);
+  });
+});
+
+describe('zoneWilayas', () => {
+  it('is the whole wilayas and the wilaya of each commune, sorted, once each', () => {
+    expect(zoneWilayas({ wilayaCodes: [28], communeCodes: [3101, 1621, 3101] })).toEqual([
+      16, 28, 31,
+    ]);
+  });
+
+  it('a post given by communes only counts for their wilayas', () => {
+    expect(zoneWilayas({ wilayaCodes: [], communeCodes: [2820] })).toEqual([68]);
+  });
+
+  it('an unknown commune adds nothing; an empty zone has no wilaya', () => {
+    expect(zoneWilayas({ wilayaCodes: [], communeCodes: [999999] })).toEqual([]);
+    expect(zoneWilayas({ wilayaCodes: [], communeCodes: [] })).toEqual([]);
   });
 });
 

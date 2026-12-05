@@ -1162,7 +1162,8 @@
     "filterLocation": "موقع GPS",
     "anyLocation": "الكل",
     "segment": "نوع الزبون",
-    "noSegment": "بدون نوع"
+    "noSegment": "بدون نوع",
+    "wilayaMeaning": "زبائن هذه الولايات (ولاية الزبون)."
   },
   "clientLedgerTypes": {
     "OPENING": "رصيد افتتاحي",
@@ -2596,7 +2597,8 @@
         "remove": "تمت إزالة {name} من هذا اليوم",
         "restore": "تم إرجاع {name}"
       }
-    }
+    },
+    "wilayaMeaning": "الجولات التي شاحنتها في هذه الولايات."
   },
   "orders": {
     "title": "طلبيات الشراء",
@@ -2704,7 +2706,9 @@
       "emptyTitle": "لا شيء للتسليم في هذا اليوم",
       "emptyDescription": "غيّر التاريخ لرؤية يوم آخر.",
       "retry": "إعادة المحاولة"
-    }
+    },
+    "wilayaMeaning": "طلبيات زبائن هذه الولايات.",
+    "wilayaMeaningDeliveries": "التسليمات عند زبائن هذه الولايات."
   },
   "geo": {
     "title": "العمليات المُبلَّغ عنها",
@@ -4120,7 +4124,8 @@
     "addToThisRoute": "إضافة إلى الجولة",
     "pathNote": "الخط يربط المحطات بخط مستقيم، وليس هو الطريق.",
     "stopsWithoutPoint": "{count, plural, one {محطة واحدة بدون موقع ليست على الخريطة.} two {محطتان بدون موقع ليستا على الخريطة.} other {# محطة بدون موقع ليست على الخريطة.}}",
-    "donePicking": "تم"
+    "donePicking": "تم",
+    "wilayaMeaning": "زبائن هذه الولايات (ولاية الزبون)."
   },
   "vehicles": {
     "title": "المركبات",
@@ -4221,7 +4226,10 @@
     "noDeliveryVehicle": "بدون مركبة",
     "allVehicles": "كل المركبات",
     "deliveryVehicleSaved": "تم حفظ مركبة التوصيل",
-    "deliveryVehicleHint": "الطلبية تتبع المركبة: سائقها في ذلك اليوم يسلّمها."
+    "deliveryVehicleHint": "الطلبية تتبع المركبة: سائقها في ذلك اليوم يسلّمها.",
+    "wilayaMeaning": "شاحنات هذه الولايات (ولاية الشاحنة).",
+    "statsLink": "الإحصائيات",
+    "statsNamed": "إحصائيات الشاحنة {name}"
   },
   "vehicleTypes": {
     "title": "أنواع المركبات",
@@ -4508,7 +4516,8 @@
     "vacantPost": "منصب شاغر",
     "byPerson": "حسب الشخص",
     "byPost": "حسب المنصب",
-    "viewBy": "العرض"
+    "viewBy": "العرض",
+    "wilayaMeaning": "مناصب وشاحنات هذه الولايات: تُحتسب المبيعة في ولاية شاحنتها أو منصبها."
   },
   "segments": {
     "title": "أنواع الزبائن",
@@ -4603,7 +4612,8 @@
     "conflict": "غيّر شخص آخر هذه المنطقة. أعد تحميلها ثم أعد التعديل.",
     "reload": "إعادة التحميل",
     "sellersTitle": "البائعون",
-    "sellersHelp": "اضغط على اسم لرؤية منطقة عمله ونقله."
+    "sellersHelp": "اضغط على اسم لرؤية منطقة عمله ونقله.",
+    "wilayaMeaning": "المناطق التي تغطي هذه الولايات كاملة أو ببلدية منها."
   },
   "memberZone": {
     "title": "منطقة العمل",
@@ -4795,7 +4805,8 @@
     "transferred": "تم نقل {moved}، و{skipped} موجودة على الشاحنة أو المنصب، و{withoutCarrier} بدون شاحنة ولا منصب",
     "viewBy": "العرض",
     "byCarrier": "حسب الشاحنة والمنصب",
-    "byPerson": "حسب الشخص"
+    "byPerson": "حسب الشخص",
+    "wilayaMeaning": "شاحنات ومناصب هذه الولايات."
   },
   "kpi": {
     "m_caTtc": "رقم الأعمال",
@@ -4883,7 +4894,8 @@
     "unknownTitle": "هذه الصفحة غير موجودة",
     "unknownBody": "هذا الرقم غير موجود في الإحصائيات.",
     "forbiddenTitle": "الوصول مرفوض",
-    "forbiddenBody": "لا يمكنك رؤية هذه الأرقام. اطلب من مسؤولك."
+    "forbiddenBody": "لا يمكنك رؤية هذه الأرقام. اطلب من مسؤولك.",
+    "wilayaMeaning": "مناصب وشاحنات هذه الولايات."
   },
   "home": {
     "teamStrip": "فريقي هذا الشهر",
@@ -4934,7 +4946,8 @@
     "lessFigures": "إخفاء هذه المبيعات",
     "viewBy": "العرض",
     "byCarrier": "حسب الشاحنة والمنصب",
-    "byPerson": "حسب الشخص"
+    "byPerson": "حسب الشخص",
+    "wilayaMeaning": "شاحناتك ومناصبك في هذه الولايات."
   },
   "memberPage": {
     "title": "صفحة العضو",
@@ -4961,5 +4974,63 @@
     "day_past": "سابقة",
     "visited": "تمت زيارتهم",
     "productive": "مع بيع أو طلبية"
+  },
+  "posts": {
+    "vacant": "منصب شاغر",
+    "noDriver": "بدون سائق",
+    "since": "منذ {date}",
+    "holder": "شاغل المنصب",
+    "changeHolder": "تغيير شاغل المنصب",
+    "history": "سجل شاغلي المنصب",
+    "historyFor": "سجل شاغلي المنصب : {name}",
+    "historyEmpty": "لا يوجد سجل بعد.",
+    "historyLoading": "جار تحميل السجل",
+    "historyNow": "حتى الآن",
+    "historyRange": "من {from} إلى {to}",
+    "historyFrom": "منذ {from}",
+    "historyReason": "السبب : {reason}",
+    "historySetBy": "بواسطة {name}",
+    "newHolder": "الشاغل الجديد",
+    "noHolder": "ترك المنصب شاغرا",
+    "pickHolder": "اختر شخصا",
+    "reason": "السبب (اختياري)",
+    "reasonHelp": "120 حرفا كحد أقصى",
+    "confirmChange": "تأكيد التغيير",
+    "changed": "تم تغيير شاغل المنصب",
+    "teamMoved": "{count, plural, one {انتقل عضو واحد من الفريق إلى الشاغل الجديد} other {انتقل # أعضاء من الفريق إلى الشاغل الجديد}}",
+    "changeHelp": "التغيير يسري من الآن. السجل لا يُعدَّل، ويتبع الفريق المنصب.",
+    "err_FORBIDDEN": "ليس لديك الصلاحية لتغيير شاغل منصب. هذا الإجراء للمالك والمدير مع صلاحية إدارة المستخدمين.",
+    "holderNow": "الشاغل الحالي : {name}",
+    "holds": "المنصب والشاحنة"
+  },
+  "wilayaFilter": {
+    "label": "الولايات",
+    "all": "كل الولايات"
+  },
+  "vehicleDetail": {
+    "title": "شاحنة",
+    "back": "العودة إلى الشاحنات",
+    "tabs": "أقسام الشاحنة",
+    "tab_info": "المعلومات",
+    "tab_stats": "الإحصائيات",
+    "noDriver": "بدون سائق",
+    "notFoundTitle": "الشاحنة غير موجودة",
+    "notFoundBody": "هذه الشاحنة غير موجودة أو لا يمكنك رؤيتها.",
+    "type": "النوع",
+    "plate": "رقم التسجيل",
+    "wilaya": "الولاية",
+    "capacity": "السعة",
+    "depot": "المستودع",
+    "chartTitle": "رقم الأعمال بالرسوم حسب الشهر",
+    "ca": "رقم الأعمال",
+    "caisses": "الصناديق",
+    "visits": "الزيارات",
+    "objective": "نسبة الهدف",
+    "noObjective": "لا هدف",
+    "monthsTitle": "آخر 12 شهرا",
+    "driversTitle": "من قاد هذه الشاحنة",
+    "noDrivers": "لا سائق خلال هذه الأشهر الـ12.",
+    "span": "من {from} إلى {to}",
+    "spanOpen": "منذ {from}"
   }
 }

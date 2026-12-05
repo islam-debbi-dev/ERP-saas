@@ -51,6 +51,12 @@ export interface FactCtx {
   today: string;
   /** The days of the period the company works (work calendar), as `YYYY-MM-DD`. */
   workDays: string[];
+  /**
+   * The trucks the run is filtered on (`filters.vehicleIds`). The engine still applies the
+   * filter on the whole row; the facts that carry the truck also apply it inside their own
+   * scan (`onVehicles`) so they read those trucks' rows only. Same rows, less read.
+   */
+  vehicleIds?: string[];
   /** Who drove each truck when (`VehiclesService.driverIntervalsSql`). */
   driverIntervals: Prisma.Sql;
   /**
@@ -127,6 +133,15 @@ export function vehicleOfSql(fact: FactKey, ctx: FactCtx): Prisma.Sql {
       return Prisma.sql`ss."warehouseId"`;
   }
 }
+
+/**
+ * `AND truck = ANY(...)` inside a fact's own scan when the run is filtered on trucks (empty
+ * otherwise). Only a pre-filter: the engine's outer filter stays, so the result is the same.
+ */
+const onVehicles = (fact: FactKey, ctx: FactCtx): Prisma.Sql =>
+  ctx.vehicleIds && ctx.vehicleIds.length > 0
+    ? Prisma.sql`AND ${vehicleOfSql(fact, ctx)} = ANY(${ctx.vehicleIds}::uuid[])`
+    : Prisma.empty;
 
 /** TTC of a line from its HT and its frozen TVA rate (`sale` gives `assujettiTva`). */
 const rawLineTtc = (line: string, sale: string) =>
@@ -209,7 +224,7 @@ const visitTeamColumns = Prisma.sql`v."supervisorId" AS "fSup", v."areaManagerId
  * Distinct (truck, client, day) of the visits of the period, with "had a sale or an order".
  * The seller, his frozen team and the route are those of the first visit.
  */
-function visitedSql(ctx: FactCtx): Prisma.Sql {
+function visitedSql(ctx: FactCtx, onTrucks = false): Prisma.Sql {
   return Prisma.sql`
     SELECT MIN(v."startedAt") AS at, ${vehicleOfSql('visits', ctx)} AS wh, v."clientId",
            ${algiersDate('v."startedAt"')} AS vday,
@@ -224,6 +239,7 @@ function visitedSql(ctx: FactCtx): Prisma.Sql {
     FROM visits v
     WHERE v."tenantId" = ${uuid(ctx.tenantId)} AND ${within('v."startedAt"', ctx.start, ctx.end)}
       AND ${liveVisit}
+      ${onTrucks ? onVehicles('visits', ctx) : Prisma.empty}
     GROUP BY 2, 3, 4`;
 }
 
@@ -238,7 +254,8 @@ export const FACTS: Record<FactKey, FactDef> = {
       SELECT s."validatedAt" AS at, ${vehicleOfSql('sales', ctx)} AS wh, s."clientId",
              NULL::uuid AS "productId", s."totalTtc" AS ttc, ${saleTeamColumns()}
       FROM sales s
-      WHERE ${counted(ctx)} AND ${within('s."validatedAt"', ctx.start, ctx.end)}`,
+      WHERE ${counted(ctx)} AND ${within('s."validatedAt"', ctx.start, ctx.end)}
+        ${onVehicles('sales', ctx)}`,
   },
 
   /** The avoirs made in the period on sales that still count, one row per avoir. */
@@ -271,7 +288,8 @@ export const FACTS: Record<FactKey, FactDef> = {
       JOIN products p0 ON p0.id = l."productId"
       LEFT JOIN product_units su ON su.id = p0."statsUnitId"
       WHERE l."tenantId" = ${uuid(ctx.tenantId)} AND ${counted(ctx)}
-        AND ${within('s."validatedAt"', ctx.start, ctx.end)}`,
+        AND ${within('s."validatedAt"', ctx.start, ctx.end)}
+        ${onVehicles('saleLines', ctx)}`,
   },
 
   /** The centimes between a sale's TTC and Σ of its lines' TTC (see `roundingRows`). */
@@ -370,7 +388,7 @@ export const FACTS: Record<FactKey, FactDef> = {
       SELECT x.at, x.wh, x."clientId", NULL::uuid AS "productId", x.success,
              x."sellerId", x."fSup", x."fArea", x.frozen, x."fSupZone", x."fAreaZone",
              x."routeId"
-      FROM (${visitedSql(ctx)}) x`,
+      FROM (${visitedSql(ctx, true)}) x`,
   },
 
   /** Visits that ended without a purchase, with their reason. */

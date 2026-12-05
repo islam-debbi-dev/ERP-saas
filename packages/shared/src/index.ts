@@ -31,6 +31,7 @@ export * from './packaging';
 export * from './promotions';
 export * from './rent';
 export * from './overview';
+export * from './carrier';
 export * from './treasury';
 export * from './todo';
 export * from './dashboard';

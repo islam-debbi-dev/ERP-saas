@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { assignSellerZoneSchema, createZoneSchema, updateZoneSchema } from './zones';
+import {
+  assignSellerZoneSchema,
+  createZoneSchema,
+  updateZoneSchema,
+  zoneListQuerySchema,
+} from './zones';
 
 const ZONE_ID = '0b8f1f7e-6a53-4a1e-9a44-0f3f3a3f3a3f';
 
@@ -42,5 +47,18 @@ describe('zone schemas', () => {
     expect(ok({ communeCodes: [] })).toBe(false);
     expect(ok({ zoneId: ZONE_ID, communeCodes: [2801] })).toBe(false);
     expect(ok({ zoneId: ZONE_ID, tenantId: ZONE_ID })).toBe(false);
+  });
+});
+
+describe('zoneListQuerySchema (phase 41c)', () => {
+  it('reads wilayaCodes from a list, a repeated key or nothing', () => {
+    expect(zoneListQuerySchema.parse({}).wilayaCodes).toBeUndefined();
+    expect(zoneListQuerySchema.parse({ wilayaCodes: '' }).wilayaCodes).toBeUndefined();
+    expect(zoneListQuerySchema.parse({ wilayaCodes: '28,5,28' }).wilayaCodes).toEqual([28, 5]);
+    expect(zoneListQuerySchema.parse({ wilayaCodes: ['16', '5'] }).wilayaCodes).toEqual([16, 5]);
+  });
+  it('refuses a wilaya that does not exist', () => {
+    expect(zoneListQuerySchema.safeParse({ wilayaCodes: '99' }).success).toBe(false);
+    expect(zoneListQuerySchema.safeParse({ wilayaCodes: 'x' }).success).toBe(false);
   });
 });

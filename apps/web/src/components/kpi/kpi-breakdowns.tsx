@@ -25,6 +25,7 @@ import {
   type KpiPageDto,
   type StatUnit,
 } from '@erp/shared';
+import { PostLabel, postName } from '@/components/posts/post-label';
 import { Num, RankBarChart, StatPanel } from '@/components/statistics/stat-panel';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -136,7 +137,7 @@ function Breakdown({
     if (r.key === null) return t(`none_${dto.dimension}`);
     if (dto.dimension === 'clientCommune')
       return communeDisplay(communes.data, Number(r.key), r.label ?? r.key, locale) ?? r.key;
-    return r.label ?? r.key;
+    return r.labels ? postName(r.label ?? r.key, r.labels, locale) : (r.label ?? r.key);
   };
   const title = t(`by_${dto.dimension}`);
   if (!dto.available || dto.rows.length === 0) {
@@ -218,6 +219,24 @@ function SplitTable({
             (a, b) => (sort === 'name' ? 1 : -1) * a.name.localeCompare(b.name, locale),
           );
   const label = t(`m_${measure}`);
+  // Phase 41c: a truck or a post leads with its code or label, its holder small under it.
+  const carrier = (r: Row) =>
+    r.key !== null &&
+    (dto.dimension === 'vehicle' ||
+      dto.dimension === 'supervisorPost' ||
+      dto.dimension === 'areaPost') ? (
+      <PostLabel
+        // A truck row's label is "code · name" as the chart prints it: shown as typed (no code box).
+        kind={dto.dimension === 'vehicle' ? 'person' : 'post'}
+        label={r.label ?? r.key}
+        labels={r.labels}
+        holder={r.holder ?? null}
+        holders={r.holders}
+        className="text-start"
+      />
+    ) : (
+      r.name
+    );
   const header = (text: string, down: Sort, up: Sort, first: Sort, end: boolean) => {
     const on = sort === down || sort === up;
     const Icon = !on ? ArrowUpDown : sort === down ? ArrowDown : ArrowUp;
@@ -277,10 +296,10 @@ function SplitTable({
                       href={r.link}
                       className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
                     >
-                      {r.name}
+                      {carrier(r)}
                     </Link>
                   ) : (
-                    r.name
+                    carrier(r)
                   )}
                 </th>
                 <td data-label={label} className="px-3 py-2 text-end">

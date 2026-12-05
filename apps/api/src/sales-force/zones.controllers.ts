@@ -30,17 +30,39 @@ import {
   zoneAssignmentQuerySchema,
   type ZoneDto,
   type ZoneHolderChangeDto,
+  type MyWilayasDto,
+  type ZoneHolderHistoryDto,
+  type ZoneListQuery,
+  zoneListQuerySchema,
 } from '@erp/shared';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, RequireFeature, RequirePermission, Roles } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { Idempotent } from '../idempotency/idempotent.decorator';
+import { ScopeService } from './scope.service';
 import { SellerZonesService } from './seller-zones.service';
 import { ZonesService } from './zones.service';
 
 const MANAGERS = [Role.OWNER, Role.MANAGER];
 /** Who reads zones and assigns sellers: the office and the team leads. */
 const LEADS = [...MANAGERS, ...TEAM_LEAD_ROLES];
+
+/**
+ * The wilayas the caller may filter lists on (phase 41c): the company's for the office, those
+ * of his posts for a team lead (`ScopeService.wilayasOf`, as the statistics' own list). Any
+ * other role (seller, livreur, cashier...) gets an empty list: the filter is a screen of
+ * responsables and must not tell them where the company works.
+ */
+@Controller('wilayas')
+export class WilayasController {
+  constructor(private readonly scope: ScopeService) {}
+
+  @Get('mine')
+  async mine(@CurrentUser() user: CurrentUserInfo): Promise<MyWilayasDto> {
+    if (!LEADS.includes(user.role)) return { wilayaCodes: [] };
+    return { wilayaCodes: await this.scope.wilayasOf(user) };
+  }
+}
 
 /** Field zones (phase 40b). A team lead reads his own; only the office writes. */
 @Controller('field-zones')
@@ -50,8 +72,11 @@ export class FieldZonesController {
 
   @Get()
   @Roles(...LEADS)
-  list(@CurrentUser() user: CurrentUserInfo): Promise<ZoneDto[]> {
-    return this.zones.list(user);
+  list(
+    @Query(new ZodValidationPipe(zoneListQuerySchema)) query: ZoneListQuery,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<ZoneDto[]> {
+    return this.zones.list(user, query);
   }
 
   @Get(':id')
@@ -61,6 +86,16 @@ export class FieldZonesController {
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<ZoneDto> {
     return this.zones.get(id, user);
+  }
+
+  /** The holdings of a post, newest first (phase 41c). */
+  @Get(':id/holders')
+  @Roles(...LEADS)
+  holders(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<ZoneHolderHistoryDto[]> {
+    return this.zones.history(id, user);
   }
 
   @Post()

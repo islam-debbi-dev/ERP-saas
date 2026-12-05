@@ -11,6 +11,7 @@ import { clientListQuerySchema, type ClientDto, Feature, Role, isFieldSeller } f
 import { EmptyState } from '@/components/shared/empty-state';
 import { type FilterChip, FilterChips } from '@/components/shared/filter-chips';
 import { PageHeader } from '@/components/shared/page-header';
+import { WilayaFilter } from '@/components/wilaya/wilaya-filter';
 import { DataTable } from '@/components/table/data-table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,7 @@ import { useAuth, useFeature } from '@/lib/auth';
 import { useSectors, useSellers } from '@/lib/sales-force';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useCanManageCredit, useClientPages } from '@/lib/clients';
+import { useWilayaFilter } from '@/lib/wilaya-filter';
 import { type CommunesModule, communeDisplay, wilayaDisplay } from '@/lib/locations';
 import { useCommunes } from '@/lib/use-communes';
 import { useUrlFilters } from '@/lib/url-filters';
@@ -57,7 +59,9 @@ export function ClientsList() {
   const { sectorId, sellerId } = url;
   const flag = (key: 'hasBalance' | 'overLimit') => (on: boolean) => set({ [key]: on ? '1' : '' });
   const debounced = useDebouncedValue(search.trim(), 300);
+  const wilayaFilter = useWilayaFilter();
   const pages = useClientPages({
+    wilayaCodes: wilayaFilter.codes,
     search: debounced,
     hasDebt,
     overLimit,
@@ -251,6 +255,7 @@ export function ClientsList() {
         }
       />
       <WithoutCommuneCard />
+      <WilayaFilter filter={wilayaFilter} meaning={t('wilayaMeaning')} />
       <FilterChips
         chips={chips}
         onClear={() =>

@@ -111,6 +111,23 @@ export function zoneCommuneCodes(zone: {
   return [...codes].sort((a, b) => a - b);
 }
 
+/**
+ * The wilayas a zone covers (phase 41c): its whole wilayas plus the wilaya of each commune it
+ * names, sorted, once each. The one rule behind the zone list filter, `LeadReach` and
+ * `ScopeService.wilayasOf`.
+ */
+export function zoneWilayas(zone: {
+  wilayaCodes: readonly number[];
+  communeCodes: readonly number[];
+}): number[] {
+  const codes = new Set(zone.wilayaCodes);
+  for (const c of zone.communeCodes) {
+    const wilaya = COMMUNE_BY_CODE.get(c)?.wilayaCode;
+    if (wilaya !== undefined) codes.add(wilaya);
+  }
+  return [...codes].sort((a, b) => a - b);
+}
+
 export function communeByCode(code: number | null | undefined): Commune | null {
   return code == null ? null : (COMMUNE_BY_CODE.get(code) ?? null);
 }

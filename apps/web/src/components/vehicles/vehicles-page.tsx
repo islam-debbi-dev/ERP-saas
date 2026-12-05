@@ -3,6 +3,7 @@
 import {
   ArrowLeft,
   ArrowLeftRight,
+  ChartColumn,
   History,
   Loader2,
   MapPin,
@@ -34,6 +35,7 @@ import {
 import { EmptyState } from '@/components/shared/empty-state';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
+import { WilayaFilter } from '@/components/wilaya/wilaya-filter';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -65,7 +67,9 @@ import { useAuth, useFeature, usePermission } from '@/lib/auth';
 import { useArchiveWarehouse, useSaveWarehouse, useWarehouses } from '@/lib/stock';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { cn } from '@/lib/utils';
-import { useDriverOptions, useVehicleTypes } from '@/lib/vehicles';
+import { useDriverOptions, useVehicles, useVehicleTypes } from '@/lib/vehicles';
+import { useWilayaFilter } from '@/lib/wilaya-filter';
+import { PostLabel } from '@/components/posts/post-label';
 import { DriverDialog, type DriverTarget } from './driver-dialog';
 import { VehicleCode } from './vehicle-code';
 import { VehicleHistoryDialog } from './vehicle-history-dialog';
@@ -116,7 +120,10 @@ function Vehicles() {
   const [depotId, setDepotId] = useState('');
 
   const all = useMemo(() => warehouses.data ?? [], [warehouses.data]);
-  const trucks = useMemo(() => all.filter((w) => w.type === WarehouseType.VEHICLE), [all]);
+  // The wilaya filter (phase 41c) asks the API for the trucks of those wilayas.
+  const wilayaFilter = useWilayaFilter();
+  const filteredTrucks = useVehicles(wilayaFilter.codes);
+  const trucks = useMemo(() => filteredTrucks.data ?? [], [filteredTrucks.data]);
   const depots = useMemo(() => all.filter((w) => w.type !== WarehouseType.VEHICLE), [all]);
   const wilayasInUse = useMemo(
     () =>
@@ -224,6 +231,8 @@ function Vehicles() {
         ]}
       />
 
+      <WilayaFilter filter={wilayaFilter} meaning={t('wilayaMeaning')} />
+
       {trucks.length > 0 ? (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <Input
@@ -308,13 +317,16 @@ function Vehicles() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 space-y-0.5">
-                    <p className="truncate text-xl font-semibold leading-tight tracking-tight">
-                      {v.code ? <VehicleCode code={v.code} /> : v.name}
-                    </p>
+                    <PostLabel
+                      kind={v.code ? 'vehicle' : 'person'}
+                      label={v.code ?? v.name}
+                      holder={v.assignedUser?.fullName ?? null}
+                      noHolderText={t('noDriver')}
+                      holderTestId="vehicle-driver"
+                      className="text-xl font-semibold leading-tight tracking-tight"
+                    />
                     {v.code ? (
-                      <p className="truncate text-sm text-muted-foreground" title={v.name}>
-                        {v.name}
-                      </p>
+                      <p className="break-words text-sm text-muted-foreground">{v.name}</p>
                     ) : null}
                   </div>
                   {writer ? (
@@ -413,12 +425,7 @@ function Vehicles() {
                 <div className="flex items-center justify-between gap-2 rounded-md bg-muted/50 px-3 py-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                    <div className="min-w-0">
-                      <p className="text-xs text-muted-foreground">{t('driver')}</p>
-                      <p className="truncate text-sm font-medium" data-testid="vehicle-driver">
-                        {v.assignedUser?.fullName ?? t('noDriver')}
-                      </p>
-                    </div>
+                    <p className="text-sm text-muted-foreground">{t('driver')}</p>
                   </div>
                   {planner ? (
                     <Button
@@ -449,6 +456,15 @@ function Vehicles() {
                   >
                     <History aria-hidden />
                     {t('history')}
+                  </Button>
+                  <Button asChild variant="ghost" size="sm" className="min-h-11">
+                    <Link
+                      href={`/stock/vehicules/${v.id}?tab=stats`}
+                      aria-label={t('statsNamed', { name: v.code ?? v.name })}
+                    >
+                      <ChartColumn aria-hidden />
+                      {t('statsLink')}
+                    </Link>
                   </Button>
                   <Button asChild variant="ghost" size="sm" className="min-h-11">
                     <Link

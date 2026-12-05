@@ -9,6 +9,7 @@ import {
   ZoneKind,
   type ZoneDto,
   type ZoneHolderChangeDto,
+  type ZoneHolderHistoryDto,
 } from '@erp/shared';
 import { PostsBackfillService } from '../src/sales-force/posts-backfill.service';
 import { holderOfZoneAt, postHeldAt } from '../src/sales-force/posts';
@@ -483,6 +484,54 @@ describe('posts and their holders (phase 41a)', () => {
           }),
         ),
       ).rejects.toThrow();
+    });
+  });
+
+  // ------------------------------------------------------------------ the history read (41c)
+
+  describe('reading the holder history', () => {
+    it('gives holderSince on the zone and the history newest first, a lead only his own', async () => {
+      const first = await member('SUPERVISOR', chef.id);
+      const second = await member('SUPERVISOR', chef.id);
+      const z = await zone({ kind: 'CITY', communeCodes: [3120], responsibleUserId: first.id });
+      const before = (await as(d).get(`/field-zones/${z.id}`).expect(200)).body as ZoneDto;
+      expect(before.holderSince).not.toBeNull();
+      clock.advanceDays(3);
+      await change(z.id, { userId: second.id, reason: 'Mutation' }).expect(200);
+      const afterZone = (await as(d).get(`/field-zones/${z.id}`).expect(200)).body as ZoneDto;
+      expect(afterZone.responsible?.id).toBe(second.id);
+      expect(afterZone.holderSince).toBe((await historyOf(z.id)).at(-1)!.fromAt.toISOString());
+      const list = (await as(d).get('/field-zones').expect(200)).body as ZoneDto[];
+      expect(list.find((x) => x.id === z.id)!.holderSince).toBe(afterZone.holderSince);
+
+      const res = await as(d).get(`/field-zones/${z.id}/holders`).expect(200);
+      const rows = res.body as ZoneHolderHistoryDto[];
+      expect(rows.map((r) => [r.holder?.id ?? null, r.reason, r.toAt === null])).toEqual([
+        [second.id, 'Mutation', true],
+        [first.id, null, false],
+      ]);
+      expect(rows[0]!.fromAt).toBe(afterZone.holderSince);
+      expect(rows[1]!.toAt).toBe(rows[0]!.fromAt);
+      expect(rows[0]!.setBy?.fullName).toBeTruthy();
+
+      // Vacant: the last row has no holder; the zone has no holderSince.
+      await change(z.id, { userId: null }).expect(200);
+      const vacant = (await as(d).get(`/field-zones/${z.id}`).expect(200)).body as ZoneDto;
+      expect(vacant.holderSince).toBeNull();
+      const all = (await as(d).get(`/field-zones/${z.id}/holders`).expect(200))
+        .body as ZoneHolderHistoryDto[];
+      expect(all[0]!.holder).toBeNull();
+      expect(all).toHaveLength(3);
+
+      // The supervisor of another city does not see this zone's history; a seller never does.
+      await as(supB).get(`/field-zones/${z.id}/holders`).expect(404);
+      const seller = await member('SELLER', supA.id);
+      await as(seller).get(`/field-zones/${z.id}/holders`).expect(403);
+    });
+
+    it('does not show another company the history', async () => {
+      const z = await zone({ kind: 'CITY', communeCodes: [3121], responsibleUserId: null });
+      await as(other).get(`/field-zones/${z.id}/holders`).expect(404);
     });
   });
 

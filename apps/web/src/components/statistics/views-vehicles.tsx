@@ -16,8 +16,10 @@ import {
   type StatVehicleRowDto,
   VEHICLE_TARGET_METRICS,
   type VehicleTargetMetric,
+  carrierKindOf,
 } from '@erp/shared';
 import { KpiGrid } from '@/components/kpi/kpi-parts';
+import { PostLabel } from '@/components/posts/post-label';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -277,6 +279,19 @@ export function VehiclesView({ state }: { state: StatsState }) {
     return formatStat(c?.value ?? null, c?.unit ?? 'COUNT');
   };
   const drivers = (r: StatVehicleRowDto) => r.drivers.map((d) => d.fullName).join(', ');
+  // Phase 41c: the truck code leads and the driver now is small under it (the API's `label`
+  // and `holder`); the row with no truck keeps its own wording.
+  const truck = (r: StatVehicleRowDto) =>
+    r.vehicle && r.label ? (
+      <PostLabel
+        kind={carrierKindOf(r.vehicle)}
+        label={r.label}
+        holder={r.holder}
+        holders={r.holders}
+      />
+    ) : (
+      labels.vehicle(r.vehicle)
+    );
   return (
     <div className="space-y-4">
       <StatPanel
@@ -290,9 +305,7 @@ export function VehiclesView({ state }: { state: StatsState }) {
               {sorted.map((r) => (
                 <li key={r.vehicle?.id ?? '∅'} className="rounded-lg border p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="min-w-0 text-base font-medium break-words">
-                      {labels.vehicle(r.vehicle)}
-                    </p>
+                    <div className="min-w-0 text-base">{truck(r)}</div>
                     <Num className="font-semibold">{text(r, 'caTtc')}</Num>
                   </div>
                   <p className="truncate text-sm text-muted-foreground">
@@ -366,10 +379,10 @@ export function VehiclesView({ state }: { state: StatsState }) {
                   cells: [
                     r.link ? (
                       <Link key="v" href={r.link} className="underline-offset-4 hover:underline">
-                        {labels.vehicle(r.vehicle)}
+                        {truck(r)}
                       </Link>
                     ) : (
-                      labels.vehicle(r.vehicle)
+                      truck(r)
                     ),
                     r.vehicle?.type?.name ?? '—',
                     r.vehicle?.depot?.name ?? '—',

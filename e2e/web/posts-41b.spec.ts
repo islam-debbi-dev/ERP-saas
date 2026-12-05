@@ -91,7 +91,7 @@ async function open(s: Session, locale: Locale, path: string): Promise<Page> {
 
 /** What phase 41b changed: the switch, the labels, the person cards, the top cards, the rows. */
 const NEW_PARTS =
-  '[role="radiogroup"], [data-testid="carrier-label"], [data-testid="person-card"], [data-testid="top-card"], [data-testid="members-table"]';
+  '[role="radiogroup"], [data-testid="post-label"], [data-testid="person-card"], [data-testid="top-card"], [data-testid="members-table"]';
 
 /** Visible texts of the new parts under 14 px (not the charts' own axis text). */
 const smallText = (page: Page): Promise<string[]> =>

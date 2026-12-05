@@ -2,7 +2,8 @@
 
 import { MapPin, Truck, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { TargetsRowDto } from '@erp/shared';
+import { postLabels, Role, type TargetsRowDto, ZoneKind } from '@erp/shared';
+import { PostLabel } from '@/components/posts/post-label';
 import { carrierNote } from '@/lib/objectives';
 import { cn } from '@/lib/utils';
 
@@ -28,5 +29,35 @@ export function CarrierNote({ row, className }: { row: TargetsRowDto; className?
         {note.label === null ? t(note.key) : t(note.key, { label: note.label })}
       </span>
     </span>
+  );
+}
+
+/**
+ * Phase 41c: a grid line whose targets sit on a truck or a post leads with it (the truck
+ * code, or the post in the screen language) and names the person small under it; a line
+ * with no truck or post keeps the person's name. The post's kind follows the person's role,
+ * the rule the API uses to pick it (`target-carriers.ts`).
+ */
+export function RowHead({ row, className }: { row: TargetsRowDto; className?: string }) {
+  const on = row.on;
+  if (!on) {
+    return (
+      <span dir="auto" className={cn('block break-words font-medium', className)}>
+        {row.fullName}
+      </span>
+    );
+  }
+  const labels =
+    on.kind === 'ZONE'
+      ? postLabels(row.role === Role.AREA_MANAGER ? ZoneKind.AREA : ZoneKind.CITY, on.label)
+      : null;
+  return (
+    <PostLabel
+      kind={on.kind === 'VEHICLE' ? 'vehicle' : 'post'}
+      label={labels?.fr ?? on.label}
+      labels={labels}
+      holder={row.fullName}
+      className={className}
+    />
   );
 }

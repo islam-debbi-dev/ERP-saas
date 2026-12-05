@@ -5,9 +5,11 @@ import { useTranslations } from 'next-intl';
 import { Feature, Role } from '@erp/shared';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
+import { WilayaFilter } from '@/components/wilaya/wilaya-filter';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useOrderPages } from '@/lib/tournees';
+import { useWilayaFilter } from '@/lib/wilaya-filter';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { LivreurDay } from './livreur-day';
 import { OrderCards } from './orders-list';
@@ -31,12 +33,18 @@ function Deliveries() {
   const errorMessage = useErrorMessage();
   const me = useAuth().state.user?.id ?? '';
   // The API already limits a livreur to his orders; the filter also fits a seller.
-  const pages = useOrderPages({ status: 'CONFIRMED', livreurId: me });
+  const wilayaFilter = useWilayaFilter();
+  const pages = useOrderPages({
+    status: 'CONFIRMED',
+    livreurId: me,
+    wilayaCodes: wilayaFilter.codes,
+  });
   const items = pages.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
     <>
       <PageHeader title={t('deliveriesTitle')} description={t('deliveriesSubtitle')} />
+      <WilayaFilter filter={wilayaFilter} meaning={t('wilayaMeaningDeliveries')} />
       <OrderCards
         items={items}
         pending={pages.isPending}

@@ -1061,5 +1061,19 @@
     "targets_changed": "Someone else saved these targets. They were reloaded: make your changes again.",
     "targets_not_in_grid": "This member is not in your targets grid for this month.",
     "targets_none": "No target"
+  },
+  "post": {
+    "vacant": "Vacant post",
+    "no_driver": "No driver",
+    "by_carrier": "By truck and post",
+    "by_person": "By person",
+    "switch_help": "Choose what the cards show: the truck or post, or the person.",
+    "top_trucks": "Top trucks",
+    "top_supervisor_posts": "Top supervisor posts",
+    "top_help": "Ranked by % of the objective, then by revenue.",
+    "holds_title": "Current post and truck",
+    "holds_post_city": "Supervisor post",
+    "holds_post_area": "Area manager post",
+    "holds_truck": "Truck"
   }
 }

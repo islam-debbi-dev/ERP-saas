@@ -6,6 +6,7 @@ type TitleKey =
   | 'memberPage.title'
   | 'withoutCommune.title'
   | 'vehicles.title'
+  | 'vehicleDetail.title'
   | 'vehicleTypes.title'
   | 'workCalendar.title'
   | 'objectives.title'

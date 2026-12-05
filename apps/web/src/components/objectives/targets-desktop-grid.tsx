@@ -13,7 +13,7 @@ import {
   visibleColumns,
 } from '@/lib/objectives';
 import { cn } from '@/lib/utils';
-import { CarrierNote } from './carrier-note';
+import { CarrierNote, RowHead } from './carrier-note';
 import { FIGURE_LABEL, FIGURE_UNIT, FigureInput, type GridState, Remaining } from './figure-inputs';
 
 /** The SVP sheet: one row per member, the total and the families (open them for products). */
@@ -163,9 +163,7 @@ export function TargetsDesktopGrid({ grid, state }: { grid: TargetsGridDto; stat
                 ) : null}
                 <tr className="border-b" data-testid={`row-${rk}`}>
                   <th scope="row" className={cn(sticky, 'p-3 text-start align-top font-medium')}>
-                    <span className="block max-w-56 truncate" title={r.fullName}>
-                      {r.fullName}
-                    </span>
+                    <RowHead row={r} className="max-w-56" />
                     <span className="block text-sm font-normal text-muted-foreground">
                       {r.team ? t('team') : tRoles(r.role)}
                     </span>

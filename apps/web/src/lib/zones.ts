@@ -11,11 +11,14 @@ import {
   OFFICE_ROLES,
   type UpdateZoneInput,
   type ZoneDto,
+  type ZoneHolderChangeDto,
+  type ZoneHolderHistoryDto,
 } from '@erp/shared';
 import { api, ApiError } from './api-client';
 import { useAuth } from './auth';
 import { clientKeys } from './clients';
 import { communeDisplay, type CommunesModule } from './locations';
+import { wilayaParam, withWilayas } from './wilaya-query';
 
 /** Field zones, seller zone assignments and clients without a commune (phase 40b). */
 export const zoneKeys = {
@@ -27,11 +30,53 @@ export const zoneKeys = {
 export const leadsOrOffice = (role: Role | undefined): boolean =>
   !!role && OFFICE_ROLES.includes(role);
 
-export function useZones(enabled = true) {
+/** Zones; `wilayaCodes` (phase 41c): the zones that cover one of these wilayas. */
+export function useZones(enabled = true, wilayaCodes: readonly number[] = []) {
+  const wilayas = wilayaParam(wilayaCodes);
   return useQuery({
-    queryKey: zoneKeys.all,
-    queryFn: ({ signal }) => api.request<ZoneDto[]>('/field-zones', { signal }),
+    queryKey: wilayas ? [...zoneKeys.all, 'wilayas', wilayas] : zoneKeys.all,
+    queryFn: ({ signal }) =>
+      api.request<ZoneDto[]>(withWilayas('/field-zones', wilayaCodes), { signal }),
     enabled,
+  });
+}
+
+/** The holdings of a post, newest first (phase 41c). */
+export function useZoneHolders(zoneId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...zoneKeys.all, zoneId, 'holders'] as const,
+    queryFn: ({ signal }) =>
+      api.request<ZoneHolderHistoryDto[]>(`/field-zones/${zoneId}/holders`, { signal }),
+    enabled,
+  });
+}
+
+/**
+ * Change who holds a post (`POST /field-zones/:id/holder`, phase 41a). The caller passes one
+ * idempotency key per opening of the form, so a retried submit is a replay. The change moves the
+ * team, so users and sellers are read again too.
+ */
+export function useChangeZoneHolder(zoneId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      userId,
+      reason,
+      idempotencyKey,
+    }: {
+      userId: string | null;
+      reason: string | null;
+      idempotencyKey: string;
+    }) =>
+      api.request<ZoneHolderChangeDto>(`/field-zones/${zoneId}/holder`, {
+        method: 'POST',
+        body: { userId, reason },
+        idempotencyKey,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: zoneKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
   });
 }
 

@@ -153,7 +153,7 @@ describe.each(['fr', 'ar'] as const)('PersonCard (%s)', (locale) => {
     expect(text(within(el).getByTestId('person-name'))).toBe(
       locale === 'ar' ? 'مشرف · المسيلة' : "Superviseur · M'Sila",
     );
-    expect(text(within(el).getByTestId('person-holder'))).toBe(LOCALES[locale].stats.vacantPost);
+    expect(text(within(el).getByTestId('person-holder'))).toBe(LOCALES[locale].posts.vacant);
   });
 
   it('says it in words when nobody is in his univers, never "3 / 0"', () => {

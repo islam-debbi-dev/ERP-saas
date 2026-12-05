@@ -10,6 +10,7 @@ import {
   type RouteDto,
   type UpdateVehicleTypeInput,
   type VehicleAssignmentPage,
+  type VehicleMonthsDto,
   type VehicleTypeDto,
   type WarehouseDto,
   WarehouseType,
@@ -21,6 +22,7 @@ import { useAuth, useFeature } from './auth';
 import { useSellers } from './sales-force';
 import { stockKeys, useWarehouses } from './stock';
 import { tourneeKeys, useDeliverers } from './tournees';
+import { wilayaParam, withWilayas } from './wilaya-query';
 
 export const vehicleKeys = {
   types: ['vehicle-types'] as const,
@@ -71,8 +73,22 @@ export function useArchiveVehicleType() {
 }
 
 /** The live trucks the user sees, from the dépôts list every screen already shares. */
-export function useVehicles(): { data: WarehouseDto[] | undefined; isPending: boolean } {
+export function useVehicles(wilayaCodes: readonly number[] = []): {
+  data: WarehouseDto[] | undefined;
+  isPending: boolean;
+} {
   const warehouses = useWarehouses();
+  const wilayas = wilayaParam(wilayaCodes);
+  const enabled = useFeature(Feature.WAREHOUSES);
+  // The wilaya filter (phase 41c) asks the API: the trucks whose wilaya is one of these.
+  const filtered = useQuery({
+    queryKey: [...stockKeys.warehouses, 'vehicles', wilayas],
+    queryFn: ({ signal }) =>
+      api.request<WarehouseDto[]>(withWilayas('/warehouses?type=VEHICLE', wilayaCodes), { signal }),
+    enabled: enabled && wilayas !== '',
+    staleTime: 60_000,
+  });
+  if (wilayas !== '') return { data: filtered.data, isPending: filtered.isPending };
   return {
     data: warehouses.data?.filter((w) => w.type === WarehouseType.VEHICLE),
     isPending: warehouses.isPending,
@@ -187,4 +203,17 @@ export function useConvertAllRoutes() {
       idempotencyKey: crypto.randomUUID(),
     }),
   );
+}
+
+/** The 12 months of one truck (phase 41c): `GET /stats/distribution/vehicles/:id/months`. */
+export function useVehicleMonths(vehicleId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...vehicleKeys.history(vehicleId), 'months'] as const,
+    queryFn: ({ signal }) =>
+      api.request<VehicleMonthsDto>(`/stats/distribution/vehicles/${vehicleId}/months`, {
+        signal,
+      }),
+    enabled,
+    staleTime: 60_000,
+  });
 }

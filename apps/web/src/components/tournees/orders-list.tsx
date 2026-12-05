@@ -21,12 +21,14 @@ import { Amount } from '@/components/shared/amount';
 import { EmptyState } from '@/components/shared/empty-state';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
+import { WilayaFilter } from '@/components/wilaya/wilaya-filter';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { useOrderPages, useToAssignCount } from '@/lib/tournees';
+import { useWilayaFilter } from '@/lib/wilaya-filter';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { cn } from '@/lib/utils';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -65,8 +67,12 @@ function Orders() {
   const toAssignCount = useToAssignCount(planner);
   const showToAssign = (on: boolean) =>
     router.replace(on ? '/commandes?aAssigner=1' : '/commandes', { scroll: false });
+  const wilayaFilter = useWilayaFilter();
+  const wilayaCodes = wilayaFilter.codes;
   const pages = useOrderPages(
-    toAssign ? { toAssign } : { status, deliveryVehicleId: deliveryVehicleId || undefined },
+    toAssign
+      ? { toAssign, wilayaCodes }
+      : { status, deliveryVehicleId: deliveryVehicleId || undefined, wilayaCodes },
   );
 
   const create = useMutation({
@@ -103,6 +109,8 @@ function Orders() {
           ) : null
         }
       />
+
+      <WilayaFilter filter={wilayaFilter} meaning={t('wilayaMeaning')} />
 
       <StatusFilter
         value={toAssign ? null : status}

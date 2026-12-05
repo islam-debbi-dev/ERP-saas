@@ -21,6 +21,7 @@ import {
 } from '@erp/shared';
 import { api } from './api-client';
 import { useFeature } from './auth';
+import { wilayaParam, wilayaQuery } from './wilaya-query';
 
 /** Objectifs SVP (phase 40e): the targets grid and the figures against it. */
 export const objectiveKeys = {
@@ -52,12 +53,12 @@ export function useObjectives(
   wilayaCodes?: readonly number[],
 ) {
   const on = useFeature(Feature.DISTRIBUTION_STATS);
-  const wilayas = (wilayaCodes ?? []).join(',');
+  const wilayas = wilayaParam(wilayaCodes);
   return useQuery({
     queryKey: [...objectiveKeys.figures(period, scope ?? 'default', id), by, wilayas],
     queryFn: ({ signal }) =>
       api.request<ObjectivesDto>(
-        `/stats/objectives?period=${period}${scope ? `&scope=${scope}` : ''}${id ? `&id=${id}` : ''}${by === 'person' ? '&by=person' : ''}${wilayas ? `&wilayaCodes=${wilayas}` : ''}`,
+        `/stats/objectives?period=${period}${scope ? `&scope=${scope}` : ''}${id ? `&id=${id}` : ''}${by === 'person' ? '&by=person' : ''}${wilayas ? `&${wilayaQuery(wilayaCodes)}` : ''}`,
         { signal },
       ),
     enabled: on && MONTH.test(period),

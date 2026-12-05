@@ -14,6 +14,7 @@ import {
 } from '@erp/shared';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
+import { WilayaFilter } from '@/components/wilaya/wilaya-filter';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -38,6 +39,7 @@ import {
 } from '@/lib/client-map';
 import { useSectors, useSellers } from '@/lib/sales-force';
 import { useErrorMessage } from '@/lib/use-error-message';
+import { useWilayaFilter } from '@/lib/wilaya-filter';
 import { AddToRouteDialog } from './add-to-route-dialog';
 import { ClientsMap, MapLegend } from './clients-map-lazy';
 import { NearbySheet } from './nearby-sheet';
@@ -81,8 +83,11 @@ function Screen() {
   const [f, setF] = useState<FilterState>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const search = useDebouncedValue(f.search.trim(), 300);
+  const wilayaFilter = useWilayaFilter();
+  const wilayaCodes = wilayaFilter.codes;
   const filters: ClientMapFilters = useMemo(
     () => ({
+      wilayaCodes,
       search,
       sectorId: f.sectorId,
       assignedSellerId: f.sellerId,
@@ -90,7 +95,7 @@ function Screen() {
       overLimit: f.overLimit,
       includeInactive: f.includeInactive,
     }),
-    [search, f.sectorId, f.sellerId, f.hasDebt, f.overLimit, f.includeInactive],
+    [wilayaCodes, search, f.sectorId, f.sellerId, f.hasDebt, f.overLimit, f.includeInactive],
   );
   const filterKey = JSON.stringify(filters);
 
@@ -188,6 +193,8 @@ function Screen() {
           <AlertDescription>{errorMessage(map.error)}</AlertDescription>
         </Alert>
       ) : null}
+
+      <WilayaFilter filter={wilayaFilter} meaning={t('wilayaMeaning')} />
 
       <div className="grid gap-4 md:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className="hidden space-y-4 md:block" aria-label={t('filters')}>

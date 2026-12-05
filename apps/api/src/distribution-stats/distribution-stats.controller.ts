@@ -5,6 +5,8 @@ import {
   Header,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
   Post,
   Put,
   Query,
@@ -31,6 +33,9 @@ import {
   type StatsMyVehicleDto,
   type StatsOverviewDto,
   type StatsTimelineDto,
+  type VehicleMonthsDto,
+  type VehicleMonthsQuery,
+  vehicleMonthsQuerySchema,
   type StatsTimelineQuery,
   statsTimelineQuerySchema,
   type StatsVehicleDayDto,
@@ -118,6 +123,17 @@ export class DistributionStatsController {
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<StatsVisitsDto> {
     return this.stats.visits(query, user);
+  }
+
+  /** The truck page's statistics tab (phase 41c): 12 months of one truck. */
+  @Get('vehicles/:id/months')
+  @Header('Cache-Control', CACHE)
+  vehicleMonths(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query(new ZodValidationPipe(vehicleMonthsQuerySchema)) query: VehicleMonthsQuery,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<VehicleMonthsDto> {
+    return this.stats.vehicleMonths(id, query, user);
   }
 
   @Get('vehicle-day')

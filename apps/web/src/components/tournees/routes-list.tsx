@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChartColumn, HandCoins, Loader2, MapPinned, Plus, Truck, UserRound } from 'lucide-react';
+import { ChartColumn, HandCoins, Loader2, MapPinned, Plus, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -13,10 +13,12 @@ import {
   type RouteDto,
   type RouteVehicleDto,
   OFFICE_ROLES,
+  carrierKindOf,
 } from '@erp/shared';
 import { EmptyState } from '@/components/shared/empty-state';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
+import { WilayaFilter } from '@/components/wilaya/wilaya-filter';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,12 +45,14 @@ import {
   ResponsiveDialogTitle,
 } from '@/components/ui/responsive-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { PostLabel } from '@/components/posts/post-label';
 import { DriverDialog, type DriverTarget } from '@/components/vehicles/driver-dialog';
-import { isolateLtr, VehicleCode } from '@/components/vehicles/vehicle-code';
+import { isolateLtr } from '@/components/vehicles/vehicle-code';
 import { api } from '@/lib/api-client';
 import { useAuth, useFeature } from '@/lib/auth';
 import { useSellers } from '@/lib/sales-force';
 import { tourneeKeys, useRoutes } from '@/lib/tournees';
+import { useWilayaFilter } from '@/lib/wilaya-filter';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { useIdempotencyKey } from '@/lib/use-idempotency-key';
 import { useConvertAllRoutes, useConvertRoute, useVehicles } from '@/lib/vehicles';
@@ -74,7 +78,8 @@ function Routes() {
   const errorMessage = useErrorMessage();
   const role = useAuth().state.user?.role;
   const planner = !!role && OFFICE_ROLES.includes(role);
-  const routes = useRoutes();
+  const wilayaFilter = useWilayaFilter();
+  const routes = useRoutes(wilayaFilter.codes);
   const vehicles = useVehicles();
   const convert = useConvertRoute();
   const convertAll = useConvertAllRoutes();
@@ -118,6 +123,8 @@ function Routes() {
           { label: t('reportTitle'), icon: ChartColumn, href: '/tournees/rapports' },
         ]}
       />
+
+      <WilayaFilter filter={wilayaFilter} meaning={t('wilayaMeaning')} />
 
       {planner && convertible.length > 0 ? (
         <div
@@ -183,30 +190,19 @@ function Routes() {
             <Card key={vehicle.id} className="gap-0 p-0" data-testid="vehicle-routes">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b bg-muted/40 px-4 py-3">
                 <div className="min-w-0">
-                  <h2 className="flex min-w-0 items-baseline gap-2 text-base font-semibold">
-                    <Truck
-                      className="size-4 shrink-0 self-center text-muted-foreground"
-                      aria-hidden
+                  <h2 className="flex min-w-0 items-start gap-2 text-base">
+                    <Truck className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <PostLabel
+                      kind={carrierKindOf(vehicle)}
+                      label={vehicle.code ?? vehicle.name}
+                      holder={vehicle.driver?.fullName ?? null}
+                      noHolderText={tv('noDriver')}
+                      holderTestId="route-driver"
                     />
-                    {vehicle.code ? <VehicleCode code={vehicle.code} className="shrink-0" /> : null}
-                    <span
-                      className={
-                        vehicle.code
-                          ? 'truncate text-sm font-normal text-muted-foreground'
-                          : 'truncate'
-                      }
-                    >
-                      {vehicle.name}
-                    </span>
                   </h2>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-sm">
-                    <UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                    <span className="truncate" data-testid="route-driver">
-                      {vehicle.driver?.fullName ?? (
-                        <span className="text-muted-foreground">{tv('noDriver')}</span>
-                      )}
-                    </span>
-                  </p>
+                  {vehicle.code ? (
+                    <p className="ms-6 break-words text-sm text-muted-foreground">{vehicle.name}</p>
+                  ) : null}
                 </div>
                 {planner ? (
                   <Button

@@ -20,6 +20,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { ErrorState } from '@/components/shared/error-state';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
+import { WilayaFilter } from '@/components/wilaya/wilaya-filter';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api-client';
@@ -27,6 +28,7 @@ import { useHasDistributionStats } from '@/lib/distribution-stats';
 import { currentMonth } from '@/lib/incentives';
 import { kpiQueryString, kpiText, useKpiPage } from '@/lib/kpi';
 import { useUrlFilters } from '@/lib/url-filters';
+import { useWilayaFilter } from '@/lib/wilaya-filter';
 import { KpiBreakdowns } from './kpi-breakdowns';
 import { KpiCard } from './kpi-card';
 import { MonthPicker, NoTargets } from './month-picker';
@@ -73,9 +75,15 @@ function Page({ measure }: { measure: KpiMeasure }) {
   const t = useTranslations('kpi');
   const [url, setUrl] = useUrlFilters(URL_FILTERS);
   const period = url.period || currentMonth();
+  const wilayaFilter = useWilayaFilter();
   const query = useKpiPage(
     measure,
-    kpiQueryString({ period, scope: url.scope as ObjectiveScope | '', id: url.id }),
+    kpiQueryString({
+      period,
+      scope: url.scope as ObjectiveScope | '',
+      id: url.id,
+      wilayaCodes: wilayaFilter.codes,
+    }),
   );
   const { data, error } = query;
   if (error instanceof ApiError && error.status === 403) {
@@ -117,6 +125,7 @@ function Page({ measure }: { measure: KpiMeasure }) {
         actions={<BackButton />}
       />
       <MonthPicker period={period} onChange={(p) => setUrl({ period: p })} />
+      <WilayaFilter filter={wilayaFilter} meaning={t('wilayaMeaning')} />
       {body}
     </>
   );

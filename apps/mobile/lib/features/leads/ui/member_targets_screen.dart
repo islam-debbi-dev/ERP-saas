@@ -18,6 +18,7 @@ import '../logic/action_logic.dart';
 import '../logic/lead_logic.dart';
 import 'action_widgets.dart';
 import 'lead_widgets.dart';
+import 'post_label.dart';
 
 /// The targets of one member for a month (phase 40e grid, the same API and
 /// rules as the web): first the totals (CA TTC in DA, caisses, Nb BL), then
@@ -210,7 +211,17 @@ class _MemberTargetsScreenState extends State<MemberTargetsScreen> {
           ),
           children: [
             if (row != null) ...[
-              Text(row.fullName, style: AppTextStyles.h2),
+              if (row.on != null)
+                // Phase 41c: the line is the truck's or the post's; the
+                // person who holds it is the small line.
+                PostLabel(
+                  key: const Key('targets-carrier'),
+                  carrier: row.on!,
+                  holder: row.fullName,
+                  titleStyle: AppTextStyles.h2,
+                )
+              else
+                Text(row.fullName, style: AppTextStyles.h2),
               Text(
                 context.tr('roles.${row.role}'),
                 style: AppTextStyles.body.copyWith(color: context.textMuted),

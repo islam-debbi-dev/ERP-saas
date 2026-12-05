@@ -565,6 +565,13 @@ describe('statistics by post (phase 41b)', () => {
       }
       expect(posts.map((p) => p.id)).toEqual([msila.id, batna.id]);
       expect(posts[0]).toMatchObject({ objectif: '500.00', percent: '71.4' });
+      // Phase 41c: a post carries its label in the three languages (the French one is `label`).
+      for (const row of posts) {
+        expect(row.labels?.fr).toBe(row.label);
+        expect(row.labels?.ar).toMatch(/^مشرف · /);
+        expect(row.labels?.en).toMatch(/^Supervisor · /);
+      }
+      expect(trucks.every((x) => x.labels === undefined)).toBe(true);
       // Only the chef de zone gets the posts.
       const sup = (await as(supNew).get(`/dashboard?period=month&date=${DAY_20}`).expect(200))
         .body as DashboardDto;

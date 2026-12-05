@@ -731,6 +731,16 @@ export function previousMonthStart(periodStart: string): string {
   return `${p.y}-${pad(p.m)}-01`;
 }
 
+/**
+ * The `count` months ending with the month of `day`, oldest first, as first days
+ * (`YYYY-MM-01`): the truck page's 12 months (phase 41c).
+ */
+export function lastMonthStarts(day: string, count: number): string[] {
+  const out = [monthStart(day)];
+  while (out.length < count) out.unshift(previousMonthStart(out[0]!));
+  return out;
+}
+
 // ---------------------------------------------------------------- posts (phase 41b)
 
 /** The kind of a post's zone, as the labels name it. */

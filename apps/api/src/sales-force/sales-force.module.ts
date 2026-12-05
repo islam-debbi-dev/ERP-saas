@@ -6,7 +6,11 @@ import { ScopeService } from './scope.service';
 import { SectorsController } from './sectors.controller';
 import { SectorsService } from './sectors.service';
 import { SellerZonesService } from './seller-zones.service';
-import { FieldZonesController, SellerZonesController } from './zones.controllers';
+import {
+  FieldZonesController,
+  SellerZonesController,
+  WilayasController,
+} from './zones.controllers';
 import { ZoneHoldersService } from './zone-holders.service';
 import { ZonesService } from './zones.service';
 
@@ -16,7 +20,7 @@ import { ZonesService } from './zones.service';
  */
 @Module({
   imports: [BillingModule, ClockModule],
-  controllers: [SectorsController, FieldZonesController, SellerZonesController],
+  controllers: [SectorsController, FieldZonesController, SellerZonesController, WilayasController],
   providers: [
     ScopeService,
     SectorsService,

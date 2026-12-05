@@ -22,7 +22,13 @@ const EARTH_RADIUS_M = 6_371_008.8;
 
 type Filters = Pick<
   ClientMapQuery,
-  'search' | 'sectorId' | 'assignedSellerId' | 'hasDebt' | 'overLimit' | 'includeInactive'
+  | 'search'
+  | 'sectorId'
+  | 'assignedSellerId'
+  | 'hasDebt'
+  | 'overLimit'
+  | 'includeInactive'
+  | 'wilayaCodes'
 >;
 
 interface PointRow {
@@ -149,6 +155,7 @@ export class ClientMapService {
     ];
     if (!q.includeInactive) f.push(Prisma.sql`c.active`);
     if (q.sectorId) f.push(Prisma.sql`c."sectorId" = ${q.sectorId}::uuid`);
+    if (q.wilayaCodes?.length) f.push(Prisma.sql`c."wilayaCode" = ANY(${q.wilayaCodes}::int[])`);
     if (q.assignedSellerId) f.push(Prisma.sql`c."assignedSellerId" = ${q.assignedSellerId}::uuid`);
     const search = q.search?.trim();
     if (search) {

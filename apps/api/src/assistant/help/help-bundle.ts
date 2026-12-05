@@ -642,6 +642,7 @@ export const WEB_ROUTES: readonly string[] = [
   "/stock/transferts",
   "/stock/transferts/[id]",
   "/stock/vehicules",
+  "/stock/vehicules/[id]",
   "/support",
   "/tableau-de-bord",
   "/tournees",

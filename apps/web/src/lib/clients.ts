@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { type ClientDto, type ClientPage, type ClientStatementDto, money, Role } from '@erp/shared';
 import { api } from './api-client';
 import { useAuth } from './auth';
+import { appendWilayas } from './wilaya-query';
 
 export interface ClientFilters {
   search: string;
@@ -16,6 +17,8 @@ export interface ClientFilters {
   hasLocation?: boolean;
   /** Who owes the most first (the dashboard's crédit card, phase 33). */
   sort?: 'balance_desc';
+  /** Phase 41c, the wilaya filter: clients of these wilayas; omitted or empty = all. */
+  wilayaCodes?: readonly number[];
 }
 
 export const clientKeys = {
@@ -39,6 +42,7 @@ export function useClientPages(filters: ClientFilters) {
       if (filters.assignedSellerId) params.set('assignedSellerId', filters.assignedSellerId);
       if (filters.hasLocation !== undefined) params.set('hasLocation', String(filters.hasLocation));
       if (filters.sort) params.set('sort', filters.sort);
+      appendWilayas(params, filters.wilayaCodes);
       if (pageParam) params.set('cursor', pageParam);
       return api.request<ClientPage>(`/clients?${params.toString()}`, { signal });
     },

@@ -8,7 +8,7 @@ import {
   type WarehouseType as WarehouseTypeValue,
 } from '../enums';
 import { WILAYA_MAX, WILAYA_MIN } from '../wilayas';
-import { normalizeDecimal, quantityString } from './common';
+import { normalizeDecimal, quantityString, wilayaCodesQuery } from './common';
 import { type StockWarning } from './stock';
 import { VEHICLE_ONLY_FIELDS, vehicleIdentityFields, type VehicleTypeRef } from './vehicles';
 
@@ -69,6 +69,8 @@ export const warehouseListQuerySchema = z.object({
   type: z.enum([WarehouseType.MAIN, WarehouseType.SECONDARY, WarehouseType.VEHICLE]).optional(),
   vehicleTypeId: id.optional(),
   wilayaCode: z.coerce.number().int().min(WILAYA_MIN).max(WILAYA_MAX).optional(),
+  /** Phase 41c: the trucks of any of these wilayas (the wilaya filter); empty = no filter. */
+  wilayaCodes: wilayaCodesQuery,
   /** Trucks of this dépôt. */
   parentWarehouseId: id.optional(),
   /** On the code, the name and the plate. */

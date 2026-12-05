@@ -5,6 +5,7 @@ import {
   addDays,
   algiersDay,
   comparisonRange,
+  lastMonthStarts,
   type DayRange,
   type DistributionStatsQuery,
   ErrorCode,
@@ -51,18 +52,22 @@ import {
   toMoneyString,
   trendPercent,
   type VehicleActivity,
+  VEHICLE_MONTHS_COUNT,
+  type VehicleMonthDto,
+  type VehicleMonthsDto,
+  type VehicleMonthsQuery,
   type VehicleTargetMetric,
   WarehouseType,
 } from '@erp/shared';
 import { type CurrentUserInfo } from '../auth/auth.types';
 import { can } from '../auth/permissions';
 import { ClockService } from '../clock/clock.service';
-import { algiersRange } from '../common/algiers';
+import { algiersMidnight, algiersRange } from '../common/algiers';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { fromIsoDate } from '../sales/sale.mapper';
+import { fromIsoDate, toIsoDate } from '../sales/sale.mapper';
 import { VehiclesService } from '../stock/vehicles.service';
 import { type EngineDimension, type FactCtx, vehicleOfSql } from './registry';
 import { statLabels } from './stats-labels';
@@ -777,6 +782,102 @@ export class DistributionStatsService {
       days,
       rows,
       maxCaTtc: toMoneyString(max),
+    };
+  }
+
+  // ---------------------------------------------------------------- a truck over 12 months
+
+  /**
+   * The truck page's statistics tab (phase 41c): CA, caisses, visits and the % of its target
+   * for each of the 12 months ending with `query.to`, in ONE engine run grouped by month and
+   * filtered on the truck (no second engine), and who drove it over the whole window. A
+   * truck outside the user's reach is not there, as everywhere else (phase 24).
+   */
+  async vehicleMonths(
+    vehicleId: string,
+    query: VehicleMonthsQuery,
+    user: CurrentUserInfo,
+  ): Promise<VehicleMonthsDto> {
+    const reach = await this.scopes.reach(user);
+    const finance = can(user, Permission.REPORTS_FINANCE);
+    const vehicle = await this.prisma.db.warehouse.findFirst({
+      where: {
+        id: vehicleId,
+        type: WarehouseType.VEHICLE,
+        ...(reach.warehouseIds ? { AND: [{ id: { in: reach.warehouseIds } }] } : {}),
+      },
+      select: VEHICLE_SELECT,
+    });
+    if (!vehicle) throw new AppException(ErrorCode.WAREHOUSE_NOT_FOUND, 'Vehicle not found');
+    const months = lastMonthStarts(
+      query.to ?? monthStart(algiersDay(this.clock.now())),
+      VEHICLE_MONTHS_COUNT,
+    );
+    const range: DayRange = { from: months[0]!, to: monthRange(months.at(-1)!).to };
+    const measures: StatMeasure[] = ['caTtc', 'caisses', 'visitsDone'];
+    const [result, targets, spans] = await Promise.all([
+      this.engine.run({
+        range,
+        measures,
+        sets: [['month']],
+        filters: { vehicleIds: [vehicleId] },
+        reach,
+        finance,
+      }),
+      this.prisma.db.salesTarget.findMany({
+        where: {
+          vehicleId,
+          scopeKey: '',
+          metric: { in: ['CA_TTC', 'CAISSES'] },
+          periodStart: { in: months.map((m) => fromIsoDate(m)) },
+        },
+        select: { periodStart: true, metric: true, targetValue: true },
+      }),
+      vehicleHolders(
+        this.prisma.db,
+        [vehicleId],
+        algiersMidnight(range.from),
+        algiersMidnight(addDays(range.to, 1)),
+      ),
+    ]);
+    const perMonth = new Map(result.sets[0]!.map((r) => [r.keys[0], r.cells]));
+    const target = (month: string, metric: 'CA_TTC' | 'CAISSES') =>
+      targets.find((t) => toIsoDate(t.periodStart) === month && t.metric === metric)?.targetValue;
+    let estimated = false;
+    const rows = months.map((month): VehicleMonthDto => {
+      const cells = perMonth.get(month) ?? result.blank;
+      const cell = (m: StatMeasure): StatCell => cellOf(cells, m) ?? cellOf(result.blank, m)!;
+      if (measures.some((m) => cell(m).estimated)) estimated = true;
+      const metric = target(month, 'CA_TTC')
+        ? 'CA_TTC'
+        : target(month, 'CAISSES')
+          ? 'CAISSES'
+          : null;
+      let objective: VehicleMonthDto['objective'] = null;
+      if (metric) {
+        const goal = target(month, metric)!.toString();
+        const figure = cell(metric === 'CA_TTC' ? 'caTtc' : 'caisses').value ?? '0';
+        const achieved = metric === 'CA_TTC' ? toMoneyString(figure) : money(figure).toFixed(3);
+        objective = {
+          metric,
+          target: metric === 'CA_TTC' ? toMoneyString(goal) : money(goal).toFixed(3),
+          achieved,
+          pct: achievementPercent(achieved, goal),
+        };
+      }
+      return {
+        month,
+        caTtc: cell('caTtc'),
+        caisses: cell('caisses'),
+        visitsDone: cell('visitsDone'),
+        objective,
+      };
+    });
+    return {
+      vehicle: toVehicleRef(vehicle),
+      months: rows,
+      drivers: toHolderDtos(spans.get(vehicleId)),
+      estimated,
     };
   }
 
