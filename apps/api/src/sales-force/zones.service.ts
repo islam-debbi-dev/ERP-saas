@@ -121,7 +121,8 @@ export class ZonesService {
     if (!zone) throw notFound();
     const rows = await this.prisma.db.zoneResponsibleAssignment.findMany({
       where: { zoneId: id },
-      orderBy: { createdAt: 'asc' },
+      // By start, then by write order: a backdated row never gets a `toAt` before its `fromAt`.
+      orderBy: [{ fromAt: 'asc' }, { createdAt: 'asc' }],
       include: {
         user: { select: { id: true, fullName: true } },
         setter: { select: { id: true, fullName: true } },
