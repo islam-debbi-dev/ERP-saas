@@ -39,6 +39,8 @@ import { currentMonth, incentiveKeys, monthShift, usePlans, useRuns } from '@/li
 import { useErrorMessage } from '@/lib/use-error-message';
 
 /** Objectifs & primes (phase 18): plans, month-end runs, and the way to the targets grid. */
+// Person first on purpose (phase 41c): bonuses are paid to people, so the primes screens and
+// payroll lines stay by person while the statistics lead with trucks and posts (docs/domain.md).
 export function IncentivesHome() {
   return (
     <FeatureGate feature={Feature.INCENTIVES}>

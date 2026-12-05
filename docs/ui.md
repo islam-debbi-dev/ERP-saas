@@ -39,8 +39,21 @@ Arabic (RTL) is the default language, so check every screen in `ar` first, then 
 | The main action of a form | `StickyActions` (fixed above the home indicator on a phone, a plain row from `md`). |
 | An amount | `<Amount value={…} />` (never `{formatDA(…)}` in JSX). |
 | A truck or a post (a row, a card, a header) | `<PostLabel kind label labels holder holders />` (`components/posts/post-label.tsx`, phase 41c). Big line: the post's label in the page language (`labels` from the API) or the truck code, always left to right and wrapping, never cut. Small muted line: the holder or driver. A post with no holder says "Poste vacant" in the amber warning colour. "Depuis le ..." of the holder is the tooltip of the small line, or a visible line with `showSince`. It takes the API fields as they are: no figure is computed in the web, and a person is not a post (the primes screen keeps the person first). Give a screen its own test ids with `mainTestId` / `holderTestId`. |
-| A wilaya filter | `<WilayaFilter filter meaning />` with `useWilayaFilter()` (`components/wilaya/wilaya-filter.tsx`, `lib/wilaya-filter.ts`, phase 41c). A searchable multi-select (bottom sheet on a phone) and one removable chip per wilaya; it shows only when the user may pick two wilayas or more, remembers the choice per user in `localStorage`, and gives the page `codes` to send as `wilayaCodes`. `meaning` is one line saying what a wilaya means on that page: give every page its own. |
+| A wilaya filter (web only: the app has no wilaya filter yet) | `<WilayaFilter filter meaning />` with `useWilayaFilter()` (`components/wilaya/wilaya-filter.tsx`, `lib/wilaya-filter.ts`, phase 41c). A searchable multi-select (bottom sheet on a phone) and one removable chip per wilaya; it shows only when the user may pick two wilayas or more, remembers the choice per user in `localStorage`, and gives the page `codes` to send as `wilayaCodes`. `meaning` is one line saying what a wilaya means on that page: give every page its own. |
 | Print | `PrintButton` / `usePrint`: a new tab on a computer, the share sheet or the downloads on a phone. |
+
+### What the wilaya filter means on each page (web only; the app has no wilaya filter yet)
+
+| Page | A wilaya means | API |
+|---|---|---|
+| `/statistiques`, KPI pages, `/objectifs/suivi`, lead homes | the truck's wilaya, or the wilayas of the most specific post frozen on the sale or visit | `wilayaCodes` on the stats queries |
+| `/zones` | zones that cover it whole or through one commune | `GET /field-zones?wilayaCodes=` |
+| `/stock/vehicules` | the truck's own wilaya | `GET /warehouses?wilayaCodes=` |
+| `/tournees` | the wilaya of the route's truck (a route with no truck is left out) | `GET /routes?wilayaCodes=` |
+| `/commandes`, `/livraisons` | the client's wilaya | `GET /orders?wilayaCodes=` |
+| `/clients`, `/clients/carte` | the client's wilaya | `GET /clients?wilayaCodes=`, `GET /clients/map?wilayaCodes=` |
+
+The same number can therefore select different rows on two pages (a Batna truck that serves Setif clients is on `/tournees` for 5 and on `/commandes` for 19). Every page says its own meaning in the line under the filter. While `/wilayas/mine` loads, the remembered wilayas apply; if it fails, the filter is hidden and lists load unfiltered.
 
 ## Tests (every phase that adds or changes a screen)
 

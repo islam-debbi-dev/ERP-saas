@@ -16,6 +16,8 @@ import type { Prisma } from '../generated/prisma/client';
 import type { PrismaService, Tx } from '../prisma/prisma.service';
 import type { Period } from './incentive-metrics.service';
 
+// Person first on purpose (phase 41c): bonuses are paid to people, so rules, runs and payroll
+// lines read by person (user), never by truck or post (docs/domain.md, "Objectifs & primes").
 export type Db = PrismaService['db'] | Tx;
 
 export const MANAGERS = [Role.OWNER, Role.MANAGER];
