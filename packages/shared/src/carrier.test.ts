@@ -12,11 +12,13 @@ describe('carrierHolderState', () => {
     expect(carrierHolderState('vehicle', undefined)).toBe('noDriver');
   });
 
-  it('a holder or a driver makes it held; a person row has no second line', () => {
+  it('a holder or a driver makes it held; a person row says nothing when nobody is on it', () => {
     expect(carrierHolderState('post', 'Karim')).toBe('held');
     expect(carrierHolderState('vehicle', 'Karim')).toBe('held');
     expect(carrierHolderState('person', null)).toBe('none');
-    expect(carrierHolderState('person', 'Karim')).toBe('none');
+    // A truck row drawn as plain text (KPI "code · name", a seller's route without a code)
+    // still shows who drives it.
+    expect(carrierHolderState('person', 'Karim')).toBe('held');
   });
 });
 

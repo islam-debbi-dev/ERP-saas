@@ -50,4 +50,13 @@ void main() {
       expect(carrier.holderState, expected);
     });
   }
+
+  test('a person row that names a holder shows it, as carrierHolderState', () {
+    const carrier = PostCarrier(
+      kind: 'person',
+      label: 'VAN-28',
+      holder: 'Karim',
+    );
+    expect(carrier.holderState, PostHolderState.held);
+  });
 }

@@ -73,10 +73,10 @@ class PostCarrier extends Equatable {
   /// One rule for "nobody on it", the same as `carrierHolderState` of
   /// `packages/shared` (a shared fixture tests both): a post with no holder is
   /// vacant, a truck with no driver has no driver (a truck is not a post), a
-  /// person row has no second line.
+  /// person row has no second line unless it names a holder.
   PostHolderState get holderState {
-    if (isPerson) return PostHolderState.none;
     if (holder != null && holder!.isNotEmpty) return PostHolderState.held;
+    if (isPerson) return PostHolderState.none;
     return isVehicle ? PostHolderState.noDriver : PostHolderState.vacant;
   }
 
