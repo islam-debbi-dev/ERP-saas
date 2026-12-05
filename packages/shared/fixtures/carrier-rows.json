@@ -1,0 +1,68 @@
+{
+  "about": "One carrier row of each kind, as the API sends it (ObjectiveRowCarrierDto). Read by the Vitest test of packages/shared and by the Dart test of apps/mobile (post_models.dart): a rename on one side fails both. `state` is carrierHolderState(kind, holder).",
+  "rows": [
+    {
+      "carrier": {
+        "kind": "person",
+        "id": "2150360f-c6af-4f14-bf71-2ddbdd7a33e0",
+        "label": "Karim Benali",
+        "labels": null,
+        "holder": null,
+        "holders": []
+      },
+      "state": "none"
+    },
+    {
+      "carrier": {
+        "kind": "vehicle",
+        "id": "0a1f1d3e-6a53-4c3b-9d1e-5b7d8f7c2a11",
+        "label": "CAM-SETIF-GROS-2027-0042",
+        "labels": null,
+        "holder": "Mohamed Larbi",
+        "holders": [{ "name": "Mohamed Larbi", "from": "2027-01-05", "to": null }]
+      },
+      "state": "held"
+    },
+    {
+      "carrier": {
+        "kind": "vehicle",
+        "id": "7c1b2d90-2f43-4d8e-8f57-0f4c3a6b9e22",
+        "label": "CAM-BATNA-0007",
+        "labels": null,
+        "holder": null,
+        "holders": []
+      },
+      "state": "noDriver"
+    },
+    {
+      "carrier": {
+        "kind": "post",
+        "id": "e4a9c0de-5b1f-4a47-9c38-1d2e3f4a5b33",
+        "label": "Superviseur Sétif ville",
+        "labels": {
+          "ar": "منصب المشرف سطيف المدينة",
+          "fr": "Superviseur Sétif ville",
+          "en": "Supervisor Setif city"
+        },
+        "holder": "Amine Boudiaf",
+        "holders": [{ "name": "Amine Boudiaf", "from": "2026-11-01", "to": null }]
+      },
+      "state": "held"
+    },
+    {
+      "carrier": {
+        "kind": "post",
+        "id": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d44",
+        "label": "Chef de zone Hodna",
+        "labels": {
+          "ar": "منصب رئيس منطقة الحضنة",
+          "fr": "Chef de zone Hodna",
+          "en": "Area manager Hodna"
+        },
+        "holder": null,
+        "holders": []
+      },
+      "state": "vacant"
+    }
+  ]
+}

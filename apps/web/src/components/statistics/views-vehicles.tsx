@@ -16,6 +16,7 @@ import {
   type StatVehicleRowDto,
   VEHICLE_TARGET_METRICS,
   type VehicleTargetMetric,
+  carrierKindOf,
 } from '@erp/shared';
 import { KpiGrid } from '@/components/kpi/kpi-parts';
 import { PostLabel } from '@/components/posts/post-label';
@@ -283,7 +284,7 @@ export function VehiclesView({ state }: { state: StatsState }) {
   const truck = (r: StatVehicleRowDto) =>
     r.vehicle && r.label ? (
       <PostLabel
-        kind={r.vehicle.code ? 'vehicle' : 'person'}
+        kind={carrierKindOf(r.vehicle)}
         label={r.label}
         holder={r.holder}
         holders={r.holders}

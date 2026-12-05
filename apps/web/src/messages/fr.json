@@ -4977,6 +4977,7 @@
   },
   "posts": {
     "vacant": "Poste vacant",
+    "noDriver": "Sans chauffeur",
     "since": "Depuis le {date}",
     "holder": "Titulaire",
     "changeHolder": "Changer le titulaire",

@@ -4977,6 +4977,7 @@
   },
   "posts": {
     "vacant": "منصب شاغر",
+    "noDriver": "بدون سائق",
     "since": "منذ {date}",
     "holder": "شاغل المنصب",
     "changeHolder": "تغيير شاغل المنصب",

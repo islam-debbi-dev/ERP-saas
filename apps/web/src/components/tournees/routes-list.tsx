@@ -13,6 +13,7 @@ import {
   type RouteDto,
   type RouteVehicleDto,
   OFFICE_ROLES,
+  carrierKindOf,
 } from '@erp/shared';
 import { EmptyState } from '@/components/shared/empty-state';
 import { FeatureGate } from '@/components/shared/feature-gate';
@@ -192,7 +193,7 @@ function Routes() {
                   <h2 className="flex min-w-0 items-start gap-2 text-base">
                     <Truck className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden />
                     <PostLabel
-                      kind={vehicle.code ? 'vehicle' : 'person'}
+                      kind={carrierKindOf(vehicle)}
                       label={vehicle.code ?? vehicle.name}
                       holder={vehicle.driver?.fullName ?? null}
                       noHolderText={tv('noDriver')}

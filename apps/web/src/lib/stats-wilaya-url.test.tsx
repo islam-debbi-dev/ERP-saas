@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as WilayaModule from './wilaya-filter';
 import { STATS_URL_FILTERS, useStatsState } from './distribution-stats';
 
 const setUrl = vi.fn();
@@ -16,7 +17,7 @@ vi.mock('./url-filters', () => ({
   ],
 }));
 vi.mock('./wilaya-filter', async (orig) => ({
-  ...(await orig<typeof import('./wilaya-filter')>()),
+  ...(await orig<typeof WilayaModule>()),
   useWilayaFilter: () => filter,
 }));
 

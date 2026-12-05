@@ -4977,6 +4977,7 @@
   },
   "posts": {
     "vacant": "Vacant post",
+    "noDriver": "No driver",
     "since": "Since {date}",
     "holder": "Holder",
     "changeHolder": "Change the holder",

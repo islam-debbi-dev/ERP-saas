@@ -63,7 +63,10 @@ describe('PostLabel', () => {
 
   it('a truck nobody drives is not a vacant post', () => {
     show({ kind: 'vehicle', label: 'CAM-1', holder: null });
-    expect(screen.queryByTestId('post-holder')).toBeNull();
+    // 41c fix task: the shared rule gives a truck "Sans chauffeur", never the amber "Poste vacant".
+    const line = screen.getByTestId('post-holder');
+    expect(line.textContent).toBe('Sans chauffeur');
+    expect(line.getAttribute('data-vacant')).toBeNull();
   });
 
   it('puts "depuis le" of the open holding in the tooltip', () => {

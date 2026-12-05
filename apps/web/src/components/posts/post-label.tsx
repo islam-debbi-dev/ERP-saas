@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import type { StatHolderDto } from '@erp/shared';
+import { carrierHolderState, type StatHolderDto } from '@erp/shared';
 import { VehicleCode } from '@/components/vehicles/vehicle-code';
 import { cn } from '@/lib/utils';
 
@@ -20,7 +20,7 @@ export interface PostLabelProps {
   since?: string | null;
   /** Show "depuis le ..." as a visible line (details, drawers) instead of the tooltip only. */
   showSince?: boolean;
-  /** What a truck with nobody driving it says (a post says "Poste vacant"). */
+  /** What a truck with nobody driving it says; default "Sans chauffeur" (a post says "Poste vacant"). */
   noHolderText?: string;
   /** Test ids of the two lines, when a screen already has its own for them. */
   mainTestId?: string;
@@ -44,16 +44,28 @@ export function holderSince(
   return open.length > 0 ? open[open.length - 1]!.from : null;
 }
 
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** One formatter per locale, built on first use (a list of rows asks for hundreds of dates). */
+function dayFormat(locale: string): Intl.DateTimeFormat {
+  let f = dayFormats.get(locale);
+  if (!f) {
+    f = new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'Africa/Algiers',
+    });
+    dayFormats.set(locale, f);
+  }
+  return f;
+}
+
 /** A calendar day (`YYYY-MM-DD` or an ISO instant) shown in the screen language, Algiers time. */
 export function formatPostDay(iso: string, locale: string): string {
   const d = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'Africa/Algiers',
-  }).format(d);
+  return dayFormat(locale).format(d);
 }
 
 /**
@@ -79,7 +91,7 @@ export function PostLabel({
   const t = useTranslations('posts');
   const locale = useLocale();
   const main = postName(label, labels, locale);
-  const vacant = kind === 'post' && !holder;
+  const state = carrierHolderState(kind, holder);
   const start = holder ? holderSince(holders, since) : null;
   const sinceText = start ? t('since', { date: formatPostDay(start, locale) }) : null;
   return (
@@ -90,7 +102,7 @@ export function PostLabel({
       >
         {kind === 'vehicle' ? <VehicleCode code={main} className="whitespace-normal" /> : main}
       </bdi>
-      {vacant ? (
+      {state === 'vacant' ? (
         <bdi
           className="block ltr:text-left rtl:text-right text-sm font-medium text-amber-700 dark:text-amber-400"
           data-testid={holderTestId}
@@ -98,7 +110,7 @@ export function PostLabel({
         >
           {t('vacant')}
         </bdi>
-      ) : holder ? (
+      ) : state === 'held' ? (
         <bdi
           className="block ltr:text-left rtl:text-right text-sm font-normal text-muted-foreground break-words"
           data-testid={holderTestId}
@@ -106,12 +118,12 @@ export function PostLabel({
         >
           {holder}
         </bdi>
-      ) : noHolderText ? (
+      ) : state === 'noDriver' ? (
         <bdi
           className="block ltr:text-left rtl:text-right text-sm font-normal text-muted-foreground break-words"
           data-testid={holderTestId}
         >
-          {noHolderText}
+          {noHolderText ?? t('noDriver')}
         </bdi>
       ) : null}
       {showSince && sinceText ? (
