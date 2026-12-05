@@ -250,9 +250,18 @@ describe('wilaya filter and the truck over 12 months (phase 41c)', () => {
       expect(mine.wilayaCodes).toEqual([28]);
     });
 
-    it('tenant B sees none of tenant A wilayas', async () => {
+    it('a post known only by its communes counts for the wilaya of those communes', async () => {
+      // 'Centre Batna' has communeCodes [501] and no whole wilaya.
+      const mine = (await as(supOutside).get('/wilayas/mine').expect(200)).body as MyWilayasDto;
+      expect(mine.wilayaCodes).toEqual([5]);
+    });
+
+    it('tenant B sees none of tenant A wilayas, and its own come from its zones', async () => {
+      const empty = (await as(other).get('/wilayas/mine').expect(200)).body as MyWilayasDto;
+      expect(empty.wilayaCodes).toEqual([]);
+      await zone({ name: 'Communes de M Sila', kind: 'CITY', communeCodes: [2801] }, other);
       const res = (await as(other).get('/wilayas/mine').expect(200)).body as MyWilayasDto;
-      expect(res.wilayaCodes).toEqual([]);
+      expect(res.wilayaCodes).toEqual([28]);
     });
 
     it('the zone list keeps the zones that cover a wilaya, whole or through a commune', async () => {

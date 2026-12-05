@@ -1,4 +1,5 @@
 import { Role, ZoneKind } from '@erp/shared';
+import { communeByCode } from '@erp/shared/communes';
 import { type HeldPostAt } from './posts';
 
 /**
@@ -34,10 +35,15 @@ export class LeadReach {
 
   /**
    * The wilayas he may filter on: those of the posts he holds and, for an area, of the live
-   * cities inside it (when the posts were read `withCities`), sorted.
+   * cities inside it (when the posts were read `withCities`), sorted. A post given by communes
+   * only (phase 41c) counts for the wilaya of each of its communes.
    */
   wilayaCodes(): number[] {
-    const all = this.posts.flatMap((p) => [...p.wilayaCodes, ...(p.cityWilayaCodes ?? [])]);
+    const all = this.posts.flatMap((p) => [
+      ...p.wilayaCodes,
+      ...(p.cityWilayaCodes ?? []),
+      ...p.communeCodes.flatMap((c) => communeByCode(c)?.wilayaCode ?? []),
+    ]);
     return [...new Set(all)].sort((a, b) => a - b);
   }
 }
