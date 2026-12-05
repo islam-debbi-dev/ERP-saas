@@ -1064,6 +1064,7 @@
   },
   "post": {
     "vacant": "Vacant post",
+    "no_driver": "No driver",
     "by_carrier": "By truck and post",
     "by_person": "By person",
     "switch_help": "Choose what the cards show: the truck or post, or the person.",

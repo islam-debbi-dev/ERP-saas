@@ -1064,6 +1064,7 @@
   },
   "post": {
     "vacant": "Poste vacant",
+    "no_driver": "Sans chauffeur",
     "by_carrier": "Par camion et poste",
     "by_person": "Par personne",
     "switch_help": "Choisissez ce que les cartes montrent : le camion ou le poste, ou la personne.",

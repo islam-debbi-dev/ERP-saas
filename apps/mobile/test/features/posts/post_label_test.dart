@@ -60,6 +60,46 @@ void main() {
     expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
   });
 
+  testWidgets('a truck nobody drives says its own words, not Poste vacant', (
+    tester,
+  ) async {
+    for (final c in [
+      ('fr', 'Sans chauffeur'),
+      ('en', 'No driver'),
+      ('ar', 'بدون سائق'),
+    ]) {
+      await pumpScreen(
+        tester,
+        const Scaffold(
+          body: PostLabel(
+            carrier: PostCarrier(kind: 'vehicle', label: 'CAM-1'),
+          ),
+        ),
+        locale: c.$1,
+      );
+      expect(find.text(c.$2), findsOneWidget);
+      expect(find.byKey(const Key('post-no-driver')), findsOneWidget);
+      expect(find.byKey(const Key('post-vacant')), findsNothing);
+      expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
+      expectNoOverflow(tester);
+    }
+  });
+
+  testWidgets('a person row has no second line', (tester) async {
+    await pumpScreen(
+      tester,
+      const Scaffold(
+        body: PostLabel(
+          carrier: PostCarrier(kind: 'person', label: 'Karim'),
+        ),
+      ),
+      locale: 'fr',
+    );
+    expect(find.byKey(const Key('post-vacant')), findsNothing);
+    expect(find.byKey(const Key('post-no-driver')), findsNothing);
+    expect(find.byKey(const Key('post-holder')), findsNothing);
+  });
+
   testWidgets('a long truck code wraps whole at 360 px in ar and fr', (
     tester,
   ) async {

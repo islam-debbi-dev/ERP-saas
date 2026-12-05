@@ -154,7 +154,17 @@ void main() {
             ),
             findsOneWidget,
           );
-          // The truck nobody drives says Poste vacant; the person row does not.
+          // The truck nobody drives says "Sans chauffeur" (a truck is not a
+          // post, same rule as the web); the person row says nothing.
+          expect(
+            find.descendant(
+              of: find.byKey(
+                const Key('person-ecb8c12e-a95c-40aa-9e51-41828c46488f'),
+              ),
+              matching: find.byKey(const Key('post-no-driver')),
+            ),
+            findsOneWidget,
+          );
           expect(
             find.descendant(
               of: find.byKey(
@@ -162,7 +172,7 @@ void main() {
               ),
               matching: find.byKey(const Key('post-vacant')),
             ),
-            findsOneWidget,
+            findsNothing,
           );
           expect(
             find.descendant(

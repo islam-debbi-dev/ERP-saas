@@ -41,6 +41,9 @@ class PostLabels extends Equatable {
   List<Object?> get props => [ar, fr, en];
 }
 
+/// `carrierHolderState` of `packages/shared`.
+enum PostHolderState { held, vacant, noDriver, none }
+
 /// What a row is about: a truck, a post, or the person (`kind`).
 class PostCarrier extends Equatable {
   const PostCarrier({
@@ -67,8 +70,18 @@ class PostCarrier extends Equatable {
   bool get isPerson => kind == 'person';
   bool get isVehicle => kind == 'vehicle';
 
-  /// A post or a truck with nobody on it. A person row is never vacant.
-  bool get vacant => !isPerson && (holder == null || holder!.isEmpty);
+  /// One rule for "nobody on it", the same as `carrierHolderState` of
+  /// `packages/shared` (a shared fixture tests both): a post with no holder is
+  /// vacant, a truck with no driver has no driver (a truck is not a post), a
+  /// person row has no second line.
+  PostHolderState get holderState {
+    if (isPerson) return PostHolderState.none;
+    if (holder != null && holder!.isNotEmpty) return PostHolderState.held;
+    return isVehicle ? PostHolderState.noDriver : PostHolderState.vacant;
+  }
+
+  /// A post with nobody holding it (a truck with no driver is not vacant).
+  bool get vacant => holderState == PostHolderState.vacant;
 
   /// The big line in [languageCode]: the post's name in the app language,
   /// else the code or label of the API.

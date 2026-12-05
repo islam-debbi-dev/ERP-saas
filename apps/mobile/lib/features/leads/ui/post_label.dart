@@ -8,7 +8,9 @@ import '../../stats/data/post_models.dart';
 /// The label of a post or a truck (phase 41c): the big line is the post's
 /// name in the app language (from the API `labels`) or the truck code, the
 /// small muted line is who holds it, and "Poste vacant" in the warning colour
-/// (with an icon, so the colour is not the only cue) when nobody does.
+/// (with an icon, so the colour is not the only cue) when nobody does. A truck
+/// nobody drives says "Sans chauffeur" in the muted colour: a truck is not a
+/// post (`PostCarrier.holderState`).
 ///
 /// Both lines wrap: at 360 px in Arabic a long truck code goes on a second
 /// line and is never cut. A person row ([PostCarrier.isPerson]) shows the
@@ -35,7 +37,11 @@ class PostLabel extends StatelessWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final title = carrier.title(lang);
     final who = holder ?? carrier.holder;
-    final vacant = carrier.vacant && (who == null || who.isEmpty);
+    // A screen that knows the holder better (`holder`) decides with it.
+    final state = who != null && who.isNotEmpty
+        ? PostHolderState.held
+        : carrier.holderState;
+    final vacant = state == PostHolderState.vacant;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -74,11 +80,21 @@ class PostLabel extends StatelessWidget {
               ],
             ),
           )
-        else if (who != null && who.isNotEmpty && !carrier.isPerson)
+        else if (state == PostHolderState.noDriver)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.xxs),
             child: Text(
-              who,
+              context.tr('post.no_driver'),
+              key: const Key('post-no-driver'),
+              softWrap: true,
+              style: AppTextStyles.body.copyWith(color: context.textMuted),
+            ),
+          )
+        else if (state == PostHolderState.held && !carrier.isPerson)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xxs),
+            child: Text(
+              who!,
               key: const Key('post-holder'),
               softWrap: true,
               style: AppTextStyles.body.copyWith(color: context.textMuted),
