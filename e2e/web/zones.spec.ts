@@ -487,7 +487,9 @@ for (const locale of ['ar', 'fr'] as const) {
       await lead.page.locator('#move-zone').selectOption(city.id);
       await check('lead-move', locale, lead.page);
 
-      // The office takes the area away while the dialog is open: the API refuses.
+      // The office empties the area while the dialog is open. Since 41a a vacant post moves its
+      // team away from the former holder, so the seller is no longer in the chef's team and the
+      // API refuses with FORBIDDEN before it looks at the zone (apps/api/test/zone-vacancy-41c).
       const now = (await api<Zone[]>('/field-zones')).find((x) => x.id === area.id)!;
       const give = (version: number, responsibleUserId: string | null) =>
         api<Zone>(`/field-zones/${area.id}`, 'PUT', {
@@ -502,7 +504,7 @@ for (const locale of ['ar', 'fr'] as const) {
       try {
         await lead.page.getByRole('button', { name: t['confirmMove']!, exact: true }).click();
         const refusal = dialog(lead.page).getByRole('alert').last();
-        await expect(refusal).toContainText(m['errors']!['ZONE_OUTSIDE_SCOPE']!);
+        await expect(refusal).toContainText(m['errors']!['FORBIDDEN']!);
         await expectAboveFooter(refusal, lead.page);
         await check('lead-outside-scope', locale, lead.page);
       } finally {
