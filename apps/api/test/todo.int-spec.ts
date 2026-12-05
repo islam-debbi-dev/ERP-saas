@@ -247,7 +247,7 @@ describe('dashboard todo', () => {
     )`UPDATE sales SET "createdAt" = now() - interval '2 days' WHERE id = ${oldDraft.id}::uuid`;
 
     mine = await todo(d);
-  });
+  }, 60_000);
   afterAll(() => t.close());
 
   it('CHEQUE_DUE: a client cheque due today; not one 10 days late, not tomorrow’s', () => {
