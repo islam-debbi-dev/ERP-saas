@@ -4,7 +4,7 @@
 # continuous WAL archive in between, any moment of the last 30 days can be restored.
 # On failure, posts to ALERT_WEBHOOK_URL (e.g. a Better Stack / Slack / ntfy webhook).
 set -u
-: "${PGDATA:=/var/lib/postgresql/data}"
+: "${PGDATA:?PGDATA is not set (the postgres image sets it)}"
 : "${BACKUP_AT:=02:00}"
 : "${BACKUP_RETAIN_FULL:=30}"
 export TZ="${TZ:-Africa/Algiers}"

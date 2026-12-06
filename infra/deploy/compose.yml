@@ -15,12 +15,11 @@ x-db-owner-url: &db-owner-url postgresql://erp:${POSTGRES_PASSWORD:?}@db:5432/er
 
 services:
   db:
-    image: ${IMAGE_PREFIX:?}/postgres:${POSTGRES_TAG:-16-walg-v3.0.8}
+    image: ${IMAGE_PREFIX:?}/postgres:${POSTGRES_TAG:-18-walg-v3.0.10}
     env_file: ${ENV_FILE:?}
     environment:
       POSTGRES_USER: erp
       POSTGRES_DB: erp
-      PGDATA: /var/lib/postgresql/data
     command:
       - postgres
       - -c
@@ -33,7 +32,7 @@ services:
       - -c
       - shared_buffers=256MB
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - db_data:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U erp -d erp']
       interval: 5s
@@ -45,18 +44,17 @@ services:
 
   # Daily base backup + retention (WAL itself is pushed by the db's archive_command).
   backup:
-    image: ${IMAGE_PREFIX:?}/postgres:${POSTGRES_TAG:-16-walg-v3.0.8}
+    image: ${IMAGE_PREFIX:?}/postgres:${POSTGRES_TAG:-18-walg-v3.0.10}
     env_file: ${ENV_FILE:?}
     environment:
       PGHOST: db
       PGUSER: erp
       PGDATABASE: erp
       PGPASSWORD: ${POSTGRES_PASSWORD:?}
-      PGDATA: /var/lib/postgresql/data
     user: postgres
     entrypoint: ['backup-loop.sh']
     volumes:
-      - db_data:/var/lib/postgresql/data:ro
+      - db_data:/var/lib/postgresql:ro
     depends_on:
       db: { condition: service_healthy }
     restart: unless-stopped

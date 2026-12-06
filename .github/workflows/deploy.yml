@@ -75,7 +75,7 @@ jobs:
           platforms: linux/amd64
           push: true
           # Named after its content: a deploy restarts the database only when it changes.
-          tags: ${{ steps.names.outputs.prefix }}/postgres:16-walg-v3.0.8
+          tags: ${{ steps.names.outputs.prefix }}/postgres:18-walg-v3.0.10
           cache-from: type=gha,scope=postgres
           cache-to: type=gha,scope=postgres,mode=max
 

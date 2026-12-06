@@ -52,8 +52,9 @@ docker volume create "$VOLUME" >/dev/null
 
 echo "== fetching the latest base backup"
 docker run --rm ${NET_ARGS[@]+"${NET_ARGS[@]}"} --env-file "$ENV_FILE" -e TARGET_TIME="$TARGET_TIME" \
-  -v "$VOLUME:/var/lib/postgresql/data" --entrypoint bash "$IMAGE" -euo pipefail -c '
-    D=/var/lib/postgresql/data
+  -v "$VOLUME:/var/lib/postgresql" --entrypoint bash "$IMAGE" -euo pipefail -c '
+    D="$PGDATA"
+    install -d -m 0700 -o postgres -g postgres "$D"
     wal-g backup-list | tail -n 1
     wal-g backup-fetch "$D" LATEST
     {
@@ -67,7 +68,7 @@ docker run --rm ${NET_ARGS[@]+"${NET_ARGS[@]}"} --env-file "$ENV_FILE" -e TARGET
 
 echo "== replaying WAL${TARGET_TIME:+ up to $TARGET_TIME}"
 docker run -d --name "$ID" ${NET_ARGS[@]+"${NET_ARGS[@]}"} --env-file "$ENV_FILE" \
-  -v "$VOLUME:/var/lib/postgresql/data" "$IMAGE" \
+  -v "$VOLUME:/var/lib/postgresql" "$IMAGE" \
   postgres -c archive_mode=off -c listen_addresses='' >/dev/null
 
 for _ in $(seq 1 180); do

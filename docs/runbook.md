@@ -40,7 +40,7 @@ VPS (Ubuntu 24.04, 4 vCPU / 8 GB recommended: two stacks + Chromium for PDFs)
 
 - The browser talks to one origin per environment. Caddy serves the API under `/api` and strips that prefix. The same web image therefore works on both hosts, there's no CORS, and the refresh cookie (`/api/auth`) stays first-party.
 - Postgres is never exposed outside Docker.
-- Images live on GHCR: `ghcr.io/islam-debbi-dev/erp-saas/{api,web}:<git sha>` and `…/postgres:16-walg-v3.0.8`.
+- Images live on GHCR: `ghcr.io/islam-debbi-dev/erp-saas/{api,web}:<git sha>` and `…/postgres:18-walg-v3.0.10`.
 
 ## First server setup
 
@@ -188,7 +188,7 @@ Always restore into a **new** volume first, check it with the drill script, and 
 2. **Rehearse on a scratch copy** (CI copies `infra/scripts` to `/srv/erp/scripts`):
    ```bash
    /srv/erp/scripts/restore-drill.sh --env-file /srv/erp/production.env \
-     --image ghcr.io/islam-debbi-dev/erp-saas/postgres:16-walg-v3.0.8 \
+     --image ghcr.io/islam-debbi-dev/erp-saas/postgres:18-walg-v3.0.10 \
      --target-time '2026-11-03 14:05:00+01'
    ```
    It prints row counts and the ledger check of the restored copy.
@@ -201,9 +201,9 @@ Always restore into a **new** volume first, check it with the drill script, and 
    docker volume create erp-production_db_restore
    # fetch the backup into it and set up recovery (same commands as the drill script):
    docker run --rm --env-file /srv/erp/production.env -e TARGET_TIME='2026-11-03 14:05:00+01' \
-     -v erp-production_db_restore:/var/lib/postgresql/data --entrypoint bash \
-     ghcr.io/islam-debbi-dev/erp-saas/postgres:16-walg-v3.0.8 -euo pipefail -c '
-       D=/var/lib/postgresql/data; wal-g backup-fetch "$D" LATEST
+     -v erp-production_db_restore:/var/lib/postgresql --entrypoint bash \
+     ghcr.io/islam-debbi-dev/erp-saas/postgres:18-walg-v3.0.10 -euo pipefail -c '
+       D="$PGDATA"; install -d -m 0700 -o postgres -g postgres "$D"; wal-g backup-fetch "$D" LATEST
        { echo "restore_command = '\''wal-g wal-fetch %f %p'\''"; echo "recovery_target_action = '\''promote'\''"
          [ -n "$TARGET_TIME" ] && echo "recovery_target_time = '\''$TARGET_TIME'\''"; } >> "$D/postgresql.auto.conf"
        touch "$D/recovery.signal"; chown -R postgres:postgres "$D"; chmod 700 "$D"'
@@ -222,7 +222,7 @@ Always restore into a **new** volume first, check it with the drill script, and 
 ```bash
 mkdir -p /srv/erp/drills
 /srv/erp/scripts/restore-drill.sh --env-file /srv/erp/production.env \
-  --image ghcr.io/islam-debbi-dev/erp-saas/postgres:16-walg-v3.0.8 \
+  --image ghcr.io/islam-debbi-dev/erp-saas/postgres:18-walg-v3.0.10 \
   --report /srv/erp/drills/$(date +%F).txt
 ```
 

@@ -19,7 +19,7 @@ Users are traders who type fast, work on credit, and will drop the software fore
 |---|---|
 | Monorepo | pnpm workspaces + Turborepo |
 | API | NestJS 10+ (modular monolith), TypeScript strict |
-| DB | PostgreSQL 16 + Prisma |
+| DB | PostgreSQL 18 + Prisma |
 | Web | Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, TanStack Table, react-hook-form + zod |
 | Shared | `packages/shared`: zod schemas, enums, types used by api and web |
 | Tests | Jest (api unit + integration against a real Postgres test DB), Vitest or Jest for web/shared |

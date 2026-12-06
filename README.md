@@ -163,6 +163,21 @@ Integration tests reset the **test** database (`DATABASE_URL_TEST`, port 5433) a
 
 `docker compose -f infra/docker-compose.yml up --build` also builds and runs the API and web containers.
 
+### Moving local data from 16 to 18
+
+Local Postgres is now 18 and uses the volume `erp-saas_db_data_pg18`. Your old Postgres 16 data stays in the volume `erp-saas_db_data`, which nothing here deletes. To carry it over:
+
+1. Dump the old data with a temporary 16 container (the old `db` container must be stopped):
+   ```bash
+   docker run -d --name pg16-dump -v erp-saas_db_data:/var/lib/postgresql/data postgres:16-alpine
+   sleep 5
+   docker exec pg16-dump pg_dumpall -U erp > ~/erp-dev-pg16.sql
+   docker rm -f pg16-dump
+   ```
+2. Start the new database: `docker compose -f infra/docker-compose.yml up -d --wait db`.
+3. Restore into it: `docker compose -f infra/docker-compose.yml exec -T db psql -U erp -d postgres < ~/erp-dev-pg16.sql`. Errors saying the `erp` role or database already exists are expected.
+4. Once the app works on 18, you may remove the old volume yourself with `docker volume rm erp-saas_db_data`.
+
 ## Printing (PDF)
 
 Documents (BL, facture, avoir, bon de réception, relevé de compte, reçu de versement) are rendered **on the server** as A4 or A5 PDFs by headless Chromium (puppeteer), so a print looks the same on every machine.

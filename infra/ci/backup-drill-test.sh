@@ -25,7 +25,7 @@ pnpm --dir "$ROOT" --filter @erp/shared build >/dev/null
   DATABASE_URL_MIGRATE="$OWNER_URL" pnpm exec tsx prisma/seed.ts)
 
 echo "== base backup"
-"${COMPOSE[@]}" exec -T -u postgres db wal-g backup-push /var/lib/postgresql/data
+"${COMPOSE[@]}" exec -T -u postgres db sh -c 'wal-g backup-push "$PGDATA"'
 
 echo "== rows written after the backup"
 psql_live -c "INSERT INTO clients (id, \"tenantId\", code, name, \"updatedAt\")

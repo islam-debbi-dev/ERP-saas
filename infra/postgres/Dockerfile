@@ -1,11 +1,11 @@
-# Postgres 16 with WAL-G: continuous WAL archiving and daily base backups to an
+# Postgres 18 with WAL-G: continuous WAL archiving and daily base backups to an
 # S3-compatible bucket, for point-in-time recovery (docs/runbook.md).
 # Build: docker build -t erp-saas/postgres infra/postgres
-FROM postgres:16-bookworm
+FROM postgres:18-bookworm
 
-ARG WALG_VERSION=v3.0.8
-ARG WALG_SHA256_AMD64=b0df1b484035eb5f131db7bbd303d1a460391848fdcce34ba1e0a564cca493e9
-ARG WALG_SHA256_ARM64=048b5033c34c1487dc1fccc0572db030e323230984ccc093e80e4e4081c797d1
+ARG WALG_VERSION=v3.0.10
+ARG WALG_SHA256_AMD64=5dac31ca337fda10a0e22cf722ee751cd64d4b972fb99fe3cedac1f73f5a2fa4
+ARG WALG_SHA256_ARM64=d1b720fc1f6f716939fbf29c32b755994dd96a9b374de03cdab607d036bfaea7
 ARG TARGETARCH
 
 # Built for Ubuntu 22.04 (glibc 2.35); bookworm has glibc 2.36.
