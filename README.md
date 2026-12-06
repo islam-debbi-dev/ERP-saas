@@ -67,6 +67,8 @@ pnpm --filter @erp/api admin:create --email you@example.com --name "Your name"
 pnpm --filter @erp/api admin:create --email you@example.com --reset   # new password + code, closes its sessions
 ```
 
+On the VPS the same command runs from the api image: see "One-off commands in the stack" in `docs/runbook.md`.
+
 It prints a password (shown once) and a TOTP secret with an `otpauth://` link: add it to an authenticator app (Google Authenticator, Aegis…). Login at `/admin/login` asks for both. "View read-only" on a company opens it in a new tab for 30 minutes; every write is refused, each request is logged in `platform_audit_logs`, and the company sees the visit in its own journal.
 
 Sidebar help links come from the web env (`NEXT_PUBLIC_SUPPORT_WHATSAPP`, `NEXT_PUBLIC_TUTORIAL_*_URL`, see `apps/web/.env.example`); a link stays hidden while its variable is empty.

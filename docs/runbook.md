@@ -269,6 +269,54 @@ When it reports something:
 3. A wrong **cache** (the ledger is right, the cached value isn't) comes from a bug. Fix the bug first. Then recompute the cache from the ledger in one transaction, as the owner, with a note in the audit log.
 4. A wrong **ledger** (a movement that shouldn't exist, or a missing one) is fixed by a reversing or correcting entry through the app (adjustment, avoir, annulation), never by an UPDATE.
 
+### One-off commands in the stack
+
+Run these on the VPS as `deploy`, from `/srv/erp`. Compose needs `APP_TAG`, `STACK_NAME` and `ENV_FILE` (deploy.sh sets them; set them by hand here). No secret goes on the command line: the env file holds them.
+
+```bash
+cd /srv/erp
+export APP_TAG="$(cat /srv/erp/production.current-tag)" STACK_NAME=erp-production ENV_FILE=/srv/erp/production.env
+dc() { docker compose -p erp-production -f /srv/erp/deploy/compose.yml --env-file /srv/erp/production.env "$@"; }
+```
+
+For staging, use `staging` in place of `production` in all four values.
+
+**Super-admin** (once, and with `--reset` to issue a new password and code). It needs the owner connection, so it runs in the `migrate` service: same image, and it already has the owner URL as `DATABASE_URL_MIGRATE`. The `api` service does not get the database owner password.
+
+```bash
+read -r -p "Admin email: " ADMIN_EMAIL
+read -r -p "Admin name: " ADMIN_NAME
+dc --profile migrate run --rm migrate node dist/admin/admin-create.cli.js --email "$ADMIN_EMAIL" --name "$ADMIN_NAME"
+```
+
+It prints the password and the TOTP secret once. Put the password in a password manager and the secret in an authenticator app. To reset an existing admin, replace `--name "$ADMIN_NAME"` with `--reset`.
+
+**Ledger reconcile.** It runs as `erp_app` and reads every tenant through `runAsSystem` (a context the row-level security policies allow), so the owner is not needed. Use `run --rm` so it works while the stack is stopped or being deployed:
+
+```bash
+dc run --rm api node dist/reconcile/reconcile.cli.js
+```
+
+Exit code 0: no difference. 1: a ledger disagrees (see Ledger reconcile above). 2: another reconcile is running.
+
+**PDF check.** There is no CLI that renders a facture. After each deploy, print one facture from the app, then confirm Chromium is in the image:
+
+```bash
+dc exec api ls /usr/bin/chromium-browser
+```
+
+**Share link.** The web app answers `/s/<token>` with a 307 to `/api/s/<token>`. Caddy strips `/api` and the API returns the PDF. Create a link from a facture in the app, then check both steps (the host is app.debvora.com for production, staging.debvora.com for staging):
+
+```bash
+read -r -p "Share link token: " TOKEN
+curl -sI "https://app.debvora.com/s/$TOKEN" | grep -i '^\(HTTP\|location\)'
+curl -sI "https://app.debvora.com/api/s/$TOKEN" | grep -i '^\(HTTP\|content-type\)'
+```
+
+Expect `307` with a `location` that ends in `/api/s/<token>`, then `200` with `content-type: application/pdf`.
+
+**Imports need no volume.** The uploaded file is stored in the database (`ImportJob.fileData`, a `Bytes` column in `apps/api/prisma/schema.prisma`) and dropped after its retention period. A search of `apps/api/src` for `writeFile`, `createWriteStream`, `diskStorage` and `appendFile` finds no upload write. The only filesystem write is the PDF renderer copying fonts into `/tmp/fonts` in the container, which is recreated on each start. So the stack needs no upload volume, and `db_data` is the only one.
+
 ### Supplier ledger backfill (once, after the phase 21 deploy)
 
 Bons de réception validated before phase 21 have no supplier ledger entries. After deploying phase 21 on an environment, run the backfill once (it is safe with the app running and safe to run again: a BR or retour that already has an entry is skipped):
