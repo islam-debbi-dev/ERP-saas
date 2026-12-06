@@ -54,6 +54,23 @@ VPS (Ubuntu 24.04, 4 vCPU / 8 GB recommended: two stacks + Chromium for PDFs)
 | Uptime | UptimeRobot or Better Stack | `/api/health` checks, e-mail/SMS alerts | free |
 | Logs (optional) | Better Stack Logs, one source per environment | searchable logs | free tier |
 
+### Environment variables
+The API refuses to start with a bad config. `apps/api/src/config/app-config.ts` is the list of variables, and a test (`env-drift.spec.ts`) fails when one is neither passed to the api in `infra/deploy/compose.yml` nor listed below.
+
+- `SECRETS_ENCRYPTION_KEY` must be the exact value set today on the Vercel API project (Vercel, Settings, Environment Variables). Never generate a new one: the AI key saved in the database could not be decrypted.
+- The AI provider, model and key come from the platform config row in the database, so they are not in the env file.
+
+Not passed to the production api (dev only, or already set by the image):
+
+<!-- dev-only-env:start -->
+- `AI_PROVIDER`: local dev and the eval script only, stands in for a missing platform config row.
+- `AI_MODEL`: same as `AI_PROVIDER`.
+- `AI_API_KEY`: same as `AI_PROVIDER`.
+- `AI_BASE_URL`: same as `AI_PROVIDER`.
+- `VERCEL`: set by Vercel in its functions; it switches PDFs to the serverless Chromium.
+- `CHROMIUM_PATH`: the api image sets it to its own Chromium, so compose does not.
+<!-- dev-only-env:end -->
+
 ### Steps
 1. **DNS**: create `A` records for `app.<domain>` and `staging.<domain>` pointing to the VPS IP.
 2. **Server**: as root, copy `infra/deploy/scripts/bootstrap-server.sh` over and run it. It installs Docker and the firewall (SSH, 80, 443 only), creates the `deploy` user and `/srv/erp`, and creates the `erp-edge` network.

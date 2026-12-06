@@ -68,6 +68,9 @@ const envSchema = z.object({
   AI_BASE_URL: z.preprocess(emptyIsUnset, z.url().optional()),
 });
 
+/** Every key the schema reads; the env drift test checks each reaches production. */
+export const CONFIG_KEYS: readonly string[] = Object.keys(envSchema.shape);
+
 export type AppConfig = z.infer<typeof envSchema>;
 
 /** Parses process.env once at startup; the app refuses to boot with a bad config. */

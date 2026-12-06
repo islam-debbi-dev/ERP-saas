@@ -87,6 +87,23 @@ services:
       SENTRY_DSN: ${SENTRY_DSN:-}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
       RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-30}
+      # Questions per minute per user for the assistant.
+      RATE_LIMIT_ASSISTANT_PER_MINUTE: ${RATE_LIMIT_ASSISTANT_PER_MINUTE:-10}
+      # Encrypts the platform AI key stored in the database. Must be the value already used
+      # in production: a new one makes the saved key unreadable.
+      SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:?}
+      # saas = many companies; single = one company on its own server.
+      DEPLOYMENT_MODE: ${DEPLOYMENT_MODE:-saas}
+      # Longest assistant answer, in tokens.
+      AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-1500}
+      # Access token lifetime in seconds.
+      ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-900}
+      # Refresh token lifetime in days.
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-30}
+      # Seconds during which a just-rotated refresh token is still accepted.
+      REFRESH_REUSE_GRACE_SECONDS: ${REFRESH_REUSE_GRACE_SECONDS:-60}
+      # Git sha of this deploy (deploy.sh exports it as APP_TAG); tags Sentry events.
+      SENTRY_RELEASE: ${APP_TAG:?}
       PORT: 3001
       # erp_app: row-level security applies to it (apps/api/prisma/migrations/*_row_level_security).
       DATABASE_URL: postgresql://erp_app:${APP_DB_PASSWORD:?}@db:5432/erp?schema=public
