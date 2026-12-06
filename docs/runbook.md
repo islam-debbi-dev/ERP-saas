@@ -132,6 +132,22 @@ The migrations run while the old version is still serving. They must stay backwa
 
 A migration that drops or renames something must ship in a later release than the code that stopped using it, with `-- destructive-ok: <reason>` on the line above the statement.
 
+### Check noindex
+
+No host is indexed. After a deploy, every `curl -sI` line must print `x-robots-tag: noindex, nofollow, noarchive`, and `robots.txt` must contain `Disallow: /`. The share link uses a made-up token: the header is checked on the 307 of the web and on the 410 of the API.
+
+```bash
+for host in app.debvora.com staging.debvora.com; do
+  echo "== $host"
+  curl -sI "https://$host/" | grep -i x-robots-tag
+  curl -sI "https://$host/login" | grep -i x-robots-tag
+  curl -sI "https://$host/api/health" | grep -i x-robots-tag
+  curl -sI "https://$host/s/check-noindex" | grep -i x-robots-tag
+  curl -sI "https://$host/api/s/check-noindex" | grep -i x-robots-tag
+  curl -s "https://$host/robots.txt"
+done
+```
+
 ## Rollback
 
 ```bash

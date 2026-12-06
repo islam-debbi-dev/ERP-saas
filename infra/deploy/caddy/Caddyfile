@@ -9,6 +9,9 @@
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
+		# No host is indexed by search engines. The header directive applies to the
+		# whole site block, so it is also sent on responses proxied from /api/*.
+		X-Robots-Tag "noindex, nofollow, noarchive"
 		-Server
 	}
 	# Same origin for the API: one web image for both environments, no CORS, and
@@ -24,8 +27,6 @@
 
 {$STAGING_HOST} {
 	import app erp-staging
-	# Keep staging out of search engines.
-	header X-Robots-Tag "noindex, nofollow"
 }
 
 {$PRODUCTION_HOST} {
