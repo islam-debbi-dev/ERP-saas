@@ -44,11 +44,13 @@ The integration tests create the role on their own and run the whole suite as `e
 
 ## Production
 
-Staging and production run on one VPS with Docker Compose and Caddy, with Postgres backed up by WAL-G to an S3 bucket. See [`docs/runbook.md`](docs/runbook.md) for first server setup, deploy, rollback, backups, restore, the monthly restore drill and incidents.
+Production and staging run on one VPS (Contabo) with Docker Compose: `app.debvora.com` is production and `staging.debvora.com` is staging. Caddy handles TLS, and Postgres is backed up by WAL-G to a Cloudflare R2 bucket. See [`docs/runbook.md`](docs/runbook.md) for first server setup, deploy, rollback, backups, restore, the monthly restore drill and incidents.
 
-### Vercel (demo)
+### Vercel (before 2026-12, history)
 
-The API and the web app can also run as two Vercel projects (root directories `apps/api` and `apps/web`) on a Neon Postgres. The web project proxies `/api/*` to the API through [`apps/web/vercel.json`](apps/web/vercel.json), so the refresh cookie stays first-party: set `NEXT_PUBLIC_API_URL=/api` on the web project, and `PUBLIC_PATH_PREFIX=/api`, `COOKIE_SECURE=true` and `WEB_ORIGIN` on the API. `DATABASE_URL` must be Neon's direct (non `-pooler`) string, because the RLS settings are session-level. The API functions run in `fra1` (Frankfurt, [`apps/api/vercel.json`](apps/api/vercel.json)), next to the Neon database (AWS eu-central-1): every operation makes several queries, and from another region a sale took 5–10 s to validate and hit the transaction time limit. Keep the two in the same region. Vercel functions have no Chromium, so PDFs there use [`@sparticuz/chromium`](https://github.com/Sparticuz/chromium) (picked when `VERCEL=1`, which Vercel sets): the first print of a new instance takes a few seconds while it unpacks to `/tmp`. Its only font is Open Sans; `apps/api/assets/fonts/NotoNaskhArabic.ttf` (SIL Open Font License) is added for Arabic names.
+Vercel (two projects, `apps/api` and `apps/web`) on a Neon Postgres ran production until the phase 23 cut-over. The two `vercel.json` files ([`apps/web/vercel.json`](apps/web/vercel.json), [`apps/api/vercel.json`](apps/api/vercel.json)) stay in the repo until a later cleanup release. After the cut-over the two Vercel projects only forward old clients to the VPS (`docs/runbook.md`, "Old clients after the cut-over"). The `VERCEL=1` serverless Chromium path in the API is kept for the same reason.
+
+**Upgrade notes below.** Since phase 23, `deploy.sh` runs `prisma migrate deploy` on the VPS, so no manual `db:deploy` is needed. The notes that say "run the migration on Neon" stay as history, from the time Neon was production.
 
 ## Subscriptions and super-admin (phase 13)
 

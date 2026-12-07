@@ -1,6 +1,6 @@
 # Runbook
 
-How to run the platform in production: one VPS running Docker Compose, with Caddy for TLS, Postgres backed up by WAL-G to an S3-compatible bucket, Sentry, an uptime monitor and Better Stack Logs.
+How to run the platform in production. Production (app.debvora.com) and staging (staging.debvora.com) both run on one VPS (Contabo) with Docker Compose, with Caddy for TLS, Postgres backed up by WAL-G to a Cloudflare R2 bucket, Sentry, an uptime monitor and Better Stack Logs. Vercel and Neon ran production until the phase 23 cut-over; what remains of them is described in [Old clients after the cut-over](#old-clients-after-the-cut-over) and in the Neon sections kept as history.
 
 The infrastructure files are in `infra/deploy/` (stacks and scripts), `infra/postgres/` (the database image) and `infra/scripts/` (the restore drill).
 
@@ -9,14 +9,27 @@ The rule behind everything here: **losing a client's credit book is not acceptab
 ## Contents
 1. [Layout](#layout)
 2. [First server setup](#first-server-setup)
+   - [Accounts to create](#accounts-to-create)
+   - [Environment variables](#environment-variables)
+   - [Steps](#steps)
+   - [Cloudflare proxy (orange cloud), parked](#cloudflare-proxy-orange-cloud-parked)
 3. [Deploy](#deploy)
+   - [Running compose by hand](#running-compose-by-hand)
+   - [Check noindex](#check-noindex)
+   - [Old clients after the cut-over](#old-clients-after-the-cut-over)
 4. [Rollback](#rollback)
 5. [Backups](#backups)
 6. [Restore](#restore)
 7. [Monthly restore drill](#monthly-restore-drill)
 8. [Ledger reconcile](#ledger-reconcile)
+   - [One-off commands in the stack](#one-off-commands-in-the-stack)
+   - [Backfills](#supplier-ledger-backfill-once-after-the-phase-21-deploy): supplier ledger, treasury, warehouse, units, vehicle, commune, visit teams, posts
 9. [Database roles](#database-roles)
+   - [Migrations on Neon (history, before phase 23)](#migrations-on-neon-history-before-phase-23)
+   - [When to add PgBouncer](#when-to-add-pgbouncer)
+   - [Reading a query plan](#reading-a-query-plan)
 10. [Slow queries](#slow-queries)
+    - [Memory per stack](#memory-per-stack)
 11. [Rotate secrets](#rotate-secrets)
 12. [Incidents](#incidents)
 
@@ -55,6 +68,8 @@ VPS (Ubuntu 24.04, 4 vCPU / 8 GB recommended: two stacks + Chromium for PDFs)
 | Uptime | UptimeRobot or Better Stack | `/api/health` checks, e-mail/SMS alerts | free |
 | Logs (optional) | Better Stack Logs, one source per environment | searchable logs | free tier |
 
+TODO(owner): the R2 account id, from Cloudflare R2 > Overview. It goes in `AWS_ENDPOINT` (`https://<account-id>.r2.cloudflarestorage.com`) in both env files. It is not a secret, but it is not in git either.
+
 ### Environment variables
 The API refuses to start with a bad config. `apps/api/src/config/app-config.ts` is the list of variables, and a test (`env-drift.spec.ts`) fails when one is neither passed to the api in `infra/deploy/compose.yml` nor listed below.
 
@@ -80,13 +95,15 @@ Not passed to the production api (dev only, or already set by the image):
    3. Check that password login is refused: `ssh -o PubkeyAuthentication=no "root@$VPS_IP"` must fail with `Permission denied`.
    4. Check the open ports. On the server, `ss -tlnp` and `docker ps --format '{{.Names}} {{.Ports}}'` must show only Caddy published on 80/443, plus sshd on 22 (listeners on 127.0.0.x, such as systemd-resolved, are local only and fine). Postgres and 5432 must never appear.
 3. **SSH for CI**: generate a key pair (`ssh-keygen -t ed25519 -f erp-deploy`) and put the public key in `/home/deploy/.ssh/authorized_keys`.
-4. **Bucket**:
-   - Create one private bucket, for example `erp-backups`, with server-side encryption on.
-   - Create an application key limited to that bucket (read + write + delete).
-   - Turn on object lock or versioning if the provider offers it, so a stolen key can't erase the history.
+4. **Bucket** (Cloudflare R2):
+   - Create one private bucket named `erp-backups`. R2 encrypts objects at rest.
+   - Create an R2 API token limited to that bucket, with the permission "Object Read & Write" (WAL-G needs delete for its retention). Copy the access key id and secret into the two env files (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`).
+   - Set `AWS_ENDPOINT` to `https://<account-id>.r2.cloudflarestorage.com` (TODO(owner): the account id, from Cloudflare R2 > Overview), with `AWS_REGION=auto` and `AWS_S3_FORCE_PATH_STYLE=true`.
+   - Turn on a bucket lock or retention rule if R2 offers it for your plan, so a stolen key can't erase the history.
+   - Backblaze B2 works too: `infra/deploy/env.example` keeps its lines as a commented alternative.
 5. **Env files**:
    - Copy `infra/deploy/env.example` to `/srv/erp/staging.env` and `/srv/erp/production.env`, and fill both (`chmod 600`).
-   - Every secret must be different between the two files.
+   - Every secret must be different between the two files, except `SECRETS_ENCRYPTION_KEY`: staging uses the production value, because the dry run copies the Neon data, and its encrypted keys, into staging (see [Move from Neon to the VPS](#move-from-neon-to-the-vps)).
    - `WALG_S3_PREFIX` must be different too: `s3://erp-backups/staging` and `s3://erp-backups/production`.
    - **Copy the `WALG_LIBSODIUM_KEY` of production into a password manager.** Without it, the backups can't be decrypted.
 6. **Caddy**: copy `infra/deploy/caddy/.env.example` to `/srv/erp/deploy/caddy/.env` and set the host names. The first deploy copies the deploy files, then start Caddy once: `cd /srv/erp/deploy && docker compose -f caddy/compose.yml --env-file caddy/.env up -d`.
@@ -110,6 +127,16 @@ Not passed to the production api (dev only, or already set by the image):
    - E-mail + SMS alerts to you
 10. **Sentry alerts**: in each project, an alert rule for *every new issue* by e-mail. The nightly ledger reconcile and failed backups also report there, as errors.
 11. **Restore drill**: run one right away (see [Monthly restore drill](#monthly-restore-drill)) and record it.
+
+### Cloudflare proxy (orange cloud), parked
+
+Not done now. The DNS records `app` and `staging` start as "DNS only" (grey cloud), so Caddy gets its Let's Encrypt certificates directly from the VPS. Turn the proxy on later, in this order, one record at a time (staging first):
+
+1. In Cloudflare, SSL/TLS, set the mode to **Full (strict)**. Caddy already holds a valid certificate, so strict works. Do this before the orange cloud, or the site loops in redirects.
+2. In `infra/deploy/caddy`, make Caddy trust Cloudflare's addresses: add `trusted_proxies` with the ranges published at https://www.cloudflare.com/ips/ (the IPv4 and IPv6 lists), and `client_ip_headers CF-Connecting-IP X-Forwarded-For`. Without this, Caddy ignores the forwarded address and the API sees a Cloudflare IP.
+3. Set `TRUST_PROXY=2` on the api (Cloudflare, then Caddy), in both env files, and redeploy. Today it is 1 (`infra/deploy/compose.yml`).
+4. Switch the record to the orange cloud.
+5. Check the client IP: log in from your own connection, then open Paramètres, Journal d'audit, and read the IP of that login. It must be your public address. A Cloudflare address, or a `172.x` Docker address, means steps 2 or 3 are wrong: switch the record back to grey and fix it. Login rate limits depend on this address.
 
 ## Deploy
 
@@ -136,6 +163,21 @@ By hand, on the server as `deploy`:
 The migrations run while the old version is still serving. They must stay backward compatible (expand → migrate → contract, AGENTS.md §7), and `pnpm --filter @erp/api db:check-migrations` enforces that in CI.
 
 A migration that drops or renames something must ship in a later release than the code that stopped using it, with `-- destructive-ok: <reason>` on the line above the statement.
+
+### Running compose by hand
+
+`compose.yml` needs `APP_TAG`, `STACK_NAME` and `ENV_FILE`. `deploy.sh` exports them, so a bare `docker compose -p ... -f ...` typed on the server fails with "required variable APP_TAG is missing a value". Set them once per shell with this function, as `deploy`, then use `dc` for every compose command in this runbook. No secret goes on the command line: the env file holds them.
+
+```bash
+erp_env() {   # usage: erp_env production   or   erp_env staging
+  export ERP_ENV="$1"
+  export APP_TAG="$(cat "/srv/erp/$1.current-tag")" STACK_NAME="erp-$1" ENV_FILE="/srv/erp/$1.env"
+  dc() { docker compose -p "erp-$ERP_ENV" -f /srv/erp/deploy/compose.yml --env-file "/srv/erp/$ERP_ENV.env" "$@"; }
+}
+erp_env production
+```
+
+Paste it again in a new shell. Run `erp_env staging` to switch the same shell to staging. Check which stack you are on before a write: `echo "$ERP_ENV"`.
 
 ### Check noindex
 
@@ -213,18 +255,17 @@ What runs, in each environment's `db` and `backup` containers:
 - **Continuous WAL archiving**: Postgres's `archive_command` → `wal-g wal-push`, at least every 60 s (`archive_timeout`). At most about a minute of writes is at risk.
 - **Daily base backup** at `BACKUP_AT` (02:00 Algiers) by the `backup` sidecar: `wal-g backup-push`. Then `wal-g delete retain FULL 30` keeps 30 daily backups plus all the WAL in between, which allows **point-in-time recovery to any second of the last 30 days**.
 - **Encryption**: WAL-G encrypts every file on the server before upload with libsodium (`WALG_LIBSODIUM_KEY`), and the bucket adds its own server-side encryption.
-- **Off the host**: the bucket is with another provider than the VPS.
+- **Off the host**: the bucket is Cloudflare R2, another provider than the VPS. Each environment has its own prefix (`s3://erp-backups/production`, `s3://erp-backups/staging`), never shared. The R2 account id in `AWS_ENDPOINT` is a TODO(owner) until the owner reads it from Cloudflare R2 > Overview.
 - **Alerts**: a failed backup or retention run posts to `ALERT_WEBHOOK_URL`. A failing `archive_command` shows in the db logs, and WAL piles up on disk (see [Disk full](#disk-full)).
 
-Check them:
+Check them (`dc` is defined in [Running compose by hand](#running-compose-by-hand)):
 
 ```bash
-cd /srv/erp/deploy
-docker compose -p erp-production -f compose.yml --env-file ../production.env exec backup wal-g backup-list
-docker compose -p erp-production -f compose.yml --env-file ../production.env exec db \
+dc exec backup wal-g backup-list
+dc exec db \
   psql -U erp -d erp -c 'SELECT archived_count, last_archived_wal, last_archived_time, failed_count, last_failed_time FROM pg_stat_archiver'
 # Take a base backup now (before a risky operation):
-docker compose -p erp-production -f compose.yml --env-file ../production.env exec backup backup-loop.sh --now
+dc exec backup backup-loop.sh --now
 ```
 
 ## Restore
@@ -241,10 +282,10 @@ Always restore into a **new** volume first, check it with the drill script, and 
    It prints row counts and the ledger check of the restored copy.
 3. **Switch over** (production downtime starts here):
    ```bash
-   P="docker compose -p erp-production -f /srv/erp/deploy/compose.yml --env-file /srv/erp/production.env"
-   $P stop api web backup            # nothing writes any more
-   $P exec backup backup-loop.sh --now || true   # last backup of the current state, if the db still runs
-   $P stop db
+   erp_env production                # see "Running compose by hand"
+   dc stop api web backup            # nothing writes any more
+   dc exec backup backup-loop.sh --now || true   # last backup of the current state, if the db still runs
+   dc stop db
    docker volume create erp-production_db_restore
    # fetch the backup into it and set up recovery (same commands as the drill script):
    docker run --rm --env-file /srv/erp/production.env -e TARGET_TIME='2026-11-03 14:05:00+01' \
@@ -256,8 +297,8 @@ Always restore into a **new** volume first, check it with the drill script, and 
        touch "$D/recovery.signal"; chown -R postgres:postgres "$D"; chmod 700 "$D"'
    ```
    - Point the `db_data` volume at the restored one. In `compose.yml`, set `volumes: db_data: { external: true, name: erp-production_db_restore }`, or copy the files into the original volume.
-   - Then `$P up -d db`, wait until `psql … -c 'SELECT pg_is_in_recovery()'` says `f`, and run the reconcile (below).
-   - Then `$P up -d`.
+   - Then `dc up -d db`, wait until `psql … -c 'SELECT pg_is_in_recovery()'` says `f`, and run the reconcile (below).
+   - Then `dc up -d`.
    - The restored server starts a new timeline, and WAL-G keeps archiving it next to the old one.
 4. **Keep the old volume** until a week after the restore.
 5. **Write down** what happened, the target time and the data lost between the target and the incident. Tell the affected grossistes what to re-enter.
@@ -306,8 +347,7 @@ A difference **is never fixed automatically**. It is:
 Run it by hand (exit code 1 when something differs):
 
 ```bash
-docker compose -p erp-production -f /srv/erp/deploy/compose.yml --env-file /srv/erp/production.env \
-  exec api node dist/reconcile/reconcile.cli.js
+dc exec api node dist/reconcile/reconcile.cli.js
 ```
 
 When it reports something:
@@ -318,15 +358,7 @@ When it reports something:
 
 ### One-off commands in the stack
 
-Run these on the VPS as `deploy`, from `/srv/erp`. Compose needs `APP_TAG`, `STACK_NAME` and `ENV_FILE` (deploy.sh sets them; set them by hand here). No secret goes on the command line: the env file holds them.
-
-```bash
-cd /srv/erp
-export APP_TAG="$(cat /srv/erp/production.current-tag)" STACK_NAME=erp-production ENV_FILE=/srv/erp/production.env
-dc() { docker compose -p erp-production -f /srv/erp/deploy/compose.yml --env-file /srv/erp/production.env "$@"; }
-```
-
-For staging, use `staging` in place of `production` in all four values.
+Run these on the VPS as `deploy`, with `dc` set up as in [Running compose by hand](#running-compose-by-hand) (`erp_env production`, or `erp_env staging`).
 
 **Super-admin** (once, and with `--reset` to issue a new password and code). It needs the owner connection, so it runs in the `migrate` service: same image, and it already has the owner URL as `DATABASE_URL_MIGRATE`. The `api` service does not get the database owner password.
 
@@ -369,8 +401,7 @@ Expect `307` with a `location` that ends in `/api/s/<token>`, then `200` with `c
 Bons de réception validated before phase 21 have no supplier ledger entries. After deploying phase 21 on an environment, run the backfill once (it is safe with the app running and safe to run again: a BR or retour that already has an entry is skipped):
 
 ```bash
-docker compose -p erp-production -f /srv/erp/deploy/compose.yml --env-file /srv/erp/production.env \
-  exec api node dist/purchases/supplier-backfill.cli.js
+dc exec api node dist/purchases/supplier-backfill.cli.js
 ```
 
 It posts, dated at the original validation, the BR's TTC, minus what was paid at reception, minus its retours. Cancelled BRs post nothing. Then run the reconcile above: it must report no supplier difference.
@@ -380,8 +411,7 @@ It posts, dated at the original validation, the BR's TTC, minus what was paid at
 After `db:deploy`, run it **twice**, then the reconcile. It is safe with the app running: the second run must report `0 rows linked, 0 movements written`, unless the version being replaced wrote rows in between.
 
 ```bash
-docker compose -p erp-production -f /srv/erp/deploy/compose.yml --env-file /srv/erp/production.env \
-  exec api node dist/treasury/treasury-backfill.cli.js
+dc exec api node dist/treasury/treasury-backfill.cli.js
 ```
 
 It links every versement, règlement and dépense without an account to the default account, and writes the movements of the valid ones, dated at the row's date. A row already cancelled or bounced gets its account and no movement. It prints the BRs paid at reception it cannot turn into règlements (count, total): tell the owner, whose opening balance has to be the real figure of that day. Balances mean nothing until each account has its solde initial.
@@ -396,17 +426,14 @@ Per tenant, in one transaction, it locks the tenant's stock rows, creates the ma
 
 1. On **staging** (restore last night's production backup there first, see Restore):
    ```bash
-   docker compose -p erp-staging -f /srv/erp/deploy/compose.yml --env-file /srv/erp/staging.env \
-     exec api node dist/reconcile/reconcile.cli.js            # must be clean before
-   docker compose -p erp-staging -f /srv/erp/deploy/compose.yml --env-file /srv/erp/staging.env \
-     exec api node dist/stock/warehouse-backfill.cli.js       # "Company stock before X, after X"
-   docker compose -p erp-staging -f /srv/erp/deploy/compose.yml --env-file /srv/erp/staging.env \
-     exec api node dist/stock/warehouse-backfill.cli.js       # second run: 0 rows filled, 0 created
-   docker compose -p erp-staging -f /srv/erp/deploy/compose.yml --env-file /srv/erp/staging.env \
-     exec api node dist/reconcile/reconcile.cli.js            # must still be clean
+   erp_env staging
+   dc exec api node dist/reconcile/reconcile.cli.js            # must be clean before
+   dc exec api node dist/stock/warehouse-backfill.cli.js       # "Company stock before X, after X"
+   dc exec api node dist/stock/warehouse-backfill.cli.js       # second run: 0 rows filled, 0 created
+   dc exec api node dist/reconcile/reconcile.cli.js            # must still be clean
    ```
    Also compare the stock value on the dashboard of two pilot tenants before and after: it must not change.
-2. Only then the same three commands on **production** (`-p erp-production`, `production.env`).
+2. Only then the same three commands on **production** (`erp_env production`).
 3. A mismatch means the tenant's `ProductStock` already disagreed with its ledger (the reconcile would have said so): fix that first (see "A grossiste says a balance is wrong"), then run the backfill again.
 
 **Contract release (later, not with phase 15):** once the backfill has run cleanly in production, move `apps/api/prisma/contract/phase-15-warehouses-contract.sql` into a new migration folder. It makes the dépôt required (`NOT NULL` on movements, retours and inventaires; a `CHECK` on sales and BRs, whose drafts may still have none) and puts back the strict append-only trigger on `stock_movements`. Its first statement fails if any row was missed, so it can't be applied before the backfill.
@@ -424,16 +451,13 @@ It then checks that no row is left without a dépôt, that every client balance 
 
 1. On **staging** (restore last night's production backup there first, see Restore):
    ```bash
-   docker compose -p erp-staging -f /srv/erp/deploy/compose.yml --env-file /srv/erp/staging.env \
-     exec api node dist/reconcile/reconcile.cli.js            # must be clean before
-   docker compose -p erp-staging -f /srv/erp/deploy/compose.yml --env-file /srv/erp/staging.env \
-     exec api node dist/stock/unit-backfill.cli.js            # "Client balances before X, after X"
-   docker compose -p erp-staging -f /srv/erp/deploy/compose.yml --env-file /srv/erp/staging.env \
-     exec api node dist/stock/unit-backfill.cli.js            # second run: all counts 0
-   docker compose -p erp-staging -f /srv/erp/deploy/compose.yml --env-file /srv/erp/staging.env \
-     exec api node dist/reconcile/reconcile.cli.js            # must still be clean
+   erp_env staging
+   dc exec api node dist/reconcile/reconcile.cli.js            # must be clean before
+   dc exec api node dist/stock/unit-backfill.cli.js            # "Client balances before X, after X"
+   dc exec api node dist/stock/unit-backfill.cli.js            # second run: all counts 0
+   dc exec api node dist/reconcile/reconcile.cli.js            # must still be clean
    ```
-2. Only then the same commands on **production** (`-p erp-production`, `production.env`).
+2. Only then the same commands on **production** (`erp_env production`).
 3. A mismatch means a client's cached balance already disagreed with its ledger (the reconcile would have said so): fix that first, then run the backfill again.
 
 **Contract release (later, not with phase 24):** once the backfill ran cleanly in production, move `apps/api/prisma/contract/phase-24-units-contract.sql` into a new migration folder and make `warehouseId` required on `Payment` and `ClientLedgerEntry` in `schema.prisma`. It also requires a parent dépôt on every live truck and puts back the strict append-only trigger on `client_ledger_entries`. Its first statement fails if any row was missed.
@@ -680,9 +704,11 @@ Otherwise choose one:
   psql "$OWNER_URL" -f apps/api/prisma/app-role.sql
   ```
 
-### Migrations on Neon
+### Migrations on Neon (history, before phase 23)
 
-The Vercel deployment has no deploy script: migrations are run by hand, **before** the API version that needs them goes live (they are written so the running version works with them in place).
+Kept because the phase upgrade notes and the backfill sections below still name it, and for reading an old Neon database. Since phase 23, `deploy.sh` runs `prisma migrate deploy` on the VPS and no manual `db:deploy` is needed.
+
+The Vercel deployment had no deploy script: migrations are run by hand, **before** the API version that needs them goes live (they are written so the running version works with them in place).
 
 ```bash
 DATABASE_URL_MIGRATE='postgresql://<owner>:<password>@<neon-direct-host>/<db>?sslmode=require' \
@@ -695,6 +721,17 @@ DATABASE_URL_MIGRATE='postgresql://<owner>:<password>@<neon-direct-host>/<db>?ss
   ```sql
   SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY finished_at DESC LIMIT 3;
   ```
+
+### When to add PgBouncer
+
+Parked. Not needed now. The RLS settings (`app.tenant_id`, `app.rls_bypass`) are session-level today: `set_config(..., false)` in `apps/api/src/prisma/tenant-pool.ts`. PgBouncer in transaction mode hands a different server connection to each transaction, so those settings would leak or vanish. It is not possible as is: the API first needs per-transaction settings (`set_config(..., true)` inside each transaction).
+
+Think about it around 50 active companies, or when connections get close to `max_connections`. Check on each stack:
+
+```bash
+dc exec db psql -U erp -d erp -c "SELECT count(*) FROM pg_stat_activity"
+dc exec db psql -U erp -d erp -c "SHOW max_connections"
+```
 
 ### Reading a query plan
 
@@ -714,7 +751,7 @@ The db container loads `pg_stat_statements` and logs every statement slower than
 
 ### Memory per stack
 
-The VPS has 4 vCPU and 8 GB, shared by two stacks. Set these in each stack's env file (`infra/deploy/env.example`); without them the production values apply.
+The VPS has 4 vCPU and 8 GB, shared by two stacks. Without these lines the production values apply. In `/srv/erp/staging.env`, uncomment the four `PG_*` lines that `infra/deploy/env.example` carries.
 
 | Setting | Variable | Production | Staging |
 |---|---|---|---|
@@ -796,7 +833,7 @@ Rotate a secret right away if it may have leaked (a laptop was lost, a key was p
 1. `curl -s https://app.<domain>/api/health`:
    - `502` from Caddy means the api is down
    - `{"code":"DB_UNAVAILABLE"}` means the database is down
-2. `docker compose -p erp-production … ps` and `… logs --tail 200 api`.
+2. `erp_env production`, then `dc ps` and `dc logs --tail 200 api` (see [Running compose by hand](#running-compose-by-hand)).
 3. If the api is crash-looping after a deploy, [roll back](#rollback).
 
 ### The database is down
