@@ -31,7 +31,14 @@ The rule behind everything here: **losing a client's credit book is not acceptab
 10. [Slow queries](#slow-queries)
     - [Memory per stack](#memory-per-stack)
 11. [Rotate secrets](#rotate-secrets)
-12. [Incidents](#incidents)
+12. [Move from Neon to the VPS](#move-from-neon-to-the-vps)
+    - [What the script does](#what-the-script-does)
+    - [Two days before (D-2)](#two-days-before-d-2)
+    - [The night (D-0)](#the-night-d-0)
+    - [Rollback of the night](#rollback-of-the-night)
+    - [After the cut-over](#after-the-cut-over)
+    - [Cut-over night, commands only](#cut-over-night-commands-only)
+13. [Incidents](#incidents)
 
 ## Layout
 
@@ -74,6 +81,7 @@ TODO(owner): the R2 account id, from Cloudflare R2 > Overview. It goes in `AWS_E
 The API refuses to start with a bad config. `apps/api/src/config/app-config.ts` is the list of variables, and a test (`env-drift.spec.ts`) fails when one is neither passed to the api in `infra/deploy/compose.yml` nor listed below.
 
 - `SECRETS_ENCRYPTION_KEY` must be the exact value set today on the Vercel API project (Vercel, Settings, Environment Variables). Never generate a new one: the AI key saved in the database could not be decrypted.
+- Staging uses the same `SECRETS_ENCRYPTION_KEY` as production, because the D-2 dry run copies the Neon data (and its encrypted AI key) into staging.
 - The AI provider, model and key come from the platform config row in the database, so they are not in the env file.
 
 Not passed to the production api (dev only, or already set by the image):
@@ -826,6 +834,234 @@ Rotate a secret right away if it may have leaked (a laptop was lost, a key was p
 | `WALG_LIBSODIUM_KEY` | **don't rotate in place**: old backups need the old key. Set the new key, take a base backup at once (`backup-loop.sh --now`), keep the old key in the password manager for 30 days (the retention), then drop it | |
 | Deploy SSH key | new key pair, replace `authorized_keys` and the `DEPLOY_SSH_KEY` secret | |
 | Sentry DSN | rotate in Sentry, update `SENTRY_DSN` / `WEB_SENTRY_DSN`, redeploy | |
+
+## Move from Neon to the VPS
+
+Written for the owner, alone, on a quiet evening (Algiers time). Every command can be pasted as is. Secrets and the VPS IP are typed at a prompt, never inside a command. The compose helpers `erp_env` and `dc` are defined in [Running compose by hand](#running-compose-by-hand).
+
+### What the script does
+
+`/srv/erp/scripts/migrate-from-neon.sh` ([source](../infra/scripts/migrate-from-neon.sh)) runs on the VPS as `deploy`, from `/srv/erp`. CI copies it there on every deploy.
+
+- It asks for the Neon owner URL with a hidden prompt: the **direct host** (no `-pooler` in the name), with `sslmode=require`. You read it in the Neon console on the night. It is never an argument and never printed.
+- It compares `_prisma_migrations` on both sides and stops on any difference.
+- It dumps the Neon `public` schema, **data only**, to `/srv/erp/neon-final-<stamp>.dump` (chmod 600) and copies that file to the backup bucket (`neon-final/`). Keep both copies.
+- It restores into the stack database, resets the sequences, checks RLS and the `erp_app` grants, compares the row count of every table and the sums of every ledger and cached balance, then runs the ledger reconcile on the target.
+- On success the last line starts with `MIGRATION OK`. On a difference it prints `DIFFERENCES: do not switch DNS. Rollback: ALTER ROLE erp_app LOGIN on Neon.`
+
+Why data only: the schema, the RLS policies, the grants and the triggers come from the migrations that `deploy.sh` ran on the VPS. A schema copied from Neon could carry Neon roles and extensions. The data is the only thing that must move.
+
+What it does not do: it never writes to Neon, it does not touch DNS, Vercel or the app containers, and it does not run the smoke tests.
+
+Flags:
+- `--env production` (default) or `--env staging`.
+- `--dry-run`: steps 1 to 5 (checks, dump, copy to the bucket). The target is not changed.
+- `--force-empty-target`: for a target that already holds companies. It first dumps the whole target to `/srv/erp/target-before-<stamp>.dump`, asks you to type the environment name, then empties it. Not needed on the night: production is empty.
+
+Before a real restore the script always truncates every public table except `_prisma_migrations` (`RESTART IDENTITY CASCADE`), because migrations leave a few reference rows that the dump also contains.
+
+Postgres version: Neon runs 18 (the owner checked `SELECT version()` on 2026-12-06: 18.7) and the VPS image is 18. The script refuses to run when the majors differ.
+
+### Two days before (D-2)
+
+1. **DNS TTL.** In Cloudflare, DNS, open the record `app.debvora.com` and set the TTL to 300 seconds (5 minutes). The record stays "DNS only" (grey cloud). While the site still points at Vercel, do not change the target yet.
+2. **First deploy green.** Run the *Deploy* workflow (see [Deploy](#deploy)) and approve production. Check `https://staging.debvora.com/api/health` in a browser. `app.debvora.com` still points at Vercel, so check the production stack from the VPS, through Caddy's network:
+   ```bash
+   docker compose -f /srv/erp/deploy/caddy/compose.yml --env-file /srv/erp/deploy/caddy/.env exec caddy wget -qO- http://erp-production-api:3001/health
+   ```
+   It must answer with `"status"` ok and the deployed version. The production database is empty: only the migration reference rows exist. Caddy cannot get the `app.debvora.com` certificate yet (DNS still points at Vercel): errors about it in the Caddy log are expected until the night.
+3. **Restore drill on the empty stack.** On the VPS, as `deploy` (the command is the one of [Monthly restore drill](#monthly-restore-drill)):
+   ```bash
+   mkdir -p /srv/erp/drills
+   /srv/erp/scripts/restore-drill.sh --env-file /srv/erp/production.env \
+     --image ghcr.io/islam-debbi-dev/erp-saas/postgres:18-walg-v3.0.10 \
+     --report /srv/erp/drills/$(date +%F).txt
+   ```
+4. **Dry run into staging.** It is a real run with `--env staging`, so the restore, the comparison and the reconcile are all exercised. Staging uses the same `SECRETS_ENCRYPTION_KEY` as production, so the encrypted AI key copied from Neon can be read there. The script asks for the Neon URL:
+   ```bash
+   cd /srv/erp
+   /srv/erp/scripts/migrate-from-neon.sh --env staging
+   ```
+   If staging already holds a test company, the script refuses. Add `--force-empty-target`: it dumps staging first, then asks you to type `staging`. Every check must be equal and the last line must start with `MIGRATION OK`. Note that this run reads Neon only: Neon is still live and nobody is locked out.
+5. **Empty staging again.** It now holds a copy of real customer data. There is no flag for this: run the same `TRUNCATE` the script uses, after a dump of staging (no backup, no write):
+   ```bash
+   erp_env staging
+   echo "$ERP_ENV"
+   F="/srv/erp/staging-before-empty-$(date -u +%Y%m%dT%H%M%SZ).dump"
+   dc exec -T db pg_dump -U erp -d erp --format=custom > "$F"
+   chmod 600 "$F"
+   ls -l "$F"
+   pg_restore --list "$F" | head -5
+   ```
+   `echo` must print `staging`. The file must be more than a few KB and `pg_restore --list` must print table of contents lines. Only then empty it:
+   ```bash
+   dc exec -T db psql -U erp -d erp -v ON_ERROR_STOP=1 <<'SQL'
+   SELECT 'TRUNCATE TABLE ' || string_agg(format('%I.%I', schemaname, tablename), ', ') || ' RESTART IDENTITY CASCADE'
+   FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'
+   \gexec
+   SQL
+   dc exec -T db psql -U erp -d erp -t -c 'SELECT count(*) FROM tenants'
+   ```
+   The count must be `0`. If `pg_restore` is not installed on the host, run the check inside the container instead: `dc exec -T db pg_restore --list < "$F" | head -5`. Delete the staging dump once the cut-over is done: it holds customer data (`mv` it to your backup folder, do not use a wildcard).
+
+### The night (D-0)
+
+Allow 30 minutes of downtime for the companies, and more for yourself. Do the steps in order and stop at the first red check.
+
+1. **Tell the companies.** Send the 30 minute window by your usual channel.
+2. **Stop writes on Neon.** In the Neon SQL editor, as the owner. This is instant and reversible:
+   ```sql
+   ALTER ROLE erp_app NOLOGIN;
+   ```
+   ```sql
+   SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = 'erp_app';
+   ```
+   Then open the Vercel app and try to log in. It must fail. If it still works, stop and repeat the second statement.
+3. **Run the script.** From your machine:
+   ```bash
+   read -r -p 'VPS IP: ' VPS_IP
+   ssh "deploy@$VPS_IP"
+   ```
+   On the VPS:
+   ```bash
+   cd /srv/erp
+   /srv/erp/scripts/migrate-from-neon.sh
+   ```
+   Paste the Neon owner URL at the hidden prompt. Every comparison must be equal, the reconcile must be clean, and the last line must start with `MIGRATION OK`. Anything else: do the [Rollback](#rollback-of-the-night) below and do not touch DNS.
+4. **Point DNS to the VPS.** In Cloudflare, set the `A` record `app.debvora.com` to the VPS IP, "DNS only". From your machine wait until the VPS IP shows (TTL is 300 s, so up to 5 minutes):
+   ```bash
+   read -r -p 'VPS IP: ' VPS_IP
+   dig +short app.debvora.com
+   echo "expected: $VPS_IP"
+   ```
+   Then open `https://app.debvora.com` and run the smoke test, all of it:
+   - company login
+   - super-admin login with the TOTP code
+   - a sale
+   - a versement
+   - a facture PDF
+   - a share link (see [One-off commands in the stack](#one-off-commands-in-the-stack) and open the link)
+   - the assistant answers
+   - Debvora login with a build that points at the new URL
+   - the noindex header: run the loop of [Check noindex](#check-noindex)
+   - on the VPS, `docker ps --format '{{.Names}} {{.Ports}}'` must publish only Caddy on 80 and 443, and never 5432
+
+   Caddy could not get the `app.debvora.com` certificate while DNS pointed at Vercel, and it waits longer after each failed try. So as soon as `dig` shows the VPS IP, restart it on the VPS to make it ask at once:
+   ```bash
+   docker compose -f /srv/erp/deploy/caddy/compose.yml --env-file /srv/erp/deploy/caddy/.env restart caddy
+   ```
+   Then wait one minute before the first browser visit. A certificate error after two minutes: read `docker compose -f /srv/erp/deploy/caddy/compose.yml --env-file /srv/erp/deploy/caddy/.env logs --tail 50 caddy`.
+5. **Apply the two `vercel.json`** from [Old clients after the cut-over](#old-clients-after-the-cut-over). From this step there is no way back to Neon.
+6. **Backup now, then a restore drill.** On the VPS:
+   ```bash
+   erp_env production
+   echo "$ERP_ENV"
+   dc exec backup backup-loop.sh --now
+   dc exec backup wal-g backup-list
+   ```
+   `echo` must print `production`, and the new backup must be in the list. Then run the drill command of [Monthly restore drill](#monthly-restore-drill) (same as in D-2, step 3) and record it in that table.
+7. **Keep Neon for 14 days.** The role `erp_app` stays `NOLOGIN`. Write the delete date (the night date plus 14 days) in your calendar. On that date, delete the Neon project. Keep `/srv/erp/neon-final-*.dump` and its bucket copy for at least 90 days.
+
+### Rollback of the night
+
+- **Before step 5**: in the Neon SQL editor run
+  ```sql
+  ALTER ROLE erp_app LOGIN;
+  ```
+  Nothing else changes: Vercel still points at Neon, DNS still points at Vercel (or has not been switched yet). If DNS was already switched in step 4, put the old record back. Tell the companies the move is postponed, fix the cause, and run the whole night again. The script can run again: add `--force-empty-target`, because production now holds a partial copy.
+- **After step 5**: there is no going back. Writes have gone to the VPS, so Neon is stale. Fix forward on the VPS (see [Rollback](#rollback), [Restore](#restore) and [Incidents](#incidents)).
+
+### After the cut-over
+
+1. **Rotate the Neon owner password** anyway: it was pasted in a chat. See [Rotate secrets](#rotate-secrets). It protects the project until it is deleted.
+2. **Sentry DSN and uptime monitor** before the first real client: set `SENTRY_DSN` and `WEB_SENTRY_DSN` in `/srv/erp/production.env` and redeploy, then create the monitor on `https://app.debvora.com/api/health` (see [First server setup](#steps), steps 9 and 10).
+3. **New APK release** with the default API URL `https://app.debvora.com/api`, and ask users to update.
+4. **Remove the Vercel API rewrite 60 days after the cut-over** (parked: the date comes from the owner).
+5. **Delete Neon** on the date written in step 7.
+
+### Cut-over night, commands only
+
+Paste the blocks in this order. The text between them says where to run them.
+
+On your machine, step 2 (Neon SQL editor, two statements, one at a time):
+
+```sql
+ALTER ROLE erp_app NOLOGIN;
+```
+
+```sql
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = 'erp_app';
+```
+
+Check that the Vercel app no longer logs in. Then, step 3, on your machine:
+
+```bash
+read -r -p 'VPS IP: ' VPS_IP
+ssh "deploy@$VPS_IP"
+```
+
+On the VPS:
+
+```bash
+cd /srv/erp
+/srv/erp/scripts/migrate-from-neon.sh
+```
+
+The script asks for the Neon owner URL (hidden). Continue only if the last line starts with `MIGRATION OK`. Otherwise, in the Neon SQL editor:
+
+```sql
+ALTER ROLE erp_app LOGIN;
+```
+
+Step 4, DNS in Cloudflare, then on your machine:
+
+```bash
+read -r -p 'VPS IP: ' VPS_IP
+dig +short app.debvora.com
+echo "expected: $VPS_IP"
+```
+
+Repeat `dig` until it prints the VPS IP. As soon as it does, on the VPS (Caddy asks for the certificate at once), then the ports check:
+
+```bash
+docker compose -f /srv/erp/deploy/caddy/compose.yml --env-file /srv/erp/deploy/caddy/.env restart caddy
+docker ps --format '{{.Names}} {{.Ports}}'
+```
+
+Wait one minute, then on your machine:
+
+```bash
+for host in app.debvora.com; do
+  echo "== $host"
+  curl -sI "https://$host/" | grep -i x-robots-tag
+  curl -sI "https://$host/login" | grep -i x-robots-tag
+  curl -sI "https://$host/api/health" | grep -i x-robots-tag
+  curl -sI "https://$host/s/check-noindex" | grep -i x-robots-tag
+  curl -sI "https://$host/api/s/check-noindex" | grep -i x-robots-tag
+  curl -s "https://$host/robots.txt"
+done
+curl -s https://app.debvora.com/api/health
+```
+
+Do the rest of the smoke test in the browser (list in step 4), then step 5 (the two `vercel.json`, see the section above). Step 6, on the VPS:
+
+```bash
+erp_env() {
+  export ERP_ENV="$1"
+  export APP_TAG="$(cat "/srv/erp/$1.current-tag")" STACK_NAME="erp-$1" ENV_FILE="/srv/erp/$1.env"
+  dc() { docker compose -p "erp-$ERP_ENV" -f /srv/erp/deploy/compose.yml --env-file "/srv/erp/$ERP_ENV.env" "$@"; }
+}
+erp_env production
+echo "$ERP_ENV"
+dc exec backup backup-loop.sh --now
+dc exec backup wal-g backup-list
+mkdir -p /srv/erp/drills
+/srv/erp/scripts/restore-drill.sh --env-file /srv/erp/production.env \
+  --image ghcr.io/islam-debbi-dev/erp-saas/postgres:18-walg-v3.0.10 \
+  --report /srv/erp/drills/$(date +%F).txt
+```
+
+Step 7 has no command: write the Neon delete date (night date plus 14 days) in your calendar.
 
 ## Incidents
 
