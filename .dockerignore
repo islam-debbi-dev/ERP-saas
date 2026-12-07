@@ -6,3 +6,5 @@
 **/.env
 .git
 graphify-out
+# The Flutter app is not a pnpm package and no image uses it (1 GB locally: Pods, build output).
+apps/mobile
