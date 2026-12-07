@@ -153,6 +153,48 @@ for host in app.debvora.com staging.debvora.com; do
 done
 ```
 
+### Old clients after the cut-over
+
+Phones on the old APK call the Vercel API URL, and old bookmarks point at the Vercel web URL. After the cut-over, both Vercel projects only forward to the new domain. These two files are applied on the cut-over night. They are **not merged into main before**: main keeps today's files until a later cleanup release.
+
+`apps/api/vercel.json` (the Vercel API project). It has no functions and no real build. A project with only rewrites still needs an output directory to deploy, so the build step creates an empty `public` folder. `"framework": null` stops Vercel from detecting NestJS and building the API again, and `"installCommand": ""` skips the install.
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "mkdir -p public",
+  "outputDirectory": "public",
+  "rewrites": [{ "source": "/(.*)", "destination": "https://app.debvora.com/api/$1" }]
+}
+```
+
+A rewrite (not a redirect) is used here so that the phone keeps calling the old URL and gets the answer of the new API, with no redirect to follow on POST requests. The `regions` key is dropped on purpose: nothing runs on Vercel any more.
+
+One side effect: forwarded requests reach Caddy from Vercel's addresses, so the API sees a Vercel IP, not the phone's. All phones still on the old APK then share the per-IP limits (login attempts, for example). That is one more reason to ship the new APK on the night and ask users to update.
+
+`apps/web/vercel.json` (the Vercel web project):
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [{ "source": "/(.*)", "destination": "https://app.debvora.com/$1", "permanent": true }]
+}
+```
+
+This sends a 308 for every path, so bookmarks and links keep their path.
+
+Apply on the night:
+
+1. Create a short-lived branch from main, for example `old-clients-forwarding`.
+2. Replace the content of the two files with the JSON above and commit.
+3. Deploy that branch to the two Vercel projects only (a production deploy of the branch from the Vercel dashboard, or paste the settings in the dashboard). Do not merge the branch into main.
+4. Check from a terminal: `curl -sI https://erp-saas-pi.vercel.app/s/check-noindex` should answer from the new API, and the web project URL should answer `308` with a `location` header on `app.debvora.com`.
+5. Ship a new APK whose default API URL is `https://app.debvora.com/api` (the mobile build already has it). Phones on the old APK keep working through the rewrite until they update.
+
+Remove the forwarding 60 days after the cut-over (parked: it needs a date from the owner). Delete the branch and the two Vercel projects then.
+
 ## Rollback
 
 ```bash

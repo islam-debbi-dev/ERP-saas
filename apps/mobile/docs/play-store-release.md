@@ -60,11 +60,11 @@ Debug builds and CI keep using the debug key.
 Create `assets/config/env.default` (gitignored) from `.env.example` and set:
 
 ```
-API_BASE_URL=https://erp-saas-pi.vercel.app
-DASHBOARD_URL=https://<the web dashboard>
+API_BASE_URL=https://app.debvora.com/api
+DASHBOARD_URL=https://app.debvora.com
 ```
 
-No `/api/v1` suffix: the API has no global prefix. You can also pass
+The API URL ends in `/api` and has no trailing slash. The dashboard URL is the web root, without `/api`. You can also pass
 `--dart-define=API_BASE_URL=...` to the build command instead.
 
 ## 3. Bump the version
