@@ -34,6 +34,27 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # One SSH connection for the whole job: rsync and every ssh below reuse it,
+          # so a busy sshd (bots on port 22, MaxStartups) can't drop a later step.
+          cat > ~/.ssh/config <<CONF
+          Host $SSH_HOST
+            User deploy
+            ControlMaster auto
+            ControlPath ~/.ssh/cm-%r@%h:%p
+            ControlPersist 30m
+            ServerAliveInterval 15
+            ServerAliveCountMax 8
+          CONF
+          chmod 600 ~/.ssh/config
+      - name: Open the SSH connection
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if ssh -o ConnectTimeout=20 -fN "deploy@$SSH_HOST"; then exit 0; fi
+            echo "SSH attempt $i failed, retrying"
+            sleep $((i * 5))
+          done
+          echo "::error::could not open an SSH connection to $SSH_HOST"
+          exit 1
       - name: Copy the deploy files
         run: |
           rsync -az --delete --exclude caddy/.env infra/deploy/ "deploy@$SSH_HOST:/srv/erp/deploy/"

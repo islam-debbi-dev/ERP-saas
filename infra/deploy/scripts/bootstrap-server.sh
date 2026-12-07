@@ -33,6 +33,11 @@ cat >/etc/ssh/sshd_config.d/10-erp-hardening.conf <<'CONF'
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin prohibit-password
+# Bots hammer port 22 on a public IP. With the default MaxStartups 10:30:100, sshd
+# drops new connections at random while 10 handshakes are pending, and a CI deploy
+# was cut that way. Allow more pending handshakes and give each one less time.
+MaxStartups 50:30:200
+LoginGraceTime 20
 CONF
 sshd -t
 # Ubuntu 24.04 starts sshd through ssh.socket. A reload of ssh.service applies the
