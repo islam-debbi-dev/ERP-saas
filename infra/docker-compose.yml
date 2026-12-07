@@ -4,7 +4,7 @@ name: erp-saas
 
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: erp
       POSTGRES_PASSWORD: erp
@@ -12,7 +12,7 @@ services:
     ports:
       - '5432:5432'
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - db_data_pg18:/var/lib/postgresql
       # Creates erp_app, the RLS-bound role the API uses (first start only).
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
@@ -23,7 +23,7 @@ services:
 
   # Throwaway database for integration tests (data kept in memory).
   db_test:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: erp
       POSTGRES_PASSWORD: erp
@@ -31,7 +31,7 @@ services:
     ports:
       - '5433:5432'
     tmpfs:
-      - /var/lib/postgresql/data
+      - /var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U erp -d erp_test']
       interval: 5s
@@ -66,4 +66,4 @@ services:
       - api
 
 volumes:
-  db_data:
+  db_data_pg18:

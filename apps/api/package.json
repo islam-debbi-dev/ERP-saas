@@ -16,7 +16,7 @@
     "db:backfill-posts": "node dist/sales-force/posts-backfill.cli.js",
     "treasury:backfill": "node dist/treasury/treasury-backfill.cli.js",
     "db:check-migrations": "tsx scripts/check-migrations.ts",
-    "admin:create": "tsx scripts/admin-create.ts",
+    "admin:create": "tsx src/admin/admin-create.cli.ts",
     "assistant:help": "tsx scripts/assistant-help.ts",
     "assistant:eval": "tsx scripts/assistant-eval.ts",
     "lint": "eslint .",

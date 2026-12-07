@@ -58,7 +58,8 @@ infra/        docker-compose, deploy scripts
 
 ## Infra
 - Docker images for api and web; GitHub Actions: lint → test → build → migrate staging → deploy staging → manual promote to prod.
-- Managed Postgres with daily backups + PITR; monthly restore drill.
+- Production and staging are one VPS (Contabo) running Docker Compose with Caddy; `app.debvora.com` and `staging.debvora.com`. Deploy details: `docs/runbook.md`.
+- Postgres 18 in Docker with WAL-G: continuous WAL archiving and daily base backups to Cloudflare R2, point-in-time recovery for 30 days; monthly restore drill.
 - Sentry (api + web), uptime monitor on `/health`, structured logs (pino).
 - Prisma migrations must be backward compatible with the currently running version.
 

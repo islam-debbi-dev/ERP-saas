@@ -10,8 +10,9 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 class AppEnv {
   AppEnv._();
 
-  /// The production API (Vercel). No global prefix: routes are `/auth/login`...
-  static const String productionApiUrl = 'https://erp-saas-pi.vercel.app';
+  /// The production API. Served under the `/api` prefix on the web domain:
+  /// routes are `/api/auth/login`...
+  static const String productionApiUrl = 'https://app.debvora.com/api';
 
   static String _e(String k) {
     // Safe before / without a loaded dotenv (widget tests, a splash that renders

@@ -15,12 +15,12 @@ x-db-owner-url: &db-owner-url postgresql://erp:${POSTGRES_PASSWORD:?}@db:5432/er
 
 services:
   db:
-    image: ${IMAGE_PREFIX:?}/postgres:${POSTGRES_TAG:-16-walg-v3.0.8}
+    # Never add `ports:` here. Docker publishes around ufw, so Postgres would be open to the internet.
+    image: ${IMAGE_PREFIX:?}/postgres:${POSTGRES_TAG:-18-walg-v3.0.10}
     env_file: ${ENV_FILE:?}
     environment:
       POSTGRES_USER: erp
       POSTGRES_DB: erp
-      PGDATA: /var/lib/postgresql/data
     command:
       - postgres
       - -c
@@ -30,10 +30,24 @@ services:
       # A WAL segment is shipped at least every minute: at most ~1 min of data at risk.
       - -c
       - archive_timeout=60
+      # Slow query report (docs/runbook.md, "Slow queries").
       - -c
-      - shared_buffers=256MB
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=top
+      - -c
+      - log_min_duration_statement=500ms
+      # Memory per stack: set the PG_* values in the stack's env file.
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-1GB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-3GB}
+      - -c
+      - work_mem=${PG_WORK_MEM:-8MB}
+      - -c
+      - max_connections=${PG_MAX_CONNECTIONS:-100}
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - db_data:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U erp -d erp']
       interval: 5s
@@ -45,18 +59,17 @@ services:
 
   # Daily base backup + retention (WAL itself is pushed by the db's archive_command).
   backup:
-    image: ${IMAGE_PREFIX:?}/postgres:${POSTGRES_TAG:-16-walg-v3.0.8}
+    image: ${IMAGE_PREFIX:?}/postgres:${POSTGRES_TAG:-18-walg-v3.0.10}
     env_file: ${ENV_FILE:?}
     environment:
       PGHOST: db
       PGUSER: erp
       PGDATABASE: erp
       PGPASSWORD: ${POSTGRES_PASSWORD:?}
-      PGDATA: /var/lib/postgresql/data
     user: postgres
     entrypoint: ['backup-loop.sh']
     volumes:
-      - db_data:/var/lib/postgresql/data:ro
+      - db_data:/var/lib/postgresql:ro
     depends_on:
       db: { condition: service_healthy }
     restart: unless-stopped
@@ -87,6 +100,23 @@ services:
       SENTRY_DSN: ${SENTRY_DSN:-}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
       RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-30}
+      # Questions per minute per user for the assistant.
+      RATE_LIMIT_ASSISTANT_PER_MINUTE: ${RATE_LIMIT_ASSISTANT_PER_MINUTE:-10}
+      # Encrypts the platform AI key stored in the database. Must be the value already used
+      # in production: a new one makes the saved key unreadable.
+      SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:?}
+      # saas = many companies; single = one company on its own server.
+      DEPLOYMENT_MODE: ${DEPLOYMENT_MODE:-saas}
+      # Longest assistant answer, in tokens.
+      AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-1500}
+      # Access token lifetime in seconds.
+      ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-900}
+      # Refresh token lifetime in days.
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-30}
+      # Seconds during which a just-rotated refresh token is still accepted.
+      REFRESH_REUSE_GRACE_SECONDS: ${REFRESH_REUSE_GRACE_SECONDS:-60}
+      # Git sha of this deploy (deploy.sh exports it as APP_TAG); tags Sentry events.
+      SENTRY_RELEASE: ${APP_TAG:?}
       PORT: 3001
       # erp_app: row-level security applies to it (apps/api/prisma/migrations/*_row_level_security).
       DATABASE_URL: postgresql://erp_app:${APP_DB_PASSWORD:?}@db:5432/erp?schema=public

@@ -25,6 +25,7 @@ import { PromotionsModule } from './promotions/promotions.module';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { RequestContextMiddleware } from './common/request-context.middleware';
 import { APP_CONFIG, type AppConfig } from './config/app-config';
+import { JobLockModule } from './common/run-exclusive';
 import { ConfigModule } from './config/config.module';
 import { DocumentsModule } from './documents/documents.module';
 import { HealthController } from './health/health.controller';
@@ -50,6 +51,7 @@ import { UsersModule } from './users/users.module';
 @Module({
   imports: [
     ConfigModule,
+    JobLockModule,
     LoggerModule.forRootAsync({
       inject: [APP_CONFIG],
       useFactory: (config: AppConfig) => ({

@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: erp
           POSTGRES_PASSWORD: erp
@@ -46,6 +46,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # The source/target comparison used by the Neon migration, on the data pnpm test left behind.
+      - run: infra/ci/compare-dbs-test.sh
+        env:
+          OWNER_URL: postgresql://erp:erp@localhost:5433/erp_test
       - run: pnpm build
 
   # Backups end to end: WAL-G Postgres → S3 bucket → restore drill on a throwaway copy,

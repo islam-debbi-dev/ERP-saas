@@ -12,6 +12,11 @@ void main() {
     expect(AppEnv.supportEmail, '');
   });
 
+  test('with no define and no env file the API is app.debvora.com/api', () {
+    dotenv.testLoad(fileInput: '');
+    expect(AppEnv.apiBaseUrl, 'https://app.debvora.com/api');
+  });
+
   test('env file values win and lose their trailing slash', () {
     dotenv.testLoad(
       fileInput:

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
 import { nextAlgiersTime } from '../common/algiers';
+import { JobLockService } from '../common/run-exclusive';
 import { APP_CONFIG, type AppConfig } from '../config/app-config';
 import { AssistantService } from './assistant.service';
 
@@ -21,11 +22,12 @@ export class AssistantRetentionService implements OnApplicationBootstrap, OnAppl
 
   constructor(
     private readonly assistant: AssistantService,
+    private readonly jobLock: JobLockService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   onApplicationBootstrap(): void {
-    if (this.config.NODE_ENV !== 'test') this.schedule();
+    if (this.config.NODE_ENV !== 'test' && process.env['RECONCILE_CLI'] !== '1') this.schedule();
   }
 
   onApplicationShutdown(): void {
@@ -40,10 +42,12 @@ export class AssistantRetentionService implements OnApplicationBootstrap, OnAppl
     this.timer.unref();
   }
 
-  private async nightly(): Promise<void> {
+  async nightly(): Promise<void> {
     try {
-      const count = await this.assistant.purgeAllExpired();
-      this.logger.log({ count }, 'Old assistant conversations deleted');
+      const res = await this.jobLock.runExclusive('job:assistant-retention', () =>
+        this.assistant.purgeAllExpired(),
+      );
+      if (res.ran) this.logger.log({ count: res.value }, 'Old assistant conversations deleted');
     } catch (err) {
       this.logger.error(err instanceof Error ? err.stack : String(err));
       Sentry.captureException(err);

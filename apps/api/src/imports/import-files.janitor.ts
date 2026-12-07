@@ -4,6 +4,7 @@ import {
   type OnApplicationBootstrap,
   type OnModuleDestroy,
 } from '@nestjs/common';
+import { JobLockService } from '../common/run-exclusive';
 import { tenantContext } from '../common/tenant-context';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -18,16 +19,29 @@ export class ImportFilesJanitor implements OnApplicationBootstrap, OnModuleDestr
   private readonly logger = new Logger(ImportFilesJanitor.name);
   private timer: NodeJS.Timeout | null = null;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jobLock: JobLockService,
+  ) {}
 
   onApplicationBootstrap(): void {
-    void this.purge();
-    this.timer = setInterval(() => void this.purge(), EVERY_6_HOURS);
+    if (process.env['RECONCILE_CLI'] === '1') return;
+    void this.scheduledPurge();
+    this.timer = setInterval(() => void this.scheduledPurge(), EVERY_6_HOURS);
     this.timer.unref();
   }
 
   onModuleDestroy(): void {
     if (this.timer) clearInterval(this.timer);
+  }
+
+  /** The timer path: one instance at a time. `purge()` stays directly callable. */
+  async scheduledPurge(): Promise<void> {
+    try {
+      await this.jobLock.runExclusive('job:import-files-janitor', () => this.purge());
+    } catch (err) {
+      this.logger.error(err instanceof Error ? err.message : String(err));
+    }
   }
 
   async purge(now = new Date()): Promise<number> {

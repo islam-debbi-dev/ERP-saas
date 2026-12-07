@@ -16,7 +16,7 @@ x-app-db-url: &app-db-url postgresql://erp_app:${APP_DB_PASSWORD:-erp_app}@db:54
 
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: erp
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-erp}
@@ -25,7 +25,7 @@ services:
     ports:
       - '${DB_PORT:-5434}:5432'
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - db_data_pg18:/var/lib/postgresql
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U erp -d erp']
@@ -81,6 +81,13 @@ services:
       args:
         # Baked into the browser bundle at build time: rebuild after changing API_PORT.
         NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-3011}
+        NEXT_PUBLIC_MAP_TILE_URL: ${NEXT_PUBLIC_MAP_TILE_URL:-}
+        NEXT_PUBLIC_MAP_TILE_ATTRIBUTION: ${NEXT_PUBLIC_MAP_TILE_ATTRIBUTION:-}
+        NEXT_PUBLIC_SUPPORT_WHATSAPP: ${NEXT_PUBLIC_SUPPORT_WHATSAPP:-}
+        NEXT_PUBLIC_TUTORIAL_FIRST_STEPS_URL: ${NEXT_PUBLIC_TUTORIAL_FIRST_STEPS_URL:-}
+        NEXT_PUBLIC_TUTORIAL_IMPORT_URL: ${NEXT_PUBLIC_TUTORIAL_IMPORT_URL:-}
+        NEXT_PUBLIC_TUTORIAL_SALE_URL: ${NEXT_PUBLIC_TUTORIAL_SALE_URL:-}
+        NEXT_PUBLIC_TUTORIAL_VERSEMENT_URL: ${NEXT_PUBLIC_TUTORIAL_VERSEMENT_URL:-}
     environment:
       HOSTNAME: 0.0.0.0
       PORT: 3000
@@ -110,4 +117,4 @@ services:
     profiles: ['tools']
 
 volumes:
-  db_data:
+  db_data_pg18:

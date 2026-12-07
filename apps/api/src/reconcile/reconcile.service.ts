@@ -8,6 +8,7 @@ import {
 import * as Sentry from '@sentry/nestjs';
 import { AuditService } from '../audit/audit.service';
 import { nextAlgiersTime } from '../common/algiers';
+import { JobLockService } from '../common/run-exclusive';
 import { tenantContext } from '../common/tenant-context';
 import { APP_CONFIG, type AppConfig } from '../config/app-config';
 import { AttendanceDaysService } from '../hr/attendance-days.service';
@@ -48,6 +49,7 @@ export class ReconcileService implements OnApplicationBootstrap, OnApplicationSh
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly attendanceDays: AttendanceDaysService,
+    private readonly jobLock: JobLockService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -71,7 +73,7 @@ export class ReconcileService implements OnApplicationBootstrap, OnApplicationSh
 
   async nightly(): Promise<void> {
     try {
-      await this.run();
+      await this.jobLock.runExclusive('job:reconcile', () => this.run());
     } catch (err) {
       this.logger.error(err instanceof Error ? err.stack : String(err));
       Sentry.captureException(err);

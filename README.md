@@ -44,11 +44,13 @@ The integration tests create the role on their own and run the whole suite as `e
 
 ## Production
 
-Staging and production run on one VPS with Docker Compose and Caddy, with Postgres backed up by WAL-G to an S3 bucket. See [`docs/runbook.md`](docs/runbook.md) for first server setup, deploy, rollback, backups, restore, the monthly restore drill and incidents.
+Production and staging run on one VPS (Contabo) with Docker Compose: `app.debvora.com` is production and `staging.debvora.com` is staging. Caddy handles TLS, and Postgres is backed up by WAL-G to a Cloudflare R2 bucket. See [`docs/runbook.md`](docs/runbook.md) for first server setup, deploy, rollback, backups, restore, the monthly restore drill and incidents.
 
-### Vercel (demo)
+### Vercel (before 2026-12, history)
 
-The API and the web app can also run as two Vercel projects (root directories `apps/api` and `apps/web`) on a Neon Postgres. The web project proxies `/api/*` to the API through [`apps/web/vercel.json`](apps/web/vercel.json), so the refresh cookie stays first-party: set `NEXT_PUBLIC_API_URL=/api` on the web project, and `PUBLIC_PATH_PREFIX=/api`, `COOKIE_SECURE=true` and `WEB_ORIGIN` on the API. `DATABASE_URL` must be Neon's direct (non `-pooler`) string, because the RLS settings are session-level. The API functions run in `fra1` (Frankfurt, [`apps/api/vercel.json`](apps/api/vercel.json)), next to the Neon database (AWS eu-central-1): every operation makes several queries, and from another region a sale took 5–10 s to validate and hit the transaction time limit. Keep the two in the same region. Vercel functions have no Chromium, so PDFs there use [`@sparticuz/chromium`](https://github.com/Sparticuz/chromium) (picked when `VERCEL=1`, which Vercel sets): the first print of a new instance takes a few seconds while it unpacks to `/tmp`. Its only font is Open Sans; `apps/api/assets/fonts/NotoNaskhArabic.ttf` (SIL Open Font License) is added for Arabic names.
+Vercel (two projects, `apps/api` and `apps/web`) on a Neon Postgres ran production until the phase 23 cut-over. The two `vercel.json` files ([`apps/web/vercel.json`](apps/web/vercel.json), [`apps/api/vercel.json`](apps/api/vercel.json)) stay in the repo until a later cleanup release. After the cut-over the two Vercel projects only forward old clients to the VPS (`docs/runbook.md`, "Old clients after the cut-over"). The `VERCEL=1` serverless Chromium path in the API is kept for the same reason.
+
+**Upgrade notes below.** Since phase 23, `deploy.sh` runs `prisma migrate deploy` on the VPS, so no manual `db:deploy` is needed. The notes that say "run the migration on Neon" stay as history, from the time Neon was production.
 
 ## Subscriptions and super-admin (phase 13)
 
@@ -66,6 +68,8 @@ Payments are recorded by hand by the super-admin at `/admin` (BaridiMob, viremen
 pnpm --filter @erp/api admin:create --email you@example.com --name "Your name"
 pnpm --filter @erp/api admin:create --email you@example.com --reset   # new password + code, closes its sessions
 ```
+
+On the VPS the same command runs from the api image: see "One-off commands in the stack" in `docs/runbook.md`.
 
 It prints a password (shown once) and a TOTP secret with an `otpauth://` link: add it to an authenticator app (Google Authenticator, Aegis…). Login at `/admin/login` asks for both. "View read-only" on a company opens it in a new tab for 30 minutes; every write is refused, each request is logged in `platform_audit_logs`, and the company sees the visit in its own journal.
 
@@ -160,6 +164,21 @@ pnpm --filter @erp/api db:studio           # browse the dev database
 Integration tests reset the **test** database (`DATABASE_URL_TEST`, port 5433) at the start of each run. They never touch the dev database.
 
 `docker compose -f infra/docker-compose.yml up --build` also builds and runs the API and web containers.
+
+### Moving local data from 16 to 18
+
+Local Postgres is now 18 and uses the volume `erp-saas_db_data_pg18`. Your old Postgres 16 data stays in the volume `erp-saas_db_data`, which nothing here deletes. To carry it over:
+
+1. Dump the old data with a temporary 16 container (the old `db` container must be stopped):
+   ```bash
+   docker run -d --name pg16-dump -v erp-saas_db_data:/var/lib/postgresql/data postgres:16-alpine
+   sleep 5
+   docker exec pg16-dump pg_dumpall -U erp > ~/erp-dev-pg16.sql
+   docker rm -f pg16-dump
+   ```
+2. Start the new database: `docker compose -f infra/docker-compose.yml up -d --wait db`.
+3. Restore into it: `docker compose -f infra/docker-compose.yml exec -T db psql -U erp -d postgres < ~/erp-dev-pg16.sql`. Errors saying the `erp` role or database already exists are expected.
+4. Once the app works on 18, you may remove the old volume yourself with `docker volume rm erp-saas_db_data`.
 
 ## Printing (PDF)
 
