@@ -16,8 +16,9 @@ The rule behind everything here: **losing a client's credit book is not acceptab
 7. [Monthly restore drill](#monthly-restore-drill)
 8. [Ledger reconcile](#ledger-reconcile)
 9. [Database roles](#database-roles)
-10. [Rotate secrets](#rotate-secrets)
-11. [Incidents](#incidents)
+10. [Slow queries](#slow-queries)
+11. [Rotate secrets](#rotate-secrets)
+12. [Incidents](#incidents)
 
 ## Layout
 
@@ -659,6 +660,72 @@ SET LOCAL ROLE erp_app;
 SELECT set_config('app.tenant_id', '<tenant uuid>', true);
 EXPLAIN (ANALYZE, BUFFERS) SELECT ...;
 ROLLBACK;
+```
+
+## Slow queries
+
+The db container loads `pg_stat_statements` and logs every statement slower than 500 ms.
+
+### Memory per stack
+
+The VPS has 4 vCPU and 8 GB, shared by two stacks. Set these in each stack's env file (`infra/deploy/env.example`); without them the production values apply.
+
+| Setting | Variable | Production | Staging |
+|---|---|---|---|
+| `shared_buffers` | `PG_SHARED_BUFFERS` | 1GB | 512MB |
+| `effective_cache_size` | `PG_EFFECTIVE_CACHE_SIZE` | 3GB | 1536MB |
+| `work_mem` | `PG_WORK_MEM` | 8MB | 4MB |
+| `max_connections` | `PG_MAX_CONNECTIONS` | 100 | 50 |
+
+`work_mem` is per sort or hash step, per connection, so the worst case is well above `work_mem` times `max_connections`. Do not raise it without checking free memory (`free -m`). A change needs `dc up -d db`, which restarts the db.
+
+### Top 20 by total time
+
+```bash
+dc exec db psql -U erp -d erp -c "SELECT calls, round(total_exec_time) AS total_ms, round(mean_exec_time::numeric, 1) AS mean_ms, rows, left(regexp_replace(query, '\s+', ' ', 'g'), 100) AS query FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20"
+```
+
+- `dc` and the exports it needs come from [One-off commands in the stack](#one-off-commands-in-the-stack). For staging, set them up with `staging`.
+- A high `total_ms` with a low `mean_ms` is a cheap query called too often. A high `mean_ms` is a slow query.
+- Reset the counters before a measurement (for example before a load test):
+  ```bash
+  dc exec db psql -U erp -d erp -c "SELECT pg_stat_statements_reset()"
+  ```
+
+### The slow log
+
+Every statement over 500 ms is written to the db log as `duration: ... ms  statement: ...`.
+
+```bash
+dc logs --since 1h db | grep duration
+```
+
+The same lines go to Better Stack Logs with the rest of the db output.
+
+### Reading a plan
+
+Use the steps in [Reading a query plan](#reading-a-query-plan): run `EXPLAIN (ANALYZE, BUFFERS)` as `erp_app`, inside a transaction, with the tenant set:
+
+```sql
+BEGIN;
+SET LOCAL ROLE erp_app;
+SELECT set_config('app.tenant_id', '<tenant uuid>', true);
+EXPLAIN (ANALYZE, BUFFERS) SELECT ...;
+ROLLBACK;
+```
+
+`ANALYZE` runs the statement. Use it only on reads, or keep the `ROLLBACK`.
+
+### Rule for new indexes
+
+Every new index starts with `tenantId` (AGENTS.md, rule 5). Every query is filtered by the tenant, so an index that does not start with it is not used for the API's queries.
+
+### Existing database
+
+The extension is created on a database's first start (`infra/postgres/init/20-pg-stat-statements.sh`). For a database that existed before, run this once as the owner:
+
+```bash
+dc exec db psql -U erp -d erp -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements"
 ```
 
 ## Rotate secrets
