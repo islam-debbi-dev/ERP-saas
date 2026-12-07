@@ -48,9 +48,9 @@ VPS (Ubuntu 24.04, 4 vCPU / 8 GB recommended: two stacks + Chromium for PDFs)
 ### Accounts to create
 | What | Suggested | Used for | Cost |
 |---|---|---|---|
-| VPS | Hetzner CX32 (EU), Ubuntu 24.04 | everything | ~€8/month |
-| Domain | any registrar | `app.` and `staging.` subdomains | ~€10/year |
-| S3 bucket | Backblaze B2 or Cloudflare R2, **in another provider than the VPS** | WAL-G backups | ~€1/month |
+| VPS | Contabo, 4 vCPU / 8 GB / 100 GB, Ubuntu 24.04 | everything | see the Contabo plan |
+| Domain | `debvora.com` on Cloudflare DNS (records set to "DNS only") | `app.` and `staging.` subdomains | ~€10/year |
+| S3 bucket | Cloudflare R2 (another provider than the VPS) | WAL-G backups | ~€1/month |
 | Sentry | free plan; projects `erp-api` and `erp-web` | errors, ledger alerts | free |
 | Uptime | UptimeRobot or Better Stack | `/api/health` checks, e-mail/SMS alerts | free |
 | Logs (optional) | Better Stack Logs, one source per environment | searchable logs | free tier |
@@ -74,7 +74,11 @@ Not passed to the production api (dev only, or already set by the image):
 
 ### Steps
 1. **DNS**: create `A` records for `app.<domain>` and `staging.<domain>` pointing to the VPS IP.
-2. **Server**: as root, copy `infra/deploy/scripts/bootstrap-server.sh` over and run it. It installs Docker and the firewall (SSH, 80, 443 only), creates the `deploy` user and `/srv/erp`, and creates the `erp-edge` network.
+2. **Server** (Contabo e-mails a root password and has no network firewall, so the server must protect itself):
+   1. From your machine, store the IP (`read -r VPS_IP`) and install your key once: `ssh-copy-id "root@$VPS_IP"`. ssh asks for the e-mailed password; never type it in a command.
+   2. Copy the script over and run it: `scp infra/deploy/scripts/bootstrap-server.sh "root@$VPS_IP:"` then `ssh "root@$VPS_IP" bash bootstrap-server.sh`. It stops without changing anything if no key is installed. Otherwise it turns password login off, installs fail2ban and security updates (no automatic reboot: reboot in a quiet window), adds 2 GB swap, sets Docker log rotation, opens only SSH, 80 and 443 in ufw, creates the `deploy` user, `/srv/erp` and the `erp-edge` network. It is safe to run twice.
+   3. Check that password login is refused: `ssh -o PubkeyAuthentication=no "root@$VPS_IP"` must fail with `Permission denied`.
+   4. Check the open ports. On the server, `ss -tlnp` and `docker ps --format '{{.Names}} {{.Ports}}'` must show only Caddy published on 80/443, plus sshd on 22 (listeners on 127.0.0.x, such as systemd-resolved, are local only and fine). Postgres and 5432 must never appear.
 3. **SSH for CI**: generate a key pair (`ssh-keygen -t ed25519 -f erp-deploy`) and put the public key in `/home/deploy/.ssh/authorized_keys`.
 4. **Bucket**:
    - Create one private bucket, for example `erp-backups`, with server-side encryption on.

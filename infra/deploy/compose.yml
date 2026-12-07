@@ -15,6 +15,7 @@ x-db-owner-url: &db-owner-url postgresql://erp:${POSTGRES_PASSWORD:?}@db:5432/er
 
 services:
   db:
+    # Never add `ports:` here. Docker publishes around ufw, so Postgres would be open to the internet.
     image: ${IMAGE_PREFIX:?}/postgres:${POSTGRES_TAG:-18-walg-v3.0.10}
     env_file: ${ENV_FILE:?}
     environment:
