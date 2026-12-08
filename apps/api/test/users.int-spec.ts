@@ -421,27 +421,49 @@ describe('users, permissions, sessions and audit', () => {
         .expect(400);
     });
 
-    it('5 wrong passwords lock the account for 15 minutes, and are audited', async () => {
+    it('5 wrong passwords lock that account for that address only, and are audited', async () => {
       const seller = await staff('SELLER');
-      for (let i = 0; i < 5; i++) await login(seller.email, 'wrong-password').expect(401);
-      const locked = await login(seller.email).expect(423);
-      expect((locked.body as { code: string }).code).toBe(ErrorCode.ACCOUNT_LOCKED);
+      const [attacker, owners] = [ip(), ip()];
+      for (let i = 0; i < 5; i++) {
+        await login(seller.email, 'wrong-password', attacker).expect(401);
+      }
+      // From the locked address the right password answers like an account that does not exist.
+      const locked = await login(seller.email, PASSWORD, attacker);
+      const unknown = await login(`nobody-${randomUUID()}@test.dz`, PASSWORD);
+      expect(locked.status).toBe(401);
+      expect(unknown.status).toBe(401);
+      expect(locked.body).toMatchObject({ code: ErrorCode.INVALID_CREDENTIALS });
+      // The same body but for the id every request gets.
+      const anyRequest = { requestId: expect.any(String) as string };
+      expect({ ...(locked.body as object), ...anyRequest }).toEqual({
+        ...(unknown.body as object),
+        ...anyRequest,
+      });
+      // The real user, from elsewhere, is not blocked.
+      await login(seller.email, PASSWORD, owners).expect(200);
+
       const logs = (await as(a).get(`/audit-logs?userId=${seller.user.id}&limit=100`).expect(200))
         .body as AuditLogPage;
       expect(logs.items.filter((l) => l.action === 'LOGIN_FAILED')).toHaveLength(5);
-      expect(logs.items.some((l) => l.action === 'ACCOUNT_LOCKED')).toBe(true);
+      expect(logs.items.filter((l) => l.action === 'ACCOUNT_LOCKED')).toHaveLength(1);
       const listed = ((await as(a).get('/users').expect(200)).body as UserDto[]).find(
         (u) => u.id === seller.user.id,
       );
       expect(listed?.lockedUntil).not.toBeNull();
-      // The owner unlocks with a new temporary password.
+      // The owner unlocks with a new temporary password, even from the locked address.
       await as(a)
         .post(`/users/${seller.user.id}/reset-password`, {
           mode: 'PASSWORD',
           password: 'Temporary2!',
         })
         .expect(200);
-      await login(seller.email, 'Temporary2!').expect(200);
+      await login(seller.email, 'Temporary2!', attacker).expect(200);
+    });
+
+    it('wrong passwords from many addresses never block the account', async () => {
+      const seller = await staff('SELLER');
+      for (let i = 0; i < 12; i++) await login(seller.email, 'wrong-password').expect(401);
+      await login(seller.email).expect(200);
     });
 
     it('rate limits logins per address', async () => {

@@ -75,9 +75,6 @@ const TENANT_FOR_TOKEN = {
   },
 } as const;
 
-/** Wrong passwords in a row before the account is locked, and for how long. */
-export const MAX_FAILED_LOGINS = 5;
-export const LOCK_MINUTES = 15;
 /** How long an invitation link stays valid. */
 export const INVITATION_HOURS = 72;
 
@@ -163,12 +160,14 @@ export class AuthService {
   }
 
   /**
-   * Email or phone + password. Rate limited per IP and per identifier; 5 wrong
-   * passwords in a row lock the account for 15 minutes. Failures on a known
+   * Email or phone + password. Rate limited per address; 5 wrong passwords in a row lock
+   * the account for 15 minutes for that address only. A locked address gets the answer of a
+   * wrong password, so the lock tells nothing about the account. Failures on a known
    * account are audited in its company; unknown identifiers only go to the logs.
    */
   async login(input: LoginInput, meta: ClientMeta): Promise<IssuedTokens> {
-    const keys = [`ip:${meta.ip ?? 'unknown'}`, `id:${input.identifier}`];
+    const address = meta.ip ?? 'unknown';
+    const keys = [`ip:${address}`];
     if (!this.limiter.hit(keys)) {
       throw new AppException(ErrorCode.TOO_MANY_REQUESTS, 'Too many login attempts', {
         retryAfterSeconds: this.limiter.retryAfter(keys),
@@ -188,26 +187,18 @@ export class AuthService {
         this.logger.warn({ ip: meta.ip }, 'Login failed for an unknown or deactivated account');
         throw new AppException(ErrorCode.INVALID_CREDENTIALS, 'Invalid email or password');
       }
-      if (user.lockedUntil && user.lockedUntil > now) {
-        await argon2.verify(await DUMMY_HASH_PROMISE, input.password);
-        throw new AppException(ErrorCode.ACCOUNT_LOCKED, 'Too many wrong passwords', {
-          lockedUntil: user.lockedUntil.toISOString(),
-        });
-      }
-      if (!(await argon2.verify(user.passwordHash, input.password))) {
-        await this.recordFailure(user, meta, now);
+      const passwordOk = await argon2.verify(user.passwordHash, input.password);
+      // No await between this check and the count: parallel attempts cannot pass the fifth.
+      const locked = this.limiter.isLocked(user.id, address);
+      if (locked || !passwordOk) {
+        if (!locked) await this.recordFailure(user, meta, this.limiter.fail(user.id, address));
         throw new AppException(ErrorCode.INVALID_CREDENTIALS, 'Invalid email or password');
       }
+      this.limiter.clear(user.id, address);
       const takesMobileSeat = this.takesMobileSeat(user, meta);
       if (takesMobileSeat) this.assertMobileApp(user);
 
       return this.prisma.db.$transaction(async (tx) => {
-        if (user.failedLoginCount > 0 || user.lockedUntil) {
-          await tx.user.update({
-            where: { id: user.id },
-            data: { failedLoginCount: 0, lockedUntil: null },
-          });
-        }
         if (takesMobileSeat) {
           await this.billing.assertMobileSeat(tx, user.tenantId, () =>
             this.countOtherMobileSeats(tx, user.tenantId, user.id, now),
@@ -227,41 +218,29 @@ export class AuthService {
     });
   }
 
-  /** One more wrong password: counted atomically, the fifth locks the account. */
+  /** One more wrong password on a known account, audited in its company. */
   private async recordFailure(
     user: { id: string; tenantId: string },
     meta: ClientMeta,
-    now: Date,
+    { failures, lockedUntil }: ReturnType<LoginLimiter['fail']>,
   ): Promise<void> {
     await this.prisma.db.$transaction(async (tx) => {
-      const [row] = await tx.$queryRaw<{ failedLoginCount: number }[]>`
-        UPDATE users SET "failedLoginCount" = "failedLoginCount" + 1
-        WHERE id = ${user.id}::uuid RETURNING "failedLoginCount"`;
-      const failures = row?.failedLoginCount ?? 1;
-      const locks = failures >= MAX_FAILED_LOGINS;
-      const lockedUntil = new Date(now.getTime() + LOCK_MINUTES * 60_000);
-      if (locks) {
-        await tx.user.update({
-          where: { id: user.id },
-          data: { failedLoginCount: 0, lockedUntil },
-        });
-      }
-      await this.audit.log(tx, {
+      const entry = {
         tenantId: user.tenantId,
         userId: user.id,
-        action: 'LOGIN_FAILED',
         entity: 'User',
         entityId: user.id,
+      };
+      await this.audit.log(tx, {
+        ...entry,
+        action: 'LOGIN_FAILED',
         after: { failures, ip: meta.ip ?? null },
       });
-      if (locks) {
+      if (lockedUntil) {
         await this.audit.log(tx, {
-          tenantId: user.tenantId,
-          userId: user.id,
+          ...entry,
           action: 'ACCOUNT_LOCKED',
-          entity: 'User',
-          entityId: user.id,
-          after: { lockedUntil: lockedUntil.toISOString() },
+          after: { lockedUntil: lockedUntil.toISOString(), ip: meta.ip ?? null },
         });
       }
     });
@@ -360,6 +339,7 @@ export class AuthService {
           },
           include: { tenant: TENANT_FOR_TOKEN },
         });
+        this.limiter.unlock(user.id);
         const issued = await this.openSession(tx, user, { ...meta, deviceName: input.deviceName });
         await this.audit.log(tx, {
           tenantId: user.tenantId,

@@ -492,7 +492,7 @@ async function main(): Promise<void> {
   // and per identifier: 10 per minute and per key. The checks below need a
   // free window, so they wait for it.
   await sleep(61_000);
-  await check('five wrong passwords lock the account', async () => {
+  await check('five wrong passwords lock that address, without saying so', async () => {
     const email = uniq('lock') + '@audit.local';
     await call('/users/invite', {
       method: 'POST',
@@ -500,15 +500,16 @@ async function main(): Promise<void> {
       body: { fullName: 'To lock', email, role: 'SELLER', mode: 'PASSWORD', password: 'Temp1234!' },
     });
     const codes: string[] = [];
+    // Five wrong ones, then the right one from the same address: refused like a wrong one.
     for (let i = 0; i < 6; i += 1) {
       const res = await request('/auth/login', {
         method: 'POST',
         headers: { 'X-Client-Type': 'native' },
-        body: { identifier: email, password: 'Wrong1234!' },
+        body: { identifier: email, password: i < 5 ? 'Wrong1234!' : 'Temp1234!' },
       });
       codes.push(`${res.status}:${code(res.body)}`);
     }
-    assert(codes.some((c) => c.includes('ACCOUNT_LOCKED')), `codes=${codes.join(',')}`);
+    assert(codes.every((c) => c === '401:INVALID_CREDENTIALS'), `codes=${codes.join(',')}`);
   });
   await check('a forged token is refused', async () => {
     const res = await request('/products', { token: 'eyJhbGciOiJIUzI1NiJ9.e30.invalidsignature' });

@@ -28,6 +28,7 @@ import {
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
 import { AuthService, hashPassword } from '../auth/auth.service';
+import { LoginLimiter } from '../auth/login-limiter';
 import { BillingService } from '../billing/billing.service';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { AppException } from '../common/app-exception';
@@ -75,7 +76,7 @@ const MANAGER_ROLES = new Set<string>([Role.OWNER, Role.MANAGER, ...TEAM_LEAD_RO
 /** Whom a chef de zone may report to (phase 40b): the office, or nobody. */
 const AREA_MANAGER_BOSSES = new Set<string>([Role.OWNER, Role.MANAGER]);
 
-function toDto(u: UserRow): UserDto {
+function toDto(u: UserRow, lockedUntil: Date | null): UserDto {
   return {
     id: u.id,
     fullName: u.fullName,
@@ -91,7 +92,7 @@ function toDto(u: UserRow): UserDto {
     active: u.deletedAt === null,
     mustChangePassword: u.mustChangePassword,
     invitationPending: u.invitations.length > 0,
-    lockedUntil: u.lockedUntil && u.lockedUntil > new Date() ? u.lockedUntil.toISOString() : null,
+    lockedUntil: lockedUntil?.toISOString() ?? null,
     lastActivityAt: u.sessions[0]?.lastUsedAt.toISOString() ?? null,
     createdAt: u.createdAt.toISOString(),
   };
@@ -121,6 +122,7 @@ export class UsersService {
     private readonly scope: ScopeService,
     private readonly access: UserAccessService,
     private readonly vehicles: VehiclesService,
+    private readonly limiter: LoginLimiter,
   ) {}
 
   async list(): Promise<UserDto[]> {
@@ -128,13 +130,13 @@ export class UsersService {
       orderBy: [{ deletedAt: { sort: 'desc', nulls: 'first' } }, { fullName: 'asc' }],
       include: this.include(),
     });
-    return users.map(toDto);
+    return users.map((u) => toDto(u, this.limiter.lockedUntil(u.id)));
   }
 
   async get(id: string): Promise<UserDto> {
     const u = await this.prisma.db.user.findUnique({ where: { id }, include: this.include() });
     if (!u) throw new AppException(ErrorCode.NOT_FOUND, 'User not found');
-    return toDto(u);
+    return toDto(u, this.limiter.lockedUntil(u.id));
   }
 
   async invite(input: InviteUserInput, actor: CurrentUserInfo): Promise<InviteResultDto> {
@@ -468,6 +470,7 @@ export class UsersService {
       });
       return link;
     });
+    this.limiter.unlock(id);
     return {
       user: await this.get(id),
       inviteUrl: link?.url ?? null,
