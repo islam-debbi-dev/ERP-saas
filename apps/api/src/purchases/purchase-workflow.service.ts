@@ -195,7 +195,7 @@ export class PurchaseWorkflowService {
         },
       });
     });
-    return this.purchases.get(id);
+    return this.purchases.get(id, user);
   }
 
   /**
@@ -311,7 +311,7 @@ export class PurchaseWorkflowService {
         before: { status: current.status },
       });
     });
-    return this.purchases.get(id);
+    return this.purchases.get(id, user);
   }
 
   /** Retour fournisseur: returns part of a validated BR, never more than what is left. */
@@ -466,7 +466,7 @@ export class PurchaseWorkflowService {
         after: { number, lines: input.lines, totalTtc: totals.totalTtc.toString() },
       });
     });
-    return this.purchases.get(id);
+    return this.purchases.get(id, user);
   }
 
   private async assujettiTva(tx: Tx): Promise<boolean> {

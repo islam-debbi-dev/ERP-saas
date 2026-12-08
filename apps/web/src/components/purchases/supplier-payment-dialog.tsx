@@ -70,9 +70,9 @@ export function SupplierPaymentDialog({
 
   const value = parseDA(amount);
   const validAmount = value !== null && value.gt(0) && value.decimalPlaces() <= 2;
-  const after = validAmount
-    ? money(foreign ? supplier.balanceCurrency : supplier.balance).minus(value)
-    : null;
+  // Null without SUPPLIERS_ACCOUNT: he may pay without reading what is owed.
+  const owed = foreign ? supplier.balanceCurrency : supplier.balance;
+  const after = validAmount && owed !== null ? money(owed).minus(value) : null;
 
   const save = useMutation({
     mutationFn: () =>
@@ -121,13 +121,11 @@ export function SupplierPaymentDialog({
 
           <div className="min-w-0 rounded-md border p-3">
             <p className="truncate font-medium">{supplier.name}</p>
-            <p className="flex flex-wrap items-baseline gap-2 text-sm text-muted-foreground">
-              {t('balance')}{' '}
-              <SupplierBalance
-                value={foreign ? supplier.balanceCurrency : supplier.balance}
-                currency={supplier.currency}
-              />
-            </p>
+            {owed !== null ? (
+              <p className="flex flex-wrap items-baseline gap-2 text-sm text-muted-foreground">
+                {t('balance')} <SupplierBalance value={owed} currency={supplier.currency} />
+              </p>
+            ) : null}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

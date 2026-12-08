@@ -24,6 +24,7 @@ import { tenantContext } from '../common/tenant-context';
 import { AgingService } from '../credit/aging.service';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { showsPurchaseCost } from '../purchases/purchase.mapper';
 import { ScopeService } from '../sales-force/scope.service';
 import { OrdersService } from '../tournees/orders.service';
 import { saleLineFacts } from './reports-sql';
@@ -343,6 +344,8 @@ export class TodoService {
         item(p.id, 'PURCHASE', p.createdAt, p.totalTtc, {
           label: p.supplier.name,
           supplierId: p.supplier.id,
+          // He may have lost the right to enter BRs since (audit-02 B-7).
+          ...(showsPurchaseCost(user, 'DRAFT') ? {} : { amount: null }),
         }),
       ),
     ];

@@ -86,11 +86,11 @@ export interface SupplierDto {
   ai: string | null;
   notes: string | null;
   archivedAt: string | null;
-  /** Positive = we owe the supplier; negative = credit in our favour. */
-  balance: string;
+  /** Positive = we owe the supplier; negative = credit in our favour. Null without SUPPLIERS_ACCOUNT. */
+  balance: string | null;
   currency: string;
-  /** The balance in the supplier's currency (foreign suppliers; "0.00" for DZD). */
-  balanceCurrency: string;
+  /** The balance in the supplier's currency (foreign suppliers; "0.00" for DZD). Null likewise. */
+  balanceCurrency: string | null;
   hasOpening: boolean;
 }
 
@@ -212,8 +212,12 @@ export interface PurchaseLineDto {
   tvaRate: string;
   qty: string;
   qtyBase: string;
-  unitCost: string;
-  lineHt: string;
+  /**
+   * Null for who may not read costs (audit-02 B-7): no VIEW_COST_AND_MARGIN, unless the BR
+   * is a draft he can enter. Same rule for every amount of the BR and of its returns.
+   */
+  unitCost: string | null;
+  lineHt: string | null;
   /** The supplier's price of one unit in the BR currency (foreign BRs only). */
   unitCostCurrency: string | null;
   /** Coût de revient of one base unit, once its dossier is closed. */
@@ -226,11 +230,11 @@ export interface PurchaseReturnDto {
   id: string;
   number: string;
   note: string | null;
-  totalHt: string;
-  totalTva: string;
-  totalTtc: string;
+  totalHt: string | null;
+  totalTva: string | null;
+  totalTtc: string | null;
   createdAt: string;
-  lines: { purchaseLineId: string; qty: string; qtyBase: string; lineHt: string }[];
+  lines: { purchaseLineId: string; qty: string; qtyBase: string; lineHt: string | null }[];
 }
 
 export interface PurchaseDto {
@@ -241,11 +245,11 @@ export interface PurchaseDto {
   documentDate: string;
   supplierRef: string | null;
   note: string | null;
-  totalHt: string;
-  totalTva: string;
-  totalTtc: string;
-  tvaByRate: { rate: string; baseHt: string; tva: string }[];
-  paidAmount: string;
+  totalHt: string | null;
+  totalTva: string | null;
+  totalTtc: string | null;
+  tvaByRate: { rate: string; baseHt: string; tva: string }[] | null;
+  paidAmount: string | null;
   paidMode: PaymentMode;
   paidCashAccount: { id: string; name: string } | null;
   /** The dépôt that received (or will receive) the goods. */
@@ -269,7 +273,7 @@ export interface PurchaseSummaryDto {
   status: PurchaseStatus;
   supplier: { id: string; name: string };
   documentDate: string;
-  totalTtc: string;
+  totalTtc: string | null;
   currency: string;
   totalCurrency: string | null;
   lineCount: number;

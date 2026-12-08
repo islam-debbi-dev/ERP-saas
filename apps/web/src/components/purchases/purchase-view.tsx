@@ -232,7 +232,7 @@ export function PurchaseView({ purchase }: { purchase: PurchaseDto }) {
             <span>{t('totalHt')}</span>
             <Amount value={purchase.totalHt} />
           </div>
-          {purchase.tvaByRate.map((r) => (
+          {(purchase.tvaByRate ?? []).map((r) => (
             <div key={r.rate} className="flex justify-between text-muted-foreground">
               <span>{t('tvaAt', { rate: qty(r.rate).toString() })}</span>
               <Amount value={r.tva} />

@@ -130,7 +130,8 @@ export class PrintingService {
       return { ...done(landedCostDocument(file, preview, ctx(false)), file.number), format: 'A4' };
     }
     if (type === DocType.BR) {
-      const purchase = await this.purchases.get(id);
+      // As GET /purchases/:id: his dépôts only, and no price without the right to costs.
+      const purchase = await this.purchases.get(id, user);
       if (purchase.status === PurchaseStatus.DRAFT) {
         throw new AppException(
           ErrorCode.PURCHASE_NOT_VALIDATED,
@@ -228,7 +229,8 @@ export class PrintingService {
   ): Promise<PreparedDocument> {
     const seller = await this.tenants.getSettings();
     const fmt = format ?? seller.defaultPrintFormat;
-    const supplier = await this.suppliers.get(supplierId);
+    // The route asks SUPPLIERS_ACCOUNT.
+    const supplier = await this.suppliers.get(supplierId, true);
     const statement = await this.suppliers.statement(supplierId, query);
     return {
       html: supplierStatementDocument(statement, supplier, { seller, format: fmt }),

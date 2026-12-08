@@ -17,7 +17,13 @@ import type { CurrentUserInfo } from '../auth/auth.types';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
 import { WarehousesService } from '../stock/warehouses.service';
-import { fromIsoDate, purchaseInclude, toIsoDate, toPurchaseDto } from './purchase.mapper';
+import {
+  fromIsoDate,
+  purchaseInclude,
+  showsPurchaseCost,
+  toIsoDate,
+  toPurchaseDto,
+} from './purchase.mapper';
 import { ImportCostsGate } from './import-costs-gate';
 import { type ForeignPrices, snapshotLines } from './purchase-lines';
 
@@ -158,17 +164,17 @@ export class PurchasesService {
   }
 
   /**
-   * One BR. With a user, a BR of a dépôt outside his reach answers 404 (phase 24); without
-   * one (internal reads after a write already checked) it is not scoped.
+   * One BR as this user may read it: a BR of a dépôt outside his reach answers 404
+   * (phase 24), and its costs follow showsPurchaseCost.
    */
-  async get(id: string, user?: CurrentUserInfo): Promise<PurchaseDto> {
-    const scoped = user ? await this.scopeWhere(user) : {};
+  async get(id: string, user: CurrentUserInfo): Promise<PurchaseDto> {
+    const scoped = await this.scopeWhere(user);
     const p = await this.prisma.db.purchase.findFirst({
       where: { id, ...scoped },
       include: purchaseInclude,
     });
     if (!p) throw new AppException(ErrorCode.NOT_FOUND, 'Purchase not found');
-    return toPurchaseDto(p);
+    return toPurchaseDto(p, showsPurchaseCost(user, p.status));
   }
 
   /** 404 unless the BR is in a dépôt the user works in (phase 24). Every write calls it. */
@@ -227,9 +233,11 @@ export class PurchasesService {
         status: p.status,
         supplier: p.supplier,
         documentDate: toIsoDate(p.documentDate),
-        totalTtc: p.totalTtc.toFixed(2),
+        totalTtc: showsPurchaseCost(user, p.status) ? p.totalTtc.toFixed(2) : null,
         currency: p.currency,
-        totalCurrency: p.totalCurrency?.toFixed(2) ?? null,
+        totalCurrency: showsPurchaseCost(user, p.status)
+          ? (p.totalCurrency?.toFixed(2) ?? null)
+          : null,
         lineCount: p._count.lines,
       })),
       nextCursor: rows.length > query.limit ? (page.at(-1)?.id ?? null) : null,

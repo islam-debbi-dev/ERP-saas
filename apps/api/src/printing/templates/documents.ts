@@ -373,26 +373,56 @@ export function avoirDocument(sale: SaleDto, returnId: string, ctx: PrintContext
 
 // ---------------------------------------------------------------- bon de réception
 
-export function purchaseDocument(p: PurchaseDto, ctx: PrintContext): string {
+/** The lines and totals of a BR, or the quantities alone when its costs are hidden. */
+function purchaseFigures(p: PurchaseDto): SafeHtml {
+  const { totalHt, totalTtc, tvaByRate, paidAmount } = p;
+  if (totalHt === null || totalTtc === null || tvaByRate === null || paidAmount === null) {
+    return html`<table class="lines">
+      <thead>
+        <tr>
+          <th class="center">N°</th>
+          <th>Désignation</th>
+          <th class="num">Qté</th>
+          <th>Unité</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${p.lines.map(
+          (l, i) =>
+            html`<tr>
+              <td class="center">${i + 1}</td>
+              <td>${l.designation}</td>
+              <td class="num">${quantity(l.qty)}</td>
+              <td>${unitLabel(l)}</td>
+            </tr>`,
+        )}
+      </tbody>
+    </table>`;
+  }
   const lines: PrintLine[] = p.lines.map((l) => ({
     designation: l.designation,
     unit: unitLabel(l),
     qty: l.qty,
-    unitPriceHt: l.unitCost,
+    // Never null here: the lines are hidden together with the totals.
+    unitPriceHt: l.unitCost ?? '0',
     discountPct: '0',
     tvaRate: l.tvaRate,
-    lineHt: l.lineHt,
+    lineHt: l.lineHt ?? '0',
   }));
-  const rows = taxRows({ ...p, assujettiTva: true }, 'Total TTC', true);
-  if (money(p.paidAmount).gt(0)) rows.push(['Montant payé', p.paidAmount]);
-
-  const body = html`
+  const rows = taxRows({ assujettiTva: true, totalHt, totalTtc, tvaByRate }, 'Total TTC', true);
+  if (money(paidAmount).gt(0)) rows.push(['Montant payé', paidAmount]);
+  return html`
     ${linesTable(lines, true)}
     <div class="after">
       <div></div>
       ${totalsTable(rows)}
     </div>
-    ${p.note ? html`<p class="note">Note : ${p.note}</p>` : ''}
+  `;
+}
+
+export function purchaseDocument(p: PurchaseDto, ctx: PrintContext): string {
+  const body = html`
+    ${purchaseFigures(p)} ${p.note ? html`<p class="note">Note : ${p.note}</p>` : ''}
     <div class="signatures">
       <div>Le magasinier</div>
       <div>Visa</div>
