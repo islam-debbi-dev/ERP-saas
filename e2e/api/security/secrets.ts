@@ -85,7 +85,7 @@ await call('/auth/login', { method: 'POST', body: { identifier: email, password:
 const web = await call('/auth/login', { method: 'POST', body: { identifier: email, password: PW }, headers: { 'X-Forwarded-For': '203.0.113.79' } });
 const cookie = /erp_rt=([^;]+)/.exec(web.setCookie)?.[1] ?? '';
 marks['refresh cookie'] = decodeURIComponent(cookie);
-await call('/auth/refresh', { method: 'POST', headers: { Cookie: `erp_rt=${cookie}` } });
+await call('/auth/refresh', { method: 'POST', body: {}, headers: { Cookie: `erp_rt=${cookie}` } });
 await call('/auth/refresh', { method: 'POST', body: { refreshToken: reg.json['refreshToken'] }, headers: { 'X-Client-Type': 'native' } });
 
 // An invited user with a temporary password, and one with a link.

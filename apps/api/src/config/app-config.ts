@@ -82,6 +82,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return parsed.data;
 }
 
+/** The browser origins of the web app (WEB_ORIGIN, comma separated): CORS and /auth/refresh. */
+export function webOrigins(config: Pick<AppConfig, 'WEB_ORIGIN'>): string[] {
+  // A browser never sends a trailing slash in `Origin`.
+  return config.WEB_ORIGIN.split(',').map((o) => o.trim().replace(/\/+$/, ''));
+}
+
 export const APP_CONFIG = Symbol('APP_CONFIG');
 
 /** The one test for single-company mode (phase 29). */

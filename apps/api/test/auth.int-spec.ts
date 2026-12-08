@@ -89,6 +89,7 @@ describe('auth', () => {
       .http()
       .post('/auth/refresh')
       .set('Cookie', `erp_rt=${rt}`)
+      .send({})
       .expect(200);
     expect((refreshed.body as AuthResponse).accessToken).toBeTruthy();
   });
@@ -168,6 +169,81 @@ describe('auth', () => {
     expect(results.map((r) => r.status)).toEqual([200, 200]);
   });
 
+  describe('refresh is not open to other sites (audit-02 B-11)', () => {
+    // The first entry of WEB_ORIGIN, or its default.
+    const webOrigin = (process.env['WEB_ORIGIN'] ?? 'http://localhost:3000').split(',')[0]!.trim();
+
+    const webSession = async () => {
+      const reg = await registerTenant(t);
+      const res = await t
+        .http()
+        .post('/auth/login')
+        .send({ email: reg.email, password: reg.password })
+        .expect(200);
+      const cookie = /erp_rt=[^;]+/.exec(String(res.headers['set-cookie']))![0];
+      const session = () =>
+        asTenant(reg.tenantId, () =>
+          t.prisma.db.session.findFirstOrThrow({
+            where: { userId: reg.auth.user.id, clientType: 'WEB' },
+            orderBy: { createdAt: 'desc' },
+          }),
+        );
+      return { cookie, session };
+    };
+
+    it('refuses a foreign Origin and leaves the session and the cookie alone', async () => {
+      const { cookie, session } = await webSession();
+      const before = await session();
+      for (const origin of ['https://evil.example', 'null']) {
+        const res = await t
+          .http()
+          .post('/auth/refresh')
+          .set('Cookie', cookie)
+          .set('Origin', origin)
+          .send({})
+          .expect(403);
+        expect(res.body).toMatchObject({ code: 'ORIGIN_NOT_ALLOWED' });
+        expect(res.headers['set-cookie']).toBeUndefined();
+      }
+      expect((await session()).refreshTokenHash).toBe(before.refreshTokenHash);
+    });
+
+    it('refuses a body that is not JSON, or no content type, without rotating', async () => {
+      const { cookie, session } = await webSession();
+      const before = await session();
+      const refresh = () => t.http().post('/auth/refresh').set('Cookie', cookie);
+      for (const res of [
+        await refresh().type('form').send('a=1'),
+        await refresh().set('Content-Type', 'text/plain').send('{}'),
+        await refresh(),
+      ]) {
+        expect(res.status).toBe(415);
+        expect(res.body).toMatchObject({ code: 'UNSUPPORTED_CONTENT_TYPE' });
+        expect(res.headers['set-cookie']).toBeUndefined();
+      }
+      expect((await session()).refreshTokenHash).toBe(before.refreshTokenHash);
+    });
+
+    it('lets the web app refresh: JSON, its own Origin, the cookie', async () => {
+      const { cookie } = await webSession();
+      const res = await t
+        .http()
+        .post('/auth/refresh')
+        .set('Cookie', cookie)
+        .set('Origin', webOrigin)
+        .set('Content-Type', 'application/json; charset=utf-8')
+        .send('{}')
+        .expect(200);
+      expect((res.body as AuthResponse).accessToken).toBeTruthy();
+    });
+
+    it('lets the phone app refresh: JSON body, no Origin, native header', async () => {
+      const reg = await registerTenant(t);
+      const res = await refreshNative(reg.auth.refreshToken).expect(200);
+      expect((res.body as AuthResponse).refreshToken).toBeTruthy();
+    });
+  });
+
   it('rejects malformed and unknown refresh tokens', async () => {
     const res = await t.http().post('/auth/refresh').send({ refreshToken: 'garbage' }).expect(401);
     expect(res.body).toMatchObject({ code: ErrorCode.INVALID_TOKEN });
@@ -176,7 +252,7 @@ describe('auth', () => {
       .post('/auth/refresh')
       .send({ refreshToken: `00000000-0000-4000-8000-000000000000.${'x'.repeat(43)}` })
       .expect(401);
-    await t.http().post('/auth/refresh').expect(401);
+    await t.http().post('/auth/refresh').send({}).expect(401);
   });
 
   it('logout revokes the session; the access token stops working immediately', async () => {

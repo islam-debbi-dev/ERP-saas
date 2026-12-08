@@ -5,7 +5,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { CLIENT_TYPE_HEADER, IDEMPOTENCY_HEADER } from '@erp/shared';
-import type { AppConfig } from './config/app-config';
+import { type AppConfig, webOrigins } from './config/app-config';
 import { rejectIllFormedText } from './common/well-formed-text.middleware';
 
 const NOINDEX = 'noindex, nofollow, noarchive';
@@ -37,7 +37,7 @@ export function setupApp(app: INestApplication, config: AppConfig): void {
   express.use(rejectIllFormedText);
   express.use(cookieParser());
   express.enableCors({
-    origin: config.WEB_ORIGIN.split(',').map((o) => o.trim()),
+    origin: webOrigins(config),
     credentials: true,
     allowedHeaders: [
       'Content-Type',
