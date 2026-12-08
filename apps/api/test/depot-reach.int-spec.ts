@@ -13,6 +13,7 @@ import {
   type InviteResultDto,
   type ProductDto,
   type SaleResultDto,
+  type StockMovementPage,
   type UnpaidDocumentDto,
   type WarehouseDto,
 } from '@erp/shared';
@@ -426,6 +427,80 @@ describe('dépôt reach and seller scope (audit 02)', () => {
       expect(line).toMatchObject({ reduced: true, refId: null });
       await as(manager).get('/users').expect(200);
       await as(manager).get(`/users/${viewer.id}`).expect(200);
+    });
+  });
+
+  describe('B-14: the stock card under ASSIGNED_ONLY', () => {
+    let first: Member;
+    let second: Member;
+    let mine: SaleResultDto;
+    let theirs: SaleResultDto;
+    let theirReturn: { id: string; number: string };
+
+    const card = async (who: Who) =>
+      (await as(who).get(`/stock/${product.id}/movements?limit=100`).expect(200))
+        .body as StockMovementPage;
+
+    beforeAll(async () => {
+      first = await invite('SELLER');
+      second = await invite('SELLER');
+      for (const s of [first, second]) await setAccess(s.id, [[annexe.id, 'OPERATE']]);
+      await as(d).patch('/tenant/settings', { sellerScope: 'ASSIGNED_ONLY' }).expect(200);
+      const clientOf = async (sellerId: string) =>
+        (
+          await as(d)
+            .post(
+              '/clients',
+              { code: `DR${++seq}`, name: `Client ${seq}`, assignedSellerId: sellerId },
+              null,
+            )
+            .expect(201)
+        ).body as ClientDto;
+      const sellTo = async (who: Member) => {
+        client = await clientOf(who.id);
+        return sell(who, annexe.id);
+      };
+      const shared = client;
+      mine = await sellTo(first);
+      theirs = await sellTo(second);
+      client = shared;
+      const returned = await as(d)
+        .post(`/sales/${theirs.sale.id}/returns`, {
+          disposition: 'RESTOCK',
+          reason: 'client',
+          lines: [{ saleLineId: theirs.sale.lines[0]!.id, qty: '1' }],
+        })
+        .expect(201);
+      theirReturn = (returned.body as SaleResultDto).sale.returns[0]!;
+    });
+
+    it("keeps another seller's movements, without the document id and number", async () => {
+      const page = await card(first);
+      const own = page.items.find((m) => m.refId === mine.sale.id)!;
+      expect(own).toMatchObject({ refType: 'Sale', note: mine.sale.number });
+      const ids = page.items.map((m) => m.refId);
+      const notes = page.items.map((m) => m.note);
+      for (const id of [theirs.sale.id, theirReturn.id]) expect(ids).not.toContain(id);
+      for (const n of [theirs.sale.number, theirReturn.number]) expect(notes).not.toContain(n);
+      const all = await card(d);
+      const hidden = all.items.find((m) => m.refId === theirs.sale.id)!;
+      expect(page.items.find((m) => m.id === hidden.id)).toMatchObject({
+        qtyBase: hidden.qtyBase,
+        createdAt: hidden.createdAt,
+        warehouseId: annexe.id,
+        refType: 'Sale',
+        refId: null,
+        note: null,
+      });
+      expect(all.items.map((m) => m.refId)).toContain(theirReturn.id);
+    });
+
+    it('gives the seller his own documents', async () => {
+      const page = await card(second);
+      expect(page.items.map((m) => m.refId)).toEqual(
+        expect.arrayContaining([theirs.sale.id, theirReturn.id]),
+      );
+      expect(page.items.map((m) => m.refId)).not.toContain(mine.sale.id);
     });
   });
 });
