@@ -650,6 +650,32 @@ describe('payroll (phase 31b)', () => {
       expect((await ledgerOf(e.id)).salaryDue).toBe('0.00');
     });
 
+    it('refuses to pay a run with nothing left, and still answers a replay (audit-02 A-2)', async () => {
+      const { w } = await ready();
+      const run = await approve(await draft(w.id));
+      const url = `/payroll-runs/${run.id}/payments`;
+      const k1 = randomUUID();
+      const first = await as(d).post(url, { mode: 'ESPECES' }, k1).expect(201);
+      const rows = async () => {
+        const [r] = await read<{ expenses: bigint; cash: bigint }[]>`
+          SELECT COUNT(*) AS expenses,
+            (SELECT COUNT(*) FROM cash_movements m JOIN expenses x
+              ON m."refType" = 'Expense' AND m."refId" = x.id
+              WHERE x."payrollRunId" = ${run.id}::uuid) AS cash
+          FROM expenses WHERE "payrollRunId" = ${run.id}::uuid`;
+        return [Number(r!.expenses), Number(r!.cash)];
+      };
+      expect(await rows()).toEqual([1, 1]);
+
+      const again = await as(d).post(url, { mode: 'ESPECES' }, randomUUID()).expect(409);
+      expect((again.body as { code: string }).code).toBe('PAYROLL_ALREADY_PAID');
+      expect(await rows()).toEqual([1, 1]);
+
+      const replay = await as(d).post(url, { mode: 'ESPECES' }, k1).expect(201);
+      expect(replay.headers['idempotent-replayed']).toBe('true');
+      expect(replay.body).toEqual(first.body);
+    });
+
     it('leaves the caisse once per payment, and a cancel brings it back (phase 34)', async () => {
       const w = await depot();
       const a = await employee(w.id);
