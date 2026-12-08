@@ -75,6 +75,10 @@ export class LoginLimiter {
     if (this.failures.size > SWEEP_ABOVE) this.sweepFailures(now);
     const byAddress = this.failures.get(accountId) ?? new Map<string, Failures>();
     this.failures.set(accountId, byAddress);
+    // One account tried from many addresses must not grow without end either.
+    if (byAddress.size > SWEEP_ABOVE) {
+      for (const [a, f] of byAddress) if (f.expiresAt <= now) byAddress.delete(a);
+    }
     const previous = byAddress.get(address);
     const count = (previous && previous.expiresAt > now ? previous.count : 0) + 1;
     const lockedUntil = count >= MAX_FAILED_LOGINS ? now + LOCK_MS : null;

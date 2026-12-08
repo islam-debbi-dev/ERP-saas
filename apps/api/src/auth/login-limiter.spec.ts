@@ -49,4 +49,15 @@ describe('LoginLimiter', () => {
     expect(limiter.fail('u1', 'a', 2).failures).toBe(1);
     expect(limiter.fail('u1', 'a', 2 + LOCK_MINUTES * 60_000).failures).toBe(1);
   });
+
+  it('forgets the expired addresses of one account tried from many addresses', () => {
+    const limiter = new LoginLimiter();
+    const lock = LOCK_MINUTES * 60_000;
+    for (let i = 0; i <= 10_000; i++) limiter.fail('u1', `a${i}`, 0);
+    limiter.fail('u1', 'late', lock + 1);
+    // Reads the private map: the sweep has no other visible effect.
+    const failures = (limiter as unknown as { failures: Map<string, Map<string, unknown>> })
+      .failures;
+    expect(failures.get('u1')?.size).toBe(1);
+  });
 });
