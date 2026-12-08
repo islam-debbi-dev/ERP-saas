@@ -1684,6 +1684,8 @@ model PlatformAdmin {
   passwordHash     String    @db.VarChar(255)
   /// Base32 TOTP secret (RFC 6238).
   totpSecret       String    @db.VarChar(64)
+  /// 30 s step of the last accepted code: that code and older ones are refused.
+  lastTotpStep     Int?
   failedLoginCount Int       @default(0) @db.SmallInt
   lockedUntil      DateTime? @db.Timestamptz(3)
   deletedAt        DateTime? @db.Timestamptz(3)

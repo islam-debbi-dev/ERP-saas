@@ -61,16 +61,32 @@ export class AdminAuthService {
       await this.recordFailure(admin, 'password', meta);
       throw new AppException(ErrorCode.INVALID_CREDENTIALS, 'Invalid email or password');
     }
-    if (!verifyTotp(admin.totpSecret, input.code, now)) {
+    const step = verifyTotp(admin.totpSecret, input.code, now);
+    const tokens = step === null ? null : await this.openSession(admin, step, now, meta);
+    if (!tokens) {
       await this.recordFailure(admin, 'totp', meta);
       throw new AppException(ErrorCode.ADMIN_TOTP_INVALID, 'Wrong or expired code');
     }
+    return tokens;
+  }
 
+  /**
+   * Opens the session and burns the code's step in one transaction. Null when that step or a
+   * later one was already used: a code works once (audit 02, B-10). The conditional update
+   * locks the row, so of two requests with one code only one gets through.
+   */
+  private openSession(
+    admin: PlatformAdmin,
+    step: number,
+    now: Date,
+    meta: ClientMeta,
+  ): Promise<AdminIssuedTokens | null> {
     return this.prisma.db.$transaction(async (tx) => {
-      await tx.platformAdmin.update({
-        where: { id: admin.id },
-        data: { failedLoginCount: 0, lockedUntil: null },
+      const { count } = await tx.platformAdmin.updateMany({
+        where: { id: admin.id, OR: [{ lastTotpStep: null }, { lastTotpStep: { lt: step } }] },
+        data: { lastTotpStep: step, failedLoginCount: 0, lockedUntil: null },
       });
+      if (count === 0) return null;
       const refresh = this.newRefresh();
       const session = await tx.platformAdminSession.create({
         data: {

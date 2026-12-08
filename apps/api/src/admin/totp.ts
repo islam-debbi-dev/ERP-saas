@@ -62,18 +62,25 @@ export function totp(secretBase32: string, at: Date = new Date()): string {
   return hotp(base32Decode(secretBase32), Math.floor(at.getTime() / 1000 / TOTP_STEP_SECONDS));
 }
 
-/** Accepts the current code and the ones just before and after (phone clock drift). */
-export function verifyTotp(secretBase32: string, code: string, at: Date = new Date()): boolean {
-  if (!/^\d{6}$/.test(code)) return false;
+/**
+ * Accepts the current code and the ones just before and after (phone clock drift). Returns
+ * the 30 s step the code belongs to, so the caller can refuse a second use; null if wrong.
+ */
+export function verifyTotp(
+  secretBase32: string,
+  code: string,
+  at: Date = new Date(),
+): number | null {
+  if (!/^\d{6}$/.test(code)) return null;
   const secret = base32Decode(secretBase32);
   const step = Math.floor(at.getTime() / 1000 / TOTP_STEP_SECONDS);
-  let ok = false;
+  let matched: number | null = null;
   for (const delta of [-1, 0, 1]) {
     const expected = Buffer.from(hotp(secret, step + delta));
     // Check every window (no early return) so timing says nothing about which matched.
-    if (timingSafeEqual(expected, Buffer.from(code))) ok = true;
+    if (timingSafeEqual(expected, Buffer.from(code))) matched = step + delta;
   }
-  return ok;
+  return matched;
 }
 
 /** The link authenticator apps read (as a QR code or pasted). */

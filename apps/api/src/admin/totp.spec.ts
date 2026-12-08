@@ -26,19 +26,17 @@ describe('TOTP (RFC 6238)', () => {
     ]);
   });
 
-  it('accepts one step of drift either way, not two', () => {
+  it('accepts one step of drift either way, not two, and says which step matched', () => {
     const at = new Date(1111111111 * 1000);
-    expect(verifyTotp(RFC_SECRET, totp(RFC_SECRET, new Date(at.getTime() - 30_000)), at)).toBe(
-      true,
-    );
-    expect(verifyTotp(RFC_SECRET, totp(RFC_SECRET, new Date(at.getTime() + 30_000)), at)).toBe(
-      true,
-    );
-    expect(verifyTotp(RFC_SECRET, totp(RFC_SECRET, new Date(at.getTime() - 90_000)), at)).toBe(
-      false,
-    );
-    expect(verifyTotp(RFC_SECRET, 'abcdef', at)).toBe(false);
-    expect(verifyTotp(RFC_SECRET, '12345', at)).toBe(false);
+    const step = Math.floor(1111111111 / 30);
+    const check = (offsetMs: number) =>
+      verifyTotp(RFC_SECRET, totp(RFC_SECRET, new Date(at.getTime() + offsetMs)), at);
+    expect(check(-30_000)).toBe(step - 1);
+    expect(check(0)).toBe(step);
+    expect(check(30_000)).toBe(step + 1);
+    expect(check(-90_000)).toBeNull();
+    expect(verifyTotp(RFC_SECRET, 'abcdef', at)).toBeNull();
+    expect(verifyTotp(RFC_SECRET, '12345', at)).toBeNull();
   });
 
   it('base32 round-trips and new secrets are 160 bits', () => {

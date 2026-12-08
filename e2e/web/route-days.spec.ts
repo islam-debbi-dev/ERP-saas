@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { buildFixture, makeSale, uniq, type Fixture } from '../api/fixture.ts';
 import { closeDb, query } from '../lib/db.ts';
 import { call, idemKey } from '../lib/http.ts';
-import { totp } from '../lib/totp.ts';
+import { freshTotp } from '../lib/totp.ts';
 import { expectNoHorizontalOverflow } from './mobile-helpers.ts';
 
 const WEB = process.env['WEB'] ?? 'http://localhost:3005';
@@ -87,7 +87,7 @@ async function liftLimits(tenantId: string): Promise<void> {
     try {
       const login = await call<{ accessToken: string }>('/admin/auth/login', {
         method: 'POST',
-        body: { email: admin.email, password: admin.password, code: totp(admin.secret) },
+        body: { email: admin.email, password: admin.password, code: await freshTotp(admin.secret) },
       });
       await call(`/admin/tenants/${tenantId}/subscription`, {
         method: 'PATCH',

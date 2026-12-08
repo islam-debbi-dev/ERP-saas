@@ -13,7 +13,7 @@ import { call, login, request } from '../../lib/http.ts';
 import { API } from '../../lib/config.ts';
 import { assertAuditDb, company, invite, PASSWORD, uniq } from '../../lib/audit.ts';
 import { closeDb, query } from '../../lib/db.ts';
-import { totp } from '../../lib/totp.ts';
+import { freshTotp } from '../../lib/totp.ts';
 
 assertAuditDb();
 const code = (raw: string): string => /"code":"([A-Z_0-9]+)"/.exec(raw)?.[1] ?? '';
@@ -253,7 +253,7 @@ await check('the password alone does not open the super-admin area', async () =>
   const wrong = await adminLogin({ email: admin.email, password: admin.password, code: '000000' });
   assert(noCode.status >= 400 && wrong.status === 401, `no code ${noCode.status}, wrong code ${wrong.status} ${code(wrong.raw)}`);
 });
-const codeNow = totp(admin.secret);
+const codeNow = await freshTotp(admin.secret);
 const first = await adminLogin({ email: admin.email, password: admin.password, code: codeNow });
 await check('a TOTP code cannot be used twice', async () => {
   const again = await adminLogin({ email: admin.email, password: admin.password, code: codeNow });
