@@ -1,6 +1,6 @@
 # Tenant isolation: coverage
 
-World 1: 8 companies, 1000 rows with an id in 101 tenant tables. World 2: 8 companies.
+World 1: 8 companies, 997 rows with an id in 111 tenant tables. World 2: 8 companies.
 
 ## Replayed with a valid request and one foreign id (128 routes, 187 probes)
 
@@ -167,7 +167,7 @@ World 1: 8 companies, 1000 rows with an id in 101 tenant tables. World 2: 8 comp
 - `POST /users/:id/reactivate` path#0 (users) → 404 NOT_FOUND **refused**
 - `POST /users/:id/reset-password` path#0 (users) → 404 NOT_FOUND **refused**
 - `POST /visits` body.clientId (clients) → 404 NOT_FOUND **refused**
-- `POST /warehouses` body.assignedUserId (users) → 422 SELLER_NOT_ALLOWED **refused**
+- `POST /warehouses` body.assignedUserId (users) → 409 WAREHOUSE_NAME_TAKEN **state-first**
 - `PUT /inventories/:id/lines` body.lines[].productId (products) → 409 INVENTORY_CLOSED **state-first**
 - `PUT /inventories/:id/lines` body.lines[].unitId (units) → 409 INVENTORY_CLOSED **state-first**
 - `PUT /inventories/:id/lines` path#0 (inventories) → 404 NOT_FOUND **refused**
@@ -192,7 +192,7 @@ World 1: 8 companies, 1000 rows with an id in 101 tenant tables. World 2: 8 comp
 - `PUT /warehouses/:id/categories` body.categoryIds[] (categories) → 404 WAREHOUSE_NOT_FOUND **refused**
 - `PUT /warehouses/:id/categories` path#0 (warehouses) → 404 WAREHOUSE_NOT_FOUND **refused**
 
-## Answered by a state or validation check before the foreign id was looked at (18)
+## Answered by a state or validation check before the foreign id was looked at (19)
 
 - POST /brands body.supplierId → 409 BRAND_NAME_TAKEN
 - POST /products body.baseUnitId → 400 VALIDATION_FAILED
@@ -210,10 +210,11 @@ World 1: 8 companies, 1000 rows with an id in 101 tenant tables. World 2: 8 comp
 - PUT /inventories/:id/lines body.lines[0].unitId → 409 INVENTORY_CLOSED
 - PUT /users/:id/access body.access[0].warehouseId → 422 WAREHOUSE_ACCESS_INVALID
 - POST /import-files/:id/costs body.supplierId → 409 IMPORT_FILE_NOT_OPEN
+- POST /warehouses body.assignedUserId → 409 WAREHOUSE_NAME_TAKEN
 - PATCH /orders/:id/livreur body.livreurId → 409 ORDER_NOT_CONFIRMED
 - POST /orders/:id/deliver body.lines[0].orderLineId → 409 ORDER_ALREADY_DELIVERED
 
-## Write routes reached only by brute force with an empty body (57)
+## Write routes reached only by brute force with an empty body (70)
 
 The route answered 4xx to one id of each table of world 1 and no row of world 1 changed; where the body is validated before the id is read, this does not prove the lookup itself.
 
@@ -224,6 +225,7 @@ The route answered 4xx to one id of each table of world 1 and no row of world 1 
 - `DELETE /categories/:id` → 404 NOT_FOUND
 - `DELETE /employees/:id` → 404 NOT_FOUND
 - `DELETE /expense-categories/:id` → 404 NOT_FOUND
+- `DELETE /field-zones/:id` → 404 NOT_FOUND
 - `DELETE /import-files/:id/purchases/:id` → 404 NOT_FOUND
 - `DELETE /incentive-plans/:id/rules/:id` → 404 NOT_FOUND
 - `DELETE /packaging-types/:id` → 404 NOT_FOUND
@@ -232,19 +234,24 @@ The route answered 4xx to one id of each table of world 1 and no row of world 1 
 - `DELETE /public-holidays/:id` → 404 NOT_FOUND
 - `DELETE /routes/:id` → 404 ROUTE_NOT_FOUND
 - `DELETE /sessions/:id` → 404 NOT_FOUND
+- `DELETE /settings/holidays/:id` → 404 NOT_FOUND
 - `DELETE /suppliers/:id` → 404 NOT_FOUND
 - `PATCH /cash-accounts/:id` → 400 VALIDATION_FAILED
+- `PATCH /client-segments/:id` → 404 NOT_FOUND
 - `PATCH /clients/:id` → 400 VALIDATION_FAILED
 - `PATCH /incentive-plans/:id` → 404 NOT_FOUND
 - `PATCH /payroll-runs/:id` → 404 NOT_FOUND
 - `PATCH /products/:id` → 400 VALIDATION_FAILED
 - `PATCH /rent-contracts/:id` → 400 VALIDATION_FAILED
 - `PATCH /routes/:id` → 404 ROUTE_NOT_FOUND
+- `PATCH /vehicle-types/:id` → 404 VEHICLE_TYPE_NOT_FOUND
 - `POST /assistant/messages/:id/feedback` → 400 VALIDATION_FAILED
+- `POST /client-segments/:id/archive` → 404 NOT_FOUND
 - `POST /clients/:id/location-requests` → 400 VALIDATION_FAILED
 - `POST /employees/:id/pay-items` → 400 VALIDATION_FAILED
 - `POST /employees/:id/restore` → 404 NOT_FOUND
 - `POST /expense-categories/:id/restore` → 404 NOT_FOUND
+- `POST /field-zones/:id/holder` → 400 VALIDATION_FAILED
 - `POST /geo-checks/:id/review` → 400 VALIDATION_FAILED
 - `POST /import-files/:id/cancel` → 400 VALIDATION_FAILED
 - `POST /import-files/:id/costs/:id/cancel` → 400 VALIDATION_FAILED
@@ -262,10 +269,15 @@ The route answered 4xx to one id of each table of world 1 and no row of world 1 
 - `POST /payroll-runs/:id/cancel` → 400 VALIDATION_FAILED
 - `POST /payroll-runs/:id/recompute` → 404 NOT_FOUND
 - `POST /rent-contracts/:id/close` → 400 VALIDATION_FAILED
+- `POST /routes/:id/convert-to-vehicle` → 404 ROUTE_NOT_FOUND
 - `POST /seller-sessions/:id/adjust` → 400 VALIDATION_FAILED
 - `POST /stock-transfers/:id/cancel` → 400 VALIDATION_FAILED
+- `POST /users/:id/zone-assignment` → 400 VALIDATION_FAILED
+- `POST /vehicle-types/:id/archive` → 404 VEHICLE_TYPE_NOT_FOUND
+- `POST /warehouses/:id/driver` → 400 VALIDATION_FAILED
 - `PUT /employees/:id` → 400 VALIDATION_FAILED
 - `PUT /expense-categories/:id` → 400 VALIDATION_FAILED
+- `PUT /field-zones/:id` → 400 VALIDATION_FAILED
 - `PUT /import-files/:id` → 400 VALIDATION_FAILED
 - `PUT /incentive-plans/:id/rules/:id` → 400 VALIDATION_FAILED
 - `PUT /orders/:id` → 400 VALIDATION_FAILED
@@ -273,9 +285,11 @@ The route answered 4xx to one id of each table of world 1 and no row of world 1 
 - `PUT /pay-item-types/:id` → 400 VALIDATION_FAILED
 - `PUT /promotions/:id` → 400 VALIDATION_FAILED
 - `PUT /public-holidays/:id` → 400 VALIDATION_FAILED
+- `PUT /routes/:id/days/:date/overrides` → 400 VALIDATION_FAILED
 - `PUT /stock-transfers/:id` → 400 VALIDATION_FAILED
+- `PUT /users/:id/linked-vehicle` → 400 VALIDATION_FAILED
 
-## GET routes reached by brute force (31)
+## GET routes reached by brute force (41)
 
 - `GET /assistant/conversations/:id` → 404 NOT_FOUND
 - `GET /clients/:id/packaging` → 404 NOT_FOUND
@@ -287,6 +301,8 @@ The route answered 4xx to one id of each table of world 1 and no row of world 1 
 - `GET /employees/:id/payslips` → 404 NOT_FOUND
 - `GET /employees/:id/salaries` → 404 NOT_FOUND
 - `GET /expenses/:id` → 404 NOT_FOUND
+- `GET /field-zones/:id` → 404 NOT_FOUND
+- `GET /field-zones/:id/holders` → 404 NOT_FOUND
 - `GET /geo-checks/:id` → 404 NOT_FOUND
 - `GET /import-files/:id` → 404 NOT_FOUND
 - `GET /import-files/:id/preview` → 404 NOT_FOUND
@@ -305,8 +321,16 @@ The route answered 4xx to one id of each table of world 1 and no row of world 1 
 - `GET /rent-contracts/:id` → 404 NOT_FOUND
 - `GET /rent-contracts/:id/schedule` → 404 NOT_FOUND
 - `GET /routes/:id` → 404 ROUTE_NOT_FOUND
+- `GET /routes/:id/days/:date` → 400 VALIDATION_FAILED
+- `GET /routes/:id/days/:date/candidates` → 400 VALIDATION_FAILED
+- `GET /routes/:id/days/:date/overrides` → 400 VALIDATION_FAILED
 - `GET /seller-sessions/:id` → 404 NOT_FOUND
+- `GET /stats/distribution/vehicles/:id/months` → 404 WAREHOUSE_NOT_FOUND
 - `GET /supplier-payments/:id` → 404 NOT_FOUND
+- `GET /users/:id/linkable-vehicles` → 404 NOT_FOUND
+- `GET /users/:id/vehicle-assignments` → 404 NOT_FOUND
+- `GET /users/:id/zone-assignments` → 404 NOT_FOUND
 - `GET /visits/:id` → 404 NOT_FOUND
+- `GET /warehouses/:id/assignments` → 404 WAREHOUSE_NOT_FOUND
 
 ## Not covered (0)

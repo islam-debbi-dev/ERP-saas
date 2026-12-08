@@ -43,6 +43,8 @@ export async function makeTenant(
  * Since phase 13 a trial company is capped at 5 users, which the attack suite passes when it
  * invites its sixth. On an audit database (its own super-admin, see lib/audit.ts) the
  * company is made free of plan limits through the admin API; its edition is not touched.
+ * Since phase 39 a road role (seller, livreur, supervisor) needs the mobile module to log in
+ * as a native client, which these suites do: the module is granted too.
  * On any other database nothing changes.
  */
 async function liftPlanLimits(tenantId: string): Promise<void> {
@@ -50,7 +52,7 @@ async function liftPlanLimits(tenantId: string): Promise<void> {
   await call(`/admin/tenants/${tenantId}/subscription`, {
     method: 'PATCH',
     token: await adminToken(),
-    body: { isFree: true },
+    body: { isFree: true, featureGrants: ['MOBILE_APP'] },
   });
 }
 

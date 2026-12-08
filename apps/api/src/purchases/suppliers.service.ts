@@ -25,7 +25,8 @@ import { ImportCostsGate } from './import-costs-gate';
 
 type SupplierRow = Supplier & { balance: SupplierBalance | null };
 
-function toDto(s: SupplierRow): SupplierDto {
+/** Without `showBalance` (SUPPLIERS_ACCOUNT) the two balances are null (audit-02 B-7). */
+function toDto(s: SupplierRow, showBalance: boolean): SupplierDto {
   return {
     id: s.id,
     code: s.code,
@@ -38,9 +39,11 @@ function toDto(s: SupplierRow): SupplierDto {
     ai: s.ai,
     notes: s.notes,
     archivedAt: s.deletedAt?.toISOString() ?? null,
-    balance: toMoneyString(s.balance?.balance.toString() ?? '0'),
+    balance: showBalance ? toMoneyString(s.balance?.balance.toString() ?? '0') : null,
     currency: s.currency,
-    balanceCurrency: toMoneyString(s.balance?.balanceCurrency.toString() ?? '0'),
+    balanceCurrency: showBalance
+      ? toMoneyString(s.balance?.balanceCurrency.toString() ?? '0')
+      : null,
     hasOpening: s.balance?.hasOpening ?? false,
   };
 }
@@ -84,7 +87,7 @@ export class SuppliersService {
     private readonly importCosts: ImportCostsGate,
   ) {}
 
-  async list(query: SupplierListQuery): Promise<SupplierPage> {
+  async list(query: SupplierListQuery, showBalance: boolean): Promise<SupplierPage> {
     const search = query.search?.trim();
     const rows = await this.prisma.db.supplier.findMany({
       where: {
@@ -106,18 +109,22 @@ export class SuppliersService {
     });
     const page = rows.slice(0, query.limit);
     return {
-      items: page.map(toDto),
+      items: page.map((s) => toDto(s, showBalance)),
       nextCursor: rows.length > query.limit ? (page.at(-1)?.id ?? null) : null,
     };
   }
 
-  async get(id: string): Promise<SupplierDto> {
+  async get(id: string, showBalance: boolean): Promise<SupplierDto> {
+    return toDto(await this.row(id), showBalance);
+  }
+
+  private async row(id: string): Promise<SupplierRow> {
     const s = await this.prisma.db.supplier.findUnique({
       where: { id },
       include: { balance: true },
     });
     if (!s) throw new AppException(ErrorCode.NOT_FOUND, 'Supplier not found');
-    return toDto(s);
+    return s;
   }
 
   /** Suppliers matched by code for the import (archived ones included, to refuse them). */
@@ -127,14 +134,15 @@ export class SuppliersService {
       where: { code: { in: codes } },
       include: { balance: true },
     });
-    return new Map(rows.map((s) => [s.code ?? '', toDto(s)]));
+    // Read by the import validator only, never answered to a client.
+    return new Map(rows.map((s) => [s.code ?? '', toDto(s, true)]));
   }
 
-  async create(input: SupplierInput): Promise<SupplierDto> {
+  async create(input: SupplierInput, showBalance: boolean): Promise<SupplierDto> {
     return this.withCodeErrors(() =>
       this.prisma.db.$transaction(async (tx) => {
         const s = await this.createInTx(tx, input);
-        return toDto({ ...s, balance: null });
+        return toDto({ ...s, balance: null }, showBalance);
       }),
     );
   }
@@ -154,7 +162,7 @@ export class SuppliersService {
     return s;
   }
 
-  async update(id: string, input: UpdateSupplierInput): Promise<SupplierDto> {
+  async update(id: string, input: UpdateSupplierInput, showBalance: boolean): Promise<SupplierDto> {
     return this.withCodeErrors(() =>
       this.prisma.db.$transaction(async (tx) => {
         await this.updateInTx(tx, id, input);
@@ -162,7 +170,7 @@ export class SuppliersService {
           where: { id },
           include: { balance: true },
         });
-        return toDto(after);
+        return toDto(after, showBalance);
       }),
     );
   }
@@ -213,7 +221,7 @@ export class SuppliersService {
 
   /** The supplier account, newest entry first, each with the balance right after it. */
   async ledger(id: string, query: SupplierLedgerQuery): Promise<SupplierLedgerPage> {
-    const supplier = await this.get(id);
+    const supplier = await this.row(id);
     const tenantId = tenantContext.requireTenantId();
     let before = Prisma.empty;
     if (query.cursor) {
@@ -238,9 +246,9 @@ export class SuppliersService {
     const page = rows.slice(0, query.limit);
     const users = await this.users(page.map((r) => r.createdBy));
     return {
-      balance: supplier.balance,
+      balance: toMoneyString(supplier.balance?.balance.toString() ?? '0'),
       currency: supplier.currency,
-      balanceCurrency: supplier.balanceCurrency,
+      balanceCurrency: toMoneyString(supplier.balance?.balanceCurrency.toString() ?? '0'),
       items: page.map((r) => ({
         ...ledgerFields(r),
         createdBy: r.createdBy ? (users.get(r.createdBy) ?? null) : null,

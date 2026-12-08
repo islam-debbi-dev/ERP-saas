@@ -492,7 +492,7 @@ async function main(): Promise<void> {
   // and per identifier: 10 per minute and per key. The checks below need a
   // free window, so they wait for it.
   await sleep(61_000);
-  await check('five wrong passwords lock the account', async () => {
+  await check('five wrong passwords lock that address, without saying so', async () => {
     const email = uniq('lock') + '@audit.local';
     await call('/users/invite', {
       method: 'POST',
@@ -500,15 +500,16 @@ async function main(): Promise<void> {
       body: { fullName: 'To lock', email, role: 'SELLER', mode: 'PASSWORD', password: 'Temp1234!' },
     });
     const codes: string[] = [];
+    // Five wrong ones, then the right one from the same address: refused like a wrong one.
     for (let i = 0; i < 6; i += 1) {
       const res = await request('/auth/login', {
         method: 'POST',
         headers: { 'X-Client-Type': 'native' },
-        body: { identifier: email, password: 'Wrong1234!' },
+        body: { identifier: email, password: i < 5 ? 'Wrong1234!' : 'Temp1234!' },
       });
       codes.push(`${res.status}:${code(res.body)}`);
     }
-    assert(codes.some((c) => c.includes('ACCOUNT_LOCKED')), `codes=${codes.join(',')}`);
+    assert(codes.every((c) => c === '401:INVALID_CREDENTIALS'), `codes=${codes.join(',')}`);
   });
   await check('a forged token is refused', async () => {
     const res = await request('/products', { token: 'eyJhbGciOiJIUzI1NiJ9.e30.invalidsignature' });
@@ -816,8 +817,24 @@ async function main(): Promise<void> {
   // ==================================================================== I. audit trail
   area('I. Audit trail and timestamps');
   await check('the rows of one operation share the same createdAt', async () => {
+    // A quick sale is one transaction. A draft validated afterwards is two operations, with
+    // one timestamp each (finding 01-#1, fixed: until batch 2 every row had its own).
     const f = await buildFixture('Timestamps');
-    const s = await makeSale(f, { qty: '1' });
+    const s = (
+      await call<{ sale: { id: string } }>('/sales/quick', {
+        method: 'POST',
+        token: f.session.token,
+        idempotencyKey: idemKey('stamp'),
+        body: {
+          type: 'BL',
+          clientId: f.clientId,
+          documentDate: today(),
+          paidAmount: '0',
+          paymentMode: 'ESPECES',
+          lines: [{ productId: f.productId, unitId: f.baseUnitId, qty: '1', unitPriceHt: '1000' }],
+        },
+      })
+    ).body.sale;
     const rows = await query<{ table_name: string; created_at: string }>(
       `SELECT 'sale' AS table_name, "createdAt"::text AS created_at FROM sales WHERE id = $1::uuid
        UNION ALL SELECT 'sale_line', "createdAt"::text FROM sale_lines WHERE "saleId" = $1::uuid
@@ -826,6 +843,8 @@ async function main(): Promise<void> {
        UNION ALL SELECT 'audit', "createdAt"::text FROM audit_logs WHERE "entityId" = $1::text AND action = 'SALE_VALIDATED'`,
       [s.id],
     );
+    const tables = new Set(rows.map((r) => r.table_name));
+    assert(tables.size === 5, `rows found in ${[...tables].join(', ')} only`);
     const stamps = [...new Set(rows.map((r) => r.created_at))];
     assert(
       stamps.length === 1,

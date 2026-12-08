@@ -11,6 +11,7 @@ import {
   Post,
   Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import {
@@ -38,6 +39,7 @@ import { APP_CONFIG, type AppConfig } from '../config/app-config';
 import { type IssuedTokens, AuthService } from './auth.service';
 import type { ClientMeta, CurrentUserInfo } from './auth.types';
 import { AllowPendingPasswordChange, AllowWhenSuspended, CurrentUser, Public } from './decorators';
+import { RefreshRequestGuard } from './refresh-request.guard';
 
 export const REFRESH_COOKIE = 'erp_rt';
 /** The browser sends the refresh cookie to the auth routes only. */
@@ -73,6 +75,7 @@ export class AuthController {
 
   @Public()
   @Post('refresh')
+  @UseGuards(RefreshRequestGuard)
   @HttpCode(HttpStatus.OK)
   async refresh(
     @Body(new ZodValidationPipe(refreshSchema)) body: RefreshInput,

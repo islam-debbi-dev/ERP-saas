@@ -104,7 +104,7 @@ export class StockController {
       productId,
       query,
       can(user, Permission.VIEW_COST_AND_MARGIN),
-      await this.reach(user),
+      await this.scope.of(user),
     );
   }
 

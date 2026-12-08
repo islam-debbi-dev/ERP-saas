@@ -1,28 +1,28 @@
 {
  "worlds": {
   "T1": [
-   "5ea657c8-973a-4c31-8d63-ed506e03b3be",
-   "f008844c-fadf-4284-b271-b09b132e3948",
-   "ef62fa0e-971e-488c-bc45-634307041c8c",
-   "808debe0-703c-4957-b18c-29c81cbf5d69",
-   "05319dbb-bd03-4fd4-94c9-9b6f0ccdc190",
-   "99872216-8e6a-4835-be2d-b9a880470532",
-   "a5368134-1b93-4514-94b1-fb6778f95f4d",
-   "7f138d6b-8507-4cc7-960b-c854f2ad8916"
+   "f7d81f9b-433b-4910-96e7-ee5a1aad0686",
+   "cc31aca6-c596-4c53-a0c6-1708be0c5889",
+   "fdd9d7f6-dc5e-4eb7-b4c4-052aaac7e1f0",
+   "602c332c-7bcd-47ae-860d-fa2f775ac9a2",
+   "e723af3c-3908-4e7c-8dd3-5ef92ca4b2ee",
+   "70dd9c3b-f553-4b0f-8048-2ded59c59c9c",
+   "e965fce6-76c1-4e8c-a9bd-6ba2d9263af8",
+   "41a5a8d5-e608-4997-8070-addc86555737"
   ],
   "T2": [
-   "c233e47c-78a2-4299-a1ae-ac9bd86930ca",
-   "ca375c5c-dc56-41f8-82a8-7116caa704db",
-   "5f61d21d-f049-4733-828c-88095574acac",
-   "17859f4d-962e-43b7-9fe2-94d5d782fce6",
-   "fa4f54c0-ce78-45be-bd1b-c31a737fa203",
-   "f1d7cfdd-524f-4584-a700-ffa2d33a6216",
-   "88c22fb9-641a-4049-8804-cc7aea72272d",
-   "98c4f6f2-c7ca-4089-9ce3-f0b5a38cb5c4"
+   "56369b48-3b63-496e-a9f4-aeaca1f87f07",
+   "4a7ff814-1de8-4bad-9597-ade6e6b54cb3",
+   "93b40126-77e2-4725-9e15-9d93d4f4551d",
+   "318aee9a-c70c-4aaa-9c5e-7793895a208e",
+   "85cbf2fe-4f9a-49a8-bb44-fccdeee8fe64",
+   "b7729a30-2b68-4919-bd47-79f7ed3977a1",
+   "6bceaf0c-630e-47a9-923c-518d30bc0c46",
+   "02d22f54-0991-4ba0-a34d-33853bc812d1"
   ]
  },
- "tables": 101,
- "ownedIds": 1000,
+ "tables": 111,
+ "ownedIds": 997,
  "probes": [
   {
    "kind": "body",
@@ -33,7 +33,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Category not found\",\"requestId\":\"e8370d9d-a341-4e55-819b-217615ea7389\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Category not found\",\"requestId\":\"70d41968-da4c-4c1a-8f6b-7b55f1476513\"}"
   },
   {
    "kind": "path",
@@ -44,7 +44,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Category not found\",\"requestId\":\"4ccdea1f-dd59-495e-bc37-b53369885985\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Category not found\",\"requestId\":\"f499e227-d0f7-458b-9fe6-a0785ae9990a\"}"
   },
   {
    "kind": "body",
@@ -55,7 +55,7 @@
    "code": "BRAND_NAME_TAKEN",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"BRAND_NAME_TAKEN\",\"message\":\"Brand name already used\",\"requestId\":\"1b6eb925-99ee-400a-9405-3c3cea5424c4\"}"
+   "sample": "{\"code\":\"BRAND_NAME_TAKEN\",\"message\":\"Brand name already used\",\"requestId\":\"96ed7000-dd4a-4f3a-adc4-9fd00d8e09d8\"}"
   },
   {
    "kind": "path",
@@ -66,7 +66,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Brand not found\",\"requestId\":\"c22dc768-2796-4d6d-92ff-6700b48d95dd\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Brand not found\",\"requestId\":\"2f3d51b6-5896-4221-8d4e-d1319fadac62\"}"
   },
   {
    "kind": "body",
@@ -77,7 +77,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown supplier\",\"requestId\":\"85e8ae06-44d1-4b35-bb6d-e1aed6bb1c22\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown supplier\",\"requestId\":\"c653c4dd-c0f6-47ef-923b-f398769cd40e\"}"
   },
   {
    "kind": "path",
@@ -88,7 +88,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Price level not found\",\"requestId\":\"a6da46f1-7808-488b-afd0-82151217bf60\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Price level not found\",\"requestId\":\"78876a3f-bdb3-455c-a3a6-cc62618830af\"}"
   },
   {
    "kind": "path",
@@ -99,7 +99,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sector not found\",\"requestId\":\"b13b2077-a493-4e06-922a-33901abf067c\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sector not found\",\"requestId\":\"c0f4d4ab-f03b-43ed-a712-05de2b5612cc\"}"
   },
   {
    "kind": "body",
@@ -110,7 +110,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Invalid input\",\"details\":{\"issues\":[{\"path\":\"units\",\"code\":\"custom\",\"message\":\"base_unit_missing\"}]},\"requestId\":\"3f1405cd-35ac-42c0-b45c-9217cde24be9\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Invalid input\",\"details\":{\"issues\":[{\"path\":\"units\",\"code\":\"custom\",\"message\":\"base_unit_missing\"}]},\"requestId\":\"0ed66c28-0a55-45c6-8dd8-2373b313b6b6\"}"
   },
   {
    "kind": "body",
@@ -121,7 +121,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown brand\",\"requestId\":\"326c1c30-cc71-4142-9ea8-8a46cdbd9d1a\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown brand\",\"requestId\":\"c2dc760e-2144-4464-abf2-f1284ab0ff43\"}"
   },
   {
    "kind": "body",
@@ -143,7 +143,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Invalid input\",\"details\":{\"issues\":[{\"path\":\"prices.0.unitId\",\"code\":\"custom\",\"message\":\"price_unknown_unit\"}]},\"requestId\":\"6e462bdb-8231-4c1d-acb6-d1742dbe9830\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Invalid input\",\"details\":{\"issues\":[{\"path\":\"prices.0.unitId\",\"code\":\"custom\",\"message\":\"price_unknown_unit\"}]},\"requestId\":\"984d00c9-f5f2-4a93-a84b-683de08cf8ce\"}"
   },
   {
    "kind": "body",
@@ -154,7 +154,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown price level\",\"details\":{\"priceLevelId\":\"f3a6f262-34a4-4d21-969a-61217f1c15e7\"},\"requestId\":\"f2f85d36-8fb6-4c41-a349-fae51a352799\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown price level\",\"details\":{\"priceLevelId\":\"1de1ee19-3aec-41e0-8ab7-fa6404233171\"},\"requestId\":\"410c543f-a736-4805-9baa-12135802d6a7\"}"
   },
   {
    "kind": "path",
@@ -165,7 +165,7 @@
    "code": "PRODUCT_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"PRODUCT_NOT_FOUND\",\"message\":\"Product not found\",\"requestId\":\"f2c8b29d-b73f-4591-aeb2-b1b895e5b220\"}"
+   "sample": "{\"code\":\"PRODUCT_NOT_FOUND\",\"message\":\"Product not found\",\"requestId\":\"bc467a49-0d87-4529-93d2-4e4e1656eaa7\"}"
   },
   {
    "kind": "path",
@@ -176,7 +176,7 @@
    "code": "PRODUCT_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"PRODUCT_NOT_FOUND\",\"message\":\"Product not found\",\"requestId\":\"8164d3d8-9ce1-4e53-acf0-efd509657294\"}"
+   "sample": "{\"code\":\"PRODUCT_NOT_FOUND\",\"message\":\"Product not found\",\"requestId\":\"354e7192-783c-42b3-a08b-7c1a1a9cd4d4\"}"
   },
   {
    "kind": "path",
@@ -187,7 +187,7 @@
    "code": "PRODUCT_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"PRODUCT_NOT_FOUND\",\"message\":\"Product not found\",\"requestId\":\"b46281b6-afd6-40ae-9687-48f3bd0f429e\"}"
+   "sample": "{\"code\":\"PRODUCT_NOT_FOUND\",\"message\":\"Product not found\",\"requestId\":\"eef5d90b-d28d-40f6-800d-9d3d4081dfd2\"}"
   },
   {
    "kind": "body",
@@ -198,7 +198,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"f58af221-3654-4b3f-bb67-2d76568dda97\"},\"requestId\":\"e7439d9e-e180-4b05-8c3e-ac2a674777ee\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"a98b0a7e-2e4c-4c42-816e-329256302e53\"},\"requestId\":\"c82b59c1-fe5a-4b05-aa68-ef9720ffb469\"}"
   },
   {
    "kind": "body",
@@ -209,7 +209,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"84250b67-27c3-408a-bf84-291df3432ee1\"},\"requestId\":\"7ab0cb22-d0eb-4be7-a5eb-45370680184a\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"874a0e2d-ab95-43e2-b22b-bfe9f66014b3\"},\"requestId\":\"f687e47f-0720-4ad6-9737-90928b44d86b\"}"
   },
   {
    "kind": "path",
@@ -220,7 +220,7 @@
    "code": "PRODUCT_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"PRODUCT_NOT_FOUND\",\"message\":\"Product not found\",\"requestId\":\"40c1a6c1-d89c-4530-afba-db29a6d07ce7\"}"
+   "sample": "{\"code\":\"PRODUCT_NOT_FOUND\",\"message\":\"Product not found\",\"requestId\":\"d25281ea-39dd-4e5b-9c85-d0deb8df79ad\"}"
   },
   {
    "kind": "path",
@@ -231,7 +231,7 @@
    "code": "PRODUCT_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"PRODUCT_NOT_FOUND\",\"message\":\"Product not found\",\"requestId\":\"12164f12-12f9-4e7b-a5a8-d289049b4b56\"}"
+   "sample": "{\"code\":\"PRODUCT_NOT_FOUND\",\"message\":\"Product not found\",\"requestId\":\"d2b90f3f-1e4e-438b-a39b-761994b3aaba\"}"
   },
   {
    "kind": "body",
@@ -242,7 +242,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"f58af221-3654-4b3f-bb67-2d76568dda97\"},\"requestId\":\"18bf6656-fc59-4375-be62-80d4be2c2d84\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"a98b0a7e-2e4c-4c42-816e-329256302e53\"},\"requestId\":\"a1d00b97-4d46-4a37-aef8-6ccad261ddec\"}"
   },
   {
    "kind": "body",
@@ -253,7 +253,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"84250b67-27c3-408a-bf84-291df3432ee1\"},\"requestId\":\"5f8f5c77-2eaa-4dfc-be17-11fba9f7136a\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"874a0e2d-ab95-43e2-b22b-bfe9f66014b3\"},\"requestId\":\"3f648df4-2815-404f-9db8-890ddcbbd87f\"}"
   },
   {
    "kind": "body",
@@ -264,7 +264,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sector not found\",\"requestId\":\"3e898f3c-01e1-463d-88f6-b50d4ba54068\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sector not found\",\"requestId\":\"d2c45939-89fb-4074-87ab-9800f48cb2f4\"}"
   },
   {
    "kind": "body",
@@ -275,7 +275,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sector not found\",\"requestId\":\"e5887abf-06cb-4f3f-8976-47ea61cde21a\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sector not found\",\"requestId\":\"da16bac7-e4d5-42b1-b84f-ec67da22ac21\"}"
   },
   {
    "kind": "path",
@@ -286,7 +286,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"d6638fdd-6425-49dc-8a42-730e21774648\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"df58093f-6024-4c86-b823-9eabf94832fe\"}"
   },
   {
    "kind": "body",
@@ -297,7 +297,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sector not found\",\"requestId\":\"b1db3c01-76cc-471a-8ab3-9278ad4a6b5e\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sector not found\",\"requestId\":\"2e532725-3948-4474-9a19-a0851b0fac92\"}"
   },
   {
    "kind": "body",
@@ -308,7 +308,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sector not found\",\"requestId\":\"d8c762f7-1fd6-44dd-a684-cdeef0607cb6\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sector not found\",\"requestId\":\"01cc41ec-ab94-40d0-b2c4-f5b97fe48771\"}"
   },
   {
    "kind": "body",
@@ -319,7 +319,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sector not found\",\"requestId\":\"0d22512f-a676-49f6-a737-45f5e15d5b86\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sector not found\",\"requestId\":\"6e13f587-e689-4297-9dae-ad2d0b4f50df\"}"
   },
   {
    "kind": "path",
@@ -330,7 +330,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"1e3b5b4f-c126-49be-8117-106062689767\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"b6022056-44ae-483b-8fb6-cf6a4f57d3e6\"}"
   },
   {
    "kind": "path",
@@ -341,7 +341,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"aaba9332-40ee-46aa-82ea-f858da9c9b5a\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"3b6e17c5-e2be-4a13-82a4-7cd6b942fd79\"}"
   },
   {
    "kind": "path",
@@ -352,7 +352,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"e203ce8e-a4fc-4169-91ba-bafa77baaf31\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"238779ae-66f7-46f6-81ed-a577a774ec0a\"}"
   },
   {
    "kind": "path",
@@ -363,7 +363,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"ef0cb7d3-d648-4315-8058-4020440de2cb\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"44779a52-022d-4a73-9265-b86eab59534e\"}"
   },
   {
    "kind": "query",
@@ -374,7 +374,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"1ef50cf9-2b0c-41a3-9120-16fa5e4654b7\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"1276380f-5242-429a-b9a0-5b529e8849b7\"}"
   },
   {
    "kind": "query",
@@ -385,7 +385,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Product unit not found\",\"requestId\":\"a158e435-9294-40ac-8f76-be7c74f39db4\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Product unit not found\",\"requestId\":\"34e59616-3227-498c-918f-3552601a036e\"}"
   },
   {
    "kind": "body",
@@ -396,7 +396,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"9b4d3ce2-69a1-4c66-8bfa-60416dac48d0\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"a0b827a3-41f7-4321-bd8e-5d4daf9b5e53\"}"
   },
   {
    "kind": "body",
@@ -407,7 +407,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"f58af221-3654-4b3f-bb67-2d76568dda97\"},\"requestId\":\"27c60980-1c3c-4461-bca3-e296ce203e0d\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"a98b0a7e-2e4c-4c42-816e-329256302e53\"},\"requestId\":\"f6b3b181-d1c5-49f7-9d22-bff014325218\"}"
   },
   {
    "kind": "body",
@@ -418,7 +418,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"84250b67-27c3-408a-bf84-291df3432ee1\"},\"requestId\":\"61bcb381-d504-4b1d-9f4c-874577bef354\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"874a0e2d-ab95-43e2-b22b-bfe9f66014b3\"},\"requestId\":\"2675e35d-1292-4f11-a978-72eca5a8a6ff\"}"
   },
   {
    "kind": "body",
@@ -429,7 +429,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown client\",\"details\":{\"field\":\"clientId\"},\"requestId\":\"71f9055e-1109-41f3-97af-6fe5ade5dd45\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown client\",\"details\":{\"field\":\"clientId\"},\"requestId\":\"3c32114d-6a33-4065-a460-bce5e21cde8b\"}"
   },
   {
    "kind": "body",
@@ -440,7 +440,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"f58af221-3654-4b3f-bb67-2d76568dda97\"},\"requestId\":\"690b1991-dca2-4a29-b9a0-7edae61b7bea\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"a98b0a7e-2e4c-4c42-816e-329256302e53\"},\"requestId\":\"9c28eeb9-4258-4c86-84fb-ea4f00d78adf\"}"
   },
   {
    "kind": "body",
@@ -451,7 +451,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"84250b67-27c3-408a-bf84-291df3432ee1\"},\"requestId\":\"7ad744e0-7c3e-4b5a-97b1-832508f142e6\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"874a0e2d-ab95-43e2-b22b-bfe9f66014b3\"},\"requestId\":\"3418b810-55fa-4ae3-940c-f50f9003664e\"}"
   },
   {
    "kind": "path",
@@ -462,7 +462,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"51afb32b-bf55-4fea-8ddc-21ee7ccf256b\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"b960ee2c-2028-4da9-a7ee-2879ea169797\"}"
   },
   {
    "kind": "body",
@@ -473,7 +473,7 @@
    "code": "SALE_NOT_DRAFT",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"SALE_NOT_DRAFT\",\"message\":\"Only a draft can be edited\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"c808224a-db69-49ae-8443-2914cd607a9d\"}"
+   "sample": "{\"code\":\"SALE_NOT_DRAFT\",\"message\":\"Only a draft can be edited\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"4360616f-267d-4d42-a275-23f588a91dd2\"}"
   },
   {
    "kind": "body",
@@ -484,7 +484,7 @@
    "code": "SALE_NOT_DRAFT",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"SALE_NOT_DRAFT\",\"message\":\"Only a draft can be edited\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"6bf749bc-7416-4e2f-84a0-4d9ce5b7e8a7\"}"
+   "sample": "{\"code\":\"SALE_NOT_DRAFT\",\"message\":\"Only a draft can be edited\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"06dbbf6f-8762-4971-b7e8-ad36bed93575\"}"
   },
   {
    "kind": "body",
@@ -495,7 +495,7 @@
    "code": "SALE_NOT_DRAFT",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"SALE_NOT_DRAFT\",\"message\":\"Only a draft can be edited\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"5d5ee8f2-d259-488c-8ab7-a2f593e470c5\"}"
+   "sample": "{\"code\":\"SALE_NOT_DRAFT\",\"message\":\"Only a draft can be edited\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"0f809a4e-837b-46a4-8bf9-befe72b91ca8\"}"
   },
   {
    "kind": "path",
@@ -506,7 +506,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"2962da96-2592-479e-a898-54433a997073\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"b757288d-ff64-467a-9792-f1dd27731826\"}"
   },
   {
    "kind": "body",
@@ -517,7 +517,7 @@
    "code": "SALE_NOT_DRAFT",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"SALE_NOT_DRAFT\",\"message\":\"Only a draft can be validated\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"a586dbbf-2559-42aa-b55c-7295be04b40d\"}"
+   "sample": "{\"code\":\"SALE_NOT_DRAFT\",\"message\":\"Only a draft can be validated\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"a7674eb7-2f03-49f3-9ac1-904be9a19180\"}"
   },
   {
    "kind": "path",
@@ -528,7 +528,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"c3829473-9dd6-4a9d-973e-112c531cb980\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"fa800dd8-f09b-4a3e-9652-7eda12b3694f\"}"
   },
   {
    "kind": "path",
@@ -539,7 +539,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"506d760d-fe54-4e42-8aa5-b57f00c39005\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"f7c48c30-b351-4097-9473-19909b78d986\"}"
   },
   {
    "kind": "body",
@@ -550,7 +550,7 @@
    "code": "SELLER_NOT_ALLOWED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"SELLER_NOT_ALLOWED\",\"message\":\"This user cannot be the seller\",\"details\":{\"userId\":\"d8485070-0819-49cd-a922-1b70b2d691c7\"},\"requestId\":\"ca2a3c2d-0747-4387-aa72-2b87c5a2e831\"}"
+   "sample": "{\"code\":\"SELLER_NOT_ALLOWED\",\"message\":\"This user cannot be the seller\",\"details\":{\"userId\":\"f35d0387-0d2b-4b8e-afef-232cb0206999\"},\"requestId\":\"7d901221-b372-464e-ae3f-2da4426b95cd\"}"
   },
   {
    "kind": "path",
@@ -561,7 +561,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"25b55a95-13eb-4fb6-9d26-9f62399bb363\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"c84c36ba-3fb0-4811-ae55-9806e151e29c\"}"
   },
   {
    "kind": "body",
@@ -572,7 +572,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown or repeated sale line\",\"details\":{\"saleLineId\":\"2dafba1d-08e5-49c1-a0e4-e656531081c5\"},\"requestId\":\"67ba5504-d25a-4e37-ab3e-e16dbe1e9936\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown or repeated sale line\",\"details\":{\"saleLineId\":\"42137a08-41f8-4dbe-ba91-22fbf895d8e8\"},\"requestId\":\"cf3fa0df-87dc-4f5d-bdc5-e8c073179976\"}"
   },
   {
    "kind": "body",
@@ -583,7 +583,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown client\",\"details\":{\"field\":\"clientId\"},\"requestId\":\"e038d26a-4079-48f1-a275-8b317083c3df\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown client\",\"details\":{\"field\":\"clientId\"},\"requestId\":\"a01d673c-9969-437a-87ef-1bdd227e7ae3\"}"
   },
   {
    "kind": "body",
@@ -594,7 +594,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"f58af221-3654-4b3f-bb67-2d76568dda97\"},\"requestId\":\"9c01cc56-94ef-4b2e-94d0-9613fb049b6a\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"a98b0a7e-2e4c-4c42-816e-329256302e53\"},\"requestId\":\"72150e41-6fcf-4aeb-abfa-06355f4f3559\"}"
   },
   {
    "kind": "body",
@@ -605,7 +605,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"84250b67-27c3-408a-bf84-291df3432ee1\"},\"requestId\":\"78dfe3ec-eacf-476b-b5ae-d1aa3b729924\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"874a0e2d-ab95-43e2-b22b-bfe9f66014b3\"},\"requestId\":\"f40d2920-0348-4daf-988e-4b9a8b0637a2\"}"
   },
   {
    "kind": "body",
@@ -616,7 +616,7 @@
    "code": "INVOICE_SOURCES_INVALID",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"INVOICE_SOURCES_INVALID\",\"message\":\"BLs cannot be invoiced together\",\"details\":{\"saleIds\":[\"da7f0248-cb89-4104-befe-4b4e81462500\",\"6f5d5520-25c2-4ed3-9f97-8c8748a22783\"]},\"requestId\":\"8811ec23-000f-43f9-bb7a-c0ecb21f8e6e\"}"
+   "sample": "{\"code\":\"INVOICE_SOURCES_INVALID\",\"message\":\"BLs cannot be invoiced together\",\"details\":{\"saleIds\":[\"e0229f25-e92a-49e2-aa1d-ad9792ec3d72\",\"721dacc3-9fb6-439d-87cb-e9b0e07d89d6\"]},\"requestId\":\"2977cb3a-2c51-46d4-9a1d-e46c2a7d1759\"}"
   },
   {
    "kind": "path",
@@ -627,7 +627,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"b01f2047-6aa6-4b09-9525-0e452ec58d77\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"70c00a85-67df-435b-a6c8-6df087cf5898\"}"
   },
   {
    "kind": "body",
@@ -638,7 +638,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown client\",\"details\":{\"field\":\"clientId\"},\"requestId\":\"aa2550af-d6b0-4573-acf5-382ff4dbeeb8\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown client\",\"details\":{\"field\":\"clientId\"},\"requestId\":\"6958bc84-77ac-421d-a457-39645b4f2920\"}"
   },
   {
    "kind": "body",
@@ -649,7 +649,7 @@
    "code": "CASH_ACCOUNT_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"CASH_ACCOUNT_NOT_FOUND\",\"message\":\"Cash account not found\",\"requestId\":\"d17ad239-c8e8-4b32-a0e2-ee4b58e07816\"}"
+   "sample": "{\"code\":\"CASH_ACCOUNT_NOT_FOUND\",\"message\":\"Cash account not found\",\"requestId\":\"fdf5c46c-71bd-40d5-91bd-7a99cceeff6f\"}"
   },
   {
    "kind": "path",
@@ -660,7 +660,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Payment not found\",\"requestId\":\"96726468-5d03-4386-88b4-4f7492d34931\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Payment not found\",\"requestId\":\"e5ded3b1-b250-4345-947c-62e6eea14491\"}"
   },
   {
    "kind": "path",
@@ -671,7 +671,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Payment not found\",\"requestId\":\"4fc2e1b2-d526-403f-9a6d-20e09cdf06ba\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Payment not found\",\"requestId\":\"ccc56cad-a65f-48b3-bba6-a89156f8ba11\"}"
   },
   {
    "kind": "body",
@@ -682,7 +682,7 @@
    "code": "SELLER_NOT_ALLOWED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"SELLER_NOT_ALLOWED\",\"message\":\"This user cannot be the seller\",\"details\":{\"userId\":\"d8485070-0819-49cd-a922-1b70b2d691c7\"},\"requestId\":\"73045bfb-73a5-4792-9e67-fd2af2571e24\"}"
+   "sample": "{\"code\":\"SELLER_NOT_ALLOWED\",\"message\":\"This user cannot be the seller\",\"details\":{\"userId\":\"f35d0387-0d2b-4b8e-afef-232cb0206999\"},\"requestId\":\"f181de0e-c77f-4e24-982d-40229f399272\"}"
   },
   {
    "kind": "path",
@@ -693,7 +693,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Payment not found\",\"requestId\":\"7044aabb-f99b-4d89-92da-c34cc47fef28\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Payment not found\",\"requestId\":\"52ec77c4-3c22-44bf-be06-79e50c6466e9\"}"
   },
   {
    "kind": "path",
@@ -704,7 +704,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"b4cac0fc-280a-4551-a577-4a94caaa1875\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"7c67c142-cdba-49f8-a038-2e8d24ff5441\"}"
   },
   {
    "kind": "path",
@@ -715,7 +715,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"c518b2f5-b46e-4cbc-85f6-c8f47c56dcd0\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"318f7c31-0488-47e8-ae5c-31749175506c\"}"
   },
   {
    "kind": "path",
@@ -726,7 +726,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Payment not found\",\"requestId\":\"b24189b6-2328-43dd-bed1-76c244deedbf\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Payment not found\",\"requestId\":\"4c2ab189-ba69-4d28-9527-dd1875cd68e1\"}"
   },
   {
    "kind": "path",
@@ -737,7 +737,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"50d16296-a0b7-4548-bc3a-33a031f040fa\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"36100168-3d0b-4965-bf81-9a4ed277b7c5\"}"
   },
   {
    "kind": "path",
@@ -748,7 +748,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Supplier not found\",\"requestId\":\"a2f9c9e6-a431-482c-8208-b07b2129fdce\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Supplier not found\",\"requestId\":\"a1298bbf-123d-4837-9c8a-e17c89ec6da1\"}"
   },
   {
    "kind": "body",
@@ -759,7 +759,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"e5cb381e-b153-4eae-badc-a13e0d00e7c3\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sale not found\",\"requestId\":\"91873d4c-e444-442c-a915-8365f779f8af\"}"
   },
   {
    "kind": "path",
@@ -770,7 +770,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Share link not found\",\"requestId\":\"365532c0-37d2-4505-8770-50786e80f899\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Share link not found\",\"requestId\":\"043a9edf-020f-4f36-9ce2-5bb2738dcfa9\"}"
   },
   {
    "kind": "body",
@@ -781,7 +781,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown supplier\",\"details\":{\"field\":\"supplierId\"},\"requestId\":\"3b7be693-93fa-41fb-a40b-0f4af957b75a\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown supplier\",\"details\":{\"field\":\"supplierId\"},\"requestId\":\"098a1674-2296-4197-a9bd-2ead88164664\"}"
   },
   {
    "kind": "body",
@@ -792,7 +792,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"f58af221-3654-4b3f-bb67-2d76568dda97\"},\"requestId\":\"af770a63-11b7-48f1-9922-7aa954c7e961\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"a98b0a7e-2e4c-4c42-816e-329256302e53\"},\"requestId\":\"4cea3652-453f-4e55-8922-dd545c975f0c\"}"
   },
   {
    "kind": "body",
@@ -803,7 +803,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"84250b67-27c3-408a-bf84-291df3432ee1\"},\"requestId\":\"a519e12b-bc2f-4e57-84e4-40c193313282\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"874a0e2d-ab95-43e2-b22b-bfe9f66014b3\"},\"requestId\":\"7e17abf6-7512-4639-a36d-a24c9ed1189b\"}"
   },
   {
    "kind": "path",
@@ -814,7 +814,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Purchase not found\",\"requestId\":\"de9d5661-f50a-436c-ae27-0df5cbd5a77f\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Purchase not found\",\"requestId\":\"d32f7a87-1d19-4321-8ddf-60ad0bf229bb\"}"
   },
   {
    "kind": "body",
@@ -825,7 +825,7 @@
    "code": "PURCHASE_NOT_DRAFT",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"PURCHASE_NOT_DRAFT\",\"message\":\"Only a draft can be edited\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"19e3b901-d3d5-4df1-9531-33e00814e9e7\"}"
+   "sample": "{\"code\":\"PURCHASE_NOT_DRAFT\",\"message\":\"Only a draft can be edited\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"afeaf291-0b82-4e21-8895-9d303f3f20bc\"}"
   },
   {
    "kind": "body",
@@ -836,7 +836,7 @@
    "code": "PURCHASE_NOT_DRAFT",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"PURCHASE_NOT_DRAFT\",\"message\":\"Only a draft can be edited\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"5317e9ea-5c4e-4210-8a09-159f9f1a98c7\"}"
+   "sample": "{\"code\":\"PURCHASE_NOT_DRAFT\",\"message\":\"Only a draft can be edited\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"648011e2-883b-4e41-9b2d-9a573f296de0\"}"
   },
   {
    "kind": "body",
@@ -847,7 +847,7 @@
    "code": "PURCHASE_NOT_DRAFT",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"PURCHASE_NOT_DRAFT\",\"message\":\"Only a draft can be edited\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"ca9d2b71-cefc-4f53-ad93-e49b45f56bca\"}"
+   "sample": "{\"code\":\"PURCHASE_NOT_DRAFT\",\"message\":\"Only a draft can be edited\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"ec0e5cd3-0642-494a-afeb-ac65ecea0e90\"}"
   },
   {
    "kind": "path",
@@ -858,7 +858,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Purchase not found\",\"requestId\":\"e1767ed6-34a7-43f7-b489-86a7dc7a7f14\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Purchase not found\",\"requestId\":\"3feea3fe-3e02-42e6-bd15-b649e844a0a4\"}"
   },
   {
    "kind": "path",
@@ -869,7 +869,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Purchase not found\",\"requestId\":\"c30206d2-ebc5-4bf1-945a-9a2411ccd2b9\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Purchase not found\",\"requestId\":\"b1c801cb-656f-4437-bb0a-5192ea731fde\"}"
   },
   {
    "kind": "path",
@@ -880,7 +880,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Purchase not found\",\"requestId\":\"00374ea6-7717-442e-9814-083ea579ed39\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Purchase not found\",\"requestId\":\"a394dcae-d590-4e97-a703-2f0a82fc716b\"}"
   },
   {
    "kind": "body",
@@ -891,7 +891,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown or repeated purchase line\",\"details\":{\"purchaseLineId\":\"5e3cf9be-5c84-4d53-90b9-205ad207340e\"},\"requestId\":\"84aed094-40bd-4a6f-87fe-effd3fa825f2\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown or repeated purchase line\",\"details\":{\"purchaseLineId\":\"ba4d91e0-50fe-41d6-b17d-2260f210a6bf\"},\"requestId\":\"b5b39681-26bd-4da6-ba84-86a2f96dfeec\"}"
   },
   {
    "kind": "path",
@@ -902,7 +902,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Supplier not found\",\"requestId\":\"6fba3358-61ad-4ddb-a925-4906534d47f6\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Supplier not found\",\"requestId\":\"8a661882-0acf-4f10-9812-659b132e1667\"}"
   },
   {
    "kind": "path",
@@ -913,7 +913,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Supplier not found\",\"requestId\":\"d57f98af-24b0-4c17-9c78-0aa959690fcf\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Supplier not found\",\"requestId\":\"501a5a9b-db2b-4bcf-8f75-d2fd4c5e0903\"}"
   },
   {
    "kind": "path",
@@ -924,7 +924,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Supplier not found\",\"requestId\":\"d0f2882f-6e59-460f-b58a-b5244ba1d6e2\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Supplier not found\",\"requestId\":\"ddb5f073-059c-44c0-b67e-cf5a4ed4b8b0\"}"
   },
   {
    "kind": "path",
@@ -935,7 +935,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Supplier not found\",\"requestId\":\"1234c6ce-84f4-4f5e-af64-f9fe98c8e320\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Supplier not found\",\"requestId\":\"75f97e1c-9708-42d6-bd67-8be644ac8f6e\"}"
   },
   {
    "kind": "path",
@@ -946,7 +946,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Inventory not found\",\"requestId\":\"8ef5be81-635d-479d-8d7a-66f99f2daa4a\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Inventory not found\",\"requestId\":\"02dfd19f-7b2f-472d-9572-fd5633a42ae8\"}"
   },
   {
    "kind": "path",
@@ -957,7 +957,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Inventory not found\",\"requestId\":\"bc920151-2107-4b96-ac5f-38449ef9a372\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Inventory not found\",\"requestId\":\"53fb066d-024b-4ada-bd60-690f6fd31f4b\"}"
   },
   {
    "kind": "body",
@@ -968,7 +968,7 @@
    "code": "INVENTORY_CLOSED",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"INVENTORY_CLOSED\",\"message\":\"Inventory is closed\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"15be55f0-36c3-49ad-b897-0c238a5e26c5\"}"
+   "sample": "{\"code\":\"INVENTORY_CLOSED\",\"message\":\"Inventory is closed\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"5775fc93-a059-4983-811d-e86a0854b65d\"}"
   },
   {
    "kind": "body",
@@ -979,7 +979,7 @@
    "code": "INVENTORY_CLOSED",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"INVENTORY_CLOSED\",\"message\":\"Inventory is closed\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"d87f988f-decf-4398-9939-fcce94666057\"}"
+   "sample": "{\"code\":\"INVENTORY_CLOSED\",\"message\":\"Inventory is closed\",\"details\":{\"status\":\"VALIDATED\"},\"requestId\":\"06b00ff6-4413-47cf-90d2-d9554a5f1447\"}"
   },
   {
    "kind": "path",
@@ -990,7 +990,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Inventory not found\",\"requestId\":\"8ed685a7-c88f-4eee-be6a-944abb7c10fd\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Inventory not found\",\"requestId\":\"2829c0fe-ba36-45a0-97b8-11fbcf9abd18\"}"
   },
   {
    "kind": "path",
@@ -1001,7 +1001,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Inventory not found\",\"requestId\":\"68a00a7e-bff5-4ac0-bb24-06808a0a34da\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Inventory not found\",\"requestId\":\"b725ce40-3889-45dc-b101-eef504a46b68\"}"
   },
   {
    "kind": "path",
@@ -1012,7 +1012,7 @@
    "code": "WAREHOUSE_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"30f3a3c1-00ca-4079-bbe7-1a884470b7ad\"}"
+   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"90ecf22e-5efd-4f9f-9c70-b53c423f6b12\"}"
   },
   {
    "kind": "path",
@@ -1023,7 +1023,7 @@
    "code": "WAREHOUSE_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"7a3bb4c3-1dee-47f5-9909-9671e3589f1c\"}"
+   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"d6a708bd-ef20-4271-b3b3-b67824800b2f\"}"
   },
   {
    "kind": "path",
@@ -1034,7 +1034,7 @@
    "code": "WAREHOUSE_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"2b6967c3-b67c-4fa9-ad9e-0d997cbb1df3\"}"
+   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"7df5ba70-14de-494f-af35-95f4420e14e8\"}"
   },
   {
    "kind": "body",
@@ -1045,7 +1045,7 @@
    "code": "WAREHOUSE_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"981b8509-69a0-44d1-bfac-78a20a07a3bc\"}"
+   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"ad8988d0-859d-4b47-bf1a-660ee058801f\"}"
   },
   {
    "kind": "path",
@@ -1056,7 +1056,7 @@
    "code": "WAREHOUSE_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"3ff8665c-168c-4492-bb56-c2c7e778f87b\"}"
+   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"dec4881e-85e7-430b-8ce8-fa4cd383cd11\"}"
   },
   {
    "kind": "body",
@@ -1067,7 +1067,7 @@
    "code": "WAREHOUSE_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"ad0403e7-f2fa-4bd4-ae6f-0855ced2581f\"}"
+   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"df01b44f-d685-46b4-8a54-2b4e6c121575\"}"
   },
   {
    "kind": "path",
@@ -1078,7 +1078,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"9be6361d-1dfd-4345-be89-2edf41f2787b\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"69ee055f-73ed-4bb2-badf-0a46a5a19d8d\"}"
   },
   {
    "kind": "path",
@@ -1089,7 +1089,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"a6fa36f8-718e-40b1-befa-43a0b471c25c\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"0599a783-1f94-4aee-8cbf-a05685821320\"}"
   },
   {
    "kind": "path",
@@ -1100,7 +1100,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"f9b319df-ad93-4f84-9039-bfbeabbe3cfb\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"45126ac7-59c1-4435-925c-2d3596bdaf63\"}"
   },
   {
    "kind": "body",
@@ -1111,7 +1111,7 @@
    "code": "WAREHOUSE_ACCESS_INVALID",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"WAREHOUSE_ACCESS_INVALID\",\"message\":\"Access is given on a dépôt, not on a truck\",\"details\":{\"warehouseIds\":[\"6e81e976-70bc-424c-a312-7b760d57b1af\"]},\"requestId\":\"0f4894e5-2c44-4cb5-876c-bf181c9da216\"}"
+   "sample": "{\"code\":\"WAREHOUSE_ACCESS_INVALID\",\"message\":\"Access is given on a dépôt, not on a truck\",\"details\":{\"warehouseIds\":[\"0dc46618-6e83-48f9-8f5d-759749756d6c\"]},\"requestId\":\"7fbbad39-f4a0-4b4d-aacb-eb8892ee4883\"}"
   },
   {
    "kind": "path",
@@ -1122,7 +1122,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"de40f610-ed2b-42ac-84f1-030d75f66777\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"c6c9c2ff-99ab-4247-9259-45183b9e696a\"}"
   },
   {
    "kind": "path",
@@ -1133,7 +1133,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"eb16f2e6-ae6f-4bee-b035-e2094ae242e3\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"817c3663-dd24-4e92-9487-8b01caaf1fb1\"}"
   },
   {
    "kind": "path",
@@ -1144,7 +1144,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"93d1a71e-7fc5-4a0b-9ef1-79e1787138d0\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"b8ae952c-091d-4c8a-aeb1-2b985ead6842\"}"
   },
   {
    "kind": "path",
@@ -1155,7 +1155,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"98148c8a-2ee7-4af2-99aa-0ce8be1b985b\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"9d695f42-19a4-4087-b638-8eec28d04328\"}"
   },
   {
    "kind": "path",
@@ -1166,7 +1166,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"06a7f8e2-552b-42e3-802d-8c1f0801e24c\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"User not found\",\"requestId\":\"b5ef721a-8f54-4a60-9ee7-ef579f282f0a\"}"
   },
   {
    "kind": "path",
@@ -1177,7 +1177,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"d2bba344-6080-49c3-9fb9-6a9f0913f91d\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"ff01159a-c2b2-4ca7-8039-1628ea5d7ff9\"}"
   },
   {
    "kind": "body",
@@ -1188,7 +1188,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"3c646f77-40b3-42e1-aa4d-ef9edbf67ad8\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"2baa1f5a-86b6-4f57-bd2f-c8ba605c0328\"}"
   },
   {
    "kind": "query",
@@ -1320,7 +1320,7 @@
    "code": "",
    "leaked": [],
    "verdict": "empty",
-   "sample": "{\"name\":\"sales\",\"groupBy\":\"day\",\"from\":\"2026-10-15\",\"to\":\"2026-11-14\",\"columns\":[{\"key\":\"day\",\"kind\":\"day\"},{\"key\":\"count\",\"kind\":\"count\"},{\"key\":\"grossHt\",\"kind\":\"money\"},{\"key\":\"returnsHt\",\"kind\":\"money\"},{\"key\":\"netHt\",\"kind\":\"money\"},{\"key\":\"netTtc\",\"kind\":\"money\"}],\"rows\":[],\"totals\":{\"count\":\""
+   "sample": "{\"name\":\"sales\",\"groupBy\":\"day\",\"from\":\"2026-11-08\",\"to\":\"2026-12-08\",\"columns\":[{\"key\":\"day\",\"kind\":\"day\"},{\"key\":\"count\",\"kind\":\"count\"},{\"key\":\"grossHt\",\"kind\":\"money\"},{\"key\":\"returnsHt\",\"kind\":\"money\"},{\"key\":\"netHt\",\"kind\":\"money\"},{\"key\":\"netTtc\",\"kind\":\"money\"}],\"rows\":[],\"totals\":{\"count\":\""
   },
   {
    "kind": "query",
@@ -1331,7 +1331,7 @@
    "code": "",
    "leaked": [],
    "verdict": "empty",
-   "sample": "{\"name\":\"sales\",\"groupBy\":\"day\",\"from\":\"2026-10-15\",\"to\":\"2026-11-14\",\"columns\":[{\"key\":\"day\",\"kind\":\"day\"},{\"key\":\"count\",\"kind\":\"count\"},{\"key\":\"grossHt\",\"kind\":\"money\"},{\"key\":\"returnsHt\",\"kind\":\"money\"},{\"key\":\"netHt\",\"kind\":\"money\"},{\"key\":\"netTtc\",\"kind\":\"money\"}],\"rows\":[],\"totals\":{\"count\":\""
+   "sample": "{\"name\":\"sales\",\"groupBy\":\"day\",\"from\":\"2026-11-08\",\"to\":\"2026-12-08\",\"columns\":[{\"key\":\"day\",\"kind\":\"day\"},{\"key\":\"count\",\"kind\":\"count\"},{\"key\":\"grossHt\",\"kind\":\"money\"},{\"key\":\"returnsHt\",\"kind\":\"money\"},{\"key\":\"netHt\",\"kind\":\"money\"},{\"key\":\"netTtc\",\"kind\":\"money\"}],\"rows\":[],\"totals\":{\"count\":\""
   },
   {
    "kind": "query",
@@ -1342,7 +1342,7 @@
    "code": "",
    "leaked": [],
    "verdict": "empty",
-   "sample": "{\"name\":\"sales\",\"groupBy\":\"day\",\"from\":\"2026-10-15\",\"to\":\"2026-11-14\",\"columns\":[{\"key\":\"day\",\"kind\":\"day\"},{\"key\":\"count\",\"kind\":\"count\"},{\"key\":\"grossHt\",\"kind\":\"money\"},{\"key\":\"returnsHt\",\"kind\":\"money\"},{\"key\":\"netHt\",\"kind\":\"money\"},{\"key\":\"netTtc\",\"kind\":\"money\"}],\"rows\":[],\"totals\":{\"count\":\""
+   "sample": "{\"name\":\"sales\",\"groupBy\":\"day\",\"from\":\"2026-11-08\",\"to\":\"2026-12-08\",\"columns\":[{\"key\":\"day\",\"kind\":\"day\"},{\"key\":\"count\",\"kind\":\"count\"},{\"key\":\"grossHt\",\"kind\":\"money\"},{\"key\":\"returnsHt\",\"kind\":\"money\"},{\"key\":\"netHt\",\"kind\":\"money\"},{\"key\":\"netTtc\",\"kind\":\"money\"}],\"rows\":[],\"totals\":{\"count\":\""
   },
   {
    "kind": "query",
@@ -1353,7 +1353,7 @@
    "code": "",
    "leaked": [],
    "verdict": "empty",
-   "sample": "{\"name\":\"margin\",\"groupBy\":\"product\",\"from\":\"2026-10-15\",\"to\":\"2026-11-14\",\"columns\":[{\"key\":\"reference\",\"kind\":\"text\"},{\"key\":\"designation\",\"kind\":\"text\"},{\"key\":\"unit\",\"kind\":\"text\"},{\"key\":\"qty\",\"kind\":\"qty\"},{\"key\":\"netHt\",\"kind\":\"money\"},{\"key\":\"cost\",\"kind\":\"money\"},{\"key\":\"margin\",\"kind\":\"mon"
+   "sample": "{\"name\":\"margin\",\"groupBy\":\"product\",\"from\":\"2026-11-08\",\"to\":\"2026-12-08\",\"columns\":[{\"key\":\"reference\",\"kind\":\"text\"},{\"key\":\"designation\",\"kind\":\"text\"},{\"key\":\"unit\",\"kind\":\"text\"},{\"key\":\"qty\",\"kind\":\"qty\"},{\"key\":\"netHt\",\"kind\":\"money\"},{\"key\":\"cost\",\"kind\":\"money\"},{\"key\":\"margin\",\"kind\":\"mon"
   },
   {
    "kind": "path",
@@ -1364,7 +1364,7 @@
    "code": "CASH_ACCOUNT_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"CASH_ACCOUNT_NOT_FOUND\",\"message\":\"Cash account not found\",\"requestId\":\"eed4a605-be85-4e52-9be1-28ab07faf44a\"}"
+   "sample": "{\"code\":\"CASH_ACCOUNT_NOT_FOUND\",\"message\":\"Cash account not found\",\"requestId\":\"1898296b-3529-4adb-9f2e-e07d50456a01\"}"
   },
   {
    "kind": "path",
@@ -1375,7 +1375,7 @@
    "code": "CASH_ACCOUNT_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"CASH_ACCOUNT_NOT_FOUND\",\"message\":\"Cash account not found\",\"requestId\":\"8f70297f-a1fd-4932-9112-1eede1550c9d\"}"
+   "sample": "{\"code\":\"CASH_ACCOUNT_NOT_FOUND\",\"message\":\"Cash account not found\",\"requestId\":\"21799bd3-2c57-4f22-9792-d05face1f7a0\"}"
   },
   {
    "kind": "query",
@@ -1397,7 +1397,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"94429a95-05e1-464e-a336-f66f1fdc581a\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"223e0033-5c79-4372-8370-7f3a113b2f82\"}"
   },
   {
    "kind": "path",
@@ -1408,7 +1408,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sector not found\",\"requestId\":\"a5939aa5-9631-4465-ab67-9e282a38e46d\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Sector not found\",\"requestId\":\"d154b666-4b99-4332-ae0a-b6ddb5e155cc\"}"
   },
   {
    "kind": "path",
@@ -1419,7 +1419,7 @@
    "code": "WAREHOUSE_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"210cbe9c-5d92-41d2-84bf-72ca615c42eb\"}"
+   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"22d2ec6c-c8c7-4882-925c-e0b76d6be0d1\"}"
   },
   {
    "kind": "path",
@@ -1430,7 +1430,7 @@
    "code": "CASH_ACCOUNT_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"CASH_ACCOUNT_NOT_FOUND\",\"message\":\"Cash account not found\",\"requestId\":\"68a4bcf4-84a6-4409-a339-0c8aa154ef25\"}"
+   "sample": "{\"code\":\"CASH_ACCOUNT_NOT_FOUND\",\"message\":\"Cash account not found\",\"requestId\":\"211e7a01-2ed2-495f-8fab-8910083ad6c2\"}"
   },
   {
    "kind": "body",
@@ -1441,7 +1441,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown import file\",\"details\":{\"field\":\"importFileId\"},\"requestId\":\"f55d40a1-1f2e-4a9e-a43d-3500f7dbb6ea\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown import file\",\"details\":{\"field\":\"importFileId\"},\"requestId\":\"73327f02-3c27-4d55-b5b8-be67e56f120a\"}"
   },
   {
    "kind": "path",
@@ -1452,7 +1452,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Import file not found\",\"requestId\":\"0e87b5f8-4d49-4567-b4ec-96851af3a5aa\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Import file not found\",\"requestId\":\"2733dfe5-2028-4306-a037-b1b47a970324\"}"
   },
   {
    "kind": "body",
@@ -1463,7 +1463,7 @@
    "code": "IMPORT_FILE_NOT_OPEN",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"IMPORT_FILE_NOT_OPEN\",\"message\":\"The dossier is not open\",\"details\":{\"status\":\"CLOSED\"},\"requestId\":\"3eee10bc-32e1-44e4-8a15-d14b22774feb\"}"
+   "sample": "{\"code\":\"IMPORT_FILE_NOT_OPEN\",\"message\":\"The dossier is not open\",\"details\":{\"status\":\"CLOSED\"},\"requestId\":\"3afa8f42-746a-4f53-b513-ac8de8281e81\"}"
   },
   {
    "kind": "path",
@@ -1474,7 +1474,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Import file not found\",\"requestId\":\"f113e36f-fbf4-4fd8-ab78-a77dfe521889\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Import file not found\",\"requestId\":\"7484be6f-27a2-4099-b992-97667652c0e7\"}"
   },
   {
    "kind": "path",
@@ -1485,7 +1485,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Import file not found\",\"requestId\":\"ebe8d812-9709-4619-91c7-9c136598c770\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Import file not found\",\"requestId\":\"59e68f94-e11c-4195-b13b-b04e30abe00b\"}"
   },
   {
    "kind": "body",
@@ -1496,7 +1496,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown supplier\",\"details\":{\"field\":\"supplierId\"},\"requestId\":\"4795e904-e266-4456-b61e-ba7924b98b33\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown supplier\",\"details\":{\"field\":\"supplierId\"},\"requestId\":\"32b491bb-9833-44a6-845e-ac8cf0ea4535\"}"
   },
   {
    "kind": "body",
@@ -1507,18 +1507,18 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown supplier\",\"details\":{\"field\":\"supplierId\"},\"requestId\":\"fc33bee7-85bb-4c37-99c8-8de017c91b64\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown supplier\",\"details\":{\"field\":\"supplierId\"},\"requestId\":\"fffe6e98-bb89-4aad-a11f-c9c8672e7f25\"}"
   },
   {
    "kind": "body",
    "route": "POST /warehouses",
    "where": "body.assignedUserId",
    "table": "users",
-   "status": 422,
-   "code": "SELLER_NOT_ALLOWED",
+   "status": 409,
+   "code": "WAREHOUSE_NAME_TAKEN",
    "leaked": [],
-   "verdict": "refused",
-   "sample": "{\"code\":\"SELLER_NOT_ALLOWED\",\"message\":\"This user cannot drive a truck\",\"details\":{\"field\":\"assignedUserId\"},\"requestId\":\"c5d6527c-1ca3-4b36-91b4-b110e06f7475\"}"
+   "verdict": "state-first",
+   "sample": "{\"code\":\"WAREHOUSE_NAME_TAKEN\",\"message\":\"Name already used\",\"details\":{\"field\":\"name\"},\"requestId\":\"dacc74c8-6225-4248-9d75-f9da533ec8df\"}"
   },
   {
    "kind": "body",
@@ -1529,7 +1529,7 @@
    "code": "WAREHOUSE_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"278d7911-9084-4589-9073-3324352b970c\"}"
+   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"264ed821-60e0-47c2-9646-67ad3e56bef5\"}"
   },
   {
    "kind": "body",
@@ -1540,7 +1540,7 @@
    "code": "WAREHOUSE_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"bd017605-d0ac-40db-91b4-0863eabb1571\"}"
+   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"2dc35d22-fd96-438a-a9d4-b1228ce1873d\"}"
   },
   {
    "kind": "body",
@@ -1551,7 +1551,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"6d4d2f28-96d0-4aaf-a48d-55c97212f711\"},\"requestId\":\"310a58f7-3ce5-4758-bd57-e3495a37a0a4\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"da89efed-057c-4ece-88c4-bba157a74921\"},\"requestId\":\"f55e973f-681f-46be-9445-f36f368fc1c9\"}"
   },
   {
    "kind": "body",
@@ -1562,7 +1562,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"8dc644c5-5cf3-4b89-847e-35f2213d1c66\"},\"requestId\":\"ddc49b1e-9913-466e-a042-e298892e2232\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"f11fcfcf-828d-440e-943f-924b4f010a29\"},\"requestId\":\"fadf344b-a82d-4859-b8e3-4224e652225e\"}"
   },
   {
    "kind": "path",
@@ -1573,7 +1573,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Transfer not found\",\"requestId\":\"b9053c25-7081-4abe-b0aa-f8554ae69352\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Transfer not found\",\"requestId\":\"9bdf0a83-087f-4ea1-b65c-16306f3a097a\"}"
   },
   {
    "kind": "path",
@@ -1584,7 +1584,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Transfer not found\",\"requestId\":\"9b1a8b65-df64-40c0-b6c3-d56deda3009e\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Transfer not found\",\"requestId\":\"ba9ab97b-1641-4823-a78b-cd66bb5d10d8\"}"
   },
   {
    "kind": "body",
@@ -1595,7 +1595,7 @@
    "code": "SELLER_NOT_ALLOWED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"SELLER_NOT_ALLOWED\",\"message\":\"This user cannot be the seller\",\"details\":{\"userId\":\"c88fe2a0-68b8-4fb5-9a43-247caeb986bd\"},\"requestId\":\"d496a0ce-3100-4010-9921-6836125208c3\"}"
+   "sample": "{\"code\":\"SELLER_NOT_ALLOWED\",\"message\":\"This user cannot be the seller\",\"details\":{\"userId\":\"3dca64ae-e672-4121-b722-5a8ff1a82d82\"},\"requestId\":\"5b5e9c94-60da-4ec5-b7e8-77f46bc44842\"}"
   },
   {
    "kind": "path",
@@ -1606,7 +1606,7 @@
    "code": "ROUTE_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"ROUTE_NOT_FOUND\",\"message\":\"Route not found\",\"requestId\":\"f33edd0a-353a-4381-99a2-86fa723ed1ec\"}"
+   "sample": "{\"code\":\"ROUTE_NOT_FOUND\",\"message\":\"Route not found\",\"requestId\":\"bf76de55-680d-4773-a8b8-63ee61e536d7\"}"
   },
   {
    "kind": "body",
@@ -1617,7 +1617,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown client on the route\",\"details\":{\"field\":\"clientIds\"},\"requestId\":\"88197cba-fa2a-4be4-bbad-117afccf4233\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown client on the route\",\"details\":{\"field\":\"clientIds\"},\"requestId\":\"a290a6bc-6c11-4ba3-a026-f0c84cba172c\"}"
   },
   {
    "kind": "body",
@@ -1628,7 +1628,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown client\",\"details\":{\"field\":\"clientId\"},\"requestId\":\"963931da-36da-4de4-8fa2-ca1997c4b525\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown client\",\"details\":{\"field\":\"clientId\"},\"requestId\":\"f2c72ef1-27e4-41fb-bd77-f23d0b6c6d99\"}"
   },
   {
    "kind": "body",
@@ -1639,7 +1639,7 @@
    "code": "WAREHOUSE_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"4b87d7cb-fe04-4d93-a910-2e09d90dd871\"}"
+   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"60089d98-987f-4e98-bec2-3f0340099987\"}"
   },
   {
    "kind": "body",
@@ -1650,7 +1650,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"6d4d2f28-96d0-4aaf-a48d-55c97212f711\"},\"requestId\":\"6a55f70f-8be1-48d5-a251-90d301e7d1db\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"da89efed-057c-4ece-88c4-bba157a74921\"},\"requestId\":\"d9cd89ed-ca54-4384-8061-f669c313e1b8\"}"
   },
   {
    "kind": "body",
@@ -1661,7 +1661,7 @@
    "code": "INVALID_PRODUCT_UNITS",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"8dc644c5-5cf3-4b89-847e-35f2213d1c66\"},\"requestId\":\"63432f82-a896-45c5-b186-3e0acc9cdbdd\"}"
+   "sample": "{\"code\":\"INVALID_PRODUCT_UNITS\",\"message\":\"Unit not defined for this product\",\"details\":{\"rule\":\"unit_not_on_product\",\"productId\":\"f11fcfcf-828d-440e-943f-924b4f010a29\"},\"requestId\":\"487c0cc0-d580-48d0-a092-e6dd60827143\"}"
   },
   {
    "kind": "path",
@@ -1672,7 +1672,7 @@
    "code": "ORDER_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"ORDER_NOT_FOUND\",\"message\":\"Order not found\",\"requestId\":\"360102d2-95fd-411c-9767-890a7d57deaf\"}"
+   "sample": "{\"code\":\"ORDER_NOT_FOUND\",\"message\":\"Order not found\",\"requestId\":\"1f427f4e-081c-4e94-8b7b-ae0096a310a1\"}"
   },
   {
    "kind": "path",
@@ -1683,7 +1683,7 @@
    "code": "ORDER_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"ORDER_NOT_FOUND\",\"message\":\"Order not found\",\"requestId\":\"f10ba80e-8825-4ae3-a6be-037e1b4d66ef\"}"
+   "sample": "{\"code\":\"ORDER_NOT_FOUND\",\"message\":\"Order not found\",\"requestId\":\"101da143-17e4-4f94-8055-b27669df2641\"}"
   },
   {
    "kind": "body",
@@ -1694,7 +1694,7 @@
    "code": "ORDER_NOT_CONFIRMED",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"ORDER_NOT_CONFIRMED\",\"message\":\"Only a confirmed order\",\"details\":{\"status\":\"DELIVERED\"},\"requestId\":\"2b4392d6-6131-446a-b008-12ebf02723ca\"}"
+   "sample": "{\"code\":\"ORDER_NOT_CONFIRMED\",\"message\":\"Only a confirmed order\",\"details\":{\"status\":\"DELIVERED\"},\"requestId\":\"1c808fb1-810c-4d44-816b-92456811058d\"}"
   },
   {
    "kind": "path",
@@ -1705,7 +1705,7 @@
    "code": "ORDER_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"ORDER_NOT_FOUND\",\"message\":\"Order not found\",\"requestId\":\"99937f67-82ca-44f3-8d88-b48257f881b8\"}"
+   "sample": "{\"code\":\"ORDER_NOT_FOUND\",\"message\":\"Order not found\",\"requestId\":\"af61922e-78e2-4d8e-b060-763e3967cf1b\"}"
   },
   {
    "kind": "body",
@@ -1716,7 +1716,7 @@
    "code": "ORDER_ALREADY_DELIVERED",
    "leaked": [],
    "verdict": "state-first",
-   "sample": "{\"code\":\"ORDER_ALREADY_DELIVERED\",\"message\":\"Already delivered\",\"details\":{\"saleId\":\"1afbe8ba-3a4b-402e-8560-b893eb99f66e\"},\"requestId\":\"ee231bbe-02d3-4e76-ae53-258f65c2f619\"}"
+   "sample": "{\"code\":\"ORDER_ALREADY_DELIVERED\",\"message\":\"Already delivered\",\"details\":{\"saleId\":\"566da004-da30-4718-8fd4-c95e75704be7\"},\"requestId\":\"d98962c3-fd08-45cd-86e1-00da412a46b2\"}"
   },
   {
    "kind": "body",
@@ -1727,7 +1727,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Seller not found\",\"requestId\":\"38508404-07eb-40cc-a75a-717768bed3c8\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Seller not found\",\"requestId\":\"4763e5b8-d573-4f42-819d-957fc59b783e\"}"
   },
   {
    "kind": "path",
@@ -1738,7 +1738,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Session not found\",\"requestId\":\"5e7cbd0b-df1d-4047-b2e4-a6b65b456943\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Session not found\",\"requestId\":\"05d8477a-8e0f-47b6-816b-755900e3800f\"}"
   },
   {
    "kind": "path",
@@ -1749,7 +1749,7 @@
    "code": "PRODUCT_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"PRODUCT_NOT_FOUND\",\"message\":\"Product not found\",\"requestId\":\"fd987f0b-d660-4654-85cd-7da1639b096d\"}"
+   "sample": "{\"code\":\"PRODUCT_NOT_FOUND\",\"message\":\"Product not found\",\"requestId\":\"79c6ec18-65c4-4aa5-894c-2833328f4995\"}"
   },
   {
    "kind": "body",
@@ -1760,7 +1760,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown packaging type\",\"details\":{\"field\":\"packagingTypeId\"},\"requestId\":\"c3686100-e442-4319-a882-789b4d866851\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown packaging type\",\"details\":{\"field\":\"packagingTypeId\"},\"requestId\":\"42544562-f5fc-403a-8e92-555b2b126c63\"}"
   },
   {
    "kind": "body",
@@ -1771,7 +1771,7 @@
    "code": "WAREHOUSE_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"d8b83adf-c19c-47fa-bde5-8c5072ed071f\"}"
+   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"db927f0f-2fec-42e8-a5c1-8dfe4e41337b\"}"
   },
   {
    "kind": "body",
@@ -1782,7 +1782,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown packaging type\",\"details\":{\"field\":\"packagingTypeId\"},\"requestId\":\"6a9e487f-168b-47ee-b2dd-9b6cd9b7bd45\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown packaging type\",\"details\":{\"field\":\"packagingTypeId\"},\"requestId\":\"7f0840fe-bb82-476e-876e-dbb5144a529c\"}"
   },
   {
    "kind": "body",
@@ -1793,7 +1793,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"973ebefa-600c-4aac-8a84-376a02110631\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Client not found\",\"requestId\":\"9c665a5e-d006-4735-99f0-b6ab14fea59a\"}"
   },
   {
    "kind": "body",
@@ -1804,7 +1804,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown packaging type\",\"details\":{\"field\":\"packagingTypeId\"},\"requestId\":\"3215a1d4-60dc-4902-9468-606187351fd3\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown packaging type\",\"details\":{\"field\":\"packagingTypeId\"},\"requestId\":\"f2daf402-ca43-435b-a3e4-977fc17c2f50\"}"
   },
   {
    "kind": "path",
@@ -1815,7 +1815,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Supplier payment not found\",\"requestId\":\"7e9ee263-02f0-4cd2-a644-ad5a95a5fcc2\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Supplier payment not found\",\"requestId\":\"9cf27f3e-4e23-4ff2-8666-231153662157\"}"
   },
   {
    "kind": "path",
@@ -1826,7 +1826,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Payment not found\",\"requestId\":\"fd347b94-0bc2-4873-9e79-d32c04385b85\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Payment not found\",\"requestId\":\"8fe49111-fb92-4eee-803f-cc7060868a9c\"}"
   },
   {
    "kind": "body",
@@ -1837,7 +1837,7 @@
    "code": "VALIDATION_FAILED",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown category\",\"details\":{\"field\":\"categoryId\"},\"requestId\":\"fe39d97e-d87a-43d5-8b97-9ad24d4f50bb\"}"
+   "sample": "{\"code\":\"VALIDATION_FAILED\",\"message\":\"Unknown category\",\"details\":{\"field\":\"categoryId\"},\"requestId\":\"9cea0d8f-af71-4ea1-9e9d-b8f189f68925\"}"
   },
   {
    "kind": "body",
@@ -1848,7 +1848,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Rent contract not found\",\"requestId\":\"ac6d1789-7366-42b3-ab9d-52820b457dc4\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Rent contract not found\",\"requestId\":\"d245928a-f14b-4f66-9c45-febe4b794b36\"}"
   },
   {
    "kind": "path",
@@ -1859,7 +1859,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Expense not found\",\"requestId\":\"426fa563-1990-4071-900f-d7d4613eb26c\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Expense not found\",\"requestId\":\"743b905b-6d32-49ee-bdf0-7764881241f9\"}"
   },
   {
    "kind": "body",
@@ -1870,7 +1870,7 @@
    "code": "CASH_ACCOUNT_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"CASH_ACCOUNT_NOT_FOUND\",\"message\":\"Cash account not found\",\"requestId\":\"15f8edcb-0b09-472e-9256-66effd596180\"}"
+   "sample": "{\"code\":\"CASH_ACCOUNT_NOT_FOUND\",\"message\":\"Cash account not found\",\"requestId\":\"2637e56e-da57-4800-be4a-d066b2f1f9b9\"}"
   },
   {
    "kind": "body",
@@ -1881,7 +1881,7 @@
    "code": "CASH_ACCOUNT_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"CASH_ACCOUNT_NOT_FOUND\",\"message\":\"Cash account not found\",\"requestId\":\"2a0c12b8-eac9-48c1-bb94-8ea061eba801\"}"
+   "sample": "{\"code\":\"CASH_ACCOUNT_NOT_FOUND\",\"message\":\"Cash account not found\",\"requestId\":\"4e3fa4eb-ad19-4657-8d59-a4fb1c129131\"}"
   },
   {
    "kind": "path",
@@ -1892,7 +1892,7 @@
    "code": "CASH_ACCOUNT_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"CASH_ACCOUNT_NOT_FOUND\",\"message\":\"Cash account not found\",\"requestId\":\"a6730dbe-6bf8-4077-aa4a-200cc20a021a\"}"
+   "sample": "{\"code\":\"CASH_ACCOUNT_NOT_FOUND\",\"message\":\"Cash account not found\",\"requestId\":\"a11f196d-d5ab-4d57-a5ba-810184017441\"}"
   },
   {
    "kind": "path",
@@ -1903,7 +1903,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Purchase not found\",\"requestId\":\"f161acad-0f5d-4739-82e5-2f47f5db1e45\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Purchase not found\",\"requestId\":\"ed5558b8-ca10-46ac-8808-6ad00f2c6f19\"}"
   },
   {
    "kind": "path",
@@ -1914,7 +1914,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Transfer not found\",\"requestId\":\"24a056f9-0f24-4e1d-aa8a-51984e92f536\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Transfer not found\",\"requestId\":\"a943893a-f01c-43dd-9198-62381f416e7c\"}"
   },
   {
    "kind": "path",
@@ -1925,7 +1925,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Plan not found\",\"requestId\":\"e259a5cc-10d9-4090-89ef-7ee21c752dc2\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Plan not found\",\"requestId\":\"0f15f9c5-80ac-41db-8d35-8df04b008384\"}"
   },
   {
    "kind": "path",
@@ -1936,7 +1936,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Plan not found\",\"requestId\":\"43c7ff2f-b3a1-432e-a7e6-0246d4d5f0ad\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Plan not found\",\"requestId\":\"1fc24bae-4103-4f7e-aa39-202664ce5516\"}"
   },
   {
    "kind": "body",
@@ -1947,7 +1947,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Plan not found\",\"requestId\":\"f90b47b2-2994-43a2-b4c0-fbcee13d85f2\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Plan not found\",\"requestId\":\"55c3eed7-459d-40b2-ae95-cb79007f0215\"}"
   },
   {
    "kind": "path",
@@ -1958,7 +1958,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Run not found\",\"requestId\":\"83f4fec6-d46b-4790-bbce-017340b9639f\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Run not found\",\"requestId\":\"fc08b2ef-3601-4c83-9ddf-256f4811d2ac\"}"
   },
   {
    "kind": "path",
@@ -1969,7 +1969,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Run not found\",\"requestId\":\"f6439608-c7dc-4340-915c-48267d99feac\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Run not found\",\"requestId\":\"7b79e566-ef37-40aa-8fa1-a92f88685785\"}"
   },
   {
    "kind": "body",
@@ -1980,7 +1980,7 @@
    "code": "WAREHOUSE_NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"305f5f0b-507c-4894-ae3c-08b8f6a8bed4\"}"
+   "sample": "{\"code\":\"WAREHOUSE_NOT_FOUND\",\"message\":\"Warehouse not found\",\"requestId\":\"d2b5f13a-947c-4ba3-b53f-540deac01a0d\"}"
   },
   {
    "kind": "path",
@@ -1991,7 +1991,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Employee not found\",\"requestId\":\"3f448b82-810d-4a5d-ada5-1fa0f21b3db9\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Employee not found\",\"requestId\":\"7a83ceac-b9ff-4fb6-bad2-cf81e501e16f\"}"
   },
   {
    "kind": "path",
@@ -2002,7 +2002,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Employee not found\",\"requestId\":\"836ff2e6-9856-407e-b030-770d0ca35eaf\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Employee not found\",\"requestId\":\"1dbb5958-a350-43a6-b29f-ad1f4e466f75\"}"
   },
   {
    "kind": "body",
@@ -2013,7 +2013,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Employee not found\",\"requestId\":\"e22805cf-2dc3-4a68-bd84-45bfb9a3d019\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Employee not found\",\"requestId\":\"3830a038-a6e9-4d49-86f7-13e0ba6bb4da\"}"
   },
   {
    "kind": "path",
@@ -2024,7 +2024,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Leave request not found\",\"requestId\":\"5ee04a86-42e9-47b7-b602-3e9bf63166db\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Leave request not found\",\"requestId\":\"998a3beb-4ca8-45fd-a5dd-1aab072151c9\"}"
   },
   {
    "kind": "path",
@@ -2035,7 +2035,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Employee not found\",\"requestId\":\"75d004ad-8d1c-430e-a3a9-4b085842b543\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Employee not found\",\"requestId\":\"f9a69f66-6e24-4014-9ab6-b1194313b103\"}"
   },
   {
    "kind": "body",
@@ -2046,7 +2046,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Employee not found\",\"requestId\":\"bf457e76-653f-4393-aab7-94ee329cdb96\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Employee not found\",\"requestId\":\"9ad99911-8ecb-4a2b-9492-1fbe1077d6c0\"}"
   },
   {
    "kind": "path",
@@ -2057,7 +2057,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Employee not found\",\"requestId\":\"f76b1a31-7a8c-4e3e-8ddc-188d78f9de9f\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Employee not found\",\"requestId\":\"bdd7f271-c97b-4b3f-86d2-bf1e35dc837e\"}"
   },
   {
    "kind": "path",
@@ -2068,7 +2068,7 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Payroll run not found\",\"requestId\":\"f143aedf-eb4a-4438-abea-170bd3cc1b6f\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Payroll run not found\",\"requestId\":\"fcf54ad5-2b41-4f0a-aa26-fb60af5b53a1\"}"
   },
   {
    "kind": "path",
@@ -2079,273 +2079,342 @@
    "code": "NOT_FOUND",
    "leaked": [],
    "verdict": "refused",
-   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Payroll run not found\",\"requestId\":\"7bace950-3257-4d91-906a-0dc48eb0c1de\"}"
+   "sample": "{\"code\":\"NOT_FOUND\",\"message\":\"Payroll run not found\",\"requestId\":\"c38c9dc0-cfac-433a-b484-08a064957b4e\"}"
   }
  ],
  "brute": {
   "DELETE /assistant/conversations/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "DELETE /auth/sessions/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "DELETE /brands/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "DELETE /cash-accounts/:id": {
-   "404 CASH_ACCOUNT_NOT_FOUND refused": 85
+   "404 CASH_ACCOUNT_NOT_FOUND refused": 86
   },
   "DELETE /categories/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "DELETE /employees/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "DELETE /expense-categories/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
+  },
+  "DELETE /field-zones/:id": {
+   "404 NOT_FOUND refused": 86
   },
   "DELETE /import-files/:id/purchases/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "DELETE /incentive-plans/:id/rules/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "DELETE /packaging-types/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "DELETE /pay-item-types/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "DELETE /promotions/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "DELETE /public-holidays/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "DELETE /routes/:id": {
-   "404 ROUTE_NOT_FOUND refused": 85
+   "404 ROUTE_NOT_FOUND refused": 86
   },
   "DELETE /sessions/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
+  },
+  "DELETE /settings/holidays/:id": {
+   "404 NOT_FOUND refused": 86
   },
   "DELETE /suppliers/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /assistant/conversations/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /clients/:id/packaging": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /clients/:id/packaging/pdf": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /documents/:type/:id/pdf": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /employees/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /employees/:id/ledger": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /employees/:id/pay-items": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /employees/:id/payslips": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /employees/:id/salaries": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /expenses/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
+  },
+  "GET /field-zones/:id": {
+   "404 NOT_FOUND refused": 86
+  },
+  "GET /field-zones/:id/holders": {
+   "404 NOT_FOUND refused": 86
   },
   "GET /geo-checks/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /import-files/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /import-files/:id/preview": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /incentive-plans/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /incentive-runs/:id/export.xlsx": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /me/payslips/:id/pdf": {
-   "404 EMPLOYEE_NOT_LINKED refused": 85
+   "404 EMPLOYEE_NOT_LINKED refused": 86
   },
   "GET /orders/:id": {
-   "404 ORDER_NOT_FOUND refused": 85
+   "404 ORDER_NOT_FOUND refused": 86
   },
   "GET /payroll-runs/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /payroll-runs/:id/etat-cnas.xlsx": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /payroll-runs/:id/livre-de-paie.xlsx": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /payroll-runs/:id/pdf": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /payroll-runs/:id/recap-irg.xlsx": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /payroll-runs/payslips/:id/pdf": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /products/:id/packaging": {
-   "200  empty": 85
+   "200  empty": 86
   },
   "GET /promotions/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /rent-contracts/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /rent-contracts/:id/schedule": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "GET /routes/:id": {
-   "404 ROUTE_NOT_FOUND refused": 85
+   "404 ROUTE_NOT_FOUND refused": 86
+  },
+  "GET /routes/:id/days/:date": {
+   "400 VALIDATION_FAILED state-first": 86
+  },
+  "GET /routes/:id/days/:date/candidates": {
+   "400 VALIDATION_FAILED state-first": 86
+  },
+  "GET /routes/:id/days/:date/overrides": {
+   "400 VALIDATION_FAILED state-first": 86
   },
   "GET /seller-sessions/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
+  },
+  "GET /stats/distribution/vehicles/:id/months": {
+   "404 WAREHOUSE_NOT_FOUND refused": 86
   },
   "GET /supplier-payments/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
+  },
+  "GET /users/:id/linkable-vehicles": {
+   "404 NOT_FOUND refused": 86
+  },
+  "GET /users/:id/vehicle-assignments": {
+   "404 NOT_FOUND refused": 86
+  },
+  "GET /users/:id/zone-assignments": {
+   "404 NOT_FOUND refused": 86
   },
   "GET /visits/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
+  },
+  "GET /warehouses/:id/assignments": {
+   "404 WAREHOUSE_NOT_FOUND refused": 86
   },
   "PATCH /cash-accounts/:id": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
+  },
+  "PATCH /client-segments/:id": {
+   "404 NOT_FOUND refused": 86
   },
   "PATCH /clients/:id": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "PATCH /incentive-plans/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "PATCH /payroll-runs/:id": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "PATCH /products/:id": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "PATCH /rent-contracts/:id": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "PATCH /routes/:id": {
-   "404 ROUTE_NOT_FOUND refused": 85
+   "404 ROUTE_NOT_FOUND refused": 86
+  },
+  "PATCH /vehicle-types/:id": {
+   "404 VEHICLE_TYPE_NOT_FOUND refused": 86
   },
   "POST /assistant/messages/:id/feedback": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
+  },
+  "POST /client-segments/:id/archive": {
+   "404 NOT_FOUND refused": 86
   },
   "POST /clients/:id/location-requests": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /employees/:id/pay-items": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /employees/:id/restore": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "POST /expense-categories/:id/restore": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
+  },
+  "POST /field-zones/:id/holder": {
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /geo-checks/:id/review": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /import-files/:id/cancel": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /import-files/:id/costs/:id/cancel": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /import-files/:id/purchases": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /imports/:id/confirm": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "POST /incentive-plans/:id/archive": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "POST /incentive-plans/:id/new-version": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /leave-requests/:id/cancel": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /leave-requests/:id/reject": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /location-requests/:id/approve": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "POST /location-requests/:id/reject": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /orders/:id/cancel": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /payroll-rates/:id/accept": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /payroll-rates/:id/keep-own": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /payroll-runs/:id/cancel": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /payroll-runs/:id/recompute": {
-   "404 NOT_FOUND refused": 85
+   "404 NOT_FOUND refused": 86
   },
   "POST /rent-contracts/:id/close": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
+  },
+  "POST /routes/:id/convert-to-vehicle": {
+   "404 ROUTE_NOT_FOUND refused": 86
   },
   "POST /seller-sessions/:id/adjust": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "POST /stock-transfers/:id/cancel": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
+  },
+  "POST /users/:id/zone-assignment": {
+   "400 VALIDATION_FAILED state-first": 86
+  },
+  "POST /vehicle-types/:id/archive": {
+   "404 VEHICLE_TYPE_NOT_FOUND refused": 86
+  },
+  "POST /warehouses/:id/driver": {
+   "400 VALIDATION_FAILED state-first": 86
   },
   "PUT /employees/:id": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "PUT /expense-categories/:id": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
+  },
+  "PUT /field-zones/:id": {
+   "400 VALIDATION_FAILED state-first": 86
   },
   "PUT /import-files/:id": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "PUT /incentive-plans/:id/rules/:id": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "PUT /orders/:id": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "PUT /packaging-types/:id": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "PUT /pay-item-types/:id": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "PUT /promotions/:id": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
   },
   "PUT /public-holidays/:id": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
+  },
+  "PUT /routes/:id/days/:date/overrides": {
+   "400 VALIDATION_FAILED state-first": 86
   },
   "PUT /stock-transfers/:id": {
-   "400 VALIDATION_FAILED state-first": 85
+   "400 VALIDATION_FAILED state-first": 86
+  },
+  "PUT /users/:id/linked-vehicle": {
+   "400 VALIDATION_FAILED state-first": 86
   }
  }
 }

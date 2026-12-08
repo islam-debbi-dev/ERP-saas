@@ -52,13 +52,32 @@ interface Hit {
   status: number;
   found: string[];
 }
+/** The dépôt the limited users of the second area do have access to. */
+let ownDepotId = '';
+/**
+ * Two kinds of journal line may name the dépôt principal to a user outside it: a transfer to
+ * or from his own dépôt (as on /stock-transfers), and a change of a user's dépôt access, a
+ * company-wide line (audit-02 B-5). They are left out of the search for the dépôt's id only:
+ * every other marker is searched in the whole answer.
+ */
+function journalWithoutByDesign(raw: string): string {
+  const body = JSON.parse(raw) as { items: { entity: string; action: string }[] };
+  return JSON.stringify(
+    body.items.filter(
+      (r) => r.action !== 'USER_WAREHOUSE_ACCESS_CHANGED' && !(r.entity === 'StockTransfer' && JSON.stringify(r).includes(ownDepotId)),
+    ),
+  );
+}
 /** Reads every path as `user` and reports the answers that hold one of the `secrets`. */
 async function leaks(who: string, user: Api, list: string[], secrets: Record<string, string>): Promise<Hit[]> {
   const hits: Hit[] = [];
   for (const path of list) {
     const res = await request(path, { token: user.token, raw: true });
     if (res.status >= 400) continue;
-    const found = Object.entries(secrets).filter(([, v]) => res.raw.includes(v)).map(([k]) => k);
+    const journal = /^\/audit-logs(\?|$)/.test(path) && ownDepotId !== '';
+    const found = Object.entries(secrets)
+      .filter(([k, v]) => (journal && k === 'dépôt principal (id)' ? journalWithoutByDesign(res.raw) : res.raw).includes(v))
+      .map(([k]) => k);
     if (found.length) hits.push({ who, path: path.replace(/\?.*/, ''), status: res.status, found });
   }
   return hits;
@@ -177,6 +196,7 @@ const d = await company('Depot');
 const dp = await product(d, { priceHt: '1000' });
 const WH2 = `Annexe${uniq('')}`;
 const wh2 = await d.owner.post<{ id: string }>('/warehouses', { name: WH2, type: 'SECONDARY', assignedUserId: null }, null);
+ownDepotId = wh2.id;
 await openingStock(d, dp, '150', '400');
 const fill = await d.owner.post<{ id: string }>('/stock-transfers', { type: 'TRANSFER', fromWarehouseId: d.mainWarehouseId, toWarehouseId: wh2.id, lines: [{ productId: dp.id, unitId: dp.unitId, qty: '50' }] });
 await d.owner.post(`/stock-transfers/${fill.id}/validate`, {});

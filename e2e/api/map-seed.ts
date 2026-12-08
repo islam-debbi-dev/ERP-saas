@@ -29,7 +29,7 @@ import {
   saveFixture,
   type SeedUser,
 } from '../lib/map-fixture.ts';
-import { totp } from '../lib/totp.ts';
+import { freshTotp } from '../lib/totp.ts';
 
 assertAuditDb();
 
@@ -77,7 +77,7 @@ function createAdmin(): { email: string; password: string; secret: string } {
 async function adminToken(admin: { email: string; password: string; secret: string }): Promise<string> {
   const res = await call<{ accessToken: string }>('/admin/auth/login', {
     method: 'POST',
-    body: { email: admin.email, password: admin.password, code: totp(admin.secret) },
+    body: { email: admin.email, password: admin.password, code: await freshTotp(admin.secret) },
   });
   return res.body.accessToken;
 }

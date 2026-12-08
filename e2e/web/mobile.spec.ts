@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeSale, today, uniq, type Fixture } from '../api/fixture.ts';
 import { call, idemKey } from '../lib/http.ts';
-import { totp } from '../lib/totp.ts';
+import { freshTotp } from '../lib/totp.ts';
 import { expectNoHorizontalOverflow } from './mobile-helpers.ts';
 
 const WEB = process.env['WEB'] ?? 'http://localhost:3005';
@@ -1877,7 +1877,7 @@ for (const locale of LOCALES) {
       await page.locator('#admin-email').fill(admin.email);
       await page.locator('#admin-password').fill(admin.password);
       await page.locator('button[type="submit"]').click();
-      await page.locator('#admin-code').fill(totp(admin.secret));
+      await page.locator('#admin-code').fill(await freshTotp(admin.secret));
       await settle(page);
       await check(page, '/admin/login/code', locale, results);
       await page.locator('button[type="submit"]').click();

@@ -30,6 +30,13 @@
   },
   {
    "role": "MANAGER",
+   "route": "GET /stats/home",
+   "why": "@Roles(SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "MANAGER",
    "route": "GET /employees/:id/salaries",
    "why": "SALARY_VIEW",
    "status": 403,
@@ -254,8 +261,43 @@
   },
   {
    "role": "MANAGER",
+   "route": "POST /field-zones/:id/holder",
+   "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "MANAGER",
    "route": "GET /stock/reconcile",
    "why": "@Roles(OWNER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "MANAGER",
+   "route": "GET /me/deliveries",
+   "why": "@Roles(LIVREUR,SELLER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "MANAGER",
+   "route": "GET /me/routes",
+   "why": "@Roles(SELLER,PREVENDEUR,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "MANAGER",
+   "route": "GET /me/routes/:routeId/days/:date",
+   "why": "@Roles(SELLER,PREVENDEUR,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "MANAGER",
+   "route": "GET /me/day",
+   "why": "@Roles(SELLER,PREVENDEUR,LIVREUR,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -465,14 +507,42 @@
   {
    "role": "SELLER",
    "route": "POST /location-requests/:id/approve",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "POST /location-requests/:id/reject",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "POST /client-segments",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "PATCH /client-segments/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "POST /client-segments/:id/archive",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "GET /clients/without-commune",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -515,6 +585,27 @@
    "role": "SELLER",
    "route": "POST /clients/:id/adjustments",
    "why": "CLIENTS_BALANCE_ADJUST",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "PUT /vehicle-targets",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "POST /vehicle-targets/copy-previous",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "GET /stats/home",
+   "why": "@Roles(SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -626,21 +717,21 @@
   {
    "role": "SELLER",
    "route": "GET /geo-checks",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "GET /geo-checks/report",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "GET /geo-checks/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -955,7 +1046,7 @@
   {
    "role": "SELLER",
    "route": "GET /sales-targets",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -963,6 +1054,13 @@
    "role": "SELLER",
    "route": "PUT /sales-targets/bulk",
    "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "POST /targets/transfer",
+   "why": "@Roles(OWNER,MANAGER) + TARGETS_EDIT",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -1501,14 +1599,14 @@
   {
    "role": "SELLER",
    "route": "GET /reports/sell-out",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "GET /reports/sell-out/export.xlsx",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -1530,6 +1628,62 @@
    "role": "SELLER",
    "route": "DELETE /sectors/:id",
    "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "GET /field-zones",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "GET /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "GET /field-zones/:id/holders",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "POST /field-zones",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "PUT /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "POST /field-zones/:id/holder",
+   "why": "@Roles(OWNER,MANAGER) + USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "DELETE /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "POST /users/:id/zone-assignment",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -1572,6 +1726,34 @@
    "role": "SELLER",
    "route": "POST /inventories/:id/cancel",
    "why": "STOCK_ADJUST",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "POST /vehicle-types",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "PATCH /vehicle-types/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "POST /vehicle-types/:id/archive",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "POST /warehouses/:id/driver",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -1661,78 +1843,155 @@
   },
   {
    "role": "SELLER",
+   "route": "GET /settings/work-calendar",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "PUT /settings/work-calendar",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "GET /settings/holidays",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "POST /settings/holidays",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "DELETE /settings/holidays/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
    "route": "POST /routes",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "PATCH /routes/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "POST /routes/convert-to-vehicle",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "POST /routes/:id/convert-to-vehicle",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "PUT /routes/:id/stops",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "GET /routes/:id/days/:date",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "GET /routes/:id/days/:date/overrides",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "PUT /routes/:id/days/:date/overrides",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "GET /routes/:id/days/:date/candidates",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "DELETE /routes/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "GET /orders/deliverers",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "PATCH /orders/:id/livreur",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "GET /seller-sessions",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "GET /seller-sessions/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "POST /seller-sessions",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "POST /seller-sessions/:id/close",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "POST /seller-sessions/:id/adjust",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -1830,14 +2089,14 @@
   {
    "role": "SELLER",
    "route": "GET /users/sellers",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "SELLER",
    "route": "GET /users/team",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -1852,6 +2111,20 @@
    "role": "SELLER",
    "route": "PUT /users/:id",
    "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "PUT /users/:id/linked-vehicle",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SELLER",
+   "route": "GET /users/:id/linkable-vehicles",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -2019,28 +2292,56 @@
   {
    "role": "STOREKEEPER",
    "route": "PATCH /clients/:id/location",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER,LIVREUR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR,LIVREUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "POST /clients/:id/location-requests",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER,LIVREUR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR,LIVREUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "POST /location-requests/:id/approve",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "POST /location-requests/:id/reject",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "POST /client-segments",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "PATCH /client-segments/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "POST /client-segments/:id/archive",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /clients/without-commune",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -2097,6 +2398,27 @@
    "role": "STOREKEEPER",
    "route": "POST /clients/:id/adjustments",
    "why": "CLIENTS_BALANCE_ADJUST",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "PUT /vehicle-targets",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "POST /vehicle-targets/copy-previous",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /stats/home",
+   "why": "@Roles(SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -2208,21 +2530,21 @@
   {
    "role": "STOREKEEPER",
    "route": "GET /geo-checks",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "GET /geo-checks/report",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "GET /geo-checks/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -2537,7 +2859,7 @@
   {
    "role": "STOREKEEPER",
    "route": "GET /sales-targets",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -2545,6 +2867,20 @@
    "role": "STOREKEEPER",
    "route": "PUT /sales-targets/bulk",
    "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /targets",
+   "why": "TARGETS_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "POST /targets/transfer",
+   "why": "@Roles(OWNER,MANAGER) + TARGETS_EDIT",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -2677,7 +3013,7 @@
   {
    "role": "STOREKEEPER",
    "route": "GET /clients/:id/packaging",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER,LIVREUR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,LIVREUR,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -2691,7 +3027,7 @@
   {
    "role": "STOREKEEPER",
    "route": "POST /packaging-movements",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER,LIVREUR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,LIVREUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -2936,14 +3272,14 @@
   {
    "role": "STOREKEEPER",
    "route": "GET /promotions",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER,LIVREUR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR,LIVREUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "GET /promotions/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER,LIVREUR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR,LIVREUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -2971,7 +3307,7 @@
   {
    "role": "STOREKEEPER",
    "route": "POST /pricing/preview",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER,LIVREUR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR,LIVREUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -3139,14 +3475,14 @@
   {
    "role": "STOREKEEPER",
    "route": "GET /reports/sell-out",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "GET /reports/sell-out/export.xlsx",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -3168,6 +3504,62 @@
    "role": "STOREKEEPER",
    "route": "DELETE /sectors/:id",
    "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /field-zones",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /field-zones/:id/holders",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "POST /field-zones",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "PUT /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "POST /field-zones/:id/holder",
+   "why": "@Roles(OWNER,MANAGER) + USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "DELETE /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "POST /users/:id/zone-assignment",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -3250,6 +3642,34 @@
   },
   {
    "role": "STOREKEEPER",
+   "route": "POST /vehicle-types",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "PATCH /vehicle-types/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "POST /vehicle-types/:id/archive",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "POST /warehouses/:id/driver",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
    "route": "POST /warehouses",
    "why": "SETTINGS_EDIT",
    "status": 403,
@@ -3292,127 +3712,239 @@
   },
   {
    "role": "STOREKEEPER",
+   "route": "GET /settings/work-calendar",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "PUT /settings/work-calendar",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /settings/holidays",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "POST /settings/holidays",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "DELETE /settings/holidays/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
    "route": "POST /routes",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "PATCH /routes/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "POST /routes/convert-to-vehicle",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "POST /routes/:id/convert-to-vehicle",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "PUT /routes/:id/stops",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /routes/:id/days/:date",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /routes/:id/days/:date/overrides",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "PUT /routes/:id/days/:date/overrides",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /routes/:id/days/:date/candidates",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "DELETE /routes/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /me/deliveries",
+   "why": "@Roles(LIVREUR,SELLER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /me/routes",
+   "why": "@Roles(SELLER,PREVENDEUR,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /me/routes/:routeId/days/:date",
+   "why": "@Roles(SELLER,PREVENDEUR,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /me/day",
+   "why": "@Roles(SELLER,PREVENDEUR,LIVREUR,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /users/:userId/routes",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "POST /visits",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "GET /orders/deliverers",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "POST /orders",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "PUT /orders/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "POST /orders/:id/confirm",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "POST /orders/:id/cancel",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "PATCH /orders/:id/livreur",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "POST /orders/:id/deliver",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER,LIVREUR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,LIVREUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "GET /seller-sessions",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "GET /seller-sessions/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "POST /seller-sessions",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "POST /seller-sessions/:id/close",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "POST /seller-sessions/:id/adjust",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "GET /tournees/reports",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -3510,14 +4042,14 @@
   {
    "role": "STOREKEEPER",
    "route": "GET /users/sellers",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "STOREKEEPER",
    "route": "GET /users/team",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -3532,6 +4064,20 @@
    "role": "STOREKEEPER",
    "route": "PUT /users/:id",
    "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "PUT /users/:id/linked-vehicle",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "STOREKEEPER",
+   "route": "GET /users/:id/linkable-vehicles",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -3698,6 +4244,27 @@
   },
   {
    "role": "SUPERVISOR",
+   "route": "POST /client-segments",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "PATCH /client-segments/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "POST /client-segments/:id/archive",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
    "route": "PATCH /clients/bulk-assign",
    "why": "@Roles(OWNER,MANAGER)",
    "status": 403,
@@ -3735,6 +4302,20 @@
    "role": "SUPERVISOR",
    "route": "POST /clients/:id/adjustments",
    "why": "CLIENTS_BALANCE_ADJUST",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "PUT /vehicle-targets",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "POST /vehicle-targets/copy-previous",
+   "why": "SETTINGS_EDIT",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -4154,6 +4735,13 @@
   {
    "role": "SUPERVISOR",
    "route": "PUT /sales-targets/bulk",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "POST /targets/transfer",
    "why": "@Roles(OWNER,MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
@@ -4727,6 +5315,34 @@
   },
   {
    "role": "SUPERVISOR",
+   "route": "POST /field-zones",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "PUT /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "POST /field-zones/:id/holder",
+   "why": "@Roles(OWNER,MANAGER) + USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "DELETE /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
    "route": "POST /sales/:id/returns",
    "why": "SALES_RETURN",
    "status": 403,
@@ -4764,6 +5380,27 @@
    "role": "SUPERVISOR",
    "route": "POST /inventories/:id/cancel",
    "why": "STOCK_ADJUST",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "POST /vehicle-types",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "PATCH /vehicle-types/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "POST /vehicle-types/:id/archive",
+   "why": "SETTINGS_EDIT",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -4848,6 +5485,48 @@
    "role": "SUPERVISOR",
    "route": "PATCH /tenant/settings",
    "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "GET /settings/work-calendar",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "PUT /settings/work-calendar",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "GET /settings/holidays",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "POST /settings/holidays",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "DELETE /settings/holidays/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "SUPERVISOR",
+   "route": "GET /me/deliveries",
+   "why": "@Roles(LIVREUR,SELLER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -5120,14 +5799,42 @@
   {
    "role": "LIVREUR",
    "route": "POST /location-requests/:id/approve",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "POST /location-requests/:id/reject",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "POST /client-segments",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "PATCH /client-segments/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "POST /client-segments/:id/archive",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "GET /clients/without-commune",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -5184,6 +5891,27 @@
    "role": "LIVREUR",
    "route": "POST /clients/:id/adjustments",
    "why": "CLIENTS_BALANCE_ADJUST",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "PUT /vehicle-targets",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "POST /vehicle-targets/copy-previous",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "GET /stats/home",
+   "why": "@Roles(SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -5295,21 +6023,21 @@
   {
    "role": "LIVREUR",
    "route": "GET /geo-checks",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "GET /geo-checks/report",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "GET /geo-checks/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -5624,7 +6352,7 @@
   {
    "role": "LIVREUR",
    "route": "GET /sales-targets",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -5632,6 +6360,20 @@
    "role": "LIVREUR",
    "route": "PUT /sales-targets/bulk",
    "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "GET /targets",
+   "why": "TARGETS_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "POST /targets/transfer",
+   "why": "@Roles(OWNER,MANAGER) + TARGETS_EDIT",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -6205,14 +6947,14 @@
   {
    "role": "LIVREUR",
    "route": "GET /reports/sell-out",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "GET /reports/sell-out/export.xlsx",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -6234,6 +6976,62 @@
    "role": "LIVREUR",
    "route": "DELETE /sectors/:id",
    "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "GET /field-zones",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "GET /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "GET /field-zones/:id/holders",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "POST /field-zones",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "PUT /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "POST /field-zones/:id/holder",
+   "why": "@Roles(OWNER,MANAGER) + USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "DELETE /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "POST /users/:id/zone-assignment",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -6330,6 +7128,34 @@
   },
   {
    "role": "LIVREUR",
+   "route": "POST /vehicle-types",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "PATCH /vehicle-types/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "POST /vehicle-types/:id/archive",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "POST /warehouses/:id/driver",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
    "route": "POST /warehouses",
    "why": "SETTINGS_EDIT",
    "status": 403,
@@ -6414,120 +7240,218 @@
   },
   {
    "role": "LIVREUR",
+   "route": "GET /settings/work-calendar",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "PUT /settings/work-calendar",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "GET /settings/holidays",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "POST /settings/holidays",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "DELETE /settings/holidays/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
    "route": "POST /routes",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "PATCH /routes/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "POST /routes/convert-to-vehicle",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "POST /routes/:id/convert-to-vehicle",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "PUT /routes/:id/stops",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "GET /routes/:id/days/:date",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "GET /routes/:id/days/:date/overrides",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "PUT /routes/:id/days/:date/overrides",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "GET /routes/:id/days/:date/candidates",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "DELETE /routes/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "GET /me/routes",
+   "why": "@Roles(SELLER,PREVENDEUR,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "GET /me/routes/:routeId/days/:date",
+   "why": "@Roles(SELLER,PREVENDEUR,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "GET /users/:userId/routes",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "POST /visits",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "GET /orders/deliverers",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "POST /orders",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "PUT /orders/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "POST /orders/:id/confirm",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "POST /orders/:id/cancel",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "PATCH /orders/:id/livreur",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "GET /seller-sessions",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "GET /seller-sessions/:id",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "POST /seller-sessions",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "POST /seller-sessions/:id/close",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "POST /seller-sessions/:id/adjust",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "GET /tournees/reports",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,SELLER)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,PREVENDEUR)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -6625,14 +7549,14 @@
   {
    "role": "LIVREUR",
    "route": "GET /users/sellers",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
   {
    "role": "LIVREUR",
    "route": "GET /users/team",
-   "why": "@Roles(OWNER,MANAGER,SUPERVISOR)",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -6647,6 +7571,20 @@
    "role": "LIVREUR",
    "route": "PUT /users/:id",
    "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "PUT /users/:id/linked-vehicle",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "LIVREUR",
+   "route": "GET /users/:id/linkable-vehicles",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
    "status": 403,
    "code": "FORBIDDEN"
   },
@@ -6691,6 +7629,3450 @@
    "why": "USERS_MANAGE",
    "status": 403,
    "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /assistant/config",
+   "why": "@Roles(OWNER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /assistant/config",
+   "why": "@Roles(OWNER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /assistant/config/test",
+   "why": "@Roles(OWNER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /audit-logs",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /audit-logs/facets",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /units",
+   "why": "PRODUCTS_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /price-levels/:id",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /categories",
+   "why": "PRODUCTS_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /categories/:id",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /categories/:id",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /brands",
+   "why": "PRODUCTS_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /brands/:id",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /brands/:id",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /products",
+   "why": "PRODUCTS_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /products/:id",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /products/:id/archive",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /products/:id/restore",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /client-segments",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /client-segments/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /client-segments/:id/archive",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /clients/bulk-assign",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /clients/to-remind",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /clients/reconcile",
+   "why": "@Roles(OWNER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /clients/:id",
+   "why": "CLIENTS_ARCHIVE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /clients/:id/opening-balance",
+   "why": "CLIENTS_BALANCE_ADJUST",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /clients/:id/adjustments",
+   "why": "CLIENTS_BALANCE_ADJUST",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /vehicle-targets",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /vehicle-targets/copy-previous",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /expense-categories",
+   "why": "EXPENSES_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /expense-categories",
+   "why": "RENT_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /expense-categories/:id",
+   "why": "RENT_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /expense-categories/:id",
+   "why": "RENT_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /expense-categories/:id/restore",
+   "why": "RENT_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /expenses",
+   "why": "EXPENSES_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /expenses/:id",
+   "why": "EXPENSES_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /expenses",
+   "why": "EXPENSES_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /expenses/:id/cancel",
+   "why": "EXPENSE_CANCEL",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /rent-contracts",
+   "why": "EXPENSES_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /rent-contracts/:id",
+   "why": "EXPENSES_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /rent-contracts/:id/schedule",
+   "why": "EXPENSES_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /rent-contracts",
+   "why": "RENT_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /rent-contracts/:id",
+   "why": "RENT_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /rent-contracts/:id/close",
+   "why": "RENT_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /geo-checks/:id/review",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /employees",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /employees/:id",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /employees",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /employees/:id",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /employees/:id",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /employees/:id/restore",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /employees/:id/salaries",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /employees/:id/salaries",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /employees/:id/ledger",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /employees/:id/leave-balance",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /employees/:id/leave-entries",
+   "why": "LEAVE_APPROVE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /employees/:id/advances",
+   "why": "ADVANCE_PAY",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /attendance/day",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /attendance/today",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /attendance/month",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /attendance/month/export.xlsx",
+   "why": "EXPORT_DATA",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /attendance/events",
+   "why": "ATTENDANCE_MARK",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /attendance/corrections",
+   "why": "ATTENDANCE_CORRECT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /leave-requests",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /leave-requests/:id/approve",
+   "why": "LEAVE_APPROVE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /leave-requests/:id/reject",
+   "why": "LEAVE_APPROVE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /hr-settings",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /hr-settings",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /public-holidays",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /public-holidays",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /public-holidays/:id",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /public-holidays/:id",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /import-files",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /import-files/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /import-files/:id/preview",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /import-files",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /import-files/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /import-files/:id/cancel",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /import-files/:id/purchases",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /import-files/:id/purchases/:purchaseId",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /import-files/:id/costs",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /import-files/:id/costs/:costId/cancel",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /import-files/:id/close",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /import-files/:id/late-cost",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /imports",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /imports/templates/:type",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /imports/:type/preview",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /imports/:id/confirm",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /sales-targets/bulk",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /targets/transfer",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /incentive-plans",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /incentive-plans",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /incentive-plans/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /incentive-plans/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /incentive-plans/:id/rules",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /incentive-plans/:id/rules/:ruleId",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /incentive-plans/:id/rules/:ruleId",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /incentive-plans/:id/activate",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /incentive-plans/:id/new-version",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /incentive-plans/:id/archive",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /incentive-runs",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /incentive-runs",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /incentive-runs/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /incentive-runs/:id/approve",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /incentive-runs/:id/export.xlsx",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /packaging-types",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /packaging-types/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /packaging-types/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /products/:id/packaging",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /payments/:id/bounce",
+   "why": "PAYMENTS_BOUNCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /payroll-settings",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /payroll-settings",
+   "why": "PAYROLL_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /payroll-rates",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /payroll-rates",
+   "why": "PAYROLL_RATES_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /payroll-rates/:id/accept",
+   "why": "PAYROLL_RATES_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /payroll-rates/:id/keep-own",
+   "why": "PAYROLL_RATES_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /pay-item-types",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /pay-item-types",
+   "why": "PAYROLL_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /pay-item-types/:id",
+   "why": "PAYROLL_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /pay-item-types/:id",
+   "why": "PAYROLL_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /employees/:id/pay-items",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /employees/:id/pay-items",
+   "why": "PAYROLL_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /employees/:id/payslips",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /payroll-runs/das.xlsx",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /payroll-runs/payslips/:id/pdf",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /payroll-runs/:id/pdf",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /payroll-runs/:id/livre-de-paie.xlsx",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /payroll-runs/:id/etat-cnas.xlsx",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /payroll-runs/:id/recap-irg.xlsx",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /payroll-runs",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /payroll-runs/:id",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /payroll-runs",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /payroll-runs/:id/recompute",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /payroll-runs/:id",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /payroll-runs/:id/approve",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /payroll-runs/:id/cancel",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /payroll-runs/:id/payments",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /suppliers/:id/statement/pdf",
+   "why": "SUPPLIERS_ACCOUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /share-links",
+   "why": "@Roles(OWNER,MANAGER,SELLER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /share-links/:id",
+   "why": "@Roles(OWNER,MANAGER,SELLER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /promotions",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /promotions/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /promotions/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /suppliers/balances",
+   "why": "SUPPLIERS_ACCOUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /suppliers/:id/ledger",
+   "why": "SUPPLIERS_ACCOUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /suppliers/:id/statement",
+   "why": "SUPPLIERS_ACCOUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /suppliers",
+   "why": "SUPPLIERS_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /suppliers/:id",
+   "why": "SUPPLIERS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /suppliers/:id",
+   "why": "SUPPLIERS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /purchases",
+   "why": "PURCHASES_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /purchases/:id",
+   "why": "PURCHASES_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /purchases/:id/validate",
+   "why": "PURCHASES_VALIDATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /purchases/:id/cancel",
+   "why": "PURCHASES_CANCEL",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /purchases/:id/returns",
+   "why": "PURCHASES_CANCEL",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /supplier-payments",
+   "why": "SUPPLIERS_ACCOUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /supplier-payments/:id",
+   "why": "SUPPLIERS_ACCOUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /supplier-payments",
+   "why": "SUPPLIERS_PAY",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /supplier-payments/:id/cancel",
+   "why": "SUPPLIERS_PAY",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /dashboard/onboarding",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /dashboard/onboarding/dismiss",
+   "why": "@Roles(OWNER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /reports/overview",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /reports/overview/export.xlsx",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /reports/aging",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /reports/supplier-aging",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /reports/aging/export.xlsx",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /reports/supplier-aging/export.xlsx",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /reports/charges",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /reports/charges/export.xlsx",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /sectors",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /sectors/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /sectors/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /field-zones",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /field-zones/:id/holder",
+   "why": "@Roles(OWNER,MANAGER) + USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /sales/:id/returns",
+   "why": "SALES_RETURN",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /stock/reconcile",
+   "why": "@Roles(OWNER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /stock/opening",
+   "why": "STOCK_ADJUST",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /inventories",
+   "why": "STOCK_COUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /inventories/:id/lines",
+   "why": "STOCK_COUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /inventories/:id/cancel",
+   "why": "STOCK_ADJUST",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /vehicle-types",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /vehicle-types/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /vehicle-types/:id/archive",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /warehouses",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /warehouses/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /warehouses/:id/brands",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /warehouses/:id/categories",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /warehouses/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /stock-transfers",
+   "why": "STOCK_TRANSFER",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /stock-transfers/:id",
+   "why": "STOCK_TRANSFER",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /stock-transfers",
+   "why": "STOCK_TRANSFER",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /stock-transfers/:id",
+   "why": "STOCK_TRANSFER",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /stock-transfers/:id/validate",
+   "why": "STOCK_TRANSFER",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /stock-transfers/:id/cancel",
+   "why": "STOCK_TRANSFER",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /tenant/settings",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /settings/work-calendar",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /settings/work-calendar",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /settings/holidays",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /settings/holidays",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /settings/holidays/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /me/deliveries",
+   "why": "@Roles(LIVREUR,SELLER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /cash-accounts",
+   "why": "TREASURY_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /cash-accounts/:id",
+   "why": "TREASURY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PATCH /cash-accounts/:id",
+   "why": "TREASURY_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "DELETE /cash-accounts/:id",
+   "why": "TREASURY_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /cash-accounts/:id/movements",
+   "why": "TREASURY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /cash-accounts/:id/opening",
+   "why": "TREASURY_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /cash-accounts/:id/counts",
+   "why": "TREASURY_OPERATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /treasury/summary",
+   "why": "TREASURY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /treasury/reconcile",
+   "why": "TREASURY_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /treasury/transfers",
+   "why": "TREASURY_OPERATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /treasury/transfers/:id/cancel",
+   "why": "TREASURY_OPERATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /users",
+   "why": "USERS_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /users/invite",
+   "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /users/:id",
+   "why": "USERS_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /users/:id",
+   "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /users/:id/permissions",
+   "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "GET /users/:id/access",
+   "why": "USERS_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "PUT /users/:id/access",
+   "why": "WAREHOUSE_ACCESS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /users/:id/deactivate",
+   "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /users/:id/reactivate",
+   "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "AREA_MANAGER",
+   "route": "POST /users/:id/reset-password",
+   "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /assistant/config",
+   "why": "@Roles(OWNER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /assistant/config",
+   "why": "@Roles(OWNER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /assistant/config/test",
+   "why": "@Roles(OWNER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /audit-logs",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /audit-logs/facets",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /units",
+   "why": "PRODUCTS_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /price-levels/:id",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /categories",
+   "why": "PRODUCTS_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /categories/:id",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /categories/:id",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /brands",
+   "why": "PRODUCTS_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /brands/:id",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /brands/:id",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /products",
+   "why": "PRODUCTS_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /products/:id",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /products/:id/archive",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /products/:id/restore",
+   "why": "PRODUCTS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /location-requests/:id/approve",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /location-requests/:id/reject",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /client-segments",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /client-segments/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /client-segments/:id/archive",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /clients/without-commune",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /clients/bulk-assign",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /clients/to-remind",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /clients/reconcile",
+   "why": "@Roles(OWNER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /clients/:id",
+   "why": "CLIENTS_ARCHIVE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /clients/:id/opening-balance",
+   "why": "CLIENTS_BALANCE_ADJUST",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /clients/:id/adjustments",
+   "why": "CLIENTS_BALANCE_ADJUST",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /vehicle-targets",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /vehicle-targets/copy-previous",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /stats/home",
+   "why": "@Roles(SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /expense-categories",
+   "why": "EXPENSES_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /expense-categories",
+   "why": "RENT_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /expense-categories/:id",
+   "why": "RENT_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /expense-categories/:id",
+   "why": "RENT_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /expense-categories/:id/restore",
+   "why": "RENT_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /expenses",
+   "why": "EXPENSES_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /expenses/:id",
+   "why": "EXPENSES_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /expenses",
+   "why": "EXPENSES_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /expenses/:id/cancel",
+   "why": "EXPENSE_CANCEL",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /rent-contracts",
+   "why": "EXPENSES_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /rent-contracts/:id",
+   "why": "EXPENSES_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /rent-contracts/:id/schedule",
+   "why": "EXPENSES_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /rent-contracts",
+   "why": "RENT_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /rent-contracts/:id",
+   "why": "RENT_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /rent-contracts/:id/close",
+   "why": "RENT_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /geo-checks",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /geo-checks/report",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /geo-checks/:id",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /geo-checks/:id/review",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /employees",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /employees/:id",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /employees",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /employees/:id",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /employees/:id",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /employees/:id/restore",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /employees/:id/salaries",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /employees/:id/salaries",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /employees/:id/ledger",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /employees/:id/leave-balance",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /employees/:id/leave-entries",
+   "why": "LEAVE_APPROVE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /employees/:id/advances",
+   "why": "ADVANCE_PAY",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /attendance/day",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /attendance/today",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /attendance/month",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /attendance/month/export.xlsx",
+   "why": "EXPORT_DATA",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /attendance/events",
+   "why": "ATTENDANCE_MARK",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /attendance/corrections",
+   "why": "ATTENDANCE_CORRECT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /leave-requests",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /leave-requests/:id/approve",
+   "why": "LEAVE_APPROVE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /leave-requests/:id/reject",
+   "why": "LEAVE_APPROVE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /hr-settings",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /hr-settings",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /public-holidays",
+   "why": "HR_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /public-holidays",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /public-holidays/:id",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /public-holidays/:id",
+   "why": "HR_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /import-files",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /import-files/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /import-files/:id/preview",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /import-files",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /import-files/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /import-files/:id/cancel",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /import-files/:id/purchases",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /import-files/:id/purchases/:purchaseId",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /import-files/:id/costs",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /import-files/:id/costs/:costId/cancel",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /import-files/:id/close",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /import-files/:id/late-cost",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /imports",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /imports/templates/:type",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /imports/:type/preview",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /imports/:id/confirm",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /sales-targets",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /sales-targets/bulk",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /targets/transfer",
+   "why": "@Roles(OWNER,MANAGER) + TARGETS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /incentive-plans",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /incentive-plans",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /incentive-plans/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /incentive-plans/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /incentive-plans/:id/rules",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /incentive-plans/:id/rules/:ruleId",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /incentive-plans/:id/rules/:ruleId",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /incentive-plans/:id/activate",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /incentive-plans/:id/new-version",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /incentive-plans/:id/archive",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /incentive-runs",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /incentive-runs",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /incentive-runs/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /incentive-runs/:id/approve",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /incentive-runs/:id/export.xlsx",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /packaging-types",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /packaging-types/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /packaging-types/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /products/:id/packaging",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /packaging-movements",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,LIVREUR)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /payments/:id/collector",
+   "why": "PAYMENTS_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /payments",
+   "why": "PAYMENTS_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /payments/:id/cancel",
+   "why": "PAYMENTS_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /payments/:id/bounce",
+   "why": "PAYMENTS_BOUNCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /payroll-settings",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /payroll-settings",
+   "why": "PAYROLL_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /payroll-rates",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /payroll-rates",
+   "why": "PAYROLL_RATES_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /payroll-rates/:id/accept",
+   "why": "PAYROLL_RATES_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /payroll-rates/:id/keep-own",
+   "why": "PAYROLL_RATES_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /pay-item-types",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /pay-item-types",
+   "why": "PAYROLL_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /pay-item-types/:id",
+   "why": "PAYROLL_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /pay-item-types/:id",
+   "why": "PAYROLL_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /employees/:id/pay-items",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /employees/:id/pay-items",
+   "why": "PAYROLL_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /employees/:id/payslips",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /payroll-runs/das.xlsx",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /payroll-runs/payslips/:id/pdf",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /payroll-runs/:id/pdf",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /payroll-runs/:id/livre-de-paie.xlsx",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /payroll-runs/:id/etat-cnas.xlsx",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /payroll-runs/:id/recap-irg.xlsx",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /payroll-runs",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /payroll-runs/:id",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /payroll-runs",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /payroll-runs/:id/recompute",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /payroll-runs/:id",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /payroll-runs/:id/approve",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /payroll-runs/:id/cancel",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /payroll-runs/:id/payments",
+   "why": "SALARY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /suppliers/:id/statement/pdf",
+   "why": "SUPPLIERS_ACCOUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /share-links",
+   "why": "@Roles(OWNER,MANAGER,SELLER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /share-links/:id",
+   "why": "@Roles(OWNER,MANAGER,SELLER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /promotions",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /promotions/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /promotions/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /suppliers/balances",
+   "why": "SUPPLIERS_ACCOUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /suppliers/:id/ledger",
+   "why": "SUPPLIERS_ACCOUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /suppliers/:id/statement",
+   "why": "SUPPLIERS_ACCOUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /suppliers",
+   "why": "SUPPLIERS_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /suppliers/:id",
+   "why": "SUPPLIERS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /suppliers/:id",
+   "why": "SUPPLIERS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /purchases",
+   "why": "PURCHASES_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /purchases/:id",
+   "why": "PURCHASES_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /purchases/:id/validate",
+   "why": "PURCHASES_VALIDATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /purchases/:id/cancel",
+   "why": "PURCHASES_CANCEL",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /purchases/:id/returns",
+   "why": "PURCHASES_CANCEL",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /supplier-payments",
+   "why": "SUPPLIERS_ACCOUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /supplier-payments/:id",
+   "why": "SUPPLIERS_ACCOUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /supplier-payments",
+   "why": "SUPPLIERS_PAY",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /supplier-payments/:id/cancel",
+   "why": "SUPPLIERS_PAY",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /dashboard/onboarding",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /dashboard/onboarding/dismiss",
+   "why": "@Roles(OWNER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /reports/overview",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /reports/overview/export.xlsx",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /reports/aging",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /reports/supplier-aging",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /reports/aging/export.xlsx",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /reports/supplier-aging/export.xlsx",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /reports/charges",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /reports/charges/export.xlsx",
+   "why": "REPORTS_FINANCE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /reports/sell-out",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /reports/sell-out/export.xlsx",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /sectors",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /sectors/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /sectors/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /field-zones",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /field-zones/:id/holders",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /field-zones",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /field-zones/:id/holder",
+   "why": "@Roles(OWNER,MANAGER) + USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /field-zones/:id",
+   "why": "@Roles(OWNER,MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /users/:id/zone-assignment",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /sales/:id/seller",
+   "why": "SALES_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /sales",
+   "why": "SALES_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /sales/quick",
+   "why": "SALES_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /sales/:id",
+   "why": "SALES_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /sales/:id/validate",
+   "why": "SALES_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /sales/:id/cancel",
+   "why": "SALES_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /sales/:id/returns",
+   "why": "SALES_RETURN",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /invoices/from-bls",
+   "why": "SALES_CREATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /stock/reconcile",
+   "why": "@Roles(OWNER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /stock/opening",
+   "why": "STOCK_ADJUST",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /inventories",
+   "why": "STOCK_COUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /inventories/:id/lines",
+   "why": "STOCK_COUNT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /inventories/:id/cancel",
+   "why": "STOCK_ADJUST",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /vehicle-types",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /vehicle-types/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /vehicle-types/:id/archive",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /warehouses/:id/driver",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /warehouses",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /warehouses/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /warehouses/:id/brands",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /warehouses/:id/categories",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /warehouses/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /stock-transfers",
+   "why": "STOCK_TRANSFER",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /stock-transfers/:id",
+   "why": "STOCK_TRANSFER",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /stock-transfers",
+   "why": "STOCK_TRANSFER",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /stock-transfers/:id",
+   "why": "STOCK_TRANSFER",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /stock-transfers/:id/validate",
+   "why": "STOCK_TRANSFER",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /stock-transfers/:id/cancel",
+   "why": "STOCK_TRANSFER",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /tenant/settings",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /settings/work-calendar",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /settings/work-calendar",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /settings/holidays",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /settings/holidays",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /settings/holidays/:id",
+   "why": "SETTINGS_EDIT",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /routes",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /routes/:id",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /routes/convert-to-vehicle",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /routes/:id/convert-to-vehicle",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /routes/:id/stops",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /routes/:id/days/:date",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /routes/:id/days/:date/overrides",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /routes/:id/days/:date/overrides",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /routes/:id/days/:date/candidates",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /routes/:id",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /me/deliveries",
+   "why": "@Roles(LIVREUR,SELLER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /orders/deliverers",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /orders/:id/livreur",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /orders/:id/deliver",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER,SELLER,LIVREUR)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /seller-sessions",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /seller-sessions/:id",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /seller-sessions",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /seller-sessions/:id/close",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /seller-sessions/:id/adjust",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /cash-accounts",
+   "why": "TREASURY_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /cash-accounts/:id",
+   "why": "TREASURY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PATCH /cash-accounts/:id",
+   "why": "TREASURY_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "DELETE /cash-accounts/:id",
+   "why": "TREASURY_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /cash-accounts/:id/movements",
+   "why": "TREASURY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /cash-accounts/:id/opening",
+   "why": "TREASURY_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /cash-accounts/:id/counts",
+   "why": "TREASURY_OPERATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /treasury/summary",
+   "why": "TREASURY_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /treasury/reconcile",
+   "why": "TREASURY_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /treasury/transfers",
+   "why": "TREASURY_OPERATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /treasury/transfers/:id/cancel",
+   "why": "TREASURY_OPERATE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /users",
+   "why": "USERS_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /users/invite",
+   "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /users/sellers",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /users/team",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /users/:id",
+   "why": "USERS_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /users/:id",
+   "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /users/:id/linked-vehicle",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /users/:id/linkable-vehicles",
+   "why": "@Roles(OWNER,MANAGER,SUPERVISOR,AREA_MANAGER)",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /users/:id/permissions",
+   "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "GET /users/:id/access",
+   "why": "USERS_VIEW",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "PUT /users/:id/access",
+   "why": "WAREHOUSE_ACCESS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /users/:id/deactivate",
+   "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /users/:id/reactivate",
+   "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
+  },
+  {
+   "role": "PREVENDEUR",
+   "route": "POST /users/:id/reset-password",
+   "why": "USERS_MANAGE",
+   "status": 403,
+   "code": "FORBIDDEN"
   }
  ],
  "open": [
@@ -6704,11 +11086,16 @@
   "DELETE /sessions/:id",
   "GET /tenant/subscription",
   "GET /location-requests",
+  "GET /stats/kpi/:measure",
+  "GET /stats/members/:userId",
+  "GET /stats/objectives",
   "GET /attendance/me",
   "POST /attendance/check-in",
   "POST /attendance/check-out",
   "POST /leave-requests",
   "POST /leave-requests/:id/cancel",
+  "PUT /targets",
+  "POST /targets/copy",
   "GET /me/objectives",
   "GET /me/payslips",
   "GET /me/payslips/:id/pdf",
@@ -6717,9 +11104,14 @@
   "GET /dashboard",
   "GET /dashboard/todo",
   "GET /sectors",
+  "GET /wilayas/mine",
+  "GET /users/:id/zone-assignments",
   "POST /stock/adjustments",
   "POST /inventories/:id/validate",
+  "GET /vehicle-types",
+  "GET /users/:id/vehicle-assignments",
   "GET /warehouses",
+  "GET /warehouses/:id/assignments",
   "GET /warehouses/:id",
   "GET /tenant/settings",
   "GET /routes",
@@ -6733,168 +11125,7 @@
   "GET /users/me/dashboard-layout",
   "PATCH /users/me/dashboard-layout"
  ],
- "shown": [
-  {
-   "company": "core",
-   "role": "SELLER",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/eb6360aa-c773-4f76-a183-29083161619b"
-  },
-  {
-   "company": "core",
-   "role": "STOREKEEPER",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/eb6360aa-c773-4f76-a183-29083161619b"
-  },
-  {
-   "company": "core",
-   "role": "SUPERVISOR",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/eb6360aa-c773-4f76-a183-29083161619b"
-  },
-  {
-   "company": "core",
-   "role": "LIVREUR",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/eb6360aa-c773-4f76-a183-29083161619b"
-  },
-  {
-   "company": "import",
-   "role": "SELLER",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/4806809d-860d-405e-aa47-5a0a5b251da6"
-  },
-  {
-   "company": "import",
-   "role": "STOREKEEPER",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/4806809d-860d-405e-aa47-5a0a5b251da6"
-  },
-  {
-   "company": "import",
-   "role": "SUPERVISOR",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/4806809d-860d-405e-aa47-5a0a5b251da6"
-  },
-  {
-   "company": "import",
-   "role": "LIVREUR",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/4806809d-860d-405e-aa47-5a0a5b251da6"
-  },
-  {
-   "company": "credit",
-   "role": "SELLER",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/420a4cdb-456b-44dd-b881-46f61039720a"
-  },
-  {
-   "company": "credit",
-   "role": "STOREKEEPER",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/420a4cdb-456b-44dd-b881-46f61039720a"
-  },
-  {
-   "company": "credit",
-   "role": "SUPERVISOR",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/420a4cdb-456b-44dd-b881-46f61039720a"
-  },
-  {
-   "company": "credit",
-   "role": "LIVREUR",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/420a4cdb-456b-44dd-b881-46f61039720a"
-  },
-  {
-   "company": "treasury",
-   "role": "SELLER",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/e496c6a6-e2c2-4560-b537-07062594e34d"
-  },
-  {
-   "company": "treasury",
-   "role": "STOREKEEPER",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/e496c6a6-e2c2-4560-b537-07062594e34d"
-  },
-  {
-   "company": "treasury",
-   "role": "SUPERVISOR",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/e496c6a6-e2c2-4560-b537-07062594e34d"
-  },
-  {
-   "company": "treasury",
-   "role": "LIVREUR",
-   "route": "GET /purchases/:id",
-   "kind": "cost",
-   "keys": [
-    "lines[].unitCost"
-   ],
-   "path": "/purchases/e496c6a6-e2c2-4560-b537-07062594e34d"
-  }
- ],
+ "shown": [],
  "figures": {
   "MANAGER": [
    "GET /cash-accounts balance",
@@ -6917,6 +11148,7 @@
    "GET /clients/debtors balance",
    "GET /clients/map points.balance",
    "GET /clients/to-remind items.balance",
+   "GET /clients/without-commune items.balance",
    "GET /dashboard cash.byMode.total",
    "GET /dashboard cash.total",
    "GET /dashboard credit.topDebtors.balance",
@@ -7217,8 +11449,6 @@
    "GET /clients/debtors balance",
    "GET /clients/map points.balance",
    "GET /inventories/:id lines.countedQtyBase",
-   "GET /inventories/:id lines.diffQtyBase",
-   "GET /inventories/:id lines.expectedQtyBase",
    "GET /packaging-types depositValue",
    "GET /payments items.allocations.amount",
    "GET /payments items.amount",
@@ -7231,28 +11461,13 @@
    "GET /products/:id tvaRate",
    "GET /products/:id units.factorToBase",
    "GET /products/:id/packaging qtyBasePerPackaging",
-   "GET /purchases items.totalCurrency",
-   "GET /purchases items.totalTtc",
    "GET /purchases/:id lines.factorToBase",
-   "GET /purchases/:id lines.lineHt",
    "GET /purchases/:id lines.qty",
    "GET /purchases/:id lines.qtyBase",
    "GET /purchases/:id lines.returnedQtyBase",
    "GET /purchases/:id lines.tvaRate",
-   "GET /purchases/:id paidAmount",
-   "GET /purchases/:id returns.lines.lineHt",
    "GET /purchases/:id returns.lines.qty",
    "GET /purchases/:id returns.lines.qtyBase",
-   "GET /purchases/:id returns.totalHt",
-   "GET /purchases/:id returns.totalTtc",
-   "GET /purchases/:id returns.totalTva",
-   "GET /purchases/:id totalCurrency",
-   "GET /purchases/:id totalHt",
-   "GET /purchases/:id totalTtc",
-   "GET /purchases/:id totalTva",
-   "GET /purchases/:id tvaByRate.baseHt",
-   "GET /purchases/:id tvaByRate.rate",
-   "GET /purchases/:id tvaByRate.tva",
    "GET /sales items.paidAmount",
    "GET /sales items.totalTtc",
    "GET /sales/:id lines.factorToBase",
@@ -7289,10 +11504,6 @@
    "GET /stock/:id/movements items.balanceAfter",
    "GET /stock/:id/movements items.qtyBase",
    "GET /stock/:id/movements items.warehouseBalanceAfter",
-   "GET /suppliers items.balance",
-   "GET /suppliers items.balanceCurrency",
-   "GET /suppliers/:id balance",
-   "GET /suppliers/:id balanceCurrency",
    "GET /tenant/settings cashCountAlertThreshold",
    "GET /tenant/subscription edition.monthlySupplement",
    "GET /tenant/subscription plan.monthlyPrice"
@@ -7313,8 +11524,6 @@
    "GET /clients/debtors balance",
    "GET /clients/map points.balance",
    "GET /inventories/:id lines.countedQtyBase",
-   "GET /inventories/:id lines.diffQtyBase",
-   "GET /inventories/:id lines.expectedQtyBase",
    "GET /orders items.totalTtc",
    "GET /orders/:id lines.availableBase",
    "GET /orders/:id lines.factorToBase",
@@ -7340,28 +11549,13 @@
    "GET /products/:id tvaRate",
    "GET /products/:id units.factorToBase",
    "GET /products/:id/packaging qtyBasePerPackaging",
-   "GET /purchases items.totalCurrency",
-   "GET /purchases items.totalTtc",
    "GET /purchases/:id lines.factorToBase",
-   "GET /purchases/:id lines.lineHt",
    "GET /purchases/:id lines.qty",
    "GET /purchases/:id lines.qtyBase",
    "GET /purchases/:id lines.returnedQtyBase",
    "GET /purchases/:id lines.tvaRate",
-   "GET /purchases/:id paidAmount",
-   "GET /purchases/:id returns.lines.lineHt",
    "GET /purchases/:id returns.lines.qty",
    "GET /purchases/:id returns.lines.qtyBase",
-   "GET /purchases/:id returns.totalHt",
-   "GET /purchases/:id returns.totalTtc",
-   "GET /purchases/:id returns.totalTva",
-   "GET /purchases/:id totalCurrency",
-   "GET /purchases/:id totalHt",
-   "GET /purchases/:id totalTtc",
-   "GET /purchases/:id totalTva",
-   "GET /purchases/:id tvaByRate.baseHt",
-   "GET /purchases/:id tvaByRate.rate",
-   "GET /purchases/:id tvaByRate.tva",
    "GET /sales items.paidAmount",
    "GET /sales items.totalTtc",
    "GET /sales/:id lines.factorToBase",
@@ -7400,10 +11594,6 @@
    "GET /stock/:id/movements items.balanceAfter",
    "GET /stock/:id/movements items.qtyBase",
    "GET /stock/:id/movements items.warehouseBalanceAfter",
-   "GET /suppliers items.balance",
-   "GET /suppliers items.balanceCurrency",
-   "GET /suppliers/:id balance",
-   "GET /suppliers/:id balanceCurrency",
    "GET /tenant/settings cashCountAlertThreshold",
    "GET /tenant/subscription edition.monthlySupplement",
    "GET /tenant/subscription plan.monthlyPrice"
@@ -7424,9 +11614,8 @@
    "GET /clients/:id/unpaid-documents totalTtc",
    "GET /clients/debtors balance",
    "GET /clients/map points.balance",
+   "GET /dashboard top.trucks.ttc",
    "GET /inventories/:id lines.countedQtyBase",
-   "GET /inventories/:id lines.diffQtyBase",
-   "GET /inventories/:id lines.expectedQtyBase",
    "GET /packaging-types depositValue",
    "GET /products items.prices.priceHt",
    "GET /products items.tvaRate",
@@ -7435,28 +11624,13 @@
    "GET /products/:id tvaRate",
    "GET /products/:id units.factorToBase",
    "GET /products/:id/packaging qtyBasePerPackaging",
-   "GET /purchases items.totalCurrency",
-   "GET /purchases items.totalTtc",
    "GET /purchases/:id lines.factorToBase",
-   "GET /purchases/:id lines.lineHt",
    "GET /purchases/:id lines.qty",
    "GET /purchases/:id lines.qtyBase",
    "GET /purchases/:id lines.returnedQtyBase",
    "GET /purchases/:id lines.tvaRate",
-   "GET /purchases/:id paidAmount",
-   "GET /purchases/:id returns.lines.lineHt",
    "GET /purchases/:id returns.lines.qty",
    "GET /purchases/:id returns.lines.qtyBase",
-   "GET /purchases/:id returns.totalHt",
-   "GET /purchases/:id returns.totalTtc",
-   "GET /purchases/:id returns.totalTva",
-   "GET /purchases/:id totalCurrency",
-   "GET /purchases/:id totalHt",
-   "GET /purchases/:id totalTtc",
-   "GET /purchases/:id totalTva",
-   "GET /purchases/:id tvaByRate.baseHt",
-   "GET /purchases/:id tvaByRate.rate",
-   "GET /purchases/:id tvaByRate.tva",
    "GET /sales/price-preview priceHt",
    "GET /stock items.byWarehouse.qtyBase",
    "GET /stock items.packaging.factorToBase",
@@ -7467,10 +11641,6 @@
    "GET /stock/:id/movements items.balanceAfter",
    "GET /stock/:id/movements items.qtyBase",
    "GET /stock/:id/movements items.warehouseBalanceAfter",
-   "GET /suppliers items.balance",
-   "GET /suppliers items.balanceCurrency",
-   "GET /suppliers/:id balance",
-   "GET /suppliers/:id balanceCurrency",
    "GET /tenant/settings cashCountAlertThreshold",
    "GET /tenant/subscription edition.monthlySupplement",
    "GET /tenant/subscription plan.monthlyPrice"
@@ -7492,8 +11662,6 @@
    "GET /clients/debtors balance",
    "GET /clients/map points.balance",
    "GET /inventories/:id lines.countedQtyBase",
-   "GET /inventories/:id lines.diffQtyBase",
-   "GET /inventories/:id lines.expectedQtyBase",
    "GET /packaging-types depositValue",
    "GET /payments items.allocations.amount",
    "GET /payments items.amount",
@@ -7506,28 +11674,13 @@
    "GET /products/:id tvaRate",
    "GET /products/:id units.factorToBase",
    "GET /products/:id/packaging qtyBasePerPackaging",
-   "GET /purchases items.totalCurrency",
-   "GET /purchases items.totalTtc",
    "GET /purchases/:id lines.factorToBase",
-   "GET /purchases/:id lines.lineHt",
    "GET /purchases/:id lines.qty",
    "GET /purchases/:id lines.qtyBase",
    "GET /purchases/:id lines.returnedQtyBase",
    "GET /purchases/:id lines.tvaRate",
-   "GET /purchases/:id paidAmount",
-   "GET /purchases/:id returns.lines.lineHt",
    "GET /purchases/:id returns.lines.qty",
    "GET /purchases/:id returns.lines.qtyBase",
-   "GET /purchases/:id returns.totalHt",
-   "GET /purchases/:id returns.totalTtc",
-   "GET /purchases/:id returns.totalTva",
-   "GET /purchases/:id totalCurrency",
-   "GET /purchases/:id totalHt",
-   "GET /purchases/:id totalTtc",
-   "GET /purchases/:id totalTva",
-   "GET /purchases/:id tvaByRate.baseHt",
-   "GET /purchases/:id tvaByRate.rate",
-   "GET /purchases/:id tvaByRate.tva",
    "GET /sales items.paidAmount",
    "GET /sales items.totalTtc",
    "GET /sales/:id lines.factorToBase",
@@ -7564,10 +11717,113 @@
    "GET /stock/:id/movements items.balanceAfter",
    "GET /stock/:id/movements items.qtyBase",
    "GET /stock/:id/movements items.warehouseBalanceAfter",
-   "GET /suppliers items.balance",
-   "GET /suppliers items.balanceCurrency",
-   "GET /suppliers/:id balance",
-   "GET /suppliers/:id balanceCurrency",
+   "GET /tenant/settings cashCountAlertThreshold",
+   "GET /tenant/subscription edition.monthlySupplement",
+   "GET /tenant/subscription plan.monthlyPrice"
+  ],
+  "AREA_MANAGER": [
+   "GET /dashboard top.trucks.ttc",
+   "GET /inventories/:id lines.countedQtyBase",
+   "GET /packaging-types depositValue",
+   "GET /products items.prices.priceHt",
+   "GET /products items.tvaRate",
+   "GET /products items.units.factorToBase",
+   "GET /products/:id prices.priceHt",
+   "GET /products/:id tvaRate",
+   "GET /products/:id units.factorToBase",
+   "GET /products/:id/packaging qtyBasePerPackaging",
+   "GET /purchases/:id lines.factorToBase",
+   "GET /purchases/:id lines.qty",
+   "GET /purchases/:id lines.qtyBase",
+   "GET /purchases/:id lines.returnedQtyBase",
+   "GET /purchases/:id lines.tvaRate",
+   "GET /purchases/:id returns.lines.qty",
+   "GET /purchases/:id returns.lines.qtyBase",
+   "GET /stock items.byWarehouse.qtyBase",
+   "GET /stock items.packaging.factorToBase",
+   "GET /stock items.qtyBase",
+   "GET /stock/:id byWarehouse.qtyBase",
+   "GET /stock/:id packaging.factorToBase",
+   "GET /stock/:id qtyBase",
+   "GET /stock/:id/movements items.balanceAfter",
+   "GET /stock/:id/movements items.qtyBase",
+   "GET /stock/:id/movements items.warehouseBalanceAfter",
+   "GET /tenant/settings cashCountAlertThreshold",
+   "GET /tenant/subscription edition.monthlySupplement",
+   "GET /tenant/subscription plan.monthlyPrice"
+  ],
+  "PREVENDEUR": [
+   "GET /clients items.balance",
+   "GET /clients/:id balance",
+   "GET /clients/:id debtByWarehouse.balance",
+   "GET /clients/:id/packaging balances.depositValue",
+   "GET /clients/:id/statement closingBalance",
+   "GET /clients/:id/statement entries.amount",
+   "GET /clients/:id/statement entries.runningBalance",
+   "GET /clients/:id/statement totalCredit",
+   "GET /clients/:id/statement totalDebit",
+   "GET /clients/:id/unpaid-documents paid",
+   "GET /clients/:id/unpaid-documents remaining",
+   "GET /clients/:id/unpaid-documents returned",
+   "GET /clients/:id/unpaid-documents totalTtc",
+   "GET /clients/debtors balance",
+   "GET /clients/map points.balance",
+   "GET /inventories/:id lines.countedQtyBase",
+   "GET /packaging-types depositValue",
+   "GET /payments items.allocations.amount",
+   "GET /payments items.amount",
+   "GET /payments/:id allocations.amount",
+   "GET /payments/:id amount",
+   "GET /products items.prices.priceHt",
+   "GET /products items.tvaRate",
+   "GET /products items.units.factorToBase",
+   "GET /products/:id prices.priceHt",
+   "GET /products/:id tvaRate",
+   "GET /products/:id units.factorToBase",
+   "GET /products/:id/packaging qtyBasePerPackaging",
+   "GET /purchases/:id lines.factorToBase",
+   "GET /purchases/:id lines.qty",
+   "GET /purchases/:id lines.qtyBase",
+   "GET /purchases/:id lines.returnedQtyBase",
+   "GET /purchases/:id lines.tvaRate",
+   "GET /purchases/:id returns.lines.qty",
+   "GET /purchases/:id returns.lines.qtyBase",
+   "GET /sales items.paidAmount",
+   "GET /sales items.totalTtc",
+   "GET /sales/:id lines.factorToBase",
+   "GET /sales/:id lines.lineHt",
+   "GET /sales/:id lines.listPriceHt",
+   "GET /sales/:id lines.qty",
+   "GET /sales/:id lines.qtyBase",
+   "GET /sales/:id lines.returnedQtyBase",
+   "GET /sales/:id lines.tvaRate",
+   "GET /sales/:id lines.unitPriceHt",
+   "GET /sales/:id paidAmount",
+   "GET /sales/:id payments.amount",
+   "GET /sales/:id returns.lines.lineHt",
+   "GET /sales/:id returns.lines.qty",
+   "GET /sales/:id returns.lines.qtyBase",
+   "GET /sales/:id returns.lines.tvaRate",
+   "GET /sales/:id returns.lines.unitPriceHt",
+   "GET /sales/:id returns.totalHt",
+   "GET /sales/:id returns.totalTtc",
+   "GET /sales/:id returns.totalTva",
+   "GET /sales/:id totalHt",
+   "GET /sales/:id totalTtc",
+   "GET /sales/:id totalTva",
+   "GET /sales/:id tvaByRate.baseHt",
+   "GET /sales/:id tvaByRate.rate",
+   "GET /sales/:id tvaByRate.tva",
+   "GET /sales/price-preview priceHt",
+   "GET /stock items.byWarehouse.qtyBase",
+   "GET /stock items.packaging.factorToBase",
+   "GET /stock items.qtyBase",
+   "GET /stock/:id byWarehouse.qtyBase",
+   "GET /stock/:id packaging.factorToBase",
+   "GET /stock/:id qtyBase",
+   "GET /stock/:id/movements items.balanceAfter",
+   "GET /stock/:id/movements items.qtyBase",
+   "GET /stock/:id/movements items.warehouseBalanceAfter",
    "GET /tenant/settings cashCountAlertThreshold",
    "GET /tenant/subscription edition.monthlySupplement",
    "GET /tenant/subscription plan.monthlyPrice"

@@ -345,6 +345,22 @@ export class ScopeService {
   }
 
   /**
+   * Refuses a user who works in no dépôt and drives no truck, e.g. statistics access only
+   * (audit 02, B-6): he sees figures, never a document, a ledger detail or the user list.
+   * NOT_FOUND, as any read out of reach; a list route says FORBIDDEN.
+   */
+  async assertOperates(
+    user: CurrentUserInfo,
+    refusal: { code: ErrorCode; message: string } = {
+      code: ErrorCode.NOT_FOUND,
+      message: 'Not found',
+    },
+  ): Promise<void> {
+    const { warehouseIds } = await this.warehouses(user);
+    if (warehouseIds?.length === 0) throw new AppException(refusal.code, refusal.message);
+  }
+
+  /**
    * The dépôts a list or a report covers: the user's reach, narrowed by `?warehouseId=`.
    * A filter outside the reach gives nothing ([]), never more and never an error.
    */

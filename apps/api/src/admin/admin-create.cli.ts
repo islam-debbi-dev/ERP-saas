@@ -38,7 +38,13 @@ async function main(): Promise<void> {
       const admin = existing
         ? await tx.platformAdmin.update({
             where: { id: existing.id },
-            data: { passwordHash, totpSecret, failedLoginCount: 0, lockedUntil: null },
+            data: {
+              passwordHash,
+              totpSecret,
+              lastTotpStep: null,
+              failedLoginCount: 0,
+              lockedUntil: null,
+            },
           })
         : await tx.platformAdmin.create({
             data: { email, fullName: args.name?.trim() || email, passwordHash, totpSecret },

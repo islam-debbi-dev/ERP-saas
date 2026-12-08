@@ -9,7 +9,7 @@ import { buildFixture, uniq, type Fixture } from '../api/fixture.ts';
 import { DB } from './config.ts';
 import { query } from './db.ts';
 import { call, idemKey } from './http.ts';
-import { totp } from './totp.ts';
+import { freshTotp } from './totp.ts';
 
 export const PASSWORD = 'Audit1234!';
 const ADMIN_FILE = fileURLToPath(new URL('../.auth/admin.json', import.meta.url));
@@ -57,7 +57,7 @@ async function liftLimits(tenantId: string): Promise<void> {
     try {
       const login = await call<{ accessToken: string }>('/admin/auth/login', {
         method: 'POST',
-        body: { email: admin.email, password: admin.password, code: totp(admin.secret) },
+        body: { email: admin.email, password: admin.password, code: await freshTotp(admin.secret) },
       });
       await call(`/admin/tenants/${tenantId}/subscription`, {
         method: 'PATCH',

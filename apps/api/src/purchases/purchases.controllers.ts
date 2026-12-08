@@ -49,15 +49,21 @@ import {
   updateSupplierSchema,
   type ValidatePurchaseInput,
   validatePurchaseSchema,
+  ErrorCode,
 } from '@erp/shared';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, RequirePermission } from '../auth/decorators';
+import { can } from '../auth/permissions';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { Idempotent } from '../idempotency/idempotent.decorator';
+import { ScopeService } from '../sales-force/scope.service';
 import { PurchaseWorkflowService } from './purchase-workflow.service';
 import { PurchasesService } from './purchases.service';
 import { SupplierPaymentsService } from './supplier-payments.service';
 import { SuppliersService } from './suppliers.service';
+
+/** Balances are part of the account: null without it (audit-02 B-7). */
+const seesBalance = (user: CurrentUserInfo): boolean => can(user, Permission.SUPPLIERS_ACCOUNT);
 
 @Controller('suppliers')
 export class SuppliersController {
@@ -67,8 +73,9 @@ export class SuppliersController {
   @RequirePermission(Permission.SUPPLIERS_VIEW)
   list(
     @Query(new ZodValidationPipe(supplierListQuerySchema)) query: SupplierListQuery,
+    @CurrentUser() user: CurrentUserInfo,
   ): Promise<SupplierPage> {
-    return this.suppliers.list(query);
+    return this.suppliers.list(query, seesBalance(user));
   }
 
   // Declared before ':id'. Supplier accounts are for managers (phase 21).
@@ -98,14 +105,20 @@ export class SuppliersController {
 
   @Get(':id')
   @RequirePermission(Permission.SUPPLIERS_VIEW)
-  get(@Param('id', ParseUUIDPipe) id: string): Promise<SupplierDto> {
-    return this.suppliers.get(id);
+  get(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<SupplierDto> {
+    return this.suppliers.get(id, seesBalance(user));
   }
 
   @Post()
   @RequirePermission(Permission.SUPPLIERS_CREATE)
-  create(@Body(new ZodValidationPipe(supplierSchema)) body: SupplierInput): Promise<SupplierDto> {
-    return this.suppliers.create(body);
+  create(
+    @Body(new ZodValidationPipe(supplierSchema)) body: SupplierInput,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<SupplierDto> {
+    return this.suppliers.create(body, seesBalance(user));
   }
 
   @Patch(':id')
@@ -113,8 +126,9 @@ export class SuppliersController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(updateSupplierSchema)) body: UpdateSupplierInput,
+    @CurrentUser() user: CurrentUserInfo,
   ): Promise<SupplierDto> {
-    return this.suppliers.update(id, body);
+    return this.suppliers.update(id, body, seesBalance(user));
   }
 
   @Delete(':id')
@@ -209,17 +223,29 @@ export class PurchasesController {
 @Controller('supplier-payments')
 @RequirePermission(Permission.SUPPLIERS_ACCOUNT)
 export class SupplierPaymentsController {
-  constructor(private readonly payments: SupplierPaymentsService) {}
+  constructor(
+    private readonly payments: SupplierPaymentsService,
+    private readonly scope: ScopeService,
+  ) {}
 
   @Get()
-  list(
+  async list(
     @Query(new ZodValidationPipe(supplierPaymentListQuerySchema)) query: SupplierPaymentListQuery,
+    @CurrentUser() user: CurrentUserInfo,
   ): Promise<SupplierPaymentPage> {
+    await this.scope.assertOperates(user, {
+      code: ErrorCode.FORBIDDEN,
+      message: 'You work in no dépôt',
+    });
     return this.payments.list(query);
   }
 
   @Get(':id')
-  get(@Param('id', ParseUUIDPipe) id: string): Promise<SupplierPaymentDto> {
+  async get(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<SupplierPaymentDto> {
+    await this.scope.assertOperates(user);
     return this.payments.get(id);
   }
 

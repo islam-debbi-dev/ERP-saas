@@ -6,7 +6,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useMemo } from 'react';
-import { purchaseListQuerySchema, type PurchaseStatus, type PurchaseSummaryDto } from '@erp/shared';
+import {
+  Permission,
+  purchaseListQuerySchema,
+  type PurchaseStatus,
+  type PurchaseSummaryDto,
+} from '@erp/shared';
 import { EmptyState } from '@/components/shared/empty-state';
 import { type FilterChip, FilterChips } from '@/components/shared/filter-chips';
 import { PageHeader } from '@/components/shared/page-header';
@@ -15,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
+import { usePermission } from '@/lib/auth';
 import { type PurchaseFilters, usePurchasePages, useSuppliers } from '@/lib/purchases';
 import { useUrlFilters } from '@/lib/url-filters';
 import { PurchaseStatusBadge } from './purchase-status-badge';
@@ -64,6 +70,11 @@ export function PurchasesList() {
       onRemove: () => set({ from: '', to: '' }),
     });
 
+  // Who enters BRs reads the totals of drafts only; the API sends null for the others.
+  const canSeeCost = usePermission(Permission.VIEW_COST_AND_MARGIN);
+  const canEnter = usePermission(Permission.PURCHASES_CREATE);
+  const showTotal = canSeeCost || canEnter;
+
   const columns = useMemo<ColumnDef<PurchaseSummaryDto>[]>(
     () => [
       {
@@ -100,16 +111,20 @@ export function PurchasesList() {
         header: t('colLines'),
         cell: ({ row }) => <span className="num">{row.original.lineCount}</span>,
       },
-      {
-        id: 'total',
-        meta: { card: 'end' },
-        header: t('colTotal'),
-        cell: ({ row }) => (
-          <span className="num whitespace-nowrap font-medium" dir="ltr">
-            <Amount value={row.original.totalTtc} />
-          </span>
-        ),
-      },
+      ...(showTotal
+        ? [
+            {
+              id: 'total',
+              meta: { card: 'end' },
+              header: t('colTotal'),
+              cell: ({ row }) => (
+                <span className="num whitespace-nowrap font-medium" dir="ltr">
+                  <Amount value={row.original.totalTtc} />
+                </span>
+              ),
+            } satisfies ColumnDef<PurchaseSummaryDto>,
+          ]
+        : []),
       {
         id: 'status',
         meta: { card: 'badge' },
@@ -117,7 +132,7 @@ export function PurchasesList() {
         cell: ({ row }) => <PurchaseStatusBadge status={row.original.status} />,
       },
     ],
-    [t, format],
+    [t, format, showTotal],
   );
   const table = useReactTable({ data: items, columns, getCoreRowModel: getCoreRowModel() });
 

@@ -110,7 +110,9 @@ export function PurchasePage({ id }: { id: string | null }) {
       </>
     );
   }
-  if (p && p.status !== 'DRAFT') {
+  // A draft whose amounts the API hid cannot be entered by this user: show it read-only
+  // (the editor would draw 0,00 DA for them).
+  if (p && (p.status !== 'DRAFT' || p.totalTtc === null)) {
     return (
       <>
         {header}
@@ -141,7 +143,7 @@ export function PurchasePage({ id }: { id: string | null }) {
             unitId: l.unitId,
             qty: qty(l.qty).toString(),
             // A foreign line is edited in the supplier's currency.
-            unitCost: qty(l.unitCostCurrency ?? l.unitCost).toString(),
+            unitCost: qty(l.unitCostCurrency ?? l.unitCost ?? '0').toString(),
           },
         ]
       : [];
@@ -159,7 +161,7 @@ export function PurchasePage({ id }: { id: string | null }) {
           supplierRef: p?.supplierRef ?? '',
           warehouseId: p?.warehouse?.id ?? '',
           note: p?.note ?? '',
-          paidAmount: p && p.paidAmount !== '0.00' ? p.paidAmount : '',
+          paidAmount: p?.paidAmount && p.paidAmount !== '0.00' ? p.paidAmount : '',
           paidMode: p?.paidMode ?? 'ESPECES',
           paidCashAccountId: p?.paidCashAccount?.id ?? '',
           exchangeRate: p && p.currency !== 'DZD' ? p.exchangeRate : '',

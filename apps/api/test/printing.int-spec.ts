@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import {
+  type AuthResponse,
   type ClientDto,
   ErrorCode,
   type PaymentDto,
   type PurchaseDto,
   type SaleDto,
   type SaleResultDto,
+  type ShareLinkDto,
 } from '@erp/shared';
+import * as argon2 from 'argon2';
 import type { Response } from 'supertest';
 import type { CurrentUserInfo } from '../src/auth/auth.types';
 import { PdfRendererService } from '../src/printing/pdf-renderer.service';
@@ -21,6 +24,7 @@ import {
   type RegisteredTenant,
   type TenantCatalog,
   type TestApp,
+  uniqueEmail,
 } from './helpers';
 
 const TODAY = '2026-10-19';
@@ -364,5 +368,78 @@ describe('printing', () => {
       t.prisma.db.documentPrint.count({ where: { docId: { in: [bl.id, payment.id] } } }),
     );
     expect(prints).toBe(0);
+  });
+
+  describe('share links (audit-02 B-13)', () => {
+    const loginAs = async (role: 'SELLER' | 'MANAGER'): Promise<RegisteredTenant> => {
+      const email = uniqueEmail(role.toLowerCase());
+      await asTenant(a.tenantId, async () =>
+        t.prisma.db.user.create({
+          data: {
+            tenantId: a.tenantId,
+            email,
+            passwordHash: await argon2.hash('Password123!'),
+            fullName: `${role} ${++seq}`,
+            role,
+          },
+        }),
+      );
+      const login = await t
+        .http()
+        .post('/auth/login')
+        .send({ email, password: 'Password123!' })
+        .expect(200);
+      return { ...a, auth: login.body as AuthResponse & { refreshToken: string } };
+    };
+    const share = async (who: RegisteredTenant) => {
+      const c = await client(a);
+      const res = await as(who)
+        .post('/share-links', { docType: 'RELEVE', docId: c.id, from: TODAY, to: TODAY })
+        .expect(201);
+      return res.body as ShareLinkDto;
+    };
+    const revoke = (who: RegisteredTenant, id: string) =>
+      t
+        .http()
+        .delete(`/share-links/${id}`)
+        .set(...bearer(who.auth.accessToken));
+    const open = (token: string, ip: string) =>
+      t.http().get(`/s/${token}`).set('X-Forwarded-For', ip).buffer(true).parse(binary);
+    const tokenOf = (link: ShareLinkDto) => link.url.split('/s/')[1]!;
+
+    it('a shared PDF, and the refusal of a dead link, are never cached', async () => {
+      const link = await share(a);
+      const res = await open(tokenOf(link), '10.13.0.1').expect(200);
+      expectPdf(res);
+      expect(res.headers['cache-control']).toBe('private, no-store');
+      const dead = await open('x'.repeat(43), '10.13.0.1').expect(410);
+      expect(dead.headers['cache-control']).toBe('private, no-store');
+    });
+
+    it('only its creator, a manager or the owner revokes a link', async () => {
+      const [creator, colleague, manager] = [
+        await loginAs('SELLER'),
+        await loginAs('SELLER'),
+        await loginAs('MANAGER'),
+      ];
+      const first = await share(creator);
+      const refused = await revoke(colleague, first.id).expect(403);
+      expect(refused.body).toMatchObject({ code: ErrorCode.FORBIDDEN });
+      await open(tokenOf(first), '10.13.0.2').expect(200);
+      await revoke(creator, first.id).expect(204);
+      await open(tokenOf(first), '10.13.0.2').expect(410);
+      await revoke(manager, (await share(creator)).id).expect(204);
+      await revoke(a, (await share(creator)).id).expect(204);
+    });
+
+    it('the 21st opening in a minute from one address is refused', async () => {
+      const statuses: number[] = [];
+      for (let i = 0; i < 21; i++) {
+        statuses.push((await open('y'.repeat(43), '10.13.0.3')).status);
+      }
+      expect(statuses).toEqual([...Array<number>(20).fill(410), 429]);
+      // Another address still opens links.
+      await open('y'.repeat(43), '10.13.0.4').expect(410);
+    });
   });
 });

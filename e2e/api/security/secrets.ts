@@ -15,7 +15,7 @@ import { area, assert, check, record, writeSummary } from '../../lib/harness.ts'
 import { startSink } from '../../lib/sentry-sink.ts';
 import { assertAuditDb, OUT, uniq } from '../../lib/audit.ts';
 import { closeDb, query } from '../../lib/db.ts';
-import { totp } from '../../lib/totp.ts';
+import { freshTotp } from '../../lib/totp.ts';
 import { DB } from '../../lib/config.ts';
 
 assertAuditDb();
@@ -74,7 +74,7 @@ marks['access token'] = token;
 marks['refresh token'] = reg.json['refreshToken'] as string;
 // Every module, so the HR and import routes answer (the audit super-admin, as in lib/audit.ts).
 const admin = JSON.parse(readFileSync(fileURLToPath(new URL('../../.auth/audit02-admin.json', import.meta.url)), 'utf8')) as { email: string; password: string; secret: string };
-const code = totp(admin.secret);
+const code = await freshTotp(admin.secret);
 const adminLogin = await call('/admin/auth/login', { method: 'POST', body: { email: admin.email, password: admin.password, code }, headers: { 'X-Client-Type': 'native', 'X-Forwarded-For': '203.0.113.77' } });
 marks['super-admin password'] = admin.password;
 marks['super-admin TOTP secret'] = admin.secret;
@@ -85,7 +85,7 @@ await call('/auth/login', { method: 'POST', body: { identifier: email, password:
 const web = await call('/auth/login', { method: 'POST', body: { identifier: email, password: PW }, headers: { 'X-Forwarded-For': '203.0.113.79' } });
 const cookie = /erp_rt=([^;]+)/.exec(web.setCookie)?.[1] ?? '';
 marks['refresh cookie'] = decodeURIComponent(cookie);
-await call('/auth/refresh', { method: 'POST', headers: { Cookie: `erp_rt=${cookie}` } });
+await call('/auth/refresh', { method: 'POST', body: {}, headers: { Cookie: `erp_rt=${cookie}` } });
 await call('/auth/refresh', { method: 'POST', body: { refreshToken: reg.json['refreshToken'] }, headers: { 'X-Client-Type': 'native' } });
 
 // An invited user with a temporary password, and one with a link.

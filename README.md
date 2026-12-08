@@ -163,7 +163,7 @@ pnpm --filter @erp/api db:studio           # browse the dev database
 
 Integration tests reset the **test** database (`DATABASE_URL_TEST`, port 5433) at the start of each run. They never touch the dev database.
 
-`docker compose -f infra/docker-compose.yml up --build` also builds and runs the API and web containers.
+`docker compose -f infra/docker-compose.yml up --build` also builds and runs the API and web containers. The API container runs in production mode, so give it a secret of your own (`JWT_ACCESS_SECRET=$(openssl rand -base64 48) docker compose ...`) and use Chrome or Firefox: its refresh cookie is `Secure`. In production mode the API refuses to start with `COOKIE_SECURE` off or with a secret copied from an env example file.
 
 ### Moving local data from 16 to 18
 

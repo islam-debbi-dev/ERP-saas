@@ -683,9 +683,26 @@ repository that failed before the fix, then parts A and B run again on the same 
 | B-3 | A non-owner cannot invite, edit, promote, deactivate, reactivate, change the permissions of or reset the password of a user of his own role, or of one who holds (or would hold) a permission he lacks: `403 ACCESS_ABOVE_GRANTER`. | `users.int-spec.ts`, "a delegated USERS_MANAGE…" |
 | B-4, 01-#2 | Amounts are at most 9 999 999 999,99 and quantities 99 999 999,999 in every shared schema; the filter answers 400 for PostgreSQL 22003 / 22P05; a body with a lone surrogate is refused before any schema; `normalizeDecimal` no longer throws after a failed refine. | `hostile-input.int-spec.ts`, `schemas/common.test.ts` |
 | 01-#4 | `TRUST_PROXY` (proxies in front of the API): unset means 1 on Vercel, 0 elsewhere, where `X-Forwarded-For` is ignored. The VPS compose sets 1. | `forwarded-for.int-spec.ts` |
+| B-15 | The assistant looks a tool up among its own names only (`Object.hasOwn`), so `constructor` and the like answer `INVALID_INPUT`. | `assistant-tools.service.spec.ts` |
+| A-2 | Paying a payroll run with nothing left answers `409 PAYROLL_ALREADY_PAID`; a replay of the first payment still gets its answer. | `payroll.int-spec.ts` |
+| A-3 | A trigger makes `payment_allocations` append-only (migration `20261208090000`). | `payments.int-spec.ts` |
+| B-9 | The tokens of `/s/…` and invitation links are removed from the URL, parameters and headers of the request log. | `log-privacy.int-spec.ts` |
+| B-13 | A shared PDF is `private, no-store`; only its creator, a manager or the owner revokes a link; `/s/:token` is limited to 20 openings a minute per address. | `printing.int-spec.ts` |
+| B-10 | A super-admin TOTP code is accepted once: the last step used is stored in the transaction that opens the session. | `admin.int-spec.ts` |
+| B-11 | `/auth/refresh` refuses a foreign `Origin` (403) and anything but JSON (415); the deploy smoke test checks that the site's own origin is accepted. | `auth.int-spec.ts` |
+| B-12 | In production mode the API refuses to start with an example secret or a cookie that is not `Secure`. | `app-config.spec.ts` |
+| B-8 | The login lock is per account and address and answers like a wrong password; the per-identifier limiter key is gone. | `users.int-spec.ts`, `login-limiter.spec.ts` |
+| B-5 | `GET /audit-logs` and its facets show a limited user the lines of their own dépôts and the company-wide lines (`audit/audit-reach.ts`). | `depot-reach.int-spec.ts` |
+| B-6 | "Voir les statistiques" opens no client statement, unpaid document, supplier payment or user list. | `depot-reach.int-spec.ts` |
+| B-14 | A stock card line of a sale the user may not open carries no sale id and no number. | `depot-reach.int-spec.ts` |
+| B-7 | Purchase amounts need `VIEW_COST_AND_MARGIN` (or `PURCHASES_CREATE` on a draft), supplier balances need `SUPPLIERS_ACCOUNT`, in the API and on the screens. | `purchase-costs.int-spec.ts`, `purchase-costs.test.tsx` |
+| 01-#1 | `createdAt` of the nine tables of a sale is set by the database, so the rows of one operation share it; audit and cash rows get ordered ids (uuid v7). | `distribution.int-spec.ts` |
 
 `pnpm lint && pnpm typecheck && pnpm test` on Node 22 before each commit; at the end: shared
 552, web 59, API 901 tests in 69 suites, all green.
+
+The rows from B-15 down are **batch 2** (branch `fix/audit-02-batch-2`, 2026-12-08). Its last
+full runs: shared 887 and web 346 tests green, API 1 701 tests in 128 suites green.
 
 ## 24. Parts A and B, run again
 
@@ -727,6 +744,67 @@ the last run. The error event is proven clean on a real 500; the span shapes are
 `sentry-privacy.test.ts` (copied from the envelopes of the audit) and the SDK no longer reads
 the body at all.
 
+### Batch 2, run again
+
+2026-12-08, `fix/audit-02-batch-2`, a fresh `erp_audit02`. "Before" is the After column above.
+
+| Suite | Before | After | What is left |
+|---|---|---|---|
+| Business scenario | 88 / 89 | **89 / 89** | |
+| Attack suite | 45 pass, 1 fail | **46 pass, 0 fail** | 01-#3 and 01-#5 are still there; their checks pass by showing the behaviour |
+| Concurrency | 14 / 14 | 14 / 14 | |
+| Database invariants | 68 / 70 | **70 / 70** | |
+| Reconcile | no difference | no difference | |
+| Web | 12 / 12 | **not run** | see below |
+| B1 Isolation | 28 / 28 | 28 / 28 | |
+| B2 Permissions | 10 pass, 2 fail | **14 pass, 0 fail** | two more checks: the roles added since (chef de zone, prévendeur) |
+| B2 Scopes | 24 pass, 5 fail | **29 pass, 0 fail** | |
+| B3 Auth | 21 pass, 6 fail | **26 pass, 1 fail** | signup still says `EMAIL_ALREADY_USED` (kept, section 25) |
+| B4 Input | 8 pass, 0 fail | 8 pass, 0 fail | |
+| B5 Files | 15 pass, 2 fail | **17 pass, 0 fail** | |
+| B6 Assistant | 17 pass, 1 fail | **18 pass, 0 fail** | |
+| B7 Secrets | 6 pass, 1 fail | **7 pass, 0 fail** | |
+| Invariants after B | 68 / 70 | **70 / 70** | |
+| Reconcile after B | no difference | no difference | |
+
+The zip bomb is still refused (`400 IMPORT_TOO_MANY_ROWS` after 0.2 s, peak 316 MB, API alive).
+
+**Web suite not run.** The machine was short of memory and the local web build was older than
+the B-7 screens. The web server of that build was used only for the `/s/<token>` check of B5,
+a route this batch did not change.
+
+**`pnpm audit --prod`** now reports 12 advisories, one of them high: `unzipper` <= 0.12.3 under
+`exceljs` (GHSA-2756-j7rr-9464, a file written outside the target folder when extracting a
+zip). This batch changed no dependency. exceljs uses `unzipper` in its streaming reader only,
+which the API does not call, and nothing here extracts a zip to disk.
+
+**Isolation coverage** grew with the product: 197 routes with an id, none left uncovered, 111 of
+them by brute force only (the recorded chains do not call the routes added since part B).
+
+Changes to the suites in this batch:
+
+- `attacks.ts`: "five wrong passwords lock the account" expected `ACCOUNT_LOCKED`; it now
+  requires six identical `INVALID_CREDENTIALS`, the sixth with the right password (B-8).
+- `attacks.ts`: the `createdAt` check sold through a draft and its validation, which are two
+  operations. It now sells in one transaction (`/sales/quick`), requires rows from all five
+  tables and one timestamp, so it fails if 01-#1 comes back.
+- `auth.ts`: "refuses to start with the example secret" looked at the secret of
+  `apps/api/.env`. It now starts a second API with the example secret, in production mode, and
+  requires it to stop and name the variable.
+- `auth.ts` signs its test tokens with the secret `b-env.sh` now gives the audited API.
+- `scopes.ts`: in the journal, the id of the dépôt principal is no longer counted when it
+  comes from a transfer to or from the user's own dépôt, or from a "dépôt access changed" line
+  (section 25). Every other marker is still searched in the whole answer.
+- `fixture.ts` grants the mobile module on an audit database: since phase 39 a seller cannot
+  log in as a native client without it, and the attack suite stopped there.
+- The super-admin helpers use a code not used before (B-10, `lib/totp.ts`); `secrets.ts` sends
+  the web refresh a JSON body (B-11).
+- `map-stack.sh` and `web-stack.sh` use a `Secure` cookie and a made-up secret (B-12).
+- After recreating the audit database, delete `e2e/.auth/audit02-admin.json`: it holds the
+  super-admin of the dropped one.
+- Part B: source `e2e/audit-02/b-env.sh` before starting the API, and start the web on :3005
+  (`files.ts` needs it). This replaces the last sentence of section 12 about the zip bomb.
+
 ## 25. Decisions
 
 - **The three sales at 0 DA with no ledger line are correct.** `docs/domain.md`: the client
@@ -763,7 +841,58 @@ the body at all.
   delivery leaves from the order's dépôt, else the livreur's truck, "never the seller's truck"
   (`orders.service.ts`), a different rule that the scenario finds correct. Not changed.
 
+Batch 2:
+
+- **B-8.** The lock is kept in memory, per account and address, for 15 minutes. Nothing caps
+  the guesses on one account across many addresses: that is the price of not letting a stranger
+  lock a user out. The locks are lost on a restart. Signup keeps `EMAIL_ALREADY_USED`, since
+  there is no email verification.
+- **B-6, 404 or 403.** A user who works in no dépôt gets `404 NOT_FOUND` on one object (a
+  statement, the unpaid documents, a user, a supplier payment, a relevé share link) and
+  `403 FORBIDDEN` on the lists (`/users`, `/supplier-payments`). Automatic versement
+  allocation is unchanged.
+- **B-7, drafts.** On a draft BR, `PURCHASES_CREATE` is enough to see the amounts, so the
+  author sees what they typed. Without the right, the BR PDF prints quantities only. Left to
+  OWNER and MANAGER even without `VIEW_COST_AND_MARGIN`: `/reports/purchases`, import files,
+  the before and after of the journal, supplier aging.
+- **B-5, which dépôt a journal line belongs to.** Documents, stock, cash, pay and attendance
+  lines follow the dépôt of their row (a transfer, either end); a row with no dépôt counts as
+  the dépôt principal's (a cash account then needs `TREASURY_VIEW`; rent contracts and payroll
+  runs follow their own dépôt only). Master data, `User` and `Session` lines are company-wide.
+  So a "dépôt access changed" line shows a limited manager the ids of other dépôts: to be
+  confirmed by the owner. A new dépôt-bound entity needs its branch in `audit-reach.ts`.
+- **B-11.** A refresh with no body and no content type is refused too (415): neither the web
+  nor the mobile app sends that.
+- **A-2** reuses `PAYROLL_ALREADY_PAID`.
+- **01-#1, scope.** The tables written by a sale. `audit_logs` and `cash_movements` get uuid
+  v7 ids to keep write order. Old rows keep their times, so the invariant would still fail on
+  sales written before the migration. Returns, purchases and the supplier ledger are unchanged.
+
 ## 26. Still open
 
-A-2, A-3, 01-#1, 01-#3, 01-#5 and B-5 to B-15, as described above. If a Sentry DSN was ever
-live in production, its project may hold request bodies from before this fix (B-2): purge it.
+Findings of parts A and B:
+
+- **01-#3** (medium). B-8 did not close it: the window per address still counts successful
+  logins. The attack suite still gets 429 for a second account after ten good logins.
+- **01-#5** (low). A refresh token replayed inside the grace window is still accepted silently.
+- **B-8, signup.** `EMAIL_ALREADY_USED` still tells that an account exists (section 25).
+
+Parked by batch 2:
+
+- The super-admin login keeps its account-wide lock and `423`: a stranger can still lock the
+  super-admin out. It needs the fix of B-8, plus the TOTP failures.
+- `/admin/auth/refresh` has no `Origin` or content type guard (the guard of B-11 fits).
+- A user with OPERATE on one dépôt still reads the supplier payments of every dépôt.
+- A user who works nowhere can still open `/users/sellers`, `/users/team`, the supplier ledger
+  and statement and the client packaging PDF, if the role allows (not tested); the journal
+  still shows them the company-wide lines, `User` and `Session` included.
+- Automatic versement allocation can settle a document of a dépôt the user cannot list.
+- The speed of the journal query for a limited user was not measured on a big journal.
+- A seller still sees the buttons "Nouveau bon de réception", "Annuler le bon" and "Retour
+  fournisseur" (the API refuses them).
+- At 360 px in Arabic the BR status badge is cut, for the owner too. In the phone checks
+  `/stock/vehicules/[id]` times out and the assistant input is too wide (fr, 360 px); neither
+  screen was changed, and neither was checked on the older code.
+
+If a Sentry DSN was ever live in production, its project may hold request bodies from before
+the fix of batch 1 (B-2): purge it.

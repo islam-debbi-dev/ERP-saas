@@ -3,7 +3,7 @@
 import { ArrowLeft, Ban, Banknote, FileText, Loader2 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { money, type SupplierDto, type SupplierPaymentDto } from '@erp/shared';
+import { money, Permission, type SupplierDto, type SupplierPaymentDto } from '@erp/shared';
 import { Amount } from '@/components/shared/amount';
 import { EmptyState } from '@/components/shared/empty-state';
 import { PageHeader } from '@/components/shared/page-header';
@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCanManageCredit } from '@/lib/clients';
+import { usePermission } from '@/lib/auth';
 import { useSupplier, useSupplierLedger, useSupplierPayments } from '@/lib/credit';
 import { todayInAlgiers } from '@/lib/purchases';
 import { useErrorMessage } from '@/lib/use-error-message';
@@ -27,7 +27,9 @@ import { CancelSupplierPaymentDialog, SupplierPaymentDialog } from './supplier-p
 export function SupplierDetail({ supplierId }: { supplierId: string }) {
   const t = useTranslations('supplierAccount');
   const errorMessage = useErrorMessage();
-  const canManage = useCanManageCredit();
+  // As the API: the account is read with SUPPLIERS_ACCOUNT, a règlement needs SUPPLIERS_PAY.
+  const canSeeAccount = usePermission(Permission.SUPPLIERS_ACCOUNT);
+  const canPay = usePermission(Permission.SUPPLIERS_PAY);
   const supplier = useSupplier(supplierId);
   const [paying, setPaying] = useState(false);
 
@@ -56,7 +58,7 @@ export function SupplierDetail({ supplierId }: { supplierId: string }) {
           },
         ]}
         actions={
-          canManage && (live || !s) ? (
+          canPay && (live || !s) ? (
             <Button disabled={!live} onClick={() => setPaying(true)}>
               <Banknote aria-hidden />
               {t('newPayment')}
@@ -64,7 +66,7 @@ export function SupplierDetail({ supplierId }: { supplierId: string }) {
           ) : null
         }
       />
-      {!canManage ? (
+      {!canSeeAccount ? (
         <Alert role="status">
           <AlertDescription>{t('managersOnly')}</AlertDescription>
         </Alert>

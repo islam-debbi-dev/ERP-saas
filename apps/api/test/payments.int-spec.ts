@@ -19,6 +19,7 @@ import {
   createTestApp,
   registerTenant,
   type RegisteredTenant,
+  tamper,
   type TenantCatalog,
   type TestApp,
   uniqueEmail,
@@ -189,6 +190,26 @@ describe('versements', () => {
       }),
     );
     expect(allocated._sum.amount?.toString()).toBe('5474');
+  });
+
+  it('an allocation row cannot be rewritten or removed, even by raw SQL (audit-02 A-3)', async () => {
+    const c = await client();
+    await sell(c.id, '1');
+    const p = (await pay(a, { clientId: c.id, amount: '100' }).expect(201)).body as PaymentDto;
+    const where = { where: { paymentId: p.id }, select: { id: true, amount: true } };
+    const row = await asTenant(a.tenantId, () =>
+      t.prisma.db.paymentAllocation.findFirstOrThrow(where),
+    );
+    await expect(
+      tamper(t)`UPDATE payment_allocations SET amount = 1 WHERE id = ${row.id}::uuid`,
+    ).rejects.toThrow(/append-only/);
+    await expect(
+      tamper(t)`DELETE FROM payment_allocations WHERE id = ${row.id}::uuid`,
+    ).rejects.toThrow(/append-only/);
+    const after = await asTenant(a.tenantId, () =>
+      t.prisma.db.paymentAllocation.findFirstOrThrow(where),
+    );
+    expect(after.amount.toString()).toBe('100');
   });
 
   it('manual allocation must name this client documents and stay within what is left', async () => {

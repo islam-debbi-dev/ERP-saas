@@ -15,13 +15,15 @@ export function SupplierBalance({
   showHint = true,
   currency = 'DZD',
 }: {
-  value: string;
+  /** Null when the API hid it: nothing is shown. */
+  value: string | null;
   className?: string;
   showHint?: boolean;
   /** Phase 22: a foreign supplier's balance in its own currency. */
   currency?: string;
 }) {
   const t = useTranslations('supplierAccount');
+  if (value === null) return null;
   const amount = money(value);
   const tone = amount.gt(0) ? 'owed' : amount.lt(0) ? 'credit' : 'zero';
   return (

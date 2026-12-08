@@ -527,6 +527,7 @@ export class ClientsService {
     query: StatementQuery,
     user?: CurrentUserInfo,
   ): Promise<ClientStatementDto> {
+    if (user) await this.scope.assertOperates(user);
     const scope = user ? await this.scope.of(user) : null;
     const client = await this.prisma.db.client.findFirst({
       where: { id, ...(scope ? this.scope.clientWhere(scope) : {}) },

@@ -8,6 +8,7 @@ describe('stripLinkTokens', () => {
     [`http://localhost:3003/s/${TOKEN}`, 'http://localhost:3003/s/[token]'],
     [`/auth/invitations/${TOKEN}/accept`, '/auth/invitations/[token]/accept'],
     [`GET /auth/invitations/${TOKEN}`, 'GET /auth/invitations/[token]'],
+    [`/Auth/Invitations/${TOKEN}`, '/Auth/Invitations/[token]'],
     [
       `https://app.example.dz/invitation/${TOKEN}?lang=ar`,
       'https://app.example.dz/invitation/[token]?lang=ar',

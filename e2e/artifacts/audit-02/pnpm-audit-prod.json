@@ -186,30 +186,6 @@
       "github_advisory_id": "GHSA-333x-w4r6-6crp",
       "url": "https://github.com/advisories/GHSA-333x-w4r6-6crp"
     },
-    "1244013": {
-      "findings": [
-        {
-          "version": "13.0.6",
-          "paths": [
-            "apps__api>@sentry/nestjs>@sentry/node>@sentry/bundler-plugins>glob",
-            "apps__web>@sentry/nextjs>@sentry/bundler-plugins>glob",
-            "apps__web>@sentry/nextjs>@sentry/node>@sentry/bundler-plugins>glob"
-          ],
-          "dev": false,
-          "optional": false,
-          "bundled": false
-        }
-      ],
-      "id": 1244013,
-      "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal",
-      "module_name": "glob",
-      "vulnerable_versions": ">=9.0.0 <=14.0.1",
-      "patched_versions": ">=14.0.2",
-      "severity": "moderate",
-      "cwe": "CWE-400",
-      "github_advisory_id": "GHSA-3g3m-2fjr-6pw4",
-      "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4"
-    },
     "1244623": {
       "findings": [
         {
@@ -233,19 +209,173 @@
       "cwe": "CWE-405",
       "github_advisory_id": "GHSA-g3hv-75wg-m249",
       "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249"
+    },
+    "1250742": {
+      "findings": [
+        {
+          "version": "13.0.6",
+          "paths": [
+            "apps__api>@sentry/nestjs>@sentry/node>@sentry/bundler-plugins>glob",
+            "apps__web>@sentry/nextjs>@sentry/bundler-plugins>glob",
+            "apps__web>@sentry/nextjs>@sentry/node>@sentry/bundler-plugins>glob"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1250742,
+      "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal",
+      "module_name": "glob",
+      "vulnerable_versions": ">=9.0.0 <13.0.7",
+      "patched_versions": ">=14.0.0",
+      "severity": "moderate",
+      "cwe": "CWE-400",
+      "github_advisory_id": "GHSA-3g3m-2fjr-6pw4",
+      "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4"
+    },
+    "1250818": {
+      "findings": [
+        {
+          "version": "13.0.6",
+          "paths": [
+            "apps__api>@sentry/nestjs>@sentry/node>@sentry/bundler-plugins>glob",
+            "apps__web>@sentry/nextjs>@sentry/bundler-plugins>glob",
+            "apps__web>@sentry/nextjs>@sentry/node>@sentry/bundler-plugins>glob"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1250818,
+      "title": "Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern`",
+      "module_name": "glob",
+      "vulnerable_versions": ">=13.0.5 <=14.0.5",
+      "patched_versions": ">=14.0.6",
+      "severity": "moderate",
+      "cwe": "CWE-400, CWE-405, CWE-770",
+      "github_advisory_id": "GHSA-qxr8-q827-836c",
+      "url": "https://github.com/advisories/GHSA-qxr8-q827-836c"
+    },
+    "1251034": {
+      "findings": [
+        {
+          "version": "10.2.6",
+          "paths": [
+            "apps__api>@sentry/nestjs>@sentry/node>@sentry/bundler-plugins>glob>minimatch",
+            "apps__web>@sentry/nextjs>@sentry/bundler-plugins>glob>minimatch",
+            "apps__web>@sentry/nextjs>@sentry/node>@sentry/bundler-plugins>glob>minimatch"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251034,
+      "title": "minimatch: minimatch.escape() output matches more or less than the literal input",
+      "module_name": "minimatch",
+      "vulnerable_versions": ">=7.4.0 <=11.0.7",
+      "patched_versions": ">=11.0.8",
+      "severity": "moderate",
+      "cwe": "CWE-116",
+      "github_advisory_id": "GHSA-c859-jr93-m5j4",
+      "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4"
+    },
+    "1251040": {
+      "findings": [
+        {
+          "version": "5.51.2",
+          "paths": [
+            "apps__api>@sentry/nestjs>@sentry/node>@sentry/bundler-plugins>webpack>terser-webpack-plugin>terser",
+            "apps__web>@sentry/nextjs>@sentry/bundler-plugins>webpack>terser-webpack-plugin>terser",
+            "apps__web>@sentry/nextjs>@sentry/cloudflare>vite>terser",
+            "apps__web>@sentry/nextjs>@sentry/node>@sentry/bundler-plugins>webpack>terser-webpack-plugin>terser"
+          ],
+          "dev": false,
+          "optional": true,
+          "bundled": false
+        }
+      ],
+      "id": 1251040,
+      "title": "Terser: Input sourcemap sourcesContent leaks, revealing input source code",
+      "module_name": "terser",
+      "vulnerable_versions": ">=5.0.0 <5.51.3",
+      "patched_versions": ">=5.51.3",
+      "severity": "moderate",
+      "cwe": "CWE-540",
+      "github_advisory_id": "GHSA-6jpm-p5cq-9q44",
+      "url": "https://github.com/advisories/GHSA-6jpm-p5cq-9q44"
+    },
+    "1251594": {
+      "findings": [
+        {
+          "version": "13.0.6",
+          "paths": [
+            "apps__api>@sentry/nestjs>@sentry/node>@sentry/bundler-plugins>glob",
+            "apps__web>@sentry/nextjs>@sentry/bundler-plugins>glob",
+            "apps__web>@sentry/nextjs>@sentry/node>@sentry/bundler-plugins>glob"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        },
+        {
+          "version": "7.2.3",
+          "paths": [
+            "apps__api>exceljs>archiver>archiver-utils>glob",
+            "apps__api>exceljs>archiver>zip-stream>archiver-utils>glob",
+            "apps__api>exceljs>unzipper>fstream>rimraf>glob"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251594,
+      "title": "Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces",
+      "module_name": "glob",
+      "vulnerable_versions": "<=14.0.5",
+      "patched_versions": ">=14.0.6",
+      "severity": "moderate",
+      "cwe": "CWE-20, CWE-693",
+      "github_advisory_id": "GHSA-c6wh-w8c3-cv3g",
+      "url": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g"
+    },
+    "1252168": {
+      "findings": [
+        {
+          "version": "0.10.14",
+          "paths": [
+            "apps__api>exceljs>unzipper"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1252168,
+      "title": "unzipper: Zip Slip Arbitrary File Write via Sibling-Prefix Path Validation Bypass",
+      "module_name": "unzipper",
+      "vulnerable_versions": "<=0.12.3",
+      "patched_versions": ">=0.12.4",
+      "severity": "high",
+      "cwe": "CWE-22",
+      "github_advisory_id": "GHSA-2756-j7rr-9464",
+      "url": "https://github.com/advisories/GHSA-2756-j7rr-9464"
     }
   },
   "metadata": {
     "vulnerabilities": {
       "info": 0,
       "low": 2,
-      "moderate": 5,
-      "high": 0,
+      "moderate": 9,
+      "high": 1,
       "critical": 0
     },
-    "dependencies": 769,
+    "dependencies": 788,
     "devDependencies": 0,
-    "optionalDependencies": 254,
-    "totalDependencies": 1023
+    "optionalDependencies": 255,
+    "totalDependencies": 1043
   }
 }

@@ -67,10 +67,10 @@ export class AssistantToolsService {
 
   /** Never throws: whatever goes wrong becomes a result the model can explain. */
   async run(name: string, input: unknown, user: CurrentUserInfo): Promise<ToolOutcome> {
-    const tool = ASSISTANT_TOOLS[name as AssistantToolName] as
-      (typeof ASSISTANT_TOOLS)[AssistantToolName] | undefined;
-    const parsed = tool?.input.safeParse(input);
-    if (!parsed?.success) return failure('INVALID_INPUT');
+    // The name comes from the model: `constructor` or `__proto__` must not reach the prototype.
+    if (!Object.hasOwn(ASSISTANT_TOOLS, name)) return failure('INVALID_INPUT');
+    const parsed = ASSISTANT_TOOLS[name as AssistantToolName].input.safeParse(input);
+    if (!parsed.success) return failure('INVALID_INPUT');
     try {
       return await this.dispatch(name as AssistantToolName, parsed.data, user);
     } catch (err) {

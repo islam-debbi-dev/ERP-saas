@@ -14,7 +14,7 @@ import { ARTIFACTS, DB } from './config.ts';
 import { query } from './db.ts';
 import { assert } from './harness.ts';
 import { call, idemKey, register, request, type ApiResponse, type Session } from './http.ts';
-import { totp } from './totp.ts';
+import { freshTotp } from './totp.ts';
 
 export const PASSWORD = 'Audit1234!';
 export const OUT = `${ARTIFACTS}audit-02/`;
@@ -177,7 +177,7 @@ export async function adminToken(): Promise<string> {
   const a = adminCreds();
   const res = await call<{ accessToken: string }>('/admin/auth/login', {
     method: 'POST',
-    body: { email: a.email, password: a.password, code: totp(a.secret) },
+    body: { email: a.email, password: a.password, code: await freshTotp(a.secret) },
   });
   adminTok = res.body.accessToken;
   return adminTok;

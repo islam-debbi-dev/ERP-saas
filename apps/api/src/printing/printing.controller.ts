@@ -9,8 +9,10 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Res,
   StreamableFile,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import {
   type CreateShareLinkInput,
   createShareLinkSchema,
@@ -25,6 +27,7 @@ import {
   statementPdfQuerySchema,
   supplierStatementQuerySchema,
 } from '@erp/shared';
+import type { Response } from 'express';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, Public, RequirePermission, Roles } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -161,7 +164,14 @@ export class PublicShareController {
 
   @Get(':token')
   @Public()
-  async open(@Param('token') token: string): Promise<StreamableFile> {
+  // No login and a PDF to render each time: 20 openings a minute per address.
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async open(
+    @Param('token') token: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    // A client's balance: no proxy or browser keeps it. Set first, so a refusal has it too.
+    res.setHeader('Cache-Control', 'private, no-store');
     return pdf(this.renderer, await this.links.open(token));
   }
 }

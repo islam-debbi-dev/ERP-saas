@@ -12,7 +12,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { buildFixture } from '../api/fixture.ts';
 import { call } from '../lib/http.ts';
-import { totp } from '../lib/totp.ts';
+import { freshTotp } from '../lib/totp.ts';
 
 const WEB = process.env['WEB'] ?? 'http://localhost:3005';
 const PASSWORD = 'Audit1234!';
@@ -74,7 +74,7 @@ async function grantFeature(
 ): Promise<void> {
   const login = await call<{ accessToken: string }>('/admin/auth/login', {
     method: 'POST',
-    body: { email: admin.email, password: admin.password, code: totp(admin.secret) },
+    body: { email: admin.email, password: admin.password, code: await freshTotp(admin.secret) },
   });
   await call(`/admin/tenants/${tenantId}/subscription`, {
     method: 'PATCH',

@@ -1,3 +1,4 @@
+import { SalesForceModule } from '../sales-force/sales-force.module';
 import { Module } from '@nestjs/common';
 import { ImportFilesModule } from '../import-files/import-files.module';
 import { StockModule } from '../stock/stock.module';
@@ -26,6 +27,7 @@ import { ShareLinksService } from './share-links.service';
  */
 @Module({
   imports: [
+    SalesForceModule,
     TenantsModule,
     SalesModule,
     PurchasesModule,

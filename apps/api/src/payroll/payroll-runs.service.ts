@@ -483,6 +483,13 @@ export class PayrollRunsService {
         slips
           .filter((s) => remaining.get(s.employeeId)!.gt(0))
           .map((s) => ({ employeeId: s.employeeId, amount: undefined }));
+      // A replay is answered before this; a new request with nothing left must not look paid.
+      if (wanted.length === 0) {
+        throw new AppException(
+          ErrorCode.PAYROLL_ALREADY_PAID,
+          'Nothing is left to pay on this run',
+        );
+      }
       const ids = wanted.map((w) => w.employeeId);
       if (new Set(ids).size !== ids.length) {
         throw new AppException(ErrorCode.VALIDATION_FAILED, 'An employee appears twice', {

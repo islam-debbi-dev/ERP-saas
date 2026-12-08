@@ -9,139 +9,139 @@
   "results": [
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 9,
+      "durationMs": 7,
       "name": "a draft sale cannot take another company's client",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 11,
+      "durationMs": 9,
       "name": "a draft sale cannot take another company's product",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 6,
+      "durationMs": 7,
       "name": "a draft sale cannot take another company's dépôt",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 18,
+      "durationMs": 16,
       "name": "a facture cannot group another company's BL with one's own",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 18,
+      "durationMs": 13,
       "name": "a return cannot name another company's sale line",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 10,
+      "durationMs": 8,
       "name": "a draft BR cannot take another company's supplier",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 11,
+      "durationMs": 7,
       "name": "a draft BR cannot take another company's product",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 10,
+      "durationMs": 7,
       "name": "a draft BR cannot join another company's import dossier",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 21,
+      "durationMs": 13,
       "name": "a règlement cannot leave from another company's caisse",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 20,
+      "durationMs": 13,
       "name": "an import cost cannot name another company's supplier",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 9,
+      "durationMs": 7,
       "name": "another company's BR cannot be attached to one's dossier",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 12,
+      "durationMs": 9,
       "name": "a brand cannot point at another company's supplier",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 15,
+      "durationMs": 9,
       "name": "an inventory cannot count another company's product",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 12,
+      "durationMs": 10,
       "name": "a dépôt cannot be limited to another company's brand",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 11,
+      "durationMs": 8,
       "name": "a dépôt cannot be limited to another company's category",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 13,
+      "durationMs": 9,
       "name": "a user cannot be given access to another company's dépôt",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 12,
+      "durationMs": 13,
       "name": "an order cannot be given to another company's livreur",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 16,
+      "durationMs": 21,
       "name": "a delivery cannot name another company's order line",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 14,
+      "durationMs": 20,
       "name": "a dépense cannot leave from another company's caisse",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 17,
+      "durationMs": 13,
       "name": "a payroll draft cannot take a line for another company's employee",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 28,
+      "durationMs": 20,
       "name": "an avance cannot leave from another company's caisse",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 31,
+      "durationMs": 21,
       "name": "salaries cannot be paid from another company's caisse",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: a foreign key in the body of a fresh draft",
-      "durationMs": 29,
+      "durationMs": 18,
       "name": "a salary payment cannot name another company's employee",
       "status": "PASS"
     },
@@ -172,31 +172,31 @@
     {
       "area": "B1. Tenant isolation: verdict",
       "durationMs": 0,
-      "name": "foreign keys between tenant tables checked: 150",
+      "name": "foreign keys between tenant tables checked: 187",
       "status": "INFO"
     },
     {
       "area": "B1. Tenant isolation: verdict",
-      "durationMs": 75,
+      "durationMs": 62,
       "name": "no foreign key of the database joins two tenants",
       "status": "PASS"
     },
     {
       "area": "B1. Tenant isolation: verdict",
       "durationMs": 0,
-      "name": "replay: 187 probes on 128 routes ({\"refused\":153,\"state-first\":18,\"empty\":16}); 0 recorded requests not aligned",
+      "name": "replay: 187 probes on 128 routes ({\"refused\":152,\"state-first\":19,\"empty\":16}); 0 recorded requests not aligned",
       "status": "INFO"
     },
     {
       "area": "B1. Tenant isolation: verdict",
       "durationMs": 0,
-      "name": "brute force: 7480 probes on 88 routes ({\"refused\":4675,\"state-first\":2720,\"empty\":85})",
+      "name": "brute force: 9546 probes on 111 routes ({\"refused\":5934,\"state-first\":3526,\"empty\":86})",
       "status": "INFO"
     },
     {
       "area": "B1. Tenant isolation: verdict",
       "durationMs": 0,
-      "name": "routes with an id in the path: 174; replayed with a valid body: 86; brute force only: 88; not covered: 0 ",
+      "name": "routes with an id in the path: 197; replayed with a valid body: 86; brute force only: 111; not covered: 0 ",
       "status": "INFO"
     }
   ]

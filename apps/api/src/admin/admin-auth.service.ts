@@ -2,9 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { type AdminAuthResponse, type AdminLoginInput, ErrorCode } from '@erp/shared';
-import { LOCK_MINUTES, MAX_FAILED_LOGINS } from '../auth/auth.service';
 import type { ClientMeta } from '../auth/auth.types';
-import { LoginLimiter } from '../auth/login-limiter';
+import { LOCK_MINUTES, LoginLimiter, MAX_FAILED_LOGINS } from '../auth/login-limiter';
 import { TokenService } from '../auth/token.service';
 import { AppException } from '../common/app-exception';
 import { APP_CONFIG, type AppConfig } from '../config/app-config';
@@ -61,16 +60,32 @@ export class AdminAuthService {
       await this.recordFailure(admin, 'password', meta);
       throw new AppException(ErrorCode.INVALID_CREDENTIALS, 'Invalid email or password');
     }
-    if (!verifyTotp(admin.totpSecret, input.code, now)) {
+    const step = verifyTotp(admin.totpSecret, input.code, now);
+    const tokens = step === null ? null : await this.openSession(admin, step, now, meta);
+    if (!tokens) {
       await this.recordFailure(admin, 'totp', meta);
       throw new AppException(ErrorCode.ADMIN_TOTP_INVALID, 'Wrong or expired code');
     }
+    return tokens;
+  }
 
+  /**
+   * Opens the session and burns the code's step in one transaction. Null when that step or a
+   * later one was already used: a code works once (audit 02, B-10). The conditional update
+   * locks the row, so of two requests with one code only one gets through.
+   */
+  private openSession(
+    admin: PlatformAdmin,
+    step: number,
+    now: Date,
+    meta: ClientMeta,
+  ): Promise<AdminIssuedTokens | null> {
     return this.prisma.db.$transaction(async (tx) => {
-      await tx.platformAdmin.update({
-        where: { id: admin.id },
-        data: { failedLoginCount: 0, lockedUntil: null },
+      const { count } = await tx.platformAdmin.updateMany({
+        where: { id: admin.id, OR: [{ lastTotpStep: null }, { lastTotpStep: { lt: step } }] },
+        data: { lastTotpStep: step, failedLoginCount: 0, lockedUntil: null },
       });
+      if (count === 0) return null;
       const refresh = this.newRefresh();
       const session = await tx.platformAdminSession.create({
         data: {

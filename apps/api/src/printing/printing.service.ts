@@ -24,6 +24,7 @@ import { ImportFilesService } from '../import-files/import-files.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PackagingService } from '../packaging/packaging.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ScopeService } from '../sales-force/scope.service';
 import { PurchasesService } from '../purchases/purchases.service';
 import { SuppliersService } from '../purchases/suppliers.service';
 import { SalesService } from '../sales/sales.service';
@@ -73,6 +74,7 @@ export class PrintingService {
     private readonly purchases: PurchasesService,
     private readonly payments: PaymentsService,
     private readonly clients: ClientsService,
+    private readonly scope: ScopeService,
     private readonly suppliers: SuppliersService,
     private readonly transfers: StockTransfersService,
     private readonly orders: OrdersService,
@@ -128,7 +130,8 @@ export class PrintingService {
       return { ...done(landedCostDocument(file, preview, ctx(false)), file.number), format: 'A4' };
     }
     if (type === DocType.BR) {
-      const purchase = await this.purchases.get(id);
+      // As GET /purchases/:id: his dépôts only, and no price without the right to costs.
+      const purchase = await this.purchases.get(id, user);
       if (purchase.status === PurchaseStatus.DRAFT) {
         throw new AppException(
           ErrorCode.PURCHASE_NOT_VALIDATED,
@@ -157,7 +160,10 @@ export class PrintingService {
     user: CurrentUserInfo,
   ): Promise<void> {
     if (docType === ShareDocType.FACTURE) await this.sales.get(docId, user);
-    else await this.clients.get(docId, user);
+    else {
+      await this.scope.assertOperates(user);
+      await this.clients.get(docId, user);
+    }
   }
 
   async receipt(
@@ -223,7 +229,8 @@ export class PrintingService {
   ): Promise<PreparedDocument> {
     const seller = await this.tenants.getSettings();
     const fmt = format ?? seller.defaultPrintFormat;
-    const supplier = await this.suppliers.get(supplierId);
+    // The route asks SUPPLIERS_ACCOUNT.
+    const supplier = await this.suppliers.get(supplierId, true);
     const statement = await this.suppliers.statement(supplierId, query);
     return {
       html: supplierStatementDocument(statement, supplier, { seller, format: fmt }),

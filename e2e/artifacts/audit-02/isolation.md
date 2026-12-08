@@ -31,8 +31,8 @@ Total 32 · PASS 28 · FAIL 0 · BLOCKED 0
 | B1. Tenant isolation: verdict | no write with a foreign id is accepted | PASS |  |  |
 | B1. Tenant isolation: verdict | no probe answers 5xx | PASS |  |  |
 | B1. Tenant isolation: verdict | every row of world 1 is unchanged after the sweep (fingerprint of each tenant table) | PASS |  |  |
-| B1. Tenant isolation: verdict | foreign keys between tenant tables checked: 150 | INFO |  |  |
+| B1. Tenant isolation: verdict | foreign keys between tenant tables checked: 187 | INFO |  |  |
 | B1. Tenant isolation: verdict | no foreign key of the database joins two tenants | PASS |  |  |
-| B1. Tenant isolation: verdict | replay: 187 probes on 128 routes ({"refused":153,"state-first":18,"empty":16}); 0 recorded requests not aligned | INFO |  |  |
-| B1. Tenant isolation: verdict | brute force: 7480 probes on 88 routes ({"refused":4675,"state-first":2720,"empty":85}) | INFO |  |  |
-| B1. Tenant isolation: verdict | routes with an id in the path: 174; replayed with a valid body: 86; brute force only: 88; not covered: 0  | INFO |  |  |
+| B1. Tenant isolation: verdict | replay: 187 probes on 128 routes ({"refused":152,"state-first":19,"empty":16}); 0 recorded requests not aligned | INFO |  |  |
+| B1. Tenant isolation: verdict | brute force: 9546 probes on 111 routes ({"refused":5934,"state-first":3526,"empty":86}) | INFO |  |  |
+| B1. Tenant isolation: verdict | routes with an id in the path: 197; replayed with a valid body: 86; brute force only: 111; not covered: 0  | INFO |  |  |

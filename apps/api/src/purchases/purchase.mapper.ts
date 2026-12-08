@@ -1,4 +1,13 @@
-import { computeTotals, type PurchaseDto, toMoneyString, toQtyString } from '@erp/shared';
+import {
+  computeTotals,
+  Permission,
+  type PurchaseDto,
+  PurchaseStatus,
+  toMoneyString,
+  toQtyString,
+} from '@erp/shared';
+import type { CurrentUserInfo } from '../auth/auth.types';
+import { can } from '../auth/permissions';
 import { Prisma } from '../generated/prisma/client';
 
 export const purchaseInclude = {
@@ -15,8 +24,26 @@ export type PurchaseWithRelations = Prisma.PurchaseGetPayload<{ include: typeof 
 export const toIsoDate = (d: Date): string => d.toISOString().slice(0, 10);
 export const fromIsoDate = (s: string): Date => new Date(`${s}T00:00:00.000Z`);
 
-/** Supplier documents always show the supplier's TVA (see snapshotLines). */
-export function toPurchaseDto(p: PurchaseWithRelations): PurchaseDto {
+/**
+ * Who reads the costs of a BR (audit-02 B-7): VIEW_COST_AND_MARGIN, and, while it is a
+ * draft, whoever can enter it (he types those figures).
+ */
+export function showsPurchaseCost(
+  user: Pick<CurrentUserInfo, 'permissions'>,
+  status: PurchaseStatus,
+): boolean {
+  return (
+    can(user, Permission.VIEW_COST_AND_MARGIN) ||
+    (status === PurchaseStatus.DRAFT && can(user, Permission.PURCHASES_CREATE))
+  );
+}
+
+/**
+ * Supplier documents always show the supplier's TVA (see snapshotLines). Without
+ * `showCost` every amount is null; quantities, products and parties stay.
+ */
+export function toPurchaseDto(p: PurchaseWithRelations, showCost: boolean): PurchaseDto {
+  const cost = <T>(value: T): T | null => (showCost ? value : null);
   const totals = computeTotals(
     p.lines.map((l) => ({
       qty: l.qty.toString(),
@@ -34,20 +61,22 @@ export function toPurchaseDto(p: PurchaseWithRelations): PurchaseDto {
     documentDate: toIsoDate(p.documentDate),
     supplierRef: p.supplierRef,
     note: p.note,
-    totalHt: toMoneyString(p.totalHt.toString()),
-    totalTva: toMoneyString(p.totalTva.toString()),
-    totalTtc: toMoneyString(p.totalTtc.toString()),
-    tvaByRate: totals.tvaByRate.map((r) => ({
-      rate: r.rate.toFixed(2),
-      baseHt: toMoneyString(r.baseHt),
-      tva: toMoneyString(r.tva),
-    })),
-    paidAmount: toMoneyString(p.paidAmount.toString()),
+    totalHt: cost(toMoneyString(p.totalHt.toString())),
+    totalTva: cost(toMoneyString(p.totalTva.toString())),
+    totalTtc: cost(toMoneyString(p.totalTtc.toString())),
+    tvaByRate: cost(
+      totals.tvaByRate.map((r) => ({
+        rate: r.rate.toFixed(2),
+        baseHt: toMoneyString(r.baseHt),
+        tva: toMoneyString(r.tva),
+      })),
+    ),
+    paidAmount: cost(toMoneyString(p.paidAmount.toString())),
     paidMode: p.paidMode,
     paidCashAccount: p.paidCashAccount,
     currency: p.currency,
     exchangeRate: p.exchangeRate.toString(),
-    totalCurrency: p.totalCurrency ? toMoneyString(p.totalCurrency.toString()) : null,
+    totalCurrency: p.totalCurrency ? cost(toMoneyString(p.totalCurrency.toString())) : null,
     importFile: p.importFile,
     version: p.version,
     createdAt: p.createdAt.toISOString(),
@@ -65,10 +94,10 @@ export function toPurchaseDto(p: PurchaseWithRelations): PurchaseDto {
       tvaRate: l.tvaRate.toFixed(2),
       qty: toQtyString(l.qty.toString()),
       qtyBase: toQtyString(l.qtyBase.toString()),
-      unitCost: l.unitCost.toFixed(4),
-      lineHt: toMoneyString(l.lineHt.toString()),
-      unitCostCurrency: l.unitCostCurrency?.toFixed(4) ?? null,
-      landedUnitCostBase: l.landedUnitCostBase?.toFixed(4) ?? null,
+      unitCost: cost(l.unitCost.toFixed(4)),
+      lineHt: cost(toMoneyString(l.lineHt.toString())),
+      unitCostCurrency: cost(l.unitCostCurrency?.toFixed(4) ?? null),
+      landedUnitCostBase: cost(l.landedUnitCostBase?.toFixed(4) ?? null),
       returnedQtyBase: toQtyString(
         l.returnLines.reduce((sum, r) => sum.plus(r.qtyBase), new Prisma.Decimal(0)).toString(),
       ),
@@ -77,15 +106,15 @@ export function toPurchaseDto(p: PurchaseWithRelations): PurchaseDto {
       id: r.id,
       number: r.number,
       note: r.note,
-      totalHt: toMoneyString(r.totalHt.toString()),
-      totalTva: toMoneyString(r.totalTva.toString()),
-      totalTtc: toMoneyString(r.totalTtc.toString()),
+      totalHt: cost(toMoneyString(r.totalHt.toString())),
+      totalTva: cost(toMoneyString(r.totalTva.toString())),
+      totalTtc: cost(toMoneyString(r.totalTtc.toString())),
       createdAt: r.createdAt.toISOString(),
       lines: r.lines.map((rl) => ({
         purchaseLineId: rl.purchaseLineId,
         qty: toQtyString(rl.qty.toString()),
         qtyBase: toQtyString(rl.qtyBase.toString()),
-        lineHt: toMoneyString(rl.lineHt.toString()),
+        lineHt: cost(toMoneyString(rl.lineHt.toString())),
       })),
     })),
   };

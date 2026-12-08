@@ -6,14 +6,15 @@
  *   tsx api/security/auth.ts
  */
 import { createHmac } from 'node:crypto';
+import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { area, assert, check, record, writeSummary } from '../../lib/harness.ts';
 import { call, login, request } from '../../lib/http.ts';
-import { API } from '../../lib/config.ts';
+import { API, DB } from '../../lib/config.ts';
 import { assertAuditDb, company, invite, PASSWORD, uniq } from '../../lib/audit.ts';
 import { closeDb, query } from '../../lib/db.ts';
-import { totp } from '../../lib/totp.ts';
+import { freshTotp } from '../../lib/totp.ts';
 
 assertAuditDb();
 const code = (raw: string): string => /"code":"([A-Z_0-9]+)"/.exec(raw)?.[1] ?? '';
@@ -27,7 +28,8 @@ const sign = (payload: Record<string, unknown>, secret: string, alg = 'HS256'): 
 };
 const claims = (token: string): Record<string, unknown> => JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString()) as Record<string, unknown>;
 const envFile = readFileSync(fileURLToPath(new URL('../../../apps/api/.env', import.meta.url)), 'utf8');
-const SECRET = /^JWT_ACCESS_SECRET=(.*)$/m.exec(envFile)![1]!.trim();
+// The secret the audited API signs with: the one b-env.sh gives to map-stack.sh.
+const SECRET = process.env['E2E_JWT_ACCESS_SECRET'] ?? /^JWT_ACCESS_SECRET=(.*)$/m.exec(envFile)![1]!.trim();
 const EXAMPLE_SECRET = /^JWT_ACCESS_SECRET=(.*)$/m.exec(readFileSync(fileURLToPath(new URL('../../../apps/api/.env.example', import.meta.url)), 'utf8'))![1]!.trim();
 
 const c = await company('Auth');
@@ -55,10 +57,26 @@ await check('a valid signature is not enough: the role and the company come from
   assert(asOwner.status === 403, `role OWNER written in the token: HTTP ${asOwner.status}`);
   assert(cross.status === 401, `another tid written in the token: HTTP ${cross.status} ${cross.raw.slice(0, 100)}`);
 });
-await check('the API refuses to start in production with the JWT secret published in .env.example', () => {
-  // The audited API runs with NODE_ENV=production (e2e/map-stack.sh) and the developer's
-  // apps/api/.env; it is up, so if that secret is the example one, nothing refused it.
-  assert(SECRET !== EXAMPLE_SECRET, 'the API is running with NODE_ENV=production and JWT_ACCESS_SECRET equal to the value of .env.example (config/app-config.ts only checks its length)');
+await check('the API refuses to start in production with the JWT secret published in .env.example', async () => {
+  // Finding B-12, fixed: a second API (port 3014) is started with that secret, in production
+  // mode (e2e/map-stack.sh). It must stop, and say which variable is wrong.
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const child = spawn('sh', [`${root}e2e/map-stack.sh`, 'api'], {
+    env: { ...process.env, AUDIT_DB: new URL(DB).pathname.slice(1), API_PORT: '3014', E2E_JWT_ACCESS_SECRET: EXAMPLE_SECRET },
+  });
+  let out = '';
+  child.stdout.on('data', (chunk) => (out += String(chunk)));
+  child.stderr.on('data', (chunk) => (out += String(chunk)));
+  const exit = await new Promise<number | null | 'running'>((resolve) => {
+    const timer = setTimeout(() => resolve('running'), 30_000);
+    child.on('exit', (status) => {
+      clearTimeout(timer);
+      resolve(status);
+    });
+  });
+  if (exit === 'running') child.kill();
+  assert(exit !== 'running' && exit !== 0, `the API started with the example secret (${exit})`);
+  assert(out.includes('JWT_ACCESS_SECRET'), `it stopped for another reason: ${out.slice(-300)}`);
 });
 
 // =================================================================== sessions
@@ -253,7 +271,7 @@ await check('the password alone does not open the super-admin area', async () =>
   const wrong = await adminLogin({ email: admin.email, password: admin.password, code: '000000' });
   assert(noCode.status >= 400 && wrong.status === 401, `no code ${noCode.status}, wrong code ${wrong.status} ${code(wrong.raw)}`);
 });
-const codeNow = totp(admin.secret);
+const codeNow = await freshTotp(admin.secret);
 const first = await adminLogin({ email: admin.email, password: admin.password, code: codeNow });
 await check('a TOTP code cannot be used twice', async () => {
   const again = await adminLogin({ email: admin.email, password: admin.password, code: codeNow });

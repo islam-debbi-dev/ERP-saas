@@ -1,15 +1,15 @@
 {
   "totals": {
     "total": 48,
-    "passed": 45,
-    "failed": 1,
+    "passed": 46,
+    "failed": 0,
     "blocked": 0,
     "info": 2
   },
   "results": [
     {
       "area": "A. Tenant isolation",
-      "durationMs": 4,
+      "durationMs": 5,
       "name": "A cannot read B's product",
       "status": "PASS"
     },
@@ -21,194 +21,194 @@
     },
     {
       "area": "A. Tenant isolation",
-      "durationMs": 8,
+      "durationMs": 9,
       "name": "A cannot read B's sale",
       "status": "PASS"
     },
     {
       "area": "A. Tenant isolation",
-      "durationMs": 9,
+      "durationMs": 8,
       "name": "A cannot see B's documents in the lists",
       "status": "PASS"
     },
     {
       "area": "A. Tenant isolation",
-      "durationMs": 41,
+      "durationMs": 34,
       "name": "a tenantId in the body is ignored (the JWT decides)",
       "status": "PASS"
     },
     {
       "area": "A. Tenant isolation",
-      "durationMs": 13,
+      "durationMs": 9,
       "name": "the stock of a tenant is not shared",
       "status": "PASS"
     },
     {
       "area": "B. Idempotency",
-      "durationMs": 7,
+      "durationMs": 5,
       "name": "a POST that creates money needs an Idempotency-Key",
       "status": "PASS"
     },
     {
       "area": "B. Idempotency",
-      "durationMs": 81,
+      "durationMs": 79,
       "name": "the same key and the same body replay the same answer",
       "status": "PASS"
     },
     {
       "area": "B. Idempotency",
-      "durationMs": 55,
+      "durationMs": 66,
       "name": "the same key with another body is refused",
       "status": "PASS"
     },
     {
       "area": "B. Idempotency",
-      "durationMs": 75,
+      "durationMs": 67,
       "name": "a failed request does not consume a document number",
       "status": "PASS"
     },
     {
       "area": "C. Permissions (phase 11)",
-      "durationMs": 95,
+      "durationMs": 105,
       "name": "a SELLER cannot cancel a validated sale",
       "status": "PASS"
     },
     {
       "area": "C. Permissions (phase 11)",
-      "durationMs": 9,
+      "durationMs": 8,
       "name": "a SELLER cannot adjust the stock",
       "status": "PASS"
     },
     {
       "area": "C. Permissions (phase 11)",
-      "durationMs": 3,
+      "durationMs": 5,
       "name": "a MANAGER cannot invite a user (OWNER only)",
       "status": "PASS"
     },
     {
       "area": "C. Permissions (phase 11)",
-      "durationMs": 27,
+      "durationMs": 33,
       "name": "a STOREKEEPER can count but not validate an inventory",
       "status": "PASS"
     },
     {
       "area": "C. Permissions (phase 11)",
-      "durationMs": 43,
+      "durationMs": 48,
       "name": "a grant is visible at once, a revoke too",
       "status": "PASS"
     },
     {
       "area": "C. Permissions (phase 11)",
-      "durationMs": 336,
+      "durationMs": 291,
       "name": "a deactivated user is locked out and his session dies",
       "status": "PASS"
     },
     {
       "area": "C. Permissions (phase 11)",
-      "durationMs": 252,
+      "durationMs": 190,
       "name": "a temporary password blocks every route but the password change",
       "status": "PASS"
     },
     {
       "area": "C. Permissions (phase 11)",
-      "durationMs": 14,
+      "durationMs": 13,
       "name": "a SELLER cannot change the price of a line",
       "status": "PASS"
     },
     {
       "area": "C. Permissions (phase 11)",
-      "durationMs": 15,
+      "durationMs": 12,
       "name": "a SELLER does not see the costs and the margins",
       "status": "PASS"
     },
     {
       "area": "D. Money precision",
-      "durationMs": 15,
+      "durationMs": 10,
       "name": "an amount with 3 decimals is refused",
       "status": "PASS"
     },
     {
       "area": "D. Money precision",
-      "durationMs": 14,
+      "durationMs": 9,
       "name": "an amount over Decimal(14,2) is refused with a clean error",
       "status": "PASS",
       "expected": "HTTP 400 VALIDATION_FAILED (the amount does not fit in Decimal(14,2))"
     },
     {
       "area": "D. Money precision",
-      "durationMs": 329,
+      "durationMs": 240,
       "name": "the totals are exact on a non-round price",
       "status": "PASS"
     },
     {
       "area": "D. Money precision",
-      "durationMs": 4,
+      "durationMs": 6,
       "name": "a quantity with more than 3 decimals is refused",
       "status": "PASS"
     },
     {
       "area": "E. Concurrency",
-      "durationMs": 301,
+      "durationMs": 245,
       "name": "three concurrent payments do not lose an update",
       "status": "PASS"
     },
     {
       "area": "E. Concurrency",
-      "durationMs": 463,
+      "durationMs": 187,
       "name": "two concurrent sales of the last unit: BLOCK mode sells one only",
       "status": "PASS"
     },
     {
       "area": "E. Concurrency",
-      "durationMs": 250,
+      "durationMs": 220,
       "name": "two concurrent sales of the last unit: WARN mode announces the negative stock",
       "status": "PASS"
     },
     {
       "area": "F. Authentication",
-      "durationMs": 528,
-      "name": "five wrong passwords lock the account",
+      "durationMs": 507,
+      "name": "five wrong passwords lock that address, without saying so",
       "status": "PASS"
     },
     {
       "area": "F. Authentication",
-      "durationMs": 2,
+      "durationMs": 1,
       "name": "a forged token is refused",
       "status": "PASS"
     },
     {
       "area": "F. Authentication",
-      "durationMs": 5,
+      "durationMs": 1,
       "name": "no token at all is refused",
       "status": "PASS"
     },
     {
       "area": "F. Authentication",
-      "durationMs": 62474,
+      "durationMs": 62373,
       "name": "a refresh token reused after the grace window closes the session",
       "status": "PASS"
     },
     {
       "area": "F. Authentication",
-      "durationMs": 944,
+      "durationMs": 897,
       "name": "ten logins from one IP lock out a valid user of another account",
       "status": "PASS"
     },
     {
       "area": "F. Authentication",
-      "durationMs": 61550,
+      "durationMs": 61465,
       "name": "a forged X-Forwarded-For does not bypass the login rate limit",
       "status": "PASS"
     },
     {
       "area": "F. Authentication",
-      "durationMs": 61298,
+      "durationMs": 61248,
       "name": "a forged X-Forwarded-For is not what the audit trail records",
       "status": "PASS"
     },
     {
       "area": "G. State machine and optimistic locking",
-      "durationMs": 370,
+      "durationMs": 275,
       "name": "a sale cannot be validated twice",
       "status": "PASS"
     },
@@ -220,49 +220,49 @@
     },
     {
       "area": "G. State machine and optimistic locking",
-      "durationMs": 218,
+      "durationMs": 264,
       "name": "more than sold cannot be returned",
       "status": "PASS"
     },
     {
       "area": "G. State machine and optimistic locking",
-      "durationMs": 245,
+      "durationMs": 246,
       "name": "a payment made with a sale cannot be cancelled alone",
       "status": "PASS"
     },
     {
       "area": "G. State machine and optimistic locking",
-      "durationMs": 186,
+      "durationMs": 166,
       "name": "a cash payment cannot bounce",
       "status": "PASS"
     },
     {
       "area": "G. State machine and optimistic locking",
-      "durationMs": 212,
+      "durationMs": 190,
       "name": "a bounced cheque gives the money back to the account",
       "status": "PASS"
     },
     {
       "area": "G. State machine and optimistic locking",
-      "durationMs": 250,
+      "durationMs": 261,
       "name": "more allocated than paid is refused",
       "status": "PASS"
     },
     {
       "area": "H. Injection and mass assignment",
-      "durationMs": 9,
+      "durationMs": 6,
       "name": "a hostile id is refused, not a 500",
       "status": "PASS"
     },
     {
       "area": "H. Injection and mass assignment",
-      "durationMs": 12,
+      "durationMs": 10,
       "name": "a hostile search term is harmless",
       "status": "PASS"
     },
     {
       "area": "H. Injection and mass assignment",
-      "durationMs": 182,
+      "durationMs": 125,
       "name": "the client balance cannot be written directly",
       "status": "PASS"
     },
@@ -276,16 +276,15 @@
     },
     {
       "area": "H. Injection and mass assignment",
-      "durationMs": 181,
+      "durationMs": 137,
       "name": "a script tag in a designation is stored as data",
       "status": "PASS"
     },
     {
       "area": "I. Audit trail and timestamps",
-      "durationMs": 309,
+      "durationMs": 195,
       "name": "the rows of one operation share the same createdAt",
-      "status": "FAIL",
-      "evidence": "5 rows of one transaction carry 5 different createdAt values: 2026-11-14 18:47:03.926+00, 2026-11-14 18:47:03.983+00, 2026-11-14 18:47:03.99+00, 2026-11-14 18:47:03.995+00, 2026-11-14 18:47:04+00"
+      "status": "PASS"
     },
     {
       "area": "I. Audit trail and timestamps",
@@ -293,11 +292,11 @@
       "name": "info: the createdAt of the audit rows of one transaction",
       "status": "INFO",
       "expected": "one timestamp for the whole transaction (the schema says so)",
-      "actual": "2 rows, 2 timestamps, xmin=129702/129704"
+      "actual": "2 rows, 2 timestamps, xmin=9505/9507"
     },
     {
       "area": "I. Audit trail and timestamps",
-      "durationMs": 235,
+      "durationMs": 201,
       "name": "the audit rows of one operation keep the transaction order",
       "status": "PASS"
     }

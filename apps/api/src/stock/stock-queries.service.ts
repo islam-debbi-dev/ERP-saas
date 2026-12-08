@@ -17,6 +17,7 @@ import {
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { Prisma } from '../generated/prisma/client';
+import { type DataScope, ScopeService } from '../sales-force/scope.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { warehouseQtySql } from './stock.service';
 
@@ -38,7 +39,10 @@ const COST_TOLERANCE = qty('0.0001');
 
 @Injectable()
 export class StockQueriesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly scope: ScopeService,
+  ) {}
 
   /**
    * Live products with their level. Raw SQL because "qty <= minStock" compares two
@@ -278,8 +282,9 @@ export class StockQueriesService {
     productId: string,
     query: MovementQuery,
     showCost: boolean,
-    reach: string[] | null = null,
+    scope: DataScope,
   ): Promise<StockMovementPage> {
+    const reach = scope.warehouseIds;
     const product = await this.prisma.db.product.findUnique({
       where: { id: productId },
       select: { id: true },
@@ -351,6 +356,7 @@ export class StockQueriesService {
         WHERE id IN (${Prisma.join(page.map((m) => Prisma.sql`${m.id}::uuid`))})`;
       for (const b of balances) running.set(b.id, toQtyString(b.balance.toString()));
     }
+    const hidden = await this.hiddenRefs(page, scope);
     return {
       items: page.map((m) => ({
         id: m.id,
@@ -365,8 +371,9 @@ export class StockQueriesService {
         avgCostAfter: showCost ? m.avgCostAfter.toFixed(4) : null,
         reason: m.reason,
         refType: m.refType,
-        refId: m.refId,
-        note: m.note,
+        // The goods moved; whose sale it was is not for this user (audit 02, B-14).
+        refId: m.refId && hidden.has(m.refId) ? null : m.refId,
+        note: m.refId && hidden.has(m.refId) ? null : m.note,
         createdBy: m.createdBy ? (byId.get(m.createdBy) ?? null) : null,
         createdAt: m.createdAt.toISOString(),
         warehouseId: m.warehouseId,
@@ -374,6 +381,34 @@ export class StockQueriesService {
       })),
       nextCursor: rows.length > query.limit ? (page.at(-1)?.id ?? null) : null,
     };
+  }
+
+  /**
+   * The sales and avoirs named by these movements that the user may not open (`saleWhere`):
+   * under ASSIGNED_ONLY, another seller's. An avoir follows its sale.
+   */
+  private async hiddenRefs(
+    movements: { refType: string | null; refId: string | null }[],
+    scope: DataScope,
+  ): Promise<Set<string>> {
+    const allowed = this.scope.saleWhere(scope);
+    if (Object.keys(allowed).length === 0) return new Set();
+    const refs = (type: string) =>
+      movements.flatMap((m) => (m.refType === type && m.refId ? [m.refId] : []));
+    const saleIds = refs('Sale');
+    const returnIds = refs('SaleReturn');
+    const [sales, returns] = await Promise.all([
+      this.prisma.db.sale.findMany({
+        where: { AND: [{ id: { in: saleIds } }, allowed] },
+        select: { id: true },
+      }),
+      this.prisma.db.saleReturn.findMany({
+        where: { id: { in: returnIds }, sale: allowed },
+        select: { id: true },
+      }),
+    ]);
+    const seen = new Set([...sales, ...returns].map((r) => r.id));
+    return new Set([...saleIds, ...returnIds].filter((id) => !seen.has(id)));
   }
 
   /**
