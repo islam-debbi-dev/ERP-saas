@@ -1,89 +1,87 @@
 {
   "totals": {
     "total": 34,
-    "passed": 24,
-    "failed": 5,
+    "passed": 29,
+    "failed": 0,
     "blocked": 0,
     "info": 5
   },
   "results": [
     {
       "area": "B2. Scope: a seller sees only his clients, sales and versements (ASSIGNED_ONLY)",
-      "durationMs": 1,
+      "durationMs": 0,
       "name": "seller 1 finds nothing of seller 2 in any GET route (his client, sale, versement, order)",
-      "status": "FAIL",
-      "evidence": "1 answer(s): /stock/:id/movements → sale of seller 2+sale number"
+      "status": "PASS"
     },
     {
       "area": "B2. Scope: a seller sees only his clients, sales and versements (ASSIGNED_ONLY)",
       "durationMs": 0,
       "name": "the supervisor of seller 1 finds nothing of seller 2 (not in his team)",
-      "status": "FAIL",
-      "evidence": "1 answer(s): /stock/:id/movements → sale of seller 2+sale number"
+      "status": "PASS"
     },
     {
       "area": "B2. Scope: a seller sees only his clients, sales and versements (ASSIGNED_ONLY)",
-      "durationMs": 22,
+      "durationMs": 15,
       "name": "the supervisor does see the sale of his own seller",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a seller sees only his clients, sales and versements (ASSIGNED_ONLY)",
-      "durationMs": 37,
+      "durationMs": 24,
       "name": "seller 1 cannot sell to the client of seller 2",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a seller sees only his clients, sales and versements (ASSIGNED_ONLY)",
-      "durationMs": 26,
+      "durationMs": 20,
       "name": "seller 1 cannot collect a versement from the client of seller 2",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a seller sees only his clients, sales and versements (ASSIGNED_ONLY)",
-      "durationMs": 27,
+      "durationMs": 19,
       "name": "seller 1 cannot take an order from the client of seller 2",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a seller sees only his clients, sales and versements (ASSIGNED_ONLY)",
-      "durationMs": 29,
+      "durationMs": 31,
       "name": "seller 1 cannot record a visit to the client of seller 2",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a seller sees only his clients, sales and versements (ASSIGNED_ONLY)",
-      "durationMs": 8,
+      "durationMs": 7,
       "name": "seller 1 cannot return the sale of seller 2",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a seller sees only his clients, sales and versements (ASSIGNED_ONLY)",
-      "durationMs": 17,
+      "durationMs": 18,
       "name": "seller 1 cannot share the relevé of the client of seller 2",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a seller sees only his clients, sales and versements (ASSIGNED_ONLY)",
-      "durationMs": 18,
+      "durationMs": 13,
       "name": "seller 1 cannot edit the client of seller 2",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a seller sees only his clients, sales and versements (ASSIGNED_ONLY)",
-      "durationMs": 16,
+      "durationMs": 9,
       "name": "seller 1 cannot move the pin of the client of seller 2",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a seller sees only his clients, sales and versements (ASSIGNED_ONLY)",
-      "durationMs": 22,
+      "durationMs": 16,
       "name": "seller 1 cannot cancel the order of seller 2",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a seller sees only his clients, sales and versements (ASSIGNED_ONLY)",
-      "durationMs": 58,
+      "durationMs": 31,
       "name": "a seller's report and dashboard figures are his own, whatever he asks for",
       "status": "PASS"
     },
@@ -97,60 +95,59 @@
       "area": "B2. Scope: a user limited to one dépôt never sees another",
       "durationMs": 0,
       "name": "a MANAGER working only in the annexe finds nothing of the dépôt principal in any GET route",
-      "status": "FAIL",
-      "evidence": "2 answer(s): /audit-logs → dépôt principal (id)+sale of the dépôt principal+its number+caisse principale (id)+dépense of the dépôt principal+inventory of the dépôt principal+employee of the dépôt principal ; /clients/:id/unpaid-documents → sale of the dépôt principal+its number"
+      "status": "PASS"
     },
     {
       "area": "B2. Scope: a user limited to one dépôt never sees another",
-      "durationMs": 9,
+      "durationMs": 19,
       "name": "he does see the sale of his own dépôt",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a user limited to one dépôt never sees another",
-      "durationMs": 26,
+      "durationMs": 34,
       "name": "the manager of the annexe cannot sell from the dépôt principal",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a user limited to one dépôt never sees another",
-      "durationMs": 14,
+      "durationMs": 18,
       "name": "the manager of the annexe cannot adjust the stock of the dépôt principal",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a user limited to one dépôt never sees another",
-      "durationMs": 14,
+      "durationMs": 20,
       "name": "the manager of the annexe cannot take stock out of the dépôt principal by transfer",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a user limited to one dépôt never sees another",
-      "durationMs": 15,
+      "durationMs": 24,
       "name": "the manager of the annexe cannot cancel the sale of the dépôt principal",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a user limited to one dépôt never sees another",
-      "durationMs": 17,
+      "durationMs": 19,
       "name": "the manager of the annexe cannot cancel the dépense of the dépôt principal",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a user limited to one dépôt never sees another",
-      "durationMs": 18,
+      "durationMs": 24,
       "name": "the manager of the annexe cannot pay a dépense from the caisse principale",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a user limited to one dépôt never sees another",
-      "durationMs": 23,
+      "durationMs": 30,
       "name": "the manager of the annexe cannot collect a versement into the caisse principale",
       "status": "PASS"
     },
     {
       "area": "B2. Scope: a user limited to one dépôt never sees another",
-      "durationMs": 20,
+      "durationMs": 22,
       "name": "the manager of the annexe cannot count the caisse principale",
       "status": "PASS"
     },
@@ -162,17 +159,15 @@
     },
     {
       "area": "B2. Scope: a user limited to one dépôt never sees another",
-      "durationMs": 1,
+      "durationMs": 0,
       "name": "a user with \"Voir les statistiques\" only reads no single document and nothing of the other dépôt",
-      "status": "FAIL",
-      "evidence": "3 answer(s): /audit-logs → dépôt principal (id)+sale of the dépôt principal+its number+caisse principale (id)+dépense of the dépôt principal+inventory of the dépôt principal+employee of the dépôt principal+a document of the annexe+its number (annexe) ; /clients/:id/statement → its number (annexe) ; /clients/:id/unpaid-documents → sale of the dépôt principal+its number+a document of the annexe+its number (annexe)"
+      "status": "PASS"
     },
     {
       "area": "B2. Scope: a user limited to one dépôt never sees another",
-      "durationMs": 77,
+      "durationMs": 37,
       "name": "\"Voir les statistiques\" gives no client ledger and no user list",
-      "status": "FAIL",
-      "evidence": "statement 200, users 200, sale from the annexe 404"
+      "status": "PASS"
     },
     {
       "area": "B2. Scope: without SALARY_VIEW pay does not exist",
@@ -183,7 +178,7 @@
     {
       "area": "B2. Scope: without SALARY_VIEW pay does not exist",
       "durationMs": 0,
-      "name": "8 pay rows of the company searched in 828 GET paths",
+      "name": "8 pay rows of the company searched in 966 GET paths",
       "status": "INFO"
     },
     {
@@ -201,7 +196,7 @@
     {
       "area": "B2. Scope: Excel exports",
       "durationMs": 0,
-      "name": "exports read: /attendance/month/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /payroll-runs/das.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 403 ; /reports/overview/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 — labels: Marge brute, Résultat net, Valeur du stock ; /reports/aging/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /reports/supplier-aging/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /reports/charges/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /reports/sell-out/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /reports/sales/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /reports/margin/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 403 ; /reports/stock-movements/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /reports/payments/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /reports/purchases/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200",
+      "name": "exports read: /stats/distribution/export.xlsx: owner 400, manager without VIEW_COST_AND_MARGIN 400 ; /attendance/month/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /payroll-runs/das.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 403 ; /reports/overview/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 — labels: Marge brute, Résultat net, Valeur du stock ; /reports/aging/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /reports/supplier-aging/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /reports/charges/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /reports/sell-out/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /reports/sales/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /reports/margin/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 403 ; /reports/stock-movements/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /reports/payments/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200 ; /reports/purchases/export.xlsx: owner 200, manager without VIEW_COST_AND_MARGIN 200",
       "status": "INFO"
     },
     {
@@ -212,7 +207,7 @@
     },
     {
       "area": "B2. Scope: Excel exports",
-      "durationMs": 148,
+      "durationMs": 122,
       "name": "a user without EXPORT_DATA gets no export at all",
       "status": "PASS"
     }

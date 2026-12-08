@@ -1,6 +1,6 @@
 # attacks
 
-Total 48 · PASS 45 · FAIL 1 · BLOCKED 0
+Total 48 · PASS 46 · FAIL 0 · BLOCKED 0
 
 | Area | Check | Result | Expected | Actual |
 |---|---|---|---|---|
@@ -30,7 +30,7 @@ Total 48 · PASS 45 · FAIL 1 · BLOCKED 0
 | E. Concurrency | three concurrent payments do not lose an update | PASS |  |  |
 | E. Concurrency | two concurrent sales of the last unit: BLOCK mode sells one only | PASS |  |  |
 | E. Concurrency | two concurrent sales of the last unit: WARN mode announces the negative stock | PASS |  |  |
-| F. Authentication | five wrong passwords lock the account | PASS |  |  |
+| F. Authentication | five wrong passwords lock that address, without saying so | PASS |  |  |
 | F. Authentication | a forged token is refused | PASS |  |  |
 | F. Authentication | no token at all is refused | PASS |  |  |
 | F. Authentication | a refresh token reused after the grace window closes the session | PASS |  |  |
@@ -49,6 +49,6 @@ Total 48 · PASS 45 · FAIL 1 · BLOCKED 0
 | H. Injection and mass assignment | the client balance cannot be written directly | PASS |  |  |
 | H. Injection and mass assignment | info: the API stores the payload as data, the web must escape it | INFO | the API stores the text; React escapes it on render | designation=<script>alert(1)</script> |
 | H. Injection and mass assignment | a script tag in a designation is stored as data | PASS |  |  |
-| I. Audit trail and timestamps | the rows of one operation share the same createdAt | FAIL |  | 5 rows of one transaction carry 5 different createdAt values: 2026-11-14 18:47:03.926+00, 2026-11-14 18:47:03.983+00, 2026-11-14 18:47:03.99+00, 2026-11-14 18:47:03.995+00, 2026-11-14 18:47:04+00 |
-| I. Audit trail and timestamps | info: the createdAt of the audit rows of one transaction | INFO | one timestamp for the whole transaction (the schema says so) | 2 rows, 2 timestamps, xmin=129702/129704 |
+| I. Audit trail and timestamps | the rows of one operation share the same createdAt | PASS |  |  |
+| I. Audit trail and timestamps | info: the createdAt of the audit rows of one transaction | INFO | one timestamp for the whole transaction (the schema says so) | 2 rows, 2 timestamps, xmin=9505/9507 |
 | I. Audit trail and timestamps | the audit rows of one operation keep the transaction order | PASS |  |  |

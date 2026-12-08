@@ -4,6 +4,7 @@
 # Before (see part-a.sh for the database and the build), start the API with a stub model
 # behind the assistant, so no real provider key is used:
 #
+#   . e2e/audit-02/b-env.sh          # the JWT secret auth.ts signs its test tokens with
 #   AUDIT_DB=erp_audit02 TRUST_PROXY=1 AI_PROVIDER=OPENAI_COMPATIBLE AI_MODEL=audit-stub \
 #   AI_BASE_URL=http://127.0.0.1:3999/v1 AI_API_KEY=sk-AUDIT02-CANARY-KEY-do-not-leak \
 #     e2e/map-stack.sh api > e2e/artifacts/audit-02/api-b.log 2>&1 &
@@ -16,8 +17,8 @@
 #
 # Then:  bash e2e/audit-02/part-b.sh
 #
-# The last suite (files) ends with a zip bomb that kills the API (finding B-1): start it
-# again before running anything else. Outputs: e2e/artifacts/audit-02/*.md|json|log
+# The last suite (files) ends with the zip bomb of finding B-1: the API now refuses it and
+# stays up. It also needs the web on :3005 (the /s/<token> check). Outputs: e2e/artifacts/audit-02/*.md|json|log
 set -u
 cd "$(dirname "$0")/.."
 . audit-02/b-env.sh
@@ -49,4 +50,4 @@ AUDIT_RUN=audit-02/after-b $TSX sql/run-invariants.ts > "$OUT/invariants-after-b
 echo "invariants after B: exit $? — $(grep -E '^[a-z-]+: [0-9]+ checks' "$OUT/invariants-after-b.log" | tail -1)"
 ( cd ../apps/api && DATABASE_URL="$DB" DATABASE_URL_MIGRATE="$DB" node dist/reconcile/reconcile.cli.js ) > "$OUT/reconcile-after-b.log" 2>&1
 echo "reconcile after B: exit $? — $(tail -1 "$OUT/reconcile-after-b.log")"
-step files       $TSX api/security/files.ts         # B5; last, it takes the API down
+step files       $TSX api/security/files.ts         # B5; last: it ends with the zip bomb

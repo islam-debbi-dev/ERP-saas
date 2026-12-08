@@ -10,18 +10,18 @@
     {
       "area": "B4. Mass assignment",
       "durationMs": 0,
-      "name": "76 create routes replayed with id, tenantId, createdAt, updatedAt, createdBy, number, status, balance, role, isFree, edition, deletedAt, totalTtc, avgCost, permissionGrants: statuses {\"200\":7,\"201\":31,\"400\":3,\"404\":1,\"409\":34}; PATCH /tenant/settings with plan fields: 400",
+      "name": "76 create routes replayed with id, tenantId, createdAt, updatedAt, createdBy, number, status, balance, role, isFree, edition, deletedAt, totalTtc, avgCost, permissionGrants: statuses {\"200\":7,\"201\":30,\"400\":3,\"404\":1,\"409\":35}; PATCH /tenant/settings with plan fields: 400",
       "status": "INFO"
     },
     {
       "area": "B4. Mass assignment",
-      "durationMs": 264,
+      "durationMs": 174,
       "name": "no row took the id, the date, the number or the author sent by the client",
       "status": "PASS"
     },
     {
       "area": "B4. Mass assignment",
-      "durationMs": 8,
+      "durationMs": 3,
       "name": "a body cannot change the plan of the company or grant itself a permission",
       "status": "PASS"
     },
@@ -33,14 +33,14 @@
     },
     {
       "area": "B4. Query strings and raw bodies",
-      "durationMs": 34,
+      "durationMs": 46,
       "name": "a malformed, a huge and a deeply nested body are refused cleanly",
       "status": "PASS"
     },
     {
       "area": "B4. Verdict of the sweeps",
       "durationMs": 0,
-      "name": "1658 hostile requests: 52 amount or quantity fields × 15 values (780), 51 text fields × 9 values, 91 list routes",
+      "name": "1682 hostile requests: 52 amount or quantity fields × 15 values (780), 51 text fields × 9 values, 115 list routes",
       "status": "INFO"
     },
     {
@@ -76,12 +76,12 @@
     {
       "area": "B4. Stored markup, where it is shown",
       "durationMs": 0,
-      "name": "BL PDF 142461 bytes, relevé PDF 200; requests received by the canary server: 0; text printed: the tag as text",
+      "name": "BL PDF 143961 bytes, relevé PDF 200; requests received by the canary server: 0; text printed: the tag as text",
       "status": "INFO"
     },
     {
       "area": "B4. Stored markup, where it is shown",
-      "durationMs": 3964,
+      "durationMs": 3451,
       "name": "markup in a product, a client and a note is printed as text: the PDF loads nothing and reads no file",
       "status": "PASS"
     },
@@ -93,7 +93,7 @@
     },
     {
       "area": "B4. Stored markup, where it is shown",
-      "durationMs": 242,
+      "durationMs": 103,
       "name": "a client name starting with = + - @ is not a formula in the Excel exports",
       "status": "PASS"
     }

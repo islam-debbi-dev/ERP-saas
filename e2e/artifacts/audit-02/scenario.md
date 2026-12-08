@@ -1,6 +1,6 @@
 # scenario
 
-Total 89 · PASS 88 · FAIL 1 · BLOCKED 0
+Total 89 · PASS 89 · FAIL 0 · BLOCKED 0
 
 | Area | Check | Result | Expected | Actual |
 |---|---|---|---|---|
@@ -55,7 +55,7 @@ Total 89 · PASS 88 · FAIL 1 · BLOCKED 0
 | 12. Règlements fournisseur, chèques, balances âgées | a bounced cheque gives the debt back, plus the bank fees, and leaves the bank | PASS |  |  |
 | 12. Règlements fournisseur, chèques, balances âgées | the relevé of the client ends on his balance | PASS |  |  |
 | 12. Règlements fournisseur, chèques, balances âgées | numbers: BR, RGF, VER, BL have no gap | PASS |  |  |
-| 13. Dépenses, loyer au prorata, résultat net de la Vue d'ensemble | the charges of 2026-11-01..2026-11-14 are the rent by day + the dépenses, the rent payment apart | PASS |  |  |
+| 13. Dépenses, loyer au prorata, résultat net de la Vue d'ensemble | the charges of 2026-12-01..2026-12-08 are the rent by day + the dépenses, the rent payment apart | PASS |  |  |
 | 13. Dépenses, loyer au prorata, résultat net de la Vue d'ensemble | a whole month of a monthly lease costs exactly its amount | PASS |  |  |
 | 13. Dépenses, loyer au prorata, résultat net de la Vue d'ensemble | the Vue d'ensemble: résultat net = marge - charges, cash out = every dépense paid | PASS |  |  |
 | 13. Dépenses, loyer au prorata, résultat net de la Vue d'ensemble | the caisse holds the sale minus the three dépenses | PASS |  |  |
@@ -89,7 +89,7 @@ Total 89 · PASS 88 · FAIL 1 · BLOCKED 0
 | 16. RH et paie: pointage, congé, avance, paie approuvée et payée | the approved run costs brut + employer CNAS in its month (charges) | PASS |  |  |
 | 16. RH et paie: pointage, congé, avance, paie approuvée et payée | paying the run: one dépense per employee, salary due at zero, cash out | PASS |  |  |
 | 16. RH et paie: pointage, congé, avance, paie approuvée et payée | the same payment sent again pays nothing more | PASS |  |  |
-| 16. RH et paie: pointage, congé, avance, paie approuvée et payée | paying a run that is already paid, with a new key, pays nothing and says so | FAIL | 409 or 422: nothing left to pay | nothing was left to pay, no dépense was written, and the API answered 201 as if it had paid |
+| 16. RH et paie: pointage, congé, avance, paie approuvée et payée | paying a run that is already paid, with a new key, pays nothing and says so | PASS | 409 or 422: nothing left to pay |  |
 | 16. RH et paie: pointage, congé, avance, paie approuvée et payée | a paid run cannot be cancelled | PASS |  |  |
 | 16. RH et paie: pointage, congé, avance, paie approuvée et payée | the employee ledger adds up to both balances | PASS |  |  |
-| Scenario | scenario completed | PASS | the whole sale/payment/return/cancel chain holds | tenant 664d1691-1600-4e05-ad4c-1f391ac106bf |
+| Scenario | scenario completed | PASS | the whole sale/payment/return/cancel chain holds | tenant 8b6b920d-cbb2-4034-bc70-4932c7857c89 |
