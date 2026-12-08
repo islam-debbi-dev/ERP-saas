@@ -3,6 +3,7 @@ import {
   addDays,
   type CreateShareLinkInput,
   ErrorCode,
+  Role,
   SaleStatus,
   SaleType,
   SHARE_LINK_TTL_DAYS,
@@ -69,6 +70,10 @@ export class ShareLinksService {
     await this.prisma.db.$transaction(async (tx) => {
       const link = await tx.shareLink.findUnique({ where: { id } });
       if (!link) throw new AppException(ErrorCode.NOT_FOUND, 'Share link not found');
+      // A colleague must not cut the link someone else sent to a client (audit 02, B-13).
+      if (link.createdBy !== user.id && user.role !== Role.OWNER && user.role !== Role.MANAGER) {
+        throw new AppException(ErrorCode.FORBIDDEN, 'Only its creator or a manager revokes it');
+      }
       if (link.revokedAt) return;
       await tx.shareLink.update({
         where: { id },
