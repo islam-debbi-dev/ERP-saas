@@ -55,3 +55,31 @@ describe('log privacy (phase 35)', () => {
     expect(out.query).toEqual({ hasDebt: 'true' });
   });
 });
+
+describe('log privacy (audit 02, B-9)', () => {
+  const token = 'Zq3vT9_kLm2-Nx8RbY4cWd6HfJ0sPa1uEgI5oV7tQyA';
+
+  it.each([
+    [`/s/${token}`, '/s/[token]'],
+    [`/S/${token}`, '/S/[token]'],
+    [`/auth/invitations/${token}`, '/auth/invitations/[token]'],
+    [`/auth/invitations/${token}/accept`, '/auth/invitations/[token]/accept'],
+  ])('takes the token out of %s, params included', (url, clean) => {
+    const out = scrubRequest({ url, params: { path: url.slice(1).split('/') } });
+    expect(out.url).toBe(clean);
+    expect(JSON.stringify(out)).not.toContain(token);
+  });
+
+  it('takes it out of the referer, and keeps the other headers', () => {
+    const out = scrubRequest({
+      url: '/auth/me',
+      params: { path: ['auth', 'me'] },
+      headers: { referer: `https://app.example/invitation/${token}`, host: 'api' },
+    });
+    expect(out.headers).toEqual({
+      referer: 'https://app.example/invitation/[token]',
+      host: 'api',
+    });
+    expect(out.params).toEqual({ path: ['auth', 'me'] });
+  });
+});

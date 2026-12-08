@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -44,7 +43,7 @@ import { DistributionStatsModule } from './distribution-stats/distribution-stats
 import { ReportsModule } from './reports/reports.module';
 import { StockModule } from './stock/stock.module';
 import { TenantsModule } from './tenants/tenants.module';
-import { scrubRequest } from './common/log-privacy';
+import { pinoHttpOptions } from './common/http-logger';
 import { TourneesModule } from './tournees/tournees.module';
 import { UsersModule } from './users/users.module';
 
@@ -54,24 +53,7 @@ import { UsersModule } from './users/users.module';
     JobLockModule,
     LoggerModule.forRootAsync({
       inject: [APP_CONFIG],
-      useFactory: (config: AppConfig) => ({
-        pinoHttp: {
-          level: config.LOG_LEVEL,
-          genReqId: (req, res) => {
-            const header = req.headers['x-request-id'];
-            const id = typeof header === 'string' && header.length <= 100 ? header : randomUUID();
-            res.setHeader('x-request-id', id);
-            return id;
-          },
-          redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
-          // Phase 35: the user's position on /clients/nearby is never logged.
-          serializers: { req: scrubRequest },
-          transport:
-            config.NODE_ENV === 'development'
-              ? { target: 'pino-pretty', options: { singleLine: true } }
-              : undefined,
-        },
-      }),
+      useFactory: (config: AppConfig) => ({ pinoHttp: pinoHttpOptions(config) }),
     }),
     // In memory: one API process in the MVP (see the login limiter for the same choice).
     ThrottlerModule.forRootAsync({

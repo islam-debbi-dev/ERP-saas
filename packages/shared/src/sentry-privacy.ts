@@ -29,8 +29,9 @@ const SECRET_KEYS = new Set([
 ]);
 
 /** The path segment before a one-time token, then the token (32 random bytes, hex or base64url). */
-const LINK_TOKEN = /(\/(?:s|invitations?)\/)[A-Za-z0-9_-]{16,}/g;
-const LINK_HINT = /\/(?:s|invitations?)\//;
+const LINK_TOKEN = /(\/(?:s|invitations?)\/)[A-Za-z0-9_-]{16,}/gi;
+// Both ignore case: Express routes `/S/<token>` to the same handler.
+const LINK_HINT = /\/(?:s|invitations?)\//i;
 
 /** Any text (URL, path, span name) with its share or invitation token replaced. */
 export function stripLinkTokens(text: string): string {
