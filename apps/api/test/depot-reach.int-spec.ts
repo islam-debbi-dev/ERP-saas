@@ -6,12 +6,14 @@ import {
   type AuthResponse,
   type CashAccountDto,
   type ClientDto,
+  type ClientStatementDto,
   type EmployeeDto,
   type ExpenseCategoryDto,
   type InventoryDto,
   type InviteResultDto,
   type ProductDto,
   type SaleResultDto,
+  type UnpaidDocumentDto,
   type WarehouseDto,
 } from '@erp/shared';
 import {
@@ -358,6 +360,72 @@ describe('dépôt reach and seller scope (audit 02)', () => {
         entities: string[];
       };
       expect(all.entities).toContain('RentContract');
+    });
+  });
+
+  describe('B-6: statistics access reads no document', () => {
+    /** Sees the annexe's figures and works nowhere. */
+    let viewer: Member;
+    let annexeSale: SaleResultDto;
+    let otherSale: SaleResultDto;
+    const period = `from=${TODAY}&to=${TODAY}`;
+
+    beforeAll(async () => {
+      annexeSale = await sell(d, annexe.id);
+      otherSale = await sell(d, other.id);
+      viewer = await invite('MANAGER');
+      await setAccess(viewer.id, [[annexe.id, 'VIEW_STATS']]);
+    });
+
+    it('refuses the statement, the unpaid documents and the users', async () => {
+      await as(viewer).get(`/clients/${client.id}/statement?${period}`).expect(404);
+      await as(viewer).get(`/clients/${client.id}/statement/pdf?${period}`).expect(404);
+      await as(viewer)
+        .post('/share-links', { docType: 'RELEVE', docId: client.id, from: TODAY, to: TODAY }, null)
+        .expect(404);
+      await as(viewer).get(`/clients/${client.id}/unpaid-documents`).expect(404);
+      await as(viewer).get('/users').expect(403);
+      await as(viewer).get(`/users/${manager.id}`).expect(404);
+    });
+
+    it('refuses single documents, supplier payments included', async () => {
+      const supplier = (await as(d).post('/suppliers', { name: 'Fournisseur' }, null).expect(201))
+        .body as { id: string };
+      const paid = (
+        await as(d)
+          .post('/supplier-payments', {
+            supplierId: supplier.id,
+            amount: '10',
+            mode: 'ESPECES',
+            warehouseId: annexe.id,
+          })
+          .expect(201)
+      ).body as { id: string };
+      await as(viewer).get(`/sales/${annexeSale.sale.id}`).expect(404);
+      await as(viewer).get(`/supplier-payments/${paid.id}`).expect(404);
+      await as(viewer).get('/supplier-payments').expect(403);
+      await as(manager).get(`/supplier-payments/${paid.id}`).expect(200);
+    });
+
+    it('lists as unpaid only the documents of the dépôts he works in', async () => {
+      const url = `/clients/${client.id}/unpaid-documents`;
+      const mine = (await as(manager).get(url).expect(200)).body as UnpaidDocumentDto[];
+      const ids = mine.map((u) => u.saleId);
+      expect(ids).toContain(annexeSale.sale.id);
+      expect(ids).not.toContain(otherSale.sale.id);
+      const all = (await as(d).get(url).expect(200)).body as UnpaidDocumentDto[];
+      expect(all.map((u) => u.saleId)).toEqual(
+        expect.arrayContaining([annexeSale.sale.id, otherSale.sale.id]),
+      );
+
+      // The relevé stays whole: the other dépôt's line is there, without a link.
+      const statement = (
+        await as(manager).get(`/clients/${client.id}/statement?${period}`).expect(200)
+      ).body as ClientStatementDto;
+      const line = statement.entries.find((e) => e.label === otherSale.sale.number)!;
+      expect(line).toMatchObject({ reduced: true, refId: null });
+      await as(manager).get('/users').expect(200);
+      await as(manager).get(`/users/${viewer.id}`).expect(200);
     });
   });
 });

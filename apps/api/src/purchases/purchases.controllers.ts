@@ -49,11 +49,13 @@ import {
   updateSupplierSchema,
   type ValidatePurchaseInput,
   validatePurchaseSchema,
+  ErrorCode,
 } from '@erp/shared';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, RequirePermission } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { Idempotent } from '../idempotency/idempotent.decorator';
+import { ScopeService } from '../sales-force/scope.service';
 import { PurchaseWorkflowService } from './purchase-workflow.service';
 import { PurchasesService } from './purchases.service';
 import { SupplierPaymentsService } from './supplier-payments.service';
@@ -209,17 +211,29 @@ export class PurchasesController {
 @Controller('supplier-payments')
 @RequirePermission(Permission.SUPPLIERS_ACCOUNT)
 export class SupplierPaymentsController {
-  constructor(private readonly payments: SupplierPaymentsService) {}
+  constructor(
+    private readonly payments: SupplierPaymentsService,
+    private readonly scope: ScopeService,
+  ) {}
 
   @Get()
-  list(
+  async list(
     @Query(new ZodValidationPipe(supplierPaymentListQuerySchema)) query: SupplierPaymentListQuery,
+    @CurrentUser() user: CurrentUserInfo,
   ): Promise<SupplierPaymentPage> {
+    await this.scope.assertOperates(user, {
+      code: ErrorCode.FORBIDDEN,
+      message: 'You work in no dépôt',
+    });
     return this.payments.list(query);
   }
 
   @Get(':id')
-  get(@Param('id', ParseUUIDPipe) id: string): Promise<SupplierPaymentDto> {
+  async get(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<SupplierPaymentDto> {
+    await this.scope.assertOperates(user);
     return this.payments.get(id);
   }
 

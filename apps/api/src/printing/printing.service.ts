@@ -24,6 +24,7 @@ import { ImportFilesService } from '../import-files/import-files.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PackagingService } from '../packaging/packaging.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ScopeService } from '../sales-force/scope.service';
 import { PurchasesService } from '../purchases/purchases.service';
 import { SuppliersService } from '../purchases/suppliers.service';
 import { SalesService } from '../sales/sales.service';
@@ -73,6 +74,7 @@ export class PrintingService {
     private readonly purchases: PurchasesService,
     private readonly payments: PaymentsService,
     private readonly clients: ClientsService,
+    private readonly scope: ScopeService,
     private readonly suppliers: SuppliersService,
     private readonly transfers: StockTransfersService,
     private readonly orders: OrdersService,
@@ -157,7 +159,10 @@ export class PrintingService {
     user: CurrentUserInfo,
   ): Promise<void> {
     if (docType === ShareDocType.FACTURE) await this.sales.get(docId, user);
-    else await this.clients.get(docId, user);
+    else {
+      await this.scope.assertOperates(user);
+      await this.clients.get(docId, user);
+    }
   }
 
   async receipt(

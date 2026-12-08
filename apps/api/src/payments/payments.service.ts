@@ -560,11 +560,14 @@ export class PaymentsService {
     return rows.map((r) => r.id);
   }
 
+  /** The open documents of the dépôts the user works in (audit 02, B-6). */
   async unpaidDocuments(clientId: string, user: CurrentUserInfo): Promise<UnpaidDocumentDto[]> {
+    await this.scope.assertOperates(user);
     const client = await this.prisma.db.client.findUnique({ where: { id: clientId } });
     if (!client) throw new AppException(ErrorCode.NOT_FOUND, 'Client not found');
     await this.scope.assertClient(this.prisma.db, user, clientId);
-    return (await this.unpaid(this.prisma.db, clientId)).map((d) => ({
+    const { warehouseIds } = await this.scope.warehouses(user);
+    return (await this.unpaid(this.prisma.db, clientId, warehouseIds)).map((d) => ({
       saleId: d.id,
       type: d.type,
       number: d.number,
@@ -782,6 +785,8 @@ export class PaymentsService {
   private async unpaid(
     db: Tx | PrismaService['db'],
     clientId: string,
+    /** Only documents of these dépôts (none = the dépôt principal's); null = all. */
+    warehouseIds: string[] | null = null,
   ): Promise<
     {
       id: string;
@@ -816,6 +821,13 @@ export class PaymentsService {
       WHERE s."tenantId" = ${tenantId}::uuid AND s."clientId" = ${clientId}::uuid
         AND s.status = 'VALIDATED'
         AND NOT EXISTS (SELECT 1 FROM sales b WHERE b."invoiceId" = s.id)
+        ${
+          warehouseIds
+            ? Prisma.sql`AND COALESCE(s."warehouseId", (SELECT d.id FROM warehouses d
+                WHERE d."tenantId" = ${tenantId}::uuid AND d."isDefault"))
+              = ANY(${warehouseIds}::uuid[])`
+            : Prisma.empty
+        }
       ORDER BY s."documentDate", s."createdAt", s.id`;
     return rows
       .map((r) => {

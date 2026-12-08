@@ -15,6 +15,7 @@ import {
   type DashboardLayout,
   type DashboardLayoutInput,
   dashboardLayoutInputSchema,
+  ErrorCode,
   Feature,
   type InviteResultDto,
   type InviteUserInput,
@@ -43,6 +44,7 @@ import {
 } from '@erp/shared';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, RequireFeature, RequirePermission, Roles } from '../auth/decorators';
+import { ScopeService } from '../sales-force/scope.service';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { UserAccessService } from './user-access.service';
 import { UsersService } from './users.service';
@@ -56,11 +58,16 @@ export class UsersController {
   constructor(
     private readonly users: UsersService,
     private readonly access: UserAccessService,
+    private readonly scope: ScopeService,
   ) {}
 
   @Get()
   @RequirePermission(Permission.USERS_VIEW)
-  list(): Promise<UserDto[]> {
+  async list(@CurrentUser() user: CurrentUserInfo): Promise<UserDto[]> {
+    await this.scope.assertOperates(user, {
+      code: ErrorCode.FORBIDDEN,
+      message: 'You work in no dépôt',
+    });
     return this.users.list();
   }
 
@@ -107,7 +114,11 @@ export class UsersController {
 
   @Get(':id')
   @RequirePermission(Permission.USERS_VIEW)
-  get(@Param('id', ParseUUIDPipe) id: string): Promise<UserDto> {
+  async get(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<UserDto> {
+    await this.scope.assertOperates(user);
     return this.users.get(id);
   }
 
