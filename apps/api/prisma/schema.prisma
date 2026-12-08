@@ -418,7 +418,7 @@ model Session {
 
 /// Append-only: never updated or deleted (enforced by the tenant Prisma extension).
 model AuditLog {
-  id         String   @id @default(uuid()) @db.Uuid
+  id         String   @id @default(uuid(7)) @db.Uuid
   tenantId   String   @db.Uuid
   userId     String?  @db.Uuid
   sessionId  String?  @db.Uuid
@@ -429,7 +429,7 @@ model AuditLog {
   entityId   String?  @db.VarChar(64)
   before     Json?
   after      Json?
-  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  createdAt  DateTime @default(dbgenerated("now()")) @db.Timestamptz(3)
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
@@ -709,7 +709,7 @@ model StockMovement {
   /// Where the goods are (phase 15). Nullable until the contract release; the backfill
   /// sets the default MAIN warehouse on older rows (the only update the trigger allows).
   warehouseId  String?           @db.Uuid
-  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  createdAt    DateTime          @default(dbgenerated("now()")) @db.Timestamptz(3)
 
   tenant    Tenant     @relation(fields: [tenantId], references: [id])
   product   Product    @relation(fields: [productId], references: [id])
@@ -1193,7 +1193,7 @@ model ClientLedgerEntry {
   /// The dépôt this debt or payment belongs to (phase 24); one client account across dépôts.
   /// Nullable until the contract release (db:backfill-units fills the old rows).
   warehouseId String?          @db.Uuid
-  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  createdAt   DateTime         @default(dbgenerated("now()")) @db.Timestamptz(3)
 
   tenant    Tenant     @relation(fields: [tenantId], references: [id])
   client    Client     @relation(fields: [clientId], references: [id])
@@ -1307,7 +1307,7 @@ model Sale {
   validatedAt      DateTime?    @db.Timestamptz(3)
   cancelledBy      String?      @db.Uuid
   cancelledAt      DateTime?    @db.Timestamptz(3)
-  createdAt        DateTime     @default(now()) @db.Timestamptz(3)
+  createdAt        DateTime     @default(dbgenerated("now()")) @db.Timestamptz(3)
   updatedAt        DateTime     @updatedAt @db.Timestamptz(3)
 
   tenant             Tenant              @relation(fields: [tenantId], references: [id])
@@ -1381,7 +1381,7 @@ model SaleLine {
   promotionName  String?  @db.VarChar(80)
   /// Position of the paid line a free line comes from, in the same document.
   freeOfPosition Int?     @db.SmallInt
-  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  createdAt      DateTime @default(dbgenerated("now()")) @db.Timestamptz(3)
 
   tenant      Tenant           @relation(fields: [tenantId], references: [id])
   sale        Sale             @relation(fields: [saleId], references: [id])
@@ -1480,7 +1480,7 @@ model Payment {
   /// The account it went into (phase 34). Nullable until the contract release.
   cashAccountId String?       @db.Uuid
   version       Int           @default(1)
-  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  createdAt     DateTime      @default(dbgenerated("now()")) @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
 
   tenant      Tenant              @relation(fields: [tenantId], references: [id])
@@ -1510,7 +1510,7 @@ model PaymentAllocation {
   paymentId String   @db.Uuid
   saleId    String   @db.Uuid
   amount    Decimal  @db.Decimal(14, 2)
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  createdAt DateTime @default(dbgenerated("now()")) @db.Timestamptz(3)
 
   tenant  Tenant  @relation(fields: [tenantId], references: [id])
   payment Payment @relation(fields: [paymentId], references: [id])
@@ -3045,7 +3045,7 @@ model ClientPackagingEntry {
   refType         String?            @db.VarChar(30)
   refId           String?            @db.Uuid
   createdBy       String?            @db.Uuid
-  createdAt       DateTime           @default(now()) @db.Timestamptz(3)
+  createdAt       DateTime           @default(dbgenerated("now()")) @db.Timestamptz(3)
 
   tenant        Tenant        @relation(fields: [tenantId], references: [id])
   client        Client        @relation(fields: [clientId], references: [id])
@@ -3974,7 +3974,7 @@ model CashAccountBalance {
 
 /// The cash ledger: append-only (DB trigger). Signed: + in, - out.
 model CashMovement {
-  id            String           @id @default(uuid()) @db.Uuid
+  id            String           @id @default(uuid(7)) @db.Uuid
   tenantId      String           @db.Uuid
   cashAccountId String           @db.Uuid
   amount        Decimal          @db.Decimal(14, 2)
@@ -3985,7 +3985,7 @@ model CashMovement {
   date          DateTime         @db.Date
   note          String?          @db.VarChar(255)
   createdBy     String?          @db.Uuid
-  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
+  createdAt     DateTime         @default(dbgenerated("now()")) @db.Timestamptz(3)
 
   tenant  Tenant      @relation(fields: [tenantId], references: [id])
   account CashAccount @relation(fields: [cashAccountId], references: [id])

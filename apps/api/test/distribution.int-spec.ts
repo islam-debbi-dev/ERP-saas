@@ -541,6 +541,69 @@ describe('distribution mode: promotions, packaging, sell-out (phase 20)', () => 
       return p;
     };
 
+    it('every row of one paid quick sale has the same createdAt, in business order (audit-02 01-#1)', async () => {
+      const p = await withCasier();
+      const c = await client();
+      const sale = (
+        (
+          await quick(d, {
+            clientId: c.id,
+            lines: [{ productId: p.id, unitId: p.carton, qty: '2' }],
+            packagingReturned: [{ packagingTypeId: casier.id, qty: 1 }],
+            paidAmount: '1000',
+            paymentMode: 'ESPECES',
+          }).expect(201)
+        ).body as SaleResultDto
+      ).sale;
+      const paymentId = sale.payments[0]!.id;
+
+      const rows = await asTenant(
+        d.tenantId,
+        () => t.prisma.db.$queryRaw<{ source: string; kind: string; at: Date }[]>`
+          SELECT source, kind, at FROM (
+            SELECT 'sales' AS source, '' AS kind, "createdAt" AS at, 0::bigint AS n, id::text AS id
+              FROM sales WHERE id = ${sale.id}::uuid
+            UNION ALL SELECT 'sale_lines', '', "createdAt", 0, id::text
+              FROM sale_lines WHERE "saleId" = ${sale.id}::uuid
+            UNION ALL SELECT 'stock_movements', type::text, "createdAt", seq, id::text
+              FROM stock_movements WHERE "refId" = ${sale.id}::uuid
+            UNION ALL SELECT 'client_ledger_entries', type::text, "createdAt", seq, id::text
+              FROM client_ledger_entries WHERE "clientId" = ${c.id}::uuid
+            UNION ALL SELECT 'client_packaging_entries', type::text, "createdAt", seq, id::text
+              FROM client_packaging_entries WHERE "refId" = ${sale.id}::uuid
+            UNION ALL SELECT 'payments', '', "createdAt", 0, id::text
+              FROM payments WHERE id = ${paymentId}::uuid
+            UNION ALL SELECT 'payment_allocations', '', "createdAt", 0, id::text
+              FROM payment_allocations WHERE "paymentId" = ${paymentId}::uuid
+            UNION ALL SELECT 'cash_movements', type::text, "createdAt", 0, id::text
+              FROM cash_movements WHERE "refId" = ${paymentId}::uuid
+            UNION ALL SELECT 'audit_logs', action, "createdAt", 0, id::text
+              FROM audit_logs WHERE "entityId" IN (${sale.id}, ${paymentId})
+          ) r ORDER BY source, at, n, id`,
+      );
+      const kindsOf = (source: string) =>
+        rows.filter((r) => r.source === source).map((r) => r.kind);
+
+      for (const source of [
+        'sales',
+        'sale_lines',
+        'stock_movements',
+        'client_ledger_entries',
+        'client_packaging_entries',
+        'payments',
+        'payment_allocations',
+        'cash_movements',
+        'audit_logs',
+      ]) {
+        expect(kindsOf(source)).not.toHaveLength(0);
+      }
+      const saleAt = rows.find((r) => r.source === 'sales')!.at.getTime();
+      expect(rows.filter((r) => r.at.getTime() !== saleAt).map((r) => r.source)).toEqual([]);
+      // The rows tie on createdAt: seq (ledgers) and the UUID v7 id (journal) keep the order.
+      expect(kindsOf('client_ledger_entries')).toEqual(['SALE', 'PAYMENT']);
+      expect(kindsOf('audit_logs')).toEqual(['SALE_DRAFT_CREATED', 'SALE_VALIDATED']);
+    });
+
     it('posts packaging given and returned with a sale, a manual return, and reverses on cancel', async () => {
       const p = await withCasier();
       const c = await client();
