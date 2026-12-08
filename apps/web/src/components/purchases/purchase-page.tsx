@@ -110,7 +110,9 @@ export function PurchasePage({ id }: { id: string | null }) {
       </>
     );
   }
-  if (p && p.status !== 'DRAFT') {
+  // A draft whose amounts the API hid cannot be entered by this user: show it read-only
+  // (the editor would draw 0,00 DA for them).
+  if (p && (p.status !== 'DRAFT' || p.totalTtc === null)) {
     return (
       <>
         {header}

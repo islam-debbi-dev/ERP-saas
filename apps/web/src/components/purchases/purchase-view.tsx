@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { parseDA, type PurchaseDto, qty } from '@erp/shared';
+import { parseDA, Permission, type PurchaseDto, qty } from '@erp/shared';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/responsive-dialog';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api-client';
+import { usePermission } from '@/lib/auth';
 import { useUnitLabel } from '@/lib/catalog';
 import { purchaseKeys } from '@/lib/purchases';
 import { formatQty, stockKeys } from '@/lib/stock';
@@ -54,6 +55,8 @@ export function PurchaseView({ purchase }: { purchase: PurchaseDto }) {
     cancel: crypto.randomUUID(),
     ret: crypto.randomUUID(),
   }));
+  // Without it the API sends no amount of this BR: no column or total is drawn for them.
+  const showCost = usePermission(Permission.VIEW_COST_AND_MARGIN);
   const validated = purchase.status === 'VALIDATED';
   const inTransit = purchase.status === 'IN_TRANSIT';
   // Its stock entered at the dossier's coût de revient: corrected by a return, not a cancel.
@@ -111,16 +114,18 @@ export function PurchaseView({ purchase }: { purchase: PurchaseDto }) {
       {/* Information, not an error: announced politely. */}
       <Alert role="status">
         <AlertDescription>
-          {inTransit
-            ? t('readOnlyInTransit')
-            : validated
-              ? t('readOnlyValidated', {
-                  date: format.dateTime(new Date(purchase.validatedAt ?? purchase.createdAt), {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  }),
-                })
-              : t('readOnlyCancelled')}
+          {purchase.status === 'DRAFT'
+            ? t('readOnlyDraft')
+            : inTransit
+              ? t('readOnlyInTransit')
+              : validated
+                ? t('readOnlyValidated', {
+                    date: format.dateTime(new Date(purchase.validatedAt ?? purchase.createdAt), {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }),
+                  })
+                : t('readOnlyCancelled')}
         </AlertDescription>
       </Alert>
 
@@ -143,7 +148,7 @@ export function PurchaseView({ purchase }: { purchase: PurchaseDto }) {
               </Link>
             </p>
           ) : null}
-          {foreign ? (
+          {foreign && showCost ? (
             <p>
               <span className="text-muted-foreground">{t('currencyRate')}: </span>
               <span className="num" dir="ltr">
@@ -179,8 +184,12 @@ export function PurchaseView({ purchase }: { purchase: PurchaseDto }) {
             <tr>
               <th className="p-3 text-start font-medium">{t('colProduct')}</th>
               <th className="p-3 text-end font-medium">{t('colQty')}</th>
-              <th className="p-3 text-end font-medium">{t('colCost')}</th>
-              <th className="p-3 text-end font-medium">{t('colLineHt')}</th>
+              {showCost ? (
+                <>
+                  <th className="p-3 text-end font-medium">{t('colCost')}</th>
+                  <th className="p-3 text-end font-medium">{t('colLineHt')}</th>
+                </>
+              ) : null}
               <th className="p-3 text-end font-medium">{t('colReturned')}</th>
             </tr>
           </thead>
@@ -193,25 +202,29 @@ export function PurchaseView({ purchase }: { purchase: PurchaseDto }) {
                 <td data-label={t('colQty')} className="num p-3 text-end whitespace-nowrap">
                   {formatQty(l.qty)} {unitLabel({ code: l.unitCode, name: l.unitName })}
                 </td>
-                <td data-label={t('colCost')} className="num p-3 text-end whitespace-nowrap">
-                  <Amount value={l.unitCost} />
-                  {l.unitCostCurrency ? (
-                    <span className="block text-xs text-muted-foreground" dir="ltr">
-                      {l.unitCostCurrency} {purchase.currency}
-                    </span>
-                  ) : null}
-                  {l.landedUnitCostBase ? (
-                    <span className="block text-xs text-muted-foreground">
-                      {t('landedPerBase')} <Amount value={l.landedUnitCostBase} />
-                    </span>
-                  ) : null}
-                </td>
-                <td
-                  data-label={t('colLineHt')}
-                  className="num p-3 text-end whitespace-nowrap font-medium"
-                >
-                  <Amount value={l.lineHt} />
-                </td>
+                {showCost ? (
+                  <>
+                    <td data-label={t('colCost')} className="num p-3 text-end whitespace-nowrap">
+                      <Amount value={l.unitCost} />
+                      {l.unitCostCurrency ? (
+                        <span className="block text-xs text-muted-foreground" dir="ltr">
+                          {l.unitCostCurrency} {purchase.currency}
+                        </span>
+                      ) : null}
+                      {l.landedUnitCostBase ? (
+                        <span className="block text-xs text-muted-foreground">
+                          {t('landedPerBase')} <Amount value={l.landedUnitCostBase} />
+                        </span>
+                      ) : null}
+                    </td>
+                    <td
+                      data-label={t('colLineHt')}
+                      className="num p-3 text-end whitespace-nowrap font-medium"
+                    >
+                      <Amount value={l.lineHt} />
+                    </td>
+                  </>
+                ) : null}
                 <td
                   data-label={t('colReturned')}
                   className="num p-3 text-end text-muted-foreground"
@@ -226,28 +239,30 @@ export function PurchaseView({ purchase }: { purchase: PurchaseDto }) {
         </table>
       </div>
 
-      <Card>
-        <CardContent className="num grid gap-1 text-sm sm:ms-auto sm:w-80">
-          <div className="flex justify-between">
-            <span>{t('totalHt')}</span>
-            <Amount value={purchase.totalHt} />
-          </div>
-          {(purchase.tvaByRate ?? []).map((r) => (
-            <div key={r.rate} className="flex justify-between text-muted-foreground">
-              <span>{t('tvaAt', { rate: qty(r.rate).toString() })}</span>
-              <Amount value={r.tva} />
+      {showCost ? (
+        <Card>
+          <CardContent className="num grid gap-1 text-sm sm:ms-auto sm:w-80">
+            <div className="flex justify-between">
+              <span>{t('totalHt')}</span>
+              <Amount value={purchase.totalHt} />
             </div>
-          ))}
-          <div className="flex justify-between border-t pt-1 text-base font-semibold">
-            <span>{t('totalTtc')}</span>
-            <Amount value={purchase.totalTtc} />
-          </div>
-          <div className="flex justify-between text-muted-foreground">
-            <span>{t('paid')}</span>
-            <Amount value={purchase.paidAmount} />
-          </div>
-        </CardContent>
-      </Card>
+            {(purchase.tvaByRate ?? []).map((r) => (
+              <div key={r.rate} className="flex justify-between text-muted-foreground">
+                <span>{t('tvaAt', { rate: qty(r.rate).toString() })}</span>
+                <Amount value={r.tva} />
+              </div>
+            ))}
+            <div className="flex justify-between border-t pt-1 text-base font-semibold">
+              <span>{t('totalTtc')}</span>
+              <Amount value={purchase.totalTtc} />
+            </div>
+            <div className="flex justify-between text-muted-foreground">
+              <span>{t('paid')}</span>
+              <Amount value={purchase.paidAmount} />
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {purchase.returns.length > 0 ? (
         <Card>
@@ -266,9 +281,11 @@ export function PurchaseView({ purchase }: { purchase: PurchaseDto }) {
                   <span className="text-muted-foreground">
                     {format.dateTime(new Date(r.createdAt), { dateStyle: 'medium' })}
                   </span>
-                  <span className="num font-medium" dir="ltr">
-                    <Amount value={r.totalTtc} />
-                  </span>
+                  {showCost ? (
+                    <span className="num font-medium" dir="ltr">
+                      <Amount value={r.totalTtc} />
+                    </span>
+                  ) : null}
                 </li>
               ))}
             </ul>

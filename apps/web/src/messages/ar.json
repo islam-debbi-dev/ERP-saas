@@ -1003,6 +1003,7 @@
     "returns": "إرجاعات للمورد",
     "readOnlyValidated": "صودق على الوصل في {date}.",
     "readOnlyCancelled": "الوصل ملغى.",
+    "readOnlyDraft": "مسودة. يمكنك الاطلاع عليها دون تعديلها.",
     "cancel": "إلغاء",
     "warehouse": "مستودع الاستلام",
     "mainWarehouse": "المستودع الرئيسي",

@@ -6,9 +6,9 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { CURRENCIES, Feature, type SupplierDto } from '@erp/shared';
+import { CURRENCIES, Feature, Permission, type SupplierDto } from '@erp/shared';
 import { NativeSelect } from '@/components/ui/native-select';
-import { useFeature } from '@/lib/auth';
+import { useFeature, usePermission } from '@/lib/auth';
 import { EmptyState } from '@/components/shared/empty-state';
 import { PageHeader } from '@/components/shared/page-header';
 import {
@@ -36,7 +36,6 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { api } from '@/lib/api-client';
-import { useCanManageCredit } from '@/lib/clients';
 import { useSuppliers } from '@/lib/purchases';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { SupplierBalance } from './supplier-balance';
@@ -64,7 +63,7 @@ export function SuppliersManager() {
   const tc = useTranslations('common');
   const errorMessage = useErrorMessage();
   const queryClient = useQueryClient();
-  const canManage = useCanManageCredit();
+  const canSeeBalance = usePermission(Permission.SUPPLIERS_ACCOUNT);
   const [search, setSearch] = useState('');
   const suppliers = useSuppliers(useDebouncedValue(search.trim(), 300));
   const importOn = useFeature(Feature.IMPORT_COSTS);
@@ -149,7 +148,7 @@ export function SuppliersManager() {
                   </p>
                 </Link>
                 <div className="flex shrink-0 items-center gap-1">
-                  {canManage ? (
+                  {canSeeBalance ? (
                     <SupplierBalance value={s.balance} showHint={false} className="me-1 text-sm" />
                   ) : null}
                   <Button

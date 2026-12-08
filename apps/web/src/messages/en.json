@@ -1003,6 +1003,7 @@
     "returns": "Supplier returns",
     "readOnlyValidated": "Receipt validated on {date}.",
     "readOnlyCancelled": "Receipt cancelled.",
+    "readOnlyDraft": "Draft. You can read it, not edit it.",
     "cancel": "Cancel",
     "warehouse": "Receiving warehouse",
     "mainWarehouse": "Main warehouse",
