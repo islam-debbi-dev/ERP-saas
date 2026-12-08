@@ -30,3 +30,6 @@ overrides:
   # exhaustion via pong), via @google/genai and openai.
   cross-spawn@7: ^7.1.0
   ws@8: ^8.23.0
+  # unzipper <= 0.12.3 (high, zip slip on extract, GHSA-2756-j7rr-9464), via exceljs. Only
+  # exceljs's stream reader uses it; the API reads workbooks with xlsx.load (JSZip).
+  unzipper@0: ^0.12.4
