@@ -61,3 +61,15 @@ jobs:
           exit 1
       - name: Web answers
         run: curl -fsS -o /dev/null -w '%{http_code}\n' "https://$HOST/login"
+      # Audit 02, B-11: /auth/refresh refuses an Origin outside WEB_ORIGIN. The browser sends
+      # this site's own origin, so a WEB_ORIGIN that does not name it would sign every user out
+      # at the next refresh. Without a token the answer is 401; 403 means WEB_ORIGIN is wrong.
+      - name: Refresh accepts this site's origin
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "https://$HOST/api/auth/refresh" \
+            -H "Origin: https://$HOST" -H 'Content-Type: application/json' -d '{}')
+          echo "$code"
+          if [ "$code" != 401 ]; then
+            echo "::error::POST /api/auth/refresh from https://$HOST answered $code, expected 401: check WEB_ORIGIN on the server"
+            exit 1
+          fi
