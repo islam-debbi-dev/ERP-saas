@@ -18,6 +18,9 @@
 # Database: E2E_DB (default erp_e2e) on E2E_DB_HOST (default localhost:5432). The global
 # setup creates its super-admin with the API's CLI, which reads DATABASE_URL: run
 # Playwright with the same DATABASE_URL as the API (see e2e/README.md).
+#
+# Production mode refuses a non-Secure cookie and the example secrets: the cookie is Secure
+# (Chromium accepts it on http://localhost) and the JWT secret is made up at each start.
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DBNAME="${E2E_DB:-erp_e2e}"
@@ -39,7 +42,9 @@ case "${1:-}" in
     RATE_LIMIT_PER_MINUTE=1000000 \
     RATE_LIMIT_AUTH_PER_MINUTE=100000 \
     ACCESS_TOKEN_TTL_SECONDS=43200 \
-    COOKIE_SECURE=false \
+    COOKIE_SECURE=true \
+    JWT_ACCESS_SECRET="${E2E_JWT_ACCESS_SECRET:-$(openssl rand -hex 32)}" \
+    SEED_OWNER_PASSWORD= \
     SENTRY_DSN="${SENTRY_DSN:-}" \
     TRUST_PROXY="${TRUST_PROXY:-}" \
     PUBLIC_PATH_PREFIX="${PUBLIC_PATH_PREFIX:-}" \

@@ -73,12 +73,35 @@ export const CONFIG_KEYS: readonly string[] = Object.keys(envSchema.shape);
 
 export type AppConfig = z.infer<typeof envSchema>;
 
+/**
+ * The secrets the repo's env example files print: public, so no server may use them. A spec
+ * reads those files and fails when one of them holds a secret that is not listed here.
+ */
+export const EXAMPLE_SECRETS: Readonly<Record<string, string>> = {
+  JWT_ACCESS_SECRET: 'change-me-local-only-secret-32chars-min',
+  SEED_OWNER_PASSWORD: 'Demo1234!',
+  POSTGRES_PASSWORD: 'erp',
+  APP_DB_PASSWORD: 'erp_app',
+};
+
+/** What a real server must not start with (audit 02, B-12). Names variables, never values. */
+function productionProblems(config: AppConfig, env: NodeJS.ProcessEnv): string[] {
+  if (config.NODE_ENV !== 'production') return [];
+  const problems = Object.entries(EXAMPLE_SECRETS)
+    .filter(([key, example]) => env[key] === example)
+    .map(([key]) => `${key} still has the value of an env example file: set a new one`);
+  if (!config.COOKIE_SECURE) problems.push('COOKIE_SECURE must be true in production');
+  return problems;
+}
+
 /** Parses process.env once at startup; the app refuses to boot with a bad config. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = envSchema.safeParse(env);
   if (!parsed.success) {
     throw new Error(`Invalid environment:\n${z.prettifyError(parsed.error)}`);
   }
+  const problems = productionProblems(parsed.data, env);
+  if (problems.length > 0) throw new Error(`Invalid environment:\n${problems.join('\n')}`);
   return parsed.data;
 }
 

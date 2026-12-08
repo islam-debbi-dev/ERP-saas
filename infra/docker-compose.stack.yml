@@ -58,6 +58,8 @@ services:
       DATABASE_URL: *app-db-url
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in infra/.env.stack}
       WEB_ORIGIN: http://localhost:${WEB_PORT:-3010}
+      # Required in production mode; Chrome and Firefox accept it on http://localhost.
+      COOKIE_SECURE: 'true'
       PORT: 3001
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:

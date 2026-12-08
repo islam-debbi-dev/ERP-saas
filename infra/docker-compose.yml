@@ -45,7 +45,11 @@ services:
     environment:
       DATABASE_URL: postgresql://erp_app:erp_app@db:5432/erp?schema=public
       DATABASE_URL_MIGRATE: postgresql://erp:erp@db:5432/erp?schema=public
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change-me-local-only-secret-32chars-min}
+      # The image runs in production mode, which refuses the example secret. Set your own:
+      # JWT_ACCESS_SECRET=$(openssl rand -base64 48) docker compose ... up --build
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-}
+      # Required in production mode; Chrome and Firefox accept it on http://localhost.
+      COOKIE_SECURE: 'true'
       WEB_ORIGIN: http://localhost:3000
       PORT: 3001
     ports:

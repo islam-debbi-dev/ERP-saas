@@ -14,6 +14,9 @@
 # TRUST_PROXY is unset by default: the API is reached directly and ignores X-Forwarded-For,
 # which is what part A's attack suite checks. The suites that give each login its own
 # address (part B) stand in for the reverse proxy and need TRUST_PROXY=1.
+#
+# Production mode refuses a non-Secure cookie and the example secrets: the cookie is Secure
+# (Chromium accepts it on http://localhost) and the JWT secret is made up at each start.
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DBNAME="${AUDIT_DB:-erp_t35}"
@@ -28,7 +31,9 @@ case "${1:-}" in
     RATE_LIMIT_PER_MINUTE=1000000 \
     RATE_LIMIT_AUTH_PER_MINUTE=100000 \
     ACCESS_TOKEN_TTL_SECONDS=43200 \
-    COOKIE_SECURE=false \
+    COOKIE_SECURE=true \
+    JWT_ACCESS_SECRET="${E2E_JWT_ACCESS_SECRET:-$(openssl rand -hex 32)}" \
+    SEED_OWNER_PASSWORD= \
     SENTRY_DSN="${SENTRY_DSN:-}" \
     TRUST_PROXY="${TRUST_PROXY:-}" \
     PUBLIC_PATH_PREFIX="${PUBLIC_PATH_PREFIX:-}" \
