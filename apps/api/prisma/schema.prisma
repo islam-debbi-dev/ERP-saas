@@ -708,12 +708,12 @@ model StockMovement {
   createdBy    String?           @db.Uuid
   /// Where the goods are (phase 15). Nullable until the contract release; the backfill
   /// sets the default MAIN warehouse on older rows (the only update the trigger allows).
-  warehouseId  String?           @db.Uuid
+  warehouseId  String            @db.Uuid
   createdAt    DateTime          @default(dbgenerated("now()")) @db.Timestamptz(3)
 
-  tenant    Tenant     @relation(fields: [tenantId], references: [id])
-  product   Product    @relation(fields: [productId], references: [id])
-  warehouse Warehouse? @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  product   Product   @relation(fields: [productId], references: [id])
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
 
   @@index([tenantId, productId, seq])
   @@index([tenantId, productId, warehouseId, seq])
@@ -748,7 +748,7 @@ model Inventory {
   number      String          @db.VarChar(20)
   status      InventoryStatus @default(OPEN)
   /// The dépôt counted (phase 15); nullable until the contract release.
-  warehouseId String?         @db.Uuid
+  warehouseId String          @db.Uuid
   note        String?         @db.VarChar(255)
   createdBy   String?         @db.Uuid
   validatedBy String?         @db.Uuid
@@ -758,7 +758,7 @@ model Inventory {
   updatedAt   DateTime        @updatedAt @db.Timestamptz(3)
 
   tenant    Tenant          @relation(fields: [tenantId], references: [id])
-  warehouse Warehouse?      @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  warehouse Warehouse       @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   lines     InventoryLine[]
 
   @@unique([tenantId, number])
@@ -1036,7 +1036,7 @@ model PurchaseReturn {
   purchaseId  String   @db.Uuid
   supplierId  String   @db.Uuid
   /// The dépôt the goods enter or leave (phase 15); nullable until the contract release.
-  warehouseId String?  @db.Uuid
+  warehouseId String   @db.Uuid
   note        String?  @db.VarChar(255)
   totalHt     Decimal  @db.Decimal(14, 2)
   totalTva    Decimal  @db.Decimal(14, 2)
@@ -1047,7 +1047,7 @@ model PurchaseReturn {
   tenant    Tenant               @relation(fields: [tenantId], references: [id])
   purchase  Purchase             @relation(fields: [purchaseId], references: [id])
   supplier  Supplier             @relation(fields: [supplierId], references: [id])
-  warehouse Warehouse?           @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  warehouse Warehouse            @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   lines     PurchaseReturnLine[]
 
   @@unique([tenantId, number])
@@ -1192,12 +1192,12 @@ model ClientLedgerEntry {
   createdBy   String?          @db.Uuid
   /// The dépôt this debt or payment belongs to (phase 24); one client account across dépôts.
   /// Nullable until the contract release (db:backfill-units fills the old rows).
-  warehouseId String?          @db.Uuid
+  warehouseId String           @db.Uuid
   createdAt   DateTime         @default(dbgenerated("now()")) @db.Timestamptz(3)
 
-  tenant    Tenant     @relation(fields: [tenantId], references: [id])
-  client    Client     @relation(fields: [clientId], references: [id])
-  warehouse Warehouse? @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  client    Client    @relation(fields: [clientId], references: [id])
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
 
   @@index([tenantId, clientId, warehouseId])
   @@index([tenantId, clientId, seq])
@@ -1403,7 +1403,7 @@ model SaleReturn {
   disposition ReturnDisposition
   reason      String            @db.VarChar(255)
   /// The dépôt the goods enter or leave (phase 15); nullable until the contract release.
-  warehouseId String?           @db.Uuid
+  warehouseId String            @db.Uuid
   totalHt     Decimal           @db.Decimal(14, 2)
   totalTva    Decimal           @db.Decimal(14, 2)
   totalTtc    Decimal           @db.Decimal(14, 2)
@@ -1412,7 +1412,7 @@ model SaleReturn {
 
   tenant    Tenant           @relation(fields: [tenantId], references: [id])
   sale      Sale             @relation(fields: [saleId], references: [id])
-  warehouse Warehouse?       @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  warehouse Warehouse        @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   lines     SaleReturnLine[]
 
   @@unique([tenantId, number])
@@ -1476,7 +1476,7 @@ model Payment {
   bouncedBy     String?       @db.Uuid
   bouncedAt     DateTime?     @db.Timestamptz(3)
   /// The dépôt the cash came in at (phase 24). Nullable until the contract release.
-  warehouseId   String?       @db.Uuid
+  warehouseId   String        @db.Uuid
   /// The account it went into (phase 34). Nullable until the contract release.
   cashAccountId String?       @db.Uuid
   version       Int           @default(1)
@@ -1487,7 +1487,7 @@ model Payment {
   client      Client?             @relation(fields: [clientId], references: [id])
   sale        Sale?               @relation(fields: [saleId], references: [id])
   collector   User?               @relation("PaymentCollector", fields: [collectedBy], references: [id], onDelete: Restrict)
-  warehouse   Warehouse?          @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  warehouse   Warehouse           @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   cashAccount CashAccount?        @relation(fields: [cashAccountId], references: [id], onDelete: Restrict)
   allocations PaymentAllocation[]
 
