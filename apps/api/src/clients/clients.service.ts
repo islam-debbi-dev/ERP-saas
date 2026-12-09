@@ -708,7 +708,6 @@ export class ClientsService {
    */
   async creditInWarehouses(
     warehouseIds: string[],
-    defaultWarehouseId: string | null,
     limit: number,
   ): Promise<{
     total: string;
@@ -718,10 +717,7 @@ export class ClientsService {
     topDebtors: DebtorDto[];
   }> {
     const tenantId = tenantContext.requireTenantId();
-    const inReach =
-      defaultWarehouseId && warehouseIds.includes(defaultWarehouseId)
-        ? Prisma.sql`(e."warehouseId" IS NULL OR e."warehouseId" = ANY(${warehouseIds}::uuid[]))`
-        : Prisma.sql`e."warehouseId" = ANY(${warehouseIds}::uuid[])`;
+    const inReach = Prisma.sql`e."warehouseId" = ANY(${warehouseIds}::uuid[])`;
     const rows = await this.prisma.db.$queryRaw<
       {
         id: string;
