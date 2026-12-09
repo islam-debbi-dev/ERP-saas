@@ -105,9 +105,7 @@ export class DashboardService {
     const seesStock = manager || user.role === Role.STOREKEEPER;
     const { scope, units, warehouseIds } = await this.figureScope(user, filters);
     const seesCost = can(user, Permission.VIEW_COST_AND_MARGIN);
-    const byUnit = warehouseIds
-      ? this.clients.creditInWarehouses(warehouseIds, units.defaultWarehouseId, TOP_DEBTORS)
-      : null;
+    const byUnit = warehouseIds ? this.clients.creditInWarehouses(warehouseIds, TOP_DEBTORS) : null;
     const cashFor = manager ? { user, warehouseIds } : null;
     const [sales, cash, credit, debtors, stock, cheques, top] = await Promise.all([
       seesSales ? this.sales(scope, date, seesCost, range, cashFor) : null,

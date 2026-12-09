@@ -474,7 +474,7 @@ describe('dépôts as business units (phase 24)', () => {
   });
 
   describe('db:backfill-units', () => {
-    it('fills old rows without moving a balance, and twice is the same as once', async () => {
+    it('finds nothing to fill once the dépôt is required, and moves no balance', async () => {
       const backfill = t.app.get(UnitBackfillService);
       const l = await registerTenant(t, 'Avant phase 24', { activity: Activity.DISTRIBUTEUR });
       await withoutGeoCheck(t, l);
@@ -520,23 +520,13 @@ describe('dépôts as business units (phase 24)', () => {
       ).body as SaleResultDto;
       const main = ((await as(l).get('/warehouses').expect(200)).body as WarehouseDto[])[0]!;
 
-      // As before the deploy: versements without a dépôt, legacy ledger entries without one.
-      await tamper(
-        t,
-      )`UPDATE payments SET "warehouseId" = NULL WHERE "tenantId" = ${l.tenantId}::uuid`;
-      await tamper(t)`
-        INSERT INTO client_ledger_entries ("id", "tenantId", "clientId", type, amount, label, "refType", "refId")
-        VALUES (gen_random_uuid(), ${l.tenantId}::uuid, ${c.id}::uuid, 'ADJUSTMENT', 50, 'ancien', 'Sale', ${sale.sale.id}::uuid),
-               (gen_random_uuid(), ${l.tenantId}::uuid, ${c.id}::uuid, 'ADJUSTMENT', -20, 'ancien', NULL, NULL)`;
-      await tamper(
-        t,
-      )`UPDATE client_balances SET balance = balance + 30 WHERE "clientId" = ${c.id}::uuid`;
       const balanceBefore = ((await as(l).get(`/clients/${c.id}`).expect(200)).body as ClientDto)
         .balance;
 
+      // Since the phase 24 contract every row has a dépôt: the backfill finds nothing.
       const first = await backfill.run({ tenantIds: [l.tenantId] });
-      expect(first.before.payments).toBe(1);
-      expect(first.before.ledgerEntries).toBe(2);
+      expect(first.before).toEqual({ payments: 0, ledgerEntries: 0, trucks: 0 });
+      expect(first.filled).toEqual({ payments: 0, ledgerEntries: 0, trucks: 0 });
       expect(first.after).toEqual({ payments: 0, ledgerEntries: 0, trucks: 0 });
       expect(first.balancesAfter).toBe(first.balancesBefore);
 
@@ -556,7 +546,7 @@ describe('dépôts as business units (phase 24)', () => {
       expect(mainId).not.toBe(main.id);
     });
 
-    it('cannot change a ledger entry beyond setting its missing dépôt', async () => {
+    it('cannot change a ledger entry, its dépôt included', async () => {
       await expect(
         tamper(t)`UPDATE client_ledger_entries SET amount = amount + 1
                   WHERE "clientId" = ${clientX.id}::uuid`,

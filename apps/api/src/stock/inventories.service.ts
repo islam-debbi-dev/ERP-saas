@@ -273,10 +273,10 @@ export class InventoriesService {
     return this.read(id, user, {});
   }
 
-  /** Counts of the dépôts the user works in (phase 24); one without a dépôt is MAIN's. */
+  /** Counts of the dépôts the user works in (phase 24). */
   private async scopeWhere(user: CurrentUserInfo, db?: Tx): Promise<Prisma.InventoryWhereInput> {
     const scope = await this.scope.of(user, db);
-    const w = this.scope.warehouseWhere(scope, scope.warehouseIds, 'createdBy');
+    const w = this.scope.warehouseWhere(scope, scope.warehouseIds, 'createdBy', false);
     return w ? w : {};
   }
 

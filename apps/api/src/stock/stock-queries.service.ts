@@ -309,21 +309,13 @@ export class StockQueriesService {
             select: { id: true, isDefault: true },
           })
         : null;
-    const manyHasDefault = many?.some((w) => w.isDefault) ?? false;
     const rows = await this.prisma.db.stockMovement.findMany({
       where: {
         productId,
         ...(wh
-          ? wh.isDefault
-            ? { OR: [{ warehouseId: wh.id }, { warehouseId: null }] }
-            : { warehouseId: wh.id }
+          ? { warehouseId: wh.id }
           : many
-            ? {
-                OR: [
-                  { warehouseId: { in: many.map((w) => w.id) } },
-                  ...(manyHasDefault ? [{ warehouseId: null }] : []),
-                ],
-              }
+            ? { warehouseId: { in: many.map((w) => w.id) } }
             : {}),
       },
       orderBy: { seq: 'desc' },
@@ -342,11 +334,8 @@ export class StockQueriesService {
     const running = new Map<string, string>();
     if ((wh || many) && page.length > 0) {
       const own = wh
-        ? wh.isDefault
-          ? Prisma.sql`("warehouseId" = ${wh.id}::uuid OR "warehouseId" IS NULL)`
-          : Prisma.sql`"warehouseId" = ${wh.id}::uuid`
-        : Prisma.sql`("warehouseId" = ANY(${many!.map((w) => w.id)}::uuid[])
-            ${manyHasDefault ? Prisma.sql`OR "warehouseId" IS NULL` : Prisma.empty})`;
+        ? Prisma.sql`"warehouseId" = ${wh.id}::uuid`
+        : Prisma.sql`"warehouseId" = ANY(${many!.map((w) => w.id)}::uuid[])`;
       const balances = await this.prisma.db.$queryRaw<{ id: string; balance: Dec }[]>`
         SELECT id, balance FROM (
           SELECT id, SUM("qtyBase") OVER (ORDER BY seq ROWS UNBOUNDED PRECEDING) AS balance

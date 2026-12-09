@@ -1,11 +1,9 @@
--- Phase 15, step 3 of 3 (contract). NOT part of the phase 15 release.
+-- Phase 15, step 3 of 3 (contract). Shipped after `db:backfill-warehouses` ran twice on
+-- staging and production (docs/runbook.md, "Contract migrations 15 and 24").
 --
--- Apply in a LATER release, only after `db:backfill-warehouses` ran cleanly in production
--- (docs/runbook.md, "Warehouse backfill"). To ship it: create a migration folder
--- (e.g. migrations/<timestamp>_warehouses_contract/), move this file there as
--- migration.sql, and in schema.prisma make `warehouseId` required (`String`, relation
--- `Warehouse`) on StockMovement, SaleReturn, PurchaseReturn and Inventory. Sale and
--- Purchase keep `String?`: a draft has no dépôt until it is validated.
+-- `warehouseId` becomes required on StockMovement, SaleReturn, PurchaseReturn and
+-- Inventory. Sale and Purchase keep it optional: a draft has no dépôt until it is
+-- validated, so a CHECK requires it on every other status.
 
 -- Refuse loudly if the backfill missed anything (the statements below would fail anyway,
 -- with a less helpful message).

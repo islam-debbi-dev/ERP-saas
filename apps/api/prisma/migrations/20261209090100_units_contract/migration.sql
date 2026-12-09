@@ -1,10 +1,8 @@
--- Phase 24, step 3 of 3 (contract). NOT part of the phase 24 release.
+-- Phase 24, step 3 of 3 (contract). Shipped after `db:backfill-units` ran twice on
+-- staging and production (docs/runbook.md, "Contract migrations 15 and 24").
 --
--- Apply in a LATER release, only after `db:backfill-units` ran cleanly in production
--- (docs/runbook.md, "Units backfill"). To ship it: create a migration folder
--- (e.g. migrations/<timestamp>_units_contract/), move this file there as migration.sql,
--- and in schema.prisma make `warehouseId` required (`String`, relation `Warehouse`) on
--- Payment and ClientLedgerEntry.
+-- `warehouseId` becomes required on Payment and ClientLedgerEntry, and a live truck must
+-- belong to a dépôt.
 
 -- Refuse loudly if the backfill missed anything.
 DO $$

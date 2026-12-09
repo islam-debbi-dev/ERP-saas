@@ -706,22 +706,26 @@ export class ScopeService {
         OR: [{ collectedBy: { in: ids } }, { collectedBy: null, receivedBy: { in: ids } }],
       });
     }
-    const w = this.warehouseWhere(scope, scope.warehouseIds, 'receivedBy');
+    const w = this.warehouseWhere(scope, scope.warehouseIds, 'receivedBy', false);
     if (w) and.push(w);
     return and.length ? { AND: and } : {};
   }
 
   /**
    * Documents of these dépôts (phase 24); null = no restriction. A document without a
-   * dépôt counts as the dépôt principal's, and its creator always sees it.
+   * dépôt counts as the dépôt principal's, and its creator always sees it. Pass
+   * `nullable: false` for a table whose dépôt is required (payments, inventories since
+   * the phase 15 and 24 contract): Prisma refuses a `warehouseId: null` filter there.
    */
   warehouseWhere<F extends string>(
     scope: Pick<DataScope, 'userId' | 'defaultWarehouseId'>,
     ids: string[] | null,
     creatorField: F,
+    nullable = true,
   ): { OR: Record<string, unknown>[] } | null {
     if (!ids) return null;
     const or: Record<string, unknown>[] = [{ warehouseId: { in: ids } }];
+    if (!nullable) return { OR: or };
     if (scope.defaultWarehouseId && ids.includes(scope.defaultWarehouseId)) {
       or.push({ warehouseId: null });
     } else if (scope.userId) {
