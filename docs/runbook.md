@@ -23,7 +23,7 @@ The rule behind everything here: **losing a client's credit book is not acceptab
 7. [Monthly restore drill](#monthly-restore-drill)
 8. [Ledger reconcile](#ledger-reconcile)
    - [One-off commands in the stack](#one-off-commands-in-the-stack)
-   - [Backfills](#supplier-ledger-backfill-once-after-the-phase-21-deploy): supplier ledger, treasury, warehouse, units, vehicle, commune, visit teams, posts
+   - [Backfills](#supplier-ledger-backfill-once-after-the-phase-21-deploy): supplier ledger, treasury, warehouse, units, contract migrations 15 and 24, vehicle, commune, visit teams, posts
 9. [Database roles](#database-roles)
    - [Migrations on Neon (history, before phase 23)](#migrations-on-neon-history-before-phase-23)
    - [When to add PgBouncer](#when-to-add-pgbouncer)
@@ -444,7 +444,7 @@ Per tenant, in one transaction, it locks the tenant's stock rows, creates the ma
 2. Only then the same three commands on **production** (`erp_env production`).
 3. A mismatch means the tenant's `ProductStock` already disagreed with its ledger (the reconcile would have said so): fix that first (see "A grossiste says a balance is wrong"), then run the backfill again.
 
-**Contract release (later, not with phase 15):** once the backfill has run cleanly in production, move `apps/api/prisma/contract/phase-15-warehouses-contract.sql` into a new migration folder. It makes the dépôt required (`NOT NULL` on movements, retours and inventaires; a `CHECK` on sales and BRs, whose drafts may still have none) and puts back the strict append-only trigger on `stock_movements`. Its first statement fails if any row was missed, so it can't be applied before the backfill.
+**Contract release:** shipped as the migration `20261209090000_warehouses_contract`, see [Contract migrations 15 and 24](#contract-migrations-15-and-24-run-the-backfills-twice-before-the-merge-staging-first).
 
 ### Units backfill (once, after the phase 24 deploy, **staging first**)
 
@@ -468,8 +468,106 @@ It then checks that no row is left without a dépôt, that every client balance 
 2. Only then the same commands on **production** (`erp_env production`).
 3. A mismatch means a client's cached balance already disagreed with its ledger (the reconcile would have said so): fix that first, then run the backfill again.
 
-**Contract release (later, not with phase 24):** once the backfill ran cleanly in production, move `apps/api/prisma/contract/phase-24-units-contract.sql` into a new migration folder and make `warehouseId` required on `Payment` and `ClientLedgerEntry` in `schema.prisma`. It also requires a parent dépôt on every live truck and puts back the strict append-only trigger on `client_ledger_entries`. Its first statement fails if any row was missed.
+**Contract release:** shipped as the migration `20261209090100_units_contract`, see [Contract migrations 15 and 24](#contract-migrations-15-and-24-run-the-backfills-twice-before-the-merge-staging-first).
 
+
+### Contract migrations 15 and 24 (run the backfills twice **before the merge**, staging first)
+
+Two migrations make the dépôt required. `20261209090000_warehouses_contract` (phase 15): `NOT NULL` on `stock_movements`, `sale_returns`, `purchase_returns` and `inventories`, a `CHECK` on `sales` and `purchases` (a draft may still have no dépôt), and the strict append-only trigger on `stock_movements` again. `20261209090100_units_contract` (phase 24): `NOT NULL` on `payments` and `client_ledger_entries`, a `CHECK` that a live truck has a parent dépôt, and the strict append-only trigger on `client_ledger_entries` again.
+
+Each one starts with a guard that counts the rows the backfill missed and stops with `Run db:backfill-warehouses first: N rows have no warehouse` or `Run db:backfill-units first: N rows have no dépôt`. Nothing is changed then, `deploy.sh` stops before the new API starts, and the old version keeps serving. The deploy migrates staging first, so a missed row on staging stops the release before production.
+
+The backfills (`db:backfill-warehouses`, `db:backfill-units` in `apps/api/package.json`) already ship in the image that runs today, as `dist/stock/warehouse-backfill.cli.js` and `dist/stock/unit-backfill.cli.js`. They run in the `api` service: they need the API's configuration, and the `migrate` service only has the database URLs. Both are safe with the app running and safe to run twice.
+
+**1. Staging.** From your computer, first a local backup (no backup, no backfill):
+
+```bash
+STAMP=$(date +%Y%m%d-%H%M%S); mkdir -p ~/backups/erp-staging/$STAMP
+ssh root@77.216.203.175 'APP_TAG=$(cat /srv/erp/staging.current-tag) STACK_NAME=erp-staging ENV_FILE=/srv/erp/staging.env docker compose -p erp-staging -f /srv/erp/deploy/compose.yml --env-file /srv/erp/staging.env exec -T db pg_dump -U erp -d erp --format=custom' > ~/backups/erp-staging/$STAMP/erp.dump
+ls -lh ~/backups/erp-staging/$STAMP/erp.dump
+pg_restore --list ~/backups/erp-staging/$STAMP/erp.dump | grep -c 'TABLE DATA'
+```
+
+The dump must not be empty and the count must be above 0. Then on the server:
+
+```bash
+ssh root@77.216.203.175
+```
+
+```bash
+erp_env() {
+  export ERP_ENV="$1"
+  export APP_TAG="$(cat "/srv/erp/$1.current-tag")" STACK_NAME="erp-$1" ENV_FILE="/srv/erp/$1.env"
+  dc() { docker compose -p "erp-$ERP_ENV" -f /srv/erp/deploy/compose.yml --env-file "/srv/erp/$ERP_ENV.env" "$@"; }
+}
+erp_env staging
+echo "$ERP_ENV"                                             # staging
+dc exec api node dist/reconcile/reconcile.cli.js            # must be clean before (exit code 0)
+dc exec api node dist/stock/warehouse-backfill.cli.js       # "Company stock before X, after X": same X
+dc exec api node dist/stock/warehouse-backfill.cli.js       # second run: every count 0, "Main dépôt stock rows created: 0"
+dc exec api node dist/stock/unit-backfill.cli.js            # "Client balances before X, after X": same X
+dc exec api node dist/stock/unit-backfill.cli.js            # second run: "Given a dépôt" all 0, "Dépôt access rows created: 0"
+dc exec api node dist/reconcile/reconcile.cli.js            # must still be clean (exit code 0)
+```
+
+Then the read-only count of the rows the two guards would refuse. Every column must be `0`:
+
+```bash
+dc exec -T db psql -U erp -d erp -v ON_ERROR_STOP=1 <<'SQL'
+BEGIN READ ONLY;
+SELECT
+  (SELECT count(*) FROM stock_movements WHERE "warehouseId" IS NULL) AS stock_movements,
+  (SELECT count(*) FROM sale_returns WHERE "warehouseId" IS NULL) AS sale_returns,
+  (SELECT count(*) FROM purchase_returns WHERE "warehouseId" IS NULL) AS purchase_returns,
+  (SELECT count(*) FROM inventories WHERE "warehouseId" IS NULL) AS inventories,
+  (SELECT count(*) FROM sales WHERE "warehouseId" IS NULL AND status <> 'DRAFT') AS sales,
+  (SELECT count(*) FROM purchases WHERE "warehouseId" IS NULL AND status <> 'DRAFT') AS purchases,
+  (SELECT count(*) FROM payments WHERE "warehouseId" IS NULL) AS payments,
+  (SELECT count(*) FROM client_ledger_entries WHERE "warehouseId" IS NULL) AS ledger_entries,
+  (SELECT count(*) FROM warehouses
+    WHERE type = 'VEHICLE' AND "parentWarehouseId" IS NULL AND "deletedAt" IS NULL) AS trucks_without_depot;
+ROLLBACK;
+SQL
+```
+
+**2. Production.** The same, with `production` in place of `staging`. From your computer:
+
+```bash
+STAMP=$(date +%Y%m%d-%H%M%S); mkdir -p ~/backups/erp-production/$STAMP
+ssh root@77.216.203.175 'APP_TAG=$(cat /srv/erp/production.current-tag) STACK_NAME=erp-production ENV_FILE=/srv/erp/production.env docker compose -p erp-production -f /srv/erp/deploy/compose.yml --env-file /srv/erp/production.env exec -T db pg_dump -U erp -d erp --format=custom' > ~/backups/erp-production/$STAMP/erp.dump
+ls -lh ~/backups/erp-production/$STAMP/erp.dump
+pg_restore --list ~/backups/erp-production/$STAMP/erp.dump | grep -c 'TABLE DATA'
+```
+
+On the server (in the same shell as above, or paste the `erp_env` function again first):
+
+```bash
+erp_env production
+echo "$ERP_ENV"                                             # production
+dc exec api node dist/reconcile/reconcile.cli.js
+dc exec api node dist/stock/warehouse-backfill.cli.js
+dc exec api node dist/stock/warehouse-backfill.cli.js       # second run: every count 0
+dc exec api node dist/stock/unit-backfill.cli.js
+dc exec api node dist/stock/unit-backfill.cli.js            # second run: every count 0
+dc exec api node dist/reconcile/reconcile.cli.js
+```
+
+Then the same `psql` count as on staging, still in the production shell. Every column must be `0`.
+
+**3. Merge** soon after, and let the deploy run. Between the backfill and the merge, the version running today already writes a dépôt on every row the guards count: the full test suite passes on this release with the columns required, and this release changes no write path, so the count should stay at 0. If the merge waits days, run the count again first.
+
+Exit codes: a backfill that finds a mismatch rolls that tenant back and exits 1 with the tenant in the log (see Warehouse backfill and Units backfill above: fix the cache first, then run again). The reconcile exits 1 on a difference and 2 when another reconcile is running (the nightly one at 03:00): wait and run it again.
+
+**If a guard still stops the deploy:** the old API keeps serving, nothing was changed. Prisma records the failed migration, and the next `migrate deploy` refuses to run until it is marked as rolled back. On the stack that failed (`erp_env staging` or `erp_env production`), run the two backfills again, check the count is 0, then mark it (use the name the deploy log printed, one of the two):
+
+```bash
+dc --profile migrate run --rm migrate npx prisma migrate resolve --rolled-back 20261209090000_warehouses_contract
+dc --profile migrate run --rm migrate npx prisma migrate resolve --rolled-back 20261209090100_units_contract
+```
+
+and re-run the failed job in GitHub Actions (Deploy run, *Re-run failed jobs*).
+
+**Rollback** of the release: put the previous API back (Rollback above) and leave the migrations in place. The previous version writes a dépôt on every one of these rows, so it works with the columns required.
 
 ### Vehicle backfill (phase 36: migrate before the API deploys, backfill after)
 
