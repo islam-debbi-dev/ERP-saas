@@ -1,0 +1,153 @@
+{
+  "date": "2026-10-06",
+  "vehicle": {
+    "id": "b00baaf9-74fd-4933-8b0c-4c9958340dc0",
+    "code": "T1",
+    "name": "Camion T1",
+    "type": null,
+    "wilayaCode": null,
+    "capacityKg": 3500,
+    "depot": {
+      "id": "02d2495b-68c6-494e-aa14-843098fa5f27",
+      "name": "Dépôt principal"
+    }
+  },
+  "drivers": [
+    {
+      "id": "39017b01-775b-44cd-841b-62576a019055",
+      "fullName": "Vendeur s1",
+      "fromAt": "2026-09-01T08:00:00.000Z"
+    }
+  ],
+  "finance": true,
+  "cells": [
+    {
+      "measure": "loadCount",
+      "unit": "COUNT",
+      "value": "0",
+      "estimated": false
+    },
+    {
+      "measure": "loadValueCost",
+      "unit": "DA",
+      "value": "0.00",
+      "estimated": false
+    },
+    {
+      "measure": "loadValueTtc",
+      "unit": "DA",
+      "value": "0.00",
+      "estimated": false
+    },
+    {
+      "measure": "loadWeightT",
+      "unit": "TONNE",
+      "value": "0.000000",
+      "estimated": false
+    },
+    {
+      "measure": "fillRate",
+      "unit": "PERCENT",
+      "value": null,
+      "estimated": false
+    },
+    {
+      "measure": "caTtc",
+      "unit": "DA",
+      "value": "2856.00",
+      "estimated": false
+    },
+    {
+      "measure": "nbBl",
+      "unit": "COUNT",
+      "value": "1",
+      "estimated": false
+    },
+    {
+      "measure": "weightT",
+      "unit": "TONNE",
+      "value": "0.014000",
+      "estimated": true
+    },
+    {
+      "measure": "weightUnknownLines",
+      "unit": "COUNT",
+      "value": "1",
+      "estimated": false
+    },
+    {
+      "measure": "damagedQty",
+      "unit": "QTY",
+      "value": "0.000",
+      "estimated": false
+    },
+    {
+      "measure": "damagedTtc",
+      "unit": "DA",
+      "value": "0.00",
+      "estimated": false
+    },
+    {
+      "measure": "versements",
+      "unit": "DA",
+      "value": "500.00",
+      "estimated": false
+    },
+    {
+      "measure": "cashEcart",
+      "unit": "DA",
+      "value": "0.00",
+      "estimated": false
+    },
+    {
+      "measure": "visitsPlanned",
+      "unit": "COUNT",
+      "value": "0",
+      "estimated": false
+    },
+    {
+      "measure": "visitsDone",
+      "unit": "COUNT",
+      "value": "2",
+      "estimated": false
+    },
+    {
+      "measure": "visitsSuccess",
+      "unit": "COUNT",
+      "value": "1",
+      "estimated": false
+    }
+  ],
+  "loads": [],
+  "sales": [
+    {
+      "id": "759f2f61-14c3-434e-87e9-a341ee10a6c4",
+      "number": "BL-2026-000001",
+      "link": "/ventes/759f2f61-14c3-434e-87e9-a341ee10a6c4",
+      "at": "2026-10-06T10:00:00.165Z",
+      "party": "Client C1",
+      "amount": "2856.00",
+      "weightKg": "14.000"
+    }
+  ],
+  "returns": [],
+  "unloads": [],
+  "payments": [
+    {
+      "id": "8b6ecade-f1c6-4511-a1e3-6cbec3f71faf",
+      "number": "VER-2026-000001",
+      "link": "/versements?from=2026-10-06&to=2026-10-06&warehouseId=b00baaf9-74fd-4933-8b0c-4c9958340dc0",
+      "at": "2026-10-06T10:00:00.154Z",
+      "party": "Client C1",
+      "amount": "500.00",
+      "weightKg": null
+    }
+  ],
+  "cash": {
+    "expected": null,
+    "handed": null,
+    "ecart": null,
+    "closed": false,
+    "link": null
+  }
+}

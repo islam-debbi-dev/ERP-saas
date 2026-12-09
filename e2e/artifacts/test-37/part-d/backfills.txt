@@ -1,0 +1,48 @@
+== stock/warehouse-backfill.cli.js, run 1
+Warehouse backfill over 1 tenants.
+Rows given the main dépôt: {"stock_movements":0,"sales":0,"purchases":0,"sale_returns":0,"purchase_returns":0,"inventories":0}.
+Main dépôt stock rows created: 0.
+Company stock before 3891.000, after 3891.000.
+== stock/warehouse-backfill.cli.js, run 2
+Warehouse backfill over 1 tenants.
+Rows given the main dépôt: {"stock_movements":0,"sales":0,"purchases":0,"sale_returns":0,"purchase_returns":0,"inventories":0}.
+Main dépôt stock rows created: 0.
+Company stock before 3891.000, after 3891.000.
+second run of stock/warehouse-backfill.cli.js changed 0 rows (same data hash)
+== stock/unit-backfill.cli.js, run 1
+Units backfill over 1 tenants.
+Without a dépôt before: {"payments":0,"ledgerEntries":0,"trucks":0}.
+Given a dépôt: {"payments":0,"ledgerEntries":0,"trucks":0}.
+Without a dépôt after: {"payments":0,"ledgerEntries":0,"trucks":0}.
+Dépôt access rows created: 1.
+Client balances before 22261.00, after 22261.00.
+== stock/unit-backfill.cli.js, run 2
+Units backfill over 1 tenants.
+Without a dépôt before: {"payments":0,"ledgerEntries":0,"trucks":0}.
+Given a dépôt: {"payments":0,"ledgerEntries":0,"trucks":0}.
+Without a dépôt after: {"payments":0,"ledgerEntries":0,"trucks":0}.
+Dépôt access rows created: 0.
+Client balances before 22261.00, after 22261.00.
+second run of stock/unit-backfill.cli.js changed 0 rows (same data hash)
+== locations/commune-backfill.cli.js, run 1
+Commune backfill over 1 tenants.
+Clients changed: 4.
+Clients with a text left without codes: 0.
+Clients to check, listed in communes-1-36666.csv: 0.
+== locations/commune-backfill.cli.js, run 2
+Commune backfill over 1 tenants.
+Clients changed: 0.
+Clients with a text left without codes: 0.
+Clients to check, listed in communes-2-36666.csv: 0.
+second run of locations/commune-backfill.cli.js changed 0 rows (same data hash)
+== sales-force/posts-backfill.cli.js, run 1
+Posts backfill over 1 tenants.
+Zones given the first row of their holder history: 0.
+Sales given their posts: 0; left without a post: 11.
+Visits given their posts: 0; left without a post: 3.
+== sales-force/posts-backfill.cli.js, run 2
+Posts backfill over 1 tenants.
+Zones given the first row of their holder history: 0.
+Sales given their posts: 0; left without a post: 11.
+Visits given their posts: 0; left without a post: 3.
+second run of sales-force/posts-backfill.cli.js changed 0 rows (same data hash)

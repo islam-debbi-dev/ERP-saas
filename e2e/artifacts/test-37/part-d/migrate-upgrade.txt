@@ -1,0 +1,76 @@
+prisma migrate deploy exit 0, 2370 ms in all, 15 migrations
+migration | ms | longest writer wait | longest reader wait
+20261116045109_distribution_statistics | 134 |  | 
+20261122120000_session_client_type | 15 |  | 
+20261127120000_location_codes | 32 |  | 
+20261128100000_field_zones_roles | 133 |  | 
+20261128120000_dated_routes | 61 |  | 
+20261129090000_prevente_linked_vehicle | 15 |  | 
+20261130090000_objectives_base | 76 |  | 
+20261202090000_work_calendar_versions | 50 |  | 
+20261203090000_visit_team_company_target | 46 |  | 
+20261204090000_posts_history | 117 |  | 
+20261208090000_payment_allocations_append_only | 10 |  | 
+20261208100000_platform_admin_last_totp_step | 6 |  | 
+20261208110000_operation_rows_share_created_at | 40 |  | 
+20261209090000_warehouses_contract | 14 |  | 
+20261209090100_units_contract | 10 |  | 
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "erp_test37_upg", schema "public" at "127.0.0.1:5443"
+
+56 migrations found in prisma/migrations
+
+Applying migration `20261116045109_distribution_statistics`
+Applying migration `20261122120000_session_client_type`
+Applying migration `20261127120000_location_codes`
+Applying migration `20261128100000_field_zones_roles`
+Applying migration `20261128120000_dated_routes`
+Applying migration `20261129090000_prevente_linked_vehicle`
+Applying migration `20261130090000_objectives_base`
+Applying migration `20261202090000_work_calendar_versions`
+Applying migration `20261203090000_visit_team_company_target`
+Applying migration `20261204090000_posts_history`
+Applying migration `20261208090000_payment_allocations_append_only`
+Applying migration `20261208100000_platform_admin_last_totp_step`
+Applying migration `20261208110000_operation_rows_share_created_at`
+Applying migration `20261209090000_warehouses_contract`
+Applying migration `20261209090100_units_contract`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261116045109_distribution_statistics/
+    └─ migration.sql
+  └─ 20261122120000_session_client_type/
+    └─ migration.sql
+  └─ 20261127120000_location_codes/
+    └─ migration.sql
+  └─ 20261128100000_field_zones_roles/
+    └─ migration.sql
+  └─ 20261128120000_dated_routes/
+    └─ migration.sql
+  └─ 20261129090000_prevente_linked_vehicle/
+    └─ migration.sql
+  └─ 20261130090000_objectives_base/
+    └─ migration.sql
+  └─ 20261202090000_work_calendar_versions/
+    └─ migration.sql
+  └─ 20261203090000_visit_team_company_target/
+    └─ migration.sql
+  └─ 20261204090000_posts_history/
+    └─ migration.sql
+  └─ 20261208090000_payment_allocations_append_only/
+    └─ migration.sql
+  └─ 20261208100000_platform_admin_last_totp_step/
+    └─ migration.sql
+  └─ 20261208110000_operation_rows_share_created_at/
+    └─ migration.sql
+  └─ 20261209090000_warehouses_contract/
+    └─ migration.sql
+  └─ 20261209090100_units_contract/
+    └─ migration.sql
+
+All migrations have been successfully applied.

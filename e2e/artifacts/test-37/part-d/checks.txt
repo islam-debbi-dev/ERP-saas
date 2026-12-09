@@ -1,0 +1,63 @@
+PASS | old figure unchanged by the upgrade: dashboard | expected true | got true
+PASS | old figure unchanged by the upgrade: sales by day | expected true | got true
+PASS | old figure unchanged by the upgrade: sales by product | expected true | got true
+PASS | old figure unchanged by the upgrade: sales by client | expected true | got true
+PASS | old figure unchanged by the upgrade: sales by seller | expected true | got true
+PASS | old figure unchanged by the upgrade: payments by mode | expected true | got true
+PASS | old figure unchanged by the upgrade: stock-movements by type | expected true | got true
+PASS | sale_lines: no pre-upgrade row has a weight (of 18) | expected "0" | got "0"
+PASS | sale_return_lines: no pre-upgrade row has a weight (of 2) | expected "0" | got "0"
+PASS | stock_transfer_lines: no pre-upgrade row has a weight (of 9) | expected "0" | got "0"
+PASS | overview caTtc = SQL truth | expected 26061 | got 26061
+PASS | overview nbBl = SQL truth | expected 8 | got 8
+PASS | overview activeClients = SQL truth | expected 4 | got 4
+PASS | overview versements = SQL truth | expected 3800 | got 3800
+PASS | overview bcCount = SQL truth | expected 2 | got 2
+PASS | overview caTtc = old dashboard | expected 26061 | got 26061
+PASS | overview nbBl = old dashboard | expected 8 | got 8
+PASS | overview weight (kg, estimé, inconnu) | expected ["94.25",true,1] | got ["94.25",true,1]
+PASS | SQL truth weight | expected ["94.25","true","1"] | got ["94.25","true","1"]
+PASS | by-vehicle T1 caTtc = SQL | expected 13328 | got 13328
+PASS | by-vehicle T1 weight = SQL, estimé | expected ["55.5",true] | got ["55.5",true]
+PASS | by-vehicle T2 caTtc = SQL | expected 11543 | got 11543
+PASS | by-vehicle T2 weight = SQL, estimé | expected ["27.5",true] | got ["27.5",true]
+PASS | Σ by-vehicle weight (incl. Sans véhicule) = overview | expected 94.25 | got 94.25
+PASS | by-dimension product P1 weight, estimé | expected ["29.5",true] | got ["29.5",true]
+PASS | by-dimension product P2 weight, estimé | expected ["33.75",true] | got ["33.75",true]
+PASS | by-dimension product P4 weight, estimé | expected ["31",true] | got ["31",true]
+PASS | by-dimension P3: poids inconnu 1 line, not a silent 0 | expected "1" | got "1"
+PASS | timeline months (kg, estimé) | expected [["25.5",true],["68.75",true]] | got [["25.5",true],["68.75",true]]
+PASS | xlsx by-vehicle says (estimé) | expected true | got true
+PASS | xlsx overview says (estimé) | expected true | got true
+FINDING D-4 | overview xlsx gives the tonnes without the "poids inconnu (N lignes)" the screen shows (N = 1 here)
+PASS | vehicle-day load weight of old transfer, estimé | expected ["200",true] | got ["200",true]
+FINDING D-2 | load of 2026-10-05 has 1 line without weight (20 P3); loadWeightT 0.200000 t, fillRate 5.7 %, weightUnknownLines 0
+FINDING D-3 | vehicle-day document BL-2026-000001: weightKg "14.000" is estimated and leaves out its P3 line, with neither flag on the document
+PASS | November T1 weight cell is estimé | expected true | got true
+FINDING D-1 | objective POIDS_KG of T1: {"metric":"POIDS_KG","periodStart":"2026-11-01","target":"100.000","achieved":"43.000","pct":"43.0"} rests on estimated weights and has no "estimated" flag
+PASS | P4 1 -> 3 kg before any new document: old months follow, still estimé | expected ["156.25",true,1] | got ["156.25",true,1]
+PASS | pre-upgrade draft validated now: weight frozen (P1, P4) | expected ["1.000","30.000"] | got ["1.000","30.000"]
+PASS | pre-upgrade draft transfer validated now: frozen | expected ["18.000"] | got ["18.000"]
+PASS | new BL: frozen (P2, P3 without weight = null, P4) | expected ["4.500",null,"15.000"] | got ["4.500",null,"15.000"]
+PASS | new direct facture: frozen | expected ["2.000"] | got ["2.000"]
+PASS | order delivery: frozen on the delivered quantity | expected ["9.000"] | got ["9.000"]
+PASS | new LOAD: frozen | expected ["4.000","30.000"] | got ["4.000","30.000"]
+PASS | new UNLOAD: frozen | expected ["3.000"] | got ["3.000"]
+PASS | return of a new line: its share of the frozen weight (2/5 of 15) | expected ["6.000"] | got ["6.000"]
+PASS | return of a pre-upgrade line: null (stays estimé) | expected [null] | got [null]
+PASS | facture of an old BL + a new BL: null kept, frozen kept | expected ["6.000",null] | got ["6.000",null]
+PASS | today overview (kg, estimé, inconnu) | expected ["52.5",true,1] | got ["52.5",true,1]
+PASS | today T2: frozen only, not estimé | expected ["6",false] | got ["6",false]
+PASS | today T1 load weight (draft transfer), not estimé | expected ["18",false] | got ["18",false]
+PASS | stored weights of sales, returns and transfers unchanged | expected true | got true
+PASS | today overview moves only by the estimé avoir | expected ["40.5",true,1] | got ["40.5",true,1]
+PASS | today T2 unchanged | expected ["6",false] | got ["6",false]
+PASS | today T1 load unchanged | expected "18" | got "18"
+PASS | today T1 sale documents unchanged | expected [["BL-2026-000009","31.000"],["BL-2026-000010","19.500"],["BL-2026-000011","9.000"]] | got [["BL-2026-000009","31.000"],["BL-2026-000010","19.500"],["BL-2026-000011","9.000"]]
+PASS | today T2 load unchanged, not estimé | expected ["34",false] | got ["34",false]
+PASS | old months follow the new weights, estimé | expected ["808",true,1] | got ["808",true,1]
+PASS | P3 gets 2 kg: today +2, estimé, nothing unknown | expected ["42.5",true,0] | got ["42.5",true,0]
+PASS | P4 weight removed: old months 4 unknown lines, not 0 in silence | expected ["595",true,4] | got ["595",true,4]
+PASS | P4 weight removed: frozen T2 sale keeps 6 kg | expected ["6",false] | got ["6",false]
+PASS | the one target this run wrote | expected "1" | got "1"
+part-d-checks: 0 FAIL

@@ -1,0 +1,204 @@
+{
+  "vehicle": {
+    "id": "b00baaf9-74fd-4933-8b0c-4c9958340dc0",
+    "code": "T1",
+    "name": "Camion T1",
+    "type": null,
+    "wilayaCode": null,
+    "capacityKg": 3500,
+    "depot": {
+      "id": "02d2495b-68c6-494e-aa14-843098fa5f27",
+      "name": "Dépôt principal"
+    }
+  },
+  "drivers": [
+    {
+      "id": "39017b01-775b-44cd-841b-62576a019055",
+      "fullName": "Vendeur s1",
+      "fromAt": "2026-09-01T08:00:00.000Z"
+    }
+  ],
+  "label": "T1",
+  "holder": "Vendeur s1",
+  "holders": [
+    {
+      "name": "Vendeur s1",
+      "from": "2026-09-01T08:00:00.000Z",
+      "to": null
+    }
+  ],
+  "cells": [
+    {
+      "measure": "caTtc",
+      "unit": "DA",
+      "value": "10829.00",
+      "estimated": false
+    },
+    {
+      "measure": "nbBl",
+      "unit": "COUNT",
+      "value": "2",
+      "estimated": false
+    },
+    {
+      "measure": "dropSize",
+      "unit": "DA",
+      "value": "5414.50",
+      "estimated": false
+    },
+    {
+      "measure": "skuPerBl",
+      "unit": "RATIO",
+      "value": "2.00",
+      "estimated": false
+    },
+    {
+      "measure": "weightT",
+      "unit": "TONNE",
+      "value": "0.043000",
+      "estimated": true
+    },
+    {
+      "measure": "weightUnknownLines",
+      "unit": "COUNT",
+      "value": "0",
+      "estimated": false
+    },
+    {
+      "measure": "activeClients",
+      "unit": "COUNT",
+      "value": "2",
+      "estimated": false
+    },
+    {
+      "measure": "versements",
+      "unit": "DA",
+      "value": "2300.00",
+      "estimated": false
+    },
+    {
+      "measure": "recouvrement",
+      "unit": "PERCENT",
+      "value": "21.2",
+      "estimated": false
+    },
+    {
+      "measure": "bcCount",
+      "unit": "COUNT",
+      "value": "1",
+      "estimated": false
+    },
+    {
+      "measure": "bcTtc",
+      "unit": "DA",
+      "value": "2380.00",
+      "estimated": false
+    },
+    {
+      "measure": "deliveryRate",
+      "unit": "PERCENT",
+      "value": "75.0",
+      "estimated": false
+    },
+    {
+      "measure": "openOrders",
+      "unit": "COUNT",
+      "value": "0",
+      "estimated": false
+    },
+    {
+      "measure": "loadCount",
+      "unit": "COUNT",
+      "value": "0",
+      "estimated": false
+    },
+    {
+      "measure": "loadValueCost",
+      "unit": "DA",
+      "value": "0.00",
+      "estimated": false
+    },
+    {
+      "measure": "loadValueTtc",
+      "unit": "DA",
+      "value": "0.00",
+      "estimated": false
+    },
+    {
+      "measure": "loadWeightT",
+      "unit": "TONNE",
+      "value": "0.000000",
+      "estimated": false
+    },
+    {
+      "measure": "fillRate",
+      "unit": "PERCENT",
+      "value": null,
+      "estimated": false
+    },
+    {
+      "measure": "damagedQty",
+      "unit": "QTY",
+      "value": "0.000",
+      "estimated": false
+    },
+    {
+      "measure": "damagedTtc",
+      "unit": "DA",
+      "value": "0.00",
+      "estimated": false
+    },
+    {
+      "measure": "cashEcart",
+      "unit": "DA",
+      "value": "0.00",
+      "estimated": false
+    },
+    {
+      "measure": "visitsPlanned",
+      "unit": "COUNT",
+      "value": "0",
+      "estimated": false
+    },
+    {
+      "measure": "visitsDone",
+      "unit": "COUNT",
+      "value": "1",
+      "estimated": false
+    },
+    {
+      "measure": "visitsSuccess",
+      "unit": "COUNT",
+      "value": "1",
+      "estimated": false
+    },
+    {
+      "measure": "visitRate",
+      "unit": "PERCENT",
+      "value": null,
+      "estimated": false
+    },
+    {
+      "measure": "successPlannedRate",
+      "unit": "PERCENT",
+      "value": null,
+      "estimated": false
+    },
+    {
+      "measure": "successRate",
+      "unit": "PERCENT",
+      "value": "100.0",
+      "estimated": false
+    }
+  ],
+  "objectives": [
+    {
+      "metric": "POIDS_KG",
+      "periodStart": "2026-11-01",
+      "target": "100.000",
+      "achieved": "43.000",
+      "pct": "43.0"
+    }
+  ],
+  "link": "/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=b00baaf9-74fd-4933-8b0c-4c9958340dc0"
+}

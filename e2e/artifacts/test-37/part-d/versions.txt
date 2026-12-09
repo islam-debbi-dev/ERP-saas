@@ -1,0 +1,2 @@
+old: c3e36f6 Merge pull request #75 from islam-debbi-dev/fix/test-36-batch-1
+new: 4bdf324 test(e2e): phase 37 rule checklist and existing coverage map
