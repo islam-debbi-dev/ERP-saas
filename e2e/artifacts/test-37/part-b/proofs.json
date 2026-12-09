@@ -1,0 +1,277 @@
+{
+  "proofs": {
+    "baseA": {
+      "caTtc": 23403.33
+    },
+    "reach-owner": {
+      "trucks": [
+        "VAN-03",
+        "LIV-02",
+        "VAN-01",
+        "VAN-02",
+        "PRV-01",
+        "LIV-01"
+      ],
+      "viewAll": true
+    },
+    "noWarehouseSales-owner": "0",
+    "totalTruth-owner": {
+      "nbBl": 15,
+      "ca": 23403.33,
+      "api": [
+        "15",
+        "23403.33"
+      ]
+    },
+    "reach-managerViewBatna": {
+      "trucks": [
+        "PRV-01",
+        "LIV-01"
+      ],
+      "viewAll": false
+    },
+    "totalTruth-managerViewBatna": {
+      "nbBl": 3,
+      "ca": 7378,
+      "api": [
+        "3",
+        "7378.00"
+      ]
+    },
+    "reach-managerOperateMsila": {
+      "trucks": [
+        "VAN-01",
+        "VAN-02"
+      ],
+      "viewAll": false
+    },
+    "totalTruth-managerOperateMsila": {
+      "nbBl": 9,
+      "ca": 13288.33,
+      "api": [
+        "9",
+        "13288.33"
+      ]
+    },
+    "reach-noFinance": {
+      "trucks": [
+        "VAN-03",
+        "LIV-02",
+        "VAN-01",
+        "VAN-02",
+        "PRV-01",
+        "LIV-01"
+      ],
+      "viewAll": true
+    },
+    "noWarehouseSales-noFinance": "0",
+    "totalTruth-noFinance": {
+      "nbBl": 15,
+      "ca": 23403.33,
+      "api": [
+        "15",
+        "23403.33"
+      ]
+    },
+    "reach-supervisor": {
+      "trucks": [
+        "VAN-01",
+        "VAN-02"
+      ],
+      "viewAll": false
+    },
+    "totalTruth-supervisor": {
+      "nbBl": 9,
+      "ca": 13288.33,
+      "api": [
+        "9",
+        "13288.33"
+      ]
+    },
+    "reach-storekeeper": {
+      "trucks": [
+        "VAN-03",
+        "LIV-02"
+      ],
+      "viewAll": false
+    },
+    "totalTruth-storekeeper": {
+      "nbBl": 3,
+      "ca": 2737,
+      "api": [
+        "3",
+        "2737.00"
+      ]
+    },
+    "xlsx-view=by-vehicle": {
+      "onlyOwnerNumbers": [
+        "6000",
+        "14600",
+        "9000",
+        "2400",
+        "32000"
+      ],
+      "costHeaderInNoFinance": false
+    },
+    "xlsx-view=timeline": {
+      "onlyOwnerNumbers": [
+        "22400",
+        "6000",
+        "2400",
+        "1200"
+      ],
+      "costHeaderInNoFinance": false
+    },
+    "notApplicable": [
+      "visits productIds: 400 STATS_FILTER_NOT_APPLICABLE",
+      "visits brandIds: 400 STATS_FILTER_NOT_APPLICABLE",
+      "timeline bcCount splitBy product: 400 STATS_FILTER_NOT_APPLICABLE",
+      "timeline visitsDone splitBy brand: 400 STATS_FILTER_NOT_APPLICABLE"
+    ],
+    "ownTenant": {
+      "tenantId": "832e5c8c-f5a7-4ab0-8cad-2bc355882123",
+      "truck": "c1f9a992-ab66-478c-89ae-b41adeca2f0d"
+    },
+    "tenantsAfterExtraKey": {
+      "own": "1",
+      "b": "1"
+    },
+    "segment-rtl override": {
+      "status": 201,
+      "stored": "Ab‮cd⁦ef"
+    },
+    "rtlStored": true,
+    "segment-zero width": {
+      "status": 201,
+      "stored": "a​‍﻿b"
+    },
+    "segment-formula": {
+      "status": 201,
+      "stored": "=HYPERLINK(\"http://x\",\"y\")"
+    },
+    "segment-formula plus": {
+      "status": 201,
+      "stored": "+cmd|' /C calc'!A0"
+    },
+    "segment-html": {
+      "status": 201,
+      "stored": "<img src=x onerror=alert(1)>"
+    },
+    "segment-sql": {
+      "status": 201,
+      "stored": "x'); DROP TABLE client_segments;--"
+    },
+    "segment-emoji": {
+      "status": 201,
+      "stored": "😀 segment"
+    },
+    "segment-arabic": {
+      "status": 201,
+      "stored": "تجزئة"
+    },
+    "segment-control chars": {
+      "status": 201,
+      "stored": "a\u0007\u001bb"
+    },
+    "cc-PUT /vehicle-targets": "absent",
+    "cc-POST /vehicle-targets/copy-previous": "absent",
+    "cc-POST /client-segments": "absent",
+    "cc-/vehicle-targets?period=2026-11-01": "absent",
+    "cc-/targets?period=2026-11": "absent",
+    "cc-/client-segments": "absent"
+  },
+  "slow": [],
+  "worst": [
+    {
+      "path": "/stats/home?period=2026-11",
+      "ms": 574,
+      "status": 200,
+      "who": "supervisor"
+    },
+    {
+      "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&vehicleTypeIds=7737080f-009e-4eb1-abfd-9f46f7278531,ef0a460f-b0ed-422b-997e-c28831a7299f,b293a242-ed7e-",
+      "ms": 297,
+      "status": 200,
+      "who": "owner"
+    },
+    {
+      "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+      "ms": 247,
+      "status": 200,
+      "who": "owner"
+    },
+    {
+      "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&warehouseIds=533dd33f-bf16-4efc-aff4-beb17624260d,bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-875",
+      "ms": 203,
+      "status": 200,
+      "who": "owner"
+    },
+    {
+      "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+      "ms": 197,
+      "status": 200,
+      "who": "managerViewBatna"
+    },
+    {
+      "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&vehicleIds=5d4b970f-5aa4-45d7-a555-2a6b89db467e,f522ec79-e5dd-4ccf-8c95-ca3858019045,ae0bdb26-9203-4db6",
+      "ms": 194,
+      "status": 200,
+      "who": "owner"
+    },
+    {
+      "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&categoryIds=a32f7514-e29f-4ed6-8a0d-179c3247a046",
+      "ms": 162,
+      "status": 200,
+      "who": "owner"
+    },
+    {
+      "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&productIds=e2e9e3cc-4227-47f2-8020-4c701ee07e90,82f625b7-98a5-47f8-b494-782fd4532e1d,5ad50975-2648-",
+      "ms": 153,
+      "status": 200,
+      "who": "owner"
+    },
+    {
+      "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&warehouseIds=bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-8750-4593-9198-0b14054defcb,24d0a6ec-e441-46",
+      "ms": 152,
+      "status": 200,
+      "who": "owner"
+    },
+    {
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+      "ms": 150,
+      "status": 200,
+      "who": "noFinance"
+    },
+    {
+      "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&productIds=e2e9e3cc-4227-47f2-8020-4c701ee07e90,82f625b7-98a5-47f8-b494-782fd4532e1d,5ad50975-2648-40",
+      "ms": 140,
+      "status": 200,
+      "who": "owner"
+    },
+    {
+      "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleIds=5d4b970f-5aa4-45d7-a555-2a6b89db467e,f522ec79-e5dd-4ccf-8c95-ca3858019045,ae0bdb26-9203-4d",
+      "ms": 137,
+      "status": 200,
+      "who": "owner"
+    },
+    {
+      "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&warehouseIds=bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-8750-4593-9198-0b14054defcb,24d0a6ec-e441-",
+      "ms": 131,
+      "status": 200,
+      "who": "owner"
+    },
+    {
+      "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&categoryIds=a32f7514-e29f-4ed6-8a0d-179c3247a046",
+      "ms": 126,
+      "status": 200,
+      "who": "owner"
+    },
+    {
+      "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+      "ms": 125,
+      "status": 200,
+      "who": "managerViewBatna"
+    }
+  ],
+  "calls": 667
+}

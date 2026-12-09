@@ -1,0 +1,8 @@
+["",""] -> THROWS invalid day  at at parse (/Users/islamdebbi/coding/ERP saas/erp-test37/packages/shared/src/periods.ts:10:17)
+["-2026-01-01","2026-01-02"] -> THROWS invalid day -2026-01-01 at at parse (/Users/islamdebbi/coding/ERP saas/erp-test37/packages/shared/src/periods.ts:10:17)
+["99999-01-01","99999-01-02"] -> THROWS invalid day 99999-01-02 at at parse (/Users/islamdebbi/coding/ERP saas/erp-test37/packages/shared/src/periods.ts:10:17)
+["0000-01-01","0000-01-02"] -> ACCEPTED
+["2026-13-01","2026-13-02"] -> ACCEPTED
+["2026-02-31","2026-03-01"] -> ACCEPTED
+["2026-11-00","2026-11-05"] -> ACCEPTED
+["yesterday","today"] -> refused ["invalid_date","invalid_date","invalid_range"]

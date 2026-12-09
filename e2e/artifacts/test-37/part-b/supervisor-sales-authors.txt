@@ -1,0 +1,7 @@
+      fullName       | van01 | count 
+---------------------+-------+-------
+ A2 SELLER mxfm7hqeb | t     |     7
+ A2 SELLER mxfm7htrd | f     |     6
+ Owner Stats A       | t     |     1
+(3 rows)
+
