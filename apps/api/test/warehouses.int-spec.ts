@@ -746,26 +746,7 @@ describe('warehouses and vehicle stock (phase 15)', () => {
   });
 
   describe('migration safety', () => {
-    it('stock written before phase 15 is in the main dépôt on first use', async () => {
-      // Pre-phase 15 rows: a movement without dépôt and a product level, no dépôt split.
-      const p = await product(d, catD);
-      await tamper(t)`
-        INSERT INTO product_stocks ("id", "tenantId", "productId", "qtyBase", "avgCost", "hasOpening", "updatedAt")
-        VALUES (gen_random_uuid(), ${d.tenantId}::uuid, ${p.id}::uuid, 30, 80, true, CURRENT_TIMESTAMP)`;
-      await tamper(t)`
-        INSERT INTO stock_movements ("id", "tenantId", "productId", "type", "qtyBase", "unitCost",
-                                     "balanceAfter", "avgCostAfter")
-        VALUES (gen_random_uuid(), ${d.tenantId}::uuid, ${p.id}::uuid, 'OPENING', 30, 80, 30, 80)`;
-      const main = await mainOf(d);
-      expect((await split(d, p.id)).by[main.id]).toBe('30.000');
-      await setMode(d, 'BLOCK');
-      await sell(d, [{ productId: p.id, unitId: p.carton, qty: '1' }]).expect(201);
-      await setMode(d, 'WARN');
-      expect((await split(d, p.id)).by[main.id]).toBe('6.000');
-      expect(await violations(d.tenantId)).toEqual([]);
-    });
-
-    it('the ledger stays append-only: only a missing dépôt may be filled in', async () => {
+    it('the ledger stays append-only, its dépôt included', async () => {
       const p = await product(d, catD, 10);
       const main = await mainOf(d);
       await expect(

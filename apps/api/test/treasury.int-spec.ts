@@ -720,9 +720,10 @@ describe('treasury (phase 34)', () => {
       const id = randomUUID();
       await tamper(t)`
         INSERT INTO payments (id, "tenantId", number, "clientId", amount, mode, "receivedAt",
-                              "cashAccountId", "updatedAt")
+                              "cashAccountId", "updatedAt", "warehouseId")
         VALUES (${id}::uuid, ${a.tenantId}::uuid, 'VER-OLD-CHQ', ${c.id}::uuid, 500, 'CHEQUE',
-                ${`${old}T10:00:00Z`}::timestamptz, ${bank.id}::uuid, now())`;
+                ${`${old}T10:00:00Z`}::timestamptz, ${bank.id}::uuid, now(),
+                (SELECT id FROM warehouses WHERE "tenantId" = ${a.tenantId}::uuid AND "isDefault"))`;
       await tamper(t)`
         INSERT INTO cash_movements (id, "tenantId", "cashAccountId", amount, type, "refType", "refId", date)
         VALUES (gen_random_uuid(), ${a.tenantId}::uuid, ${bank.id}::uuid, 500, 'VERSEMENT',
@@ -1018,13 +1019,14 @@ describe('treasury (phase 34)', () => {
       const cats = await categories(a);
       const old = '2026-03-10';
       await tamper(t)`
-        INSERT INTO payments (id, "tenantId", number, "clientId", amount, mode, "receivedAt", "updatedAt")
+        INSERT INTO payments (id, "tenantId", number, "clientId", amount, mode, "receivedAt", "updatedAt", "warehouseId")
         VALUES
-          (gen_random_uuid(), ${a.tenantId}::uuid, 'VER-OLD-1', ${c.id}::uuid, 900, 'ESPECES', ${`${old}T10:00:00Z`}::timestamptz, now()),
-          (gen_random_uuid(), ${a.tenantId}::uuid, 'VER-OLD-2', ${c.id}::uuid, 300, 'CHEQUE', ${`${old}T10:00:00Z`}::timestamptz, now())`;
+          (gen_random_uuid(), ${a.tenantId}::uuid, 'VER-OLD-1', ${c.id}::uuid, 900, 'ESPECES', ${`${old}T10:00:00Z`}::timestamptz, now(), (SELECT id FROM warehouses WHERE "tenantId" = ${a.tenantId}::uuid AND "isDefault")),
+          (gen_random_uuid(), ${a.tenantId}::uuid, 'VER-OLD-2', ${c.id}::uuid, 300, 'CHEQUE', ${`${old}T10:00:00Z`}::timestamptz, now(), (SELECT id FROM warehouses WHERE "tenantId" = ${a.tenantId}::uuid AND "isDefault"))`;
       await tamper(t)`
-        INSERT INTO payments (id, "tenantId", number, "clientId", amount, mode, status, "updatedAt")
-        VALUES (gen_random_uuid(), ${a.tenantId}::uuid, 'VER-OLD-3', ${c.id}::uuid, 50, 'ESPECES', 'CANCELLED', now())`;
+        INSERT INTO payments (id, "tenantId", number, "clientId", amount, mode, status, "updatedAt", "warehouseId")
+        VALUES (gen_random_uuid(), ${a.tenantId}::uuid, 'VER-OLD-3', ${c.id}::uuid, 50, 'ESPECES', 'CANCELLED', now(),
+                (SELECT id FROM warehouses WHERE "tenantId" = ${a.tenantId}::uuid AND "isDefault"))`;
       await tamper(t)`
         INSERT INTO supplier_payments (id, "tenantId", number, "supplierId", amount, mode, "paidAt", "updatedAt")
         VALUES (gen_random_uuid(), ${a.tenantId}::uuid, 'RGF-OLD-1', ${s.id}::uuid, 200, 'ESPECES', ${`${old}T10:00:00Z`}::timestamptz, now())`;

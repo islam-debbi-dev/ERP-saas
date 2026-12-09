@@ -290,14 +290,16 @@ describe('supplier accounts', () => {
     const sql = tamper(t);
     await sql`
       INSERT INTO purchases (id, "tenantId", number, "supplierId", status, "documentDate",
-        "totalHt", "totalTva", "totalTtc", "paidAmount", "validatedAt", "createdAt", "updatedAt")
+        "totalHt", "totalTva", "totalTtc", "paidAmount", "validatedAt", "createdAt", "updatedAt",
+        "warehouseId")
       VALUES (${purchaseId}::uuid, ${a.tenantId}::uuid, ${`BR-OLD-${seq}`}, ${s.id}::uuid, 'VALIDATED',
-        '2026-03-01', 10000, 1900, 11900, 2000, '2026-03-01T09:00:00Z', '2026-03-01T09:00:00Z', now())`;
+        '2026-03-01', 10000, 1900, 11900, 2000, '2026-03-01T09:00:00Z', '2026-03-01T09:00:00Z', now(),
+        (SELECT id FROM warehouses WHERE "tenantId" = ${a.tenantId}::uuid AND "isDefault"))`;
     await sql`
       INSERT INTO purchase_returns (id, "tenantId", number, "purchaseId", "supplierId",
-        "totalHt", "totalTva", "totalTtc", "createdAt")
+        "totalHt", "totalTva", "totalTtc", "createdAt", "warehouseId")
       VALUES (${returnId}::uuid, ${a.tenantId}::uuid, ${`RF-OLD-${seq}`}, ${purchaseId}::uuid,
-        ${s.id}::uuid, 1000, 190, 1190, '2026-03-05T09:00:00Z')`;
+        ${s.id}::uuid, 1000, 190, 1190, '2026-03-05T09:00:00Z', (SELECT id FROM warehouses WHERE "tenantId" = ${a.tenantId}::uuid AND "isDefault"))`;
     expect(await balance(s.id)).toBe('0.00');
 
     const backfill = t.app.get(SupplierBackfillService);
