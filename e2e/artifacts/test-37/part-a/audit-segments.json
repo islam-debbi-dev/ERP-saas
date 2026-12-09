@@ -1,0 +1,14 @@
+[
+  {
+    "action": "CLIENT_SEGMENT_ARCHIVED",
+    "n": "1"
+  },
+  {
+    "action": "CLIENT_SEGMENT_CREATED",
+    "n": "3"
+  },
+  {
+    "action": "CLIENT_SEGMENT_UPDATED",
+    "n": "1"
+  }
+]

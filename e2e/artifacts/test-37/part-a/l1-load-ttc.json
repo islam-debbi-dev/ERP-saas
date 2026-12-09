@@ -1,0 +1,11 @@
+{
+  "day": "2026-12-09",
+  "product": "A6-L2",
+  "prices": "levels 2 and 3 at 100 HT, none on level 1",
+  "transferId": "5bea3b53-9aac-4f45-8b7e-5dad550fe1e6",
+  "loadCount": "1",
+  "loadValueCost": "500.00",
+  "loadValueTtc": "1190.00",
+  "expectedTtcPerSpec": "0.00",
+  "ifLevel2Used": "1190.00"
+}

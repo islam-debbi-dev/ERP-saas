@@ -1,0 +1,12 @@
+[
+  {
+    "action": "VEHICLE_TARGET_CHANGED",
+    "entity": "VehicleTarget",
+    "n": "1"
+  },
+  {
+    "action": "VEHICLE_TARGET_SET",
+    "entity": "VehicleTarget",
+    "n": "8"
+  }
+]
