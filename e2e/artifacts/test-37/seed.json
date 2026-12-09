@@ -1,0 +1,420 @@
+{
+  "month": "2026-11",
+  "counts": [
+    {
+      "tenantId": "613a374f-c882-4bf4-a5ba-2a288e6b71cd",
+      "name": "T37 Stats A t37mxfm7h131",
+      "users": 11,
+      "invitationsAccepted": 10,
+      "trucks": 6,
+      "sales": 23,
+      "returns": 4,
+      "payments": 13,
+      "orders": 4,
+      "visits": 13,
+      "transfers": 5,
+      "sessions": 3,
+      "vehicleTargets": 8
+    },
+    {
+      "tenantId": "0f1a5175-5876-41db-b51a-0ab9be240e87",
+      "name": "T37 Stats B t37mxfm7mghm",
+      "users": 2,
+      "invitationsAccepted": 1,
+      "trucks": 6,
+      "sales": 3,
+      "returns": 1,
+      "payments": 1,
+      "orders": 1,
+      "visits": 1,
+      "transfers": 2,
+      "sessions": 1,
+      "vehicleTargets": 1
+    },
+    {
+      "tenantId": "ddcef9b5-aed1-4206-a31b-bcac8e11bd22",
+      "name": "T37 Essentiel t37mxfm7njap",
+      "users": 2,
+      "invitationsAccepted": 1,
+      "trucks": 0,
+      "sales": 1,
+      "returns": 0,
+      "payments": 0,
+      "orders": 0,
+      "visits": 0,
+      "transfers": 0,
+      "sessions": 0,
+      "vehicleTargets": 0
+    },
+    {
+      "tenantId": "f48e2d33-9344-465c-82f5-426947c24eb6",
+      "name": "T37 Revoked t37mxfm7nyls",
+      "users": 2,
+      "invitationsAccepted": 1,
+      "trucks": 1,
+      "sales": 1,
+      "returns": 0,
+      "payments": 0,
+      "orders": 0,
+      "visits": 0,
+      "transfers": 1,
+      "sessions": 0,
+      "vehicleTargets": 0
+    }
+  ],
+  "refusedByTheApi": {
+    "over-delivery (15 on a line of 12)": "422 {\"code\":\"ORDER_DELIVERY_QTY_INVALID\",\"message\":\"More than ordered\",\"details\":{\"orderLineId\":\"cdd6c1c3-280f-4cb9-969a-9d7acbef8aa3\",\"ordered\":\"12.000\"},\"requestId\":\"035bde22-9c21-44ec-b4a3-66987b322386"
+  },
+  "datedBySql": 86,
+  "a": {
+    "tenantId": "613a374f-c882-4bf4-a5ba-2a288e6b71cd",
+    "depots": {
+      "MAIN": "302e82bc-e070-4172-87c9-173a843a74f1",
+      "BAT": "533dd33f-bf16-4efc-aff4-beb17624260d",
+      "MSI": "89ddfafe-05a7-4968-89ee-79ccdab8a9bb"
+    },
+    "types": {
+      "MXT": "4db72e05-c8e5-4cfc-8e37-412963fbdc90",
+      "PRV": "f611598b-8dab-4c84-83d2-f470dae7904c",
+      "LIV": "9779a566-4fa6-4dfd-b27c-0a722dfe3f7b"
+    },
+    "trucks": {
+      "VAN-01": "096121e7-cff5-46a8-a61f-d9c63f0301f7",
+      "VAN-02": "de8e0eaa-af33-469a-bdfe-b5cf12b774b5",
+      "PRV-01": "2d1d59e0-7ac7-4c9c-8682-70a0d0753dea",
+      "LIV-01": "83e10bca-0374-402d-8ba8-76962971601b",
+      "VAN-03": "af9280bf-efa7-4b54-8404-9efcd74ce0da",
+      "LIV-02": "ea178c39-d259-4243-9306-e6f9d466869e"
+    },
+    "products": {
+      "T37-P1": "e2e9e3cc-4227-47f2-8020-4c701ee07e90",
+      "T37-P2": "f153329c-1368-4a4d-9727-f5cd23122d7f",
+      "T37-P3": "a523906a-d7ab-41bb-96b1-90b26b056e67",
+      "T37-P4": "ffa7c376-d802-4322-bbe9-db7a04252767"
+    },
+    "brands": {
+      "ALPHA": "4a6c3a1a-8aee-4a95-89a7-4ac89734569a",
+      "BETA": "c3ff5350-d8d5-4e0f-a227-b435801b21ff"
+    },
+    "categories": {
+      "Boissons": "a32f7514-e29f-4ed6-8a0d-179c3247a046",
+      "Jus": "7cd4456d-2d45-4be9-a97d-4bcc919170d8",
+      "Sodas": "5ec37669-27a6-4c20-8dde-d8d30bca09e1",
+      "Biscuits": "9864054c-6620-4637-9470-aa55f307ef02"
+    },
+    "segments": {
+      "DET": "a0e454b6-e74b-4b55-93ea-bf7901dab884",
+      "SUP": "7e14e5ed-91f2-48f5-b44a-75a6afbf9d64",
+      "OLD": "91fc4bfa-08dc-4d32-87f3-64fba45dc639"
+    },
+    "sectors": {
+      "Nord": "d098b414-04c8-4d0e-95c1-b7b816243dbe",
+      "Sud": "0bc5a7b7-6c07-49cb-b930-f5e10bf575e6"
+    },
+    "clients": {
+      "K1": "51f808f4-1f28-4857-ad4c-fc36b7e2771b",
+      "K2": "9921e6f9-c40b-4f95-bbb5-ab79355ea7ae",
+      "K3": "0081403e-c5ee-47b4-a635-5d73d160ee1e",
+      "K4": "053a26b0-cbc6-40e1-b43e-f278e4404d74",
+      "K5": "f174848c-46e2-4bb2-9e1d-fcb86b134342",
+      "K6": "c1ed4cde-7bfa-418c-9a0c-b93976430cbf"
+    },
+    "routes": {
+      "VAN-01": "273a6edf-4e71-44ea-8e9f-d7d811c9c74a",
+      "VAN-02": "51b3bc67-09b0-4efd-b8b6-db6b0a38fbfd",
+      "SELLER-3": "d2507191-d3ce-4407-9dca-bae6f34aaad0"
+    },
+    "zones": {
+      "area": "f5c1f832-fef6-45c0-bd8a-5dad1b4df164",
+      "city": "d824223d-4973-4bf5-8d28-8952dab423c8"
+    },
+    "sales": {
+      "S01": "88518f17-8254-47eb-8b4f-36a0b8d00599",
+      "S02": "e1698223-3df4-447a-9f1c-5eefa11ffe53",
+      "S03": "711b2687-32c2-4ac0-96ea-5314f036a0a6",
+      "S04": "08380446-ee2a-4912-9761-756fe0bf9028",
+      "S05": "eff75bcc-0ad9-4f4a-92be-7577743160e6",
+      "S16": "a5f18c81-37dd-4258-baad-d4e8b5a2d0d8",
+      "S11": "f0972d9b-1176-4075-be73-54026e6cbde7",
+      "S20": "b71e5414-2c07-40f2-999e-e415e8e961b4",
+      "S22": "ef87b361-9c36-4e2f-8458-7eda8c00d26c",
+      "S06": "64d77aa6-8cc9-4935-8fc5-228adefc1b4f",
+      "S07": "9d374978-5f39-4eb8-af38-eb7dae52191d",
+      "S08": "78f98410-2fe2-4332-8275-e9b2c14cd332",
+      "S09": "29b9d82f-0ca8-46f4-8650-486a1d5cc255",
+      "S10": "707e69bb-0e06-4e3b-894d-5238c5a7179a",
+      "S21": "3a339450-2492-48fe-82d1-6520d795ee60",
+      "S13": "4b58247f-ec89-438c-b7c0-05bc61e22b07",
+      "S14": "8bf30328-dfdd-443d-ade0-cdf5060758f3",
+      "S15": "4bbf1b65-e976-4002-b098-6dfcfe3d12b3",
+      "S17": "89afe4e7-d133-4ad0-81da-12489d9dbaa9",
+      "S23": "d16f5a96-0771-4ab6-b0ce-08fd3f515dfe",
+      "F-GROUP": "3e1d53d2-6745-4bde-8eb7-c1041f53b83c",
+      "S-O1": "beaaa7b0-1ac8-44e0-899d-bcb42018fb8b",
+      "S-O2": "7ea62dcd-0626-4523-9cca-033ec492805d"
+    },
+    "returns": {
+      "R1": "4f886cdd-f7d2-4cd1-8f10-6f5d2afcbe04",
+      "R2": "34ac6106-4c2b-4f84-9dc8-503b8245365e",
+      "R3": "2c49155a-23a1-4375-807c-de1fdcde419c",
+      "R4": "dbd63b3a-804c-41f3-9a4a-cc04c6c04b45"
+    },
+    "orders": {
+      "O1": "201bbc83-e057-4554-af03-acb4020987ed",
+      "O2": "d3319130-3bf4-4c39-a948-7141a1b514d3",
+      "O3": "0ebfeb72-b747-440f-90ea-a4ae00c12483",
+      "O4": "6fe790b0-be8d-4f67-8142-32d0e866913e"
+    },
+    "payments": {
+      "PY-S13": "4e57006f-2705-4799-b98d-f70432f8816a",
+      "PY1": "8b0dd0ae-0c01-422b-b770-b9d21cbc8700",
+      "PY2-bounced": "2dab6010-98da-4e7d-8a9e-751d8150ade6",
+      "PY3": "d98ba4a6-9c42-4b2b-8758-80d9c0ae63b3",
+      "PY4-no-truck": "dfe189ba-f320-4561-b9cd-066a2185f3c1",
+      "PY7-oct": "48e50f99-6c24-49cd-9c46-827ba3f741e6",
+      "PY8": "6e1356f4-f0d5-49cb-bf5e-4ba22c1ff81a",
+      "PY9-dec": "fe52c403-c04b-40ad-a320-30ec47985c89",
+      "PY10-cancelled": "9a268317-ea4f-41b3-91a7-fb1c5b53e0b9",
+      "PY11-oct": "60d6d64b-0b25-4695-ab01-187cde7e88b4",
+      "PY14-old-debt": "4315e178-8332-4da1-8c0c-b3c12f777710",
+      "S-O1": "6646b639-0b5c-4e46-a410-a07bbc7ea3f9",
+      "S-O2": "69241277-5a18-4ef8-a2ca-0349173f5d65"
+    },
+    "transfers": {
+      "LD-V1": "5f9c627f-5644-4283-b765-0803fd18da78",
+      "LD-V2": "9fab0305-4ab9-4261-b6db-484bc308db92",
+      "LD-V4": "3c08db4d-a9b2-48e9-85ea-5a67bf1547e2",
+      "LD-V5": "ff55b0df-468c-4f6e-b82d-65a0a0327db9",
+      "LD-V1-OLD": "8665525b-c648-44eb-98c1-3cd9e76516e0"
+    },
+    "visits": {
+      "VS1": "c12234a7-f3ad-467c-9bb5-b142bd939fb9",
+      "VS2": "6c6386ee-bd8c-4689-9d84-fb2c5ad5a78e",
+      "VS3-corrected": "758911ba-6b9a-468a-bf7e-518c58144458",
+      "VS4": "ae83cd33-e4b5-4b47-9fa3-8e5c7e5c44c1",
+      "VS5": "40ede86d-230f-40b8-8dd8-0f6d13fbf6ea",
+      "VS6": "b5a5d71e-d4ce-4ec8-b51e-a22710711fa1",
+      "VS7": "8f1a6c33-b26d-4973-a131-13e45f5b97a7",
+      "VS8": "7c5201c0-ca3e-44d8-abf7-a1f8531a4221",
+      "VS9": "d9604b86-f23c-4d5d-8de3-83b4f7c181f8",
+      "VS10": "a3545823-04bc-472e-9802-c1a38d57c6ef",
+      "VS11": "dbc0138d-c979-4385-8580-31a495f9c2ae",
+      "VS12": "21da6c40-5f52-46f3-baf7-8718f32a2379",
+      "VS13": "80e777c5-7aea-407e-8eb9-3bca739c89cf"
+    },
+    "sessions": {
+      "SS1": "0bdeb0f6-f698-453d-87eb-0ec23c4f4fd2",
+      "SS2": "90bef9b4-10d4-4464-9f1d-50bc20230740",
+      "SS2-adjust": "c4b726a2-5aba-499b-aada-fe2aca388b9a"
+    },
+    "users": {
+      "owner": {
+        "id": "3b8cc378-1ad9-4e13-b06b-b185df571470",
+        "role": "OWNER"
+      },
+      "managerViewBatna": {
+        "id": "0567e300-150f-4a72-989f-5d816954c8fc",
+        "role": "MANAGER"
+      },
+      "managerOperateMsila": {
+        "id": "e26bcca1-3a50-4488-bfed-9a9e172b68e9",
+        "role": "MANAGER"
+      },
+      "noFinance": {
+        "id": "73294edc-e935-403b-acc9-c37b8bd28380",
+        "role": "MANAGER"
+      },
+      "supervisor": {
+        "id": "88801518-bdf3-4087-9a59-0b6f7ba061df",
+        "role": "SUPERVISOR"
+      },
+      "seller1": {
+        "id": "4bd97ed0-c830-4c1c-8416-c86366d28b74",
+        "role": "SELLER"
+      },
+      "seller2": {
+        "id": "fca3d346-dffe-4cd5-8d68-3f1b43e79446",
+        "role": "SELLER"
+      },
+      "seller3": {
+        "id": "5f52fe22-c059-413f-ac43-5a30612fb9c1",
+        "role": "SELLER"
+      },
+      "livreur1": {
+        "id": "0024960e-bf10-403b-a081-e5cea82aaabe",
+        "role": "LIVREUR"
+      },
+      "livreur2": {
+        "id": "e53d2c2d-b953-4f1f-96a2-d80bcca01c37",
+        "role": "LIVREUR"
+      },
+      "storekeeper": {
+        "id": "a7d609f0-dca6-40c1-930b-23628adfe5e0",
+        "role": "STOREKEEPER"
+      }
+    }
+  },
+  "b": {
+    "tenantId": "0f1a5175-5876-41db-b51a-0ab9be240e87",
+    "depots": {
+      "MAIN": "bdf83839-1156-4ad2-a25d-56b177e99cc0",
+      "BAT": "a09f7f2a-8750-4593-9198-0b14054defcb",
+      "MSI": "24d0a6ec-e441-464c-983d-67c3881d1ed7"
+    },
+    "types": {
+      "MXT": "7737080f-009e-4eb1-abfd-9f46f7278531",
+      "PRV": "ef0a460f-b0ed-422b-997e-c28831a7299f",
+      "LIV": "b293a242-ed7e-4d63-83c2-0f9bbd5662f3"
+    },
+    "trucks": {
+      "VAN-01": "5d4b970f-5aa4-45d7-a555-2a6b89db467e",
+      "VAN-02": "f522ec79-e5dd-4ccf-8c95-ca3858019045",
+      "PRV-01": "ae0bdb26-9203-4db6-b3cb-69c87125c41d",
+      "LIV-01": "18efa1bb-f5f6-46ed-8eab-59e70bbdff7c",
+      "VAN-03": "1ebf7691-3915-4b96-a9af-046768c1ff46",
+      "LIV-02": "b7c6e61b-36b7-4020-a8ac-e05c1a6c34db"
+    },
+    "products": {
+      "T37-P1": "82f625b7-98a5-47f8-b494-782fd4532e1d",
+      "T37-P2": "5ad50975-2648-40ef-a871-29bb8df2360f",
+      "T37-P3": "284059cc-e76f-449c-acf8-d1b28208c6a6",
+      "T37-P4": "0f874748-7dc8-4a72-93c4-b515cde2d740"
+    },
+    "brands": {},
+    "categories": {},
+    "segments": {
+      "DET": "8c2c9461-c11e-429b-a3be-b688d72d5555",
+      "SUP": "12dcb2c7-2bed-4f37-9764-28589ed70d3e",
+      "OLD": "b1bc28ea-ccbb-4322-a5cd-2411f278c61a"
+    },
+    "sectors": {},
+    "clients": {
+      "K1": "aa811949-f7d2-4ed6-a665-401b6825a8a5",
+      "K2": "99b6e6bc-5617-4185-b308-21a10d4eca9f"
+    },
+    "routes": {
+      "VAN-01": "1a132c27-91a0-4eb6-99bf-37f1125736c7"
+    },
+    "zones": {},
+    "sales": {
+      "S01": "bb5bdf6c-61e0-4c3b-9c1a-d5e26c7daa18",
+      "S02": "3db961e0-da69-4c24-b3dc-90b4224e9f4c",
+      "S03": "0cb6c0e3-b833-499e-b332-ff523a5d81ec"
+    },
+    "returns": {
+      "R1": "ec1bf1da-9bdf-4b49-a8b1-0bd8a21fc614"
+    },
+    "orders": {
+      "O1": "88b9bcc0-913e-421a-9c0a-873408f5e9f0"
+    },
+    "payments": {
+      "PY1": "1fca806b-bc39-4a53-93d1-a6dc21563e94"
+    },
+    "transfers": {
+      "LD-V1": "51e11f50-c705-479f-a7a9-e602602e5852",
+      "LD-V2": "6613bf7c-691f-4f07-b33c-f1b16bc9a98e"
+    },
+    "visits": {
+      "VS1": "ac5ae84f-37aa-429b-8f5d-efb57352a601"
+    },
+    "sessions": {
+      "SS1": "3e08569b-88ee-4508-b08e-3ad905859349"
+    },
+    "users": {
+      "owner": {
+        "id": "2a72cb4b-07b4-4f46-9a6c-ea6031f8971b",
+        "role": "OWNER"
+      },
+      "seller1": {
+        "id": "deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+        "role": "SELLER"
+      }
+    }
+  },
+  "essentiel": {
+    "tenantId": "ddcef9b5-aed1-4206-a31b-bcac8e11bd22",
+    "depots": {
+      "MAIN": "35ef24ef-5d73-4558-88b9-c56e25683558"
+    },
+    "types": {},
+    "trucks": {},
+    "products": {
+      "T37-P1": "d1eef7b8-6c03-49a4-b20e-548157f0d026"
+    },
+    "brands": {},
+    "categories": {},
+    "segments": {},
+    "sectors": {},
+    "clients": {
+      "K1": "ada49103-6c8b-499d-9fa4-52c456b7cc23"
+    },
+    "routes": {},
+    "zones": {},
+    "sales": {
+      "S01": "0d80b2ed-59ae-4279-b0fb-4a8080311e13"
+    },
+    "returns": {},
+    "orders": {},
+    "payments": {},
+    "transfers": {},
+    "visits": {},
+    "sessions": {},
+    "users": {
+      "owner": {
+        "id": "8ec2fce8-8850-4ed3-aba4-c4c47d3fd84c",
+        "role": "OWNER"
+      },
+      "seller1": {
+        "id": "ea6e9ed4-e194-42d8-87fc-3befc260c989",
+        "role": "SELLER"
+      }
+    }
+  },
+  "revoked": {
+    "tenantId": "f48e2d33-9344-465c-82f5-426947c24eb6",
+    "depots": {
+      "MAIN": "be992ef6-49c3-44d5-b6e3-615a1780f94c"
+    },
+    "types": {
+      "MXT": "4f5cc185-625a-4878-a2b8-4299d7e116d2",
+      "PRV": "d05c5a5c-447c-4438-a8c2-773316afe601",
+      "LIV": "a7748d41-8b2c-461b-b1ce-37810c1ae157"
+    },
+    "trucks": {
+      "VAN-01": "cc1df6f3-0537-4fc1-a3d5-2506dc03bab1"
+    },
+    "products": {
+      "T37-P1": "74f62fa8-2217-4b83-95a7-b20e0af6867c"
+    },
+    "brands": {},
+    "categories": {},
+    "segments": {},
+    "sectors": {},
+    "clients": {
+      "K1": "a2bc8bda-b8e2-46fd-ad60-87d91b794e59"
+    },
+    "routes": {},
+    "zones": {},
+    "sales": {
+      "S01": "d2f48002-93fa-4103-85d2-65f9a6e6941a"
+    },
+    "returns": {},
+    "orders": {},
+    "payments": {},
+    "transfers": {
+      "LD-V1": "62701798-3abf-4b46-8583-9dbbdf5e9a35"
+    },
+    "visits": {},
+    "sessions": {},
+    "users": {
+      "owner": {
+        "id": "836bd12d-a84a-4c42-8070-5ec26bc4783b",
+        "role": "OWNER"
+      },
+      "seller1": {
+        "id": "055cc0c3-9ffb-4234-8dad-8ecbd283ca7d",
+        "role": "SELLER"
+      }
+    }
+  }
+}
