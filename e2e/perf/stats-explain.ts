@@ -23,7 +23,21 @@ export interface Statement {
 export function psql(input: string, user = 'erp'): string {
   return execFileSync(
     'docker',
-    ['exec', '-i', CONTAINER, 'psql', '-U', user, '-d', 'erp_test37_perf', '-XAt', '-v', 'ON_ERROR_STOP=1', '-f', '-'],
+    [
+      'exec',
+      '-i',
+      CONTAINER,
+      'psql',
+      '-U',
+      user,
+      '-d',
+      'erp_test37_perf',
+      '-XAt',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-f',
+      '-',
+    ],
     { input, encoding: 'utf8', maxBuffer: 1 << 27 },
   );
 }
@@ -36,7 +50,8 @@ export function parseLog(log: string): Statement[] {
   const last = new Map<string, Statement | null>();
   for (const e of entries) {
     const pid = /\[(\d+)\] /.exec(e)?.[1] ?? '0';
-    const m = /LOG: {2}duration: ([\d.]+) ms {2}(execute|statement|parse|bind)[^:]*: ([\s\S]*)$/.exec(e);
+    const m =
+      /LOG: {2}duration: ([\d.]+) ms {2}(execute|statement|parse|bind)[^:]*: ([\s\S]*)$/.exec(e);
     if (m) {
       if (m[2] === 'execute' || m[2] === 'statement') {
         const st = { ms: Number(m[1]), sql: m[3]!.replace(/\n\t/g, '\n').trim(), params: '' };
@@ -53,8 +68,7 @@ export function parseLog(log: string): Statement[] {
 }
 
 /** `$1 = 'a', $2 = NULL` to `'a', NULL`. */
-export const args = (params: string): string =>
-  params.replace(/(^|, )\$\d+ = /g, '$1').trim();
+export const args = (params: string): string => params.replace(/(^|, )\$\d+ = /g, '$1').trim();
 
 export function explainSql(tenantId: string, s: Statement, before = '', after = ''): string {
   const a = args(s.params);
@@ -69,10 +83,15 @@ export function explainSql(tenantId: string, s: Statement, before = '', after = 
 }
 
 /** Calls one endpoint with every statement logged and returns them. */
-export async function capture(path: string, token: string): Promise<{ ms: number; statements: Statement[] }> {
+export async function capture(
+  path: string,
+  token: string,
+): Promise<{ ms: number; statements: Statement[] }> {
   psql('ALTER SYSTEM SET log_min_duration_statement = 0;\n');
   // The -c flag of the container wins over ALTER SYSTEM: set it for the API's role instead.
-  psql("ALTER ROLE erp_app SET log_min_duration_statement = 0;\nSELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = 'erp_app';\n");
+  psql(
+    "ALTER ROLE erp_app SET log_min_duration_statement = 0;\nSELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = 'erp_app';\n",
+  );
   await stopApi();
   await startApi();
   await timed(path, token);
@@ -82,7 +101,9 @@ export async function capture(path: string, token: string): Promise<{ ms: number
     encoding: 'utf8',
     maxBuffer: 1 << 28,
   });
-  psql('ALTER ROLE erp_app RESET log_min_duration_statement;\nALTER SYSTEM RESET log_min_duration_statement;\n');
+  psql(
+    'ALTER ROLE erp_app RESET log_min_duration_statement;\nALTER SYSTEM RESET log_min_duration_statement;\n',
+  );
   return { ms: Math.round(t.ms), statements: parseLog(log) };
 }
 
@@ -111,16 +132,34 @@ async function main(): Promise<void> {
       `${slow.length} statements of ${MIN_MS} ms or more, slowest first.`,
     ];
     for (const [i, s] of slow.entries()) {
-      parts.push(`\n===== statement ${i + 1}: ${s.ms} ms in the API call =====\n${s.sql}\n----- parameters -----\n${s.params.slice(0, 1500)}`);
+      parts.push(
+        `\n===== statement ${i + 1}: ${s.ms} ms in the API call =====\n${s.sql}\n----- parameters -----\n${s.params.slice(0, 1500)}`,
+      );
       try {
-        parts.push(`----- EXPLAIN (ANALYZE, BUFFERS) -----\n${psql(explainSql(p1.tenantId, s), 'erp_app')}`);
+        parts.push(
+          `----- EXPLAIN (ANALYZE, BUFFERS) -----\n${psql(explainSql(p1.tenantId, s), 'erp_app')}`,
+        );
       } catch (err) {
         parts.push(`EXPLAIN failed: ${String(err).slice(0, 600)}`);
       }
     }
     const file = `${e.name}-${e.period}.txt`;
     writeFileSync(`${OUT}${file}`, `${parts.join('\n')}\n`);
-    index.push({ name: e.name, period: e.period, file, ms, statements: statements.length, sqlMs: total, slowest: slow.slice(0, 4).map((s) => ({ ms: s.ms, fact: s.params.match(/'(sales|saleReturns|saleLines|saleLineRounding|saleDuplicateLines|returnLines|returnLineRounding|payments|visits|noSale|planned|workActivity|orders|openOrders|deliveries|loads|damages|sessions)'/)?.[1] ?? s.sql.slice(0, 80) })) });
+    index.push({
+      name: e.name,
+      period: e.period,
+      file,
+      ms,
+      statements: statements.length,
+      sqlMs: total,
+      slowest: slow.slice(0, 4).map((s) => ({
+        ms: s.ms,
+        fact:
+          s.params.match(
+            /'(sales|saleReturns|saleLines|saleLineRounding|saleDuplicateLines|returnLines|returnLineRounding|payments|visits|noSale|planned|workActivity|orders|openOrders|deliveries|loads|damages|sessions)'/,
+          )?.[1] ?? s.sql.slice(0, 80),
+      })),
+    });
     console.log(JSON.stringify(index.at(-1)));
   }
   writeFileSync(`${OUT}explain-index.json`, JSON.stringify(index, null, 2));

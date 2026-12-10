@@ -46,14 +46,18 @@ const TRIALS: Trial[] = [
     id: 'saleDuplicateLines-pos',
     endpoint: 'overview@1y',
     fact: 'fact_saleDuplicateLines',
-    ddl: ['CREATE INDEX t37_sale_lines_dup ON sale_lines ("tenantId", "saleId", "productId", position, id)'],
+    ddl: [
+      'CREATE INDEX t37_sale_lines_dup ON sale_lines ("tenantId", "saleId", "productId", position, id)',
+    ],
     note: 'lets the EXISTS (same sale, same product, earlier line) probe the index instead of hashing 1 M lines a second time',
   },
   {
     id: 'planned-route_stops',
     endpoint: 'by-vehicle@1y',
     fact: 'fact_planned',
-    ddl: ['CREATE INDEX t37_route_stops_cover ON route_stops ("routeId") INCLUDE ("clientId", "createdAt")'],
+    ddl: [
+      'CREATE INDEX t37_route_stops_cover ON route_stops ("routeId") INCLUDE ("clientId", "createdAt")',
+    ],
     note: 'the stops of a route read from the index only',
   },
   {
@@ -100,7 +104,8 @@ async function main(): Promise<void> {
   const text: string[] = [];
   for (const t of TRIALS) {
     const e = endpoints(p1).find((x) => `${x.name}@${x.period}` === t.endpoint)!;
-    if (!cache.has(t.endpoint)) cache.set(t.endpoint, (await capture(e.path, auth[e.who])).statements);
+    if (!cache.has(t.endpoint))
+      cache.set(t.endpoint, (await capture(e.path, auth[e.who])).statements);
     const st = cache
       .get(t.endpoint)!
       .filter((s) => s.sql.includes(`"${t.fact}"`))
@@ -108,7 +113,15 @@ async function main(): Promise<void> {
     if (!st) throw new Error(`no statement for ${t.id}`);
     const before = run(p1.tenantId, st, []);
     const after = run(p1.tenantId, st, t.ddl);
-    const row = { id: t.id, endpoint: t.endpoint, fact: t.fact, ddl: t.ddl, note: t.note, beforeMs: before.ms, afterMs: after.ms };
+    const row = {
+      id: t.id,
+      endpoint: t.endpoint,
+      fact: t.fact,
+      ddl: t.ddl,
+      note: t.note,
+      beforeMs: before.ms,
+      afterMs: after.ms,
+    };
     out.push(row);
     console.log(JSON.stringify(row));
     text.push(

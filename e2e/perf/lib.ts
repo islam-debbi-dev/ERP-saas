@@ -17,9 +17,11 @@ const SECRET = randomBytes(32).toString('hex');
 let api: ChildProcess | null = null;
 
 export const fixture = (): PerfTenant[] =>
-  (JSON.parse(readFileSync(new URL('../.auth/stats-perf.json', import.meta.url), 'utf8')) as {
-    tenants: PerfTenant[];
-  }).tenants;
+  (
+    JSON.parse(readFileSync(new URL('../.auth/stats-perf.json', import.meta.url), 'utf8')) as {
+      tenants: PerfTenant[];
+    }
+  ).tenants;
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -55,7 +57,9 @@ export async function restartCold(): Promise<void> {
   execFileSync('docker', ['restart', CONTAINER], { stdio: 'ignore' });
   for (let i = 0; i < 300; i++) {
     try {
-      execFileSync('docker', ['exec', CONTAINER, 'pg_isready', '-h', '127.0.0.1', '-U', 'erp'], { stdio: 'ignore' });
+      execFileSync('docker', ['exec', CONTAINER, 'pg_isready', '-h', '127.0.0.1', '-U', 'erp'], {
+        stdio: 'ignore',
+      });
       break;
     } catch {
       await pause(100);
@@ -70,14 +74,15 @@ export async function ownerToken(t: PerfTenant): Promise<string> {
 
 export async function tokens(t: PerfTenant, only?: Who[]): Promise<Record<Who, string>> {
   const login = async (email: string, who: Who) =>
-    only && !only.includes(who) ? '' :
-    (
-      await call<{ accessToken: string }>('/auth/login', {
-        method: 'POST',
-        body: { email, password: PASSWORD },
-        headers: { 'X-Client-Type': 'native' },
-      })
-    ).body.accessToken;
+    only && !only.includes(who)
+      ? ''
+      : (
+          await call<{ accessToken: string }>('/auth/login', {
+            method: 'POST',
+            body: { email, password: PASSWORD },
+            headers: { 'X-Client-Type': 'native' },
+          })
+        ).body.accessToken;
   return {
     owner: await login(t.ownerEmail, 'owner'),
     supervisor: await login(t.supervisorEmail, 'supervisor'),

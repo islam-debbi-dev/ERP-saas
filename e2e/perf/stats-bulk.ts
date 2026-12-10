@@ -25,13 +25,26 @@ const OWNER_URL = `postgresql://erp:erp@127.0.0.1:5442/${DBNAME}?schema=public`;
 const MIN_FREE_MB = 1536;
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 /** The first ten real ONS commune codes of a wilaya (an area only covers real communes). */
-const communes = (w: number): number[] => communesOf(w).slice(0, 10).map((c) => c.code);
+const communes = (w: number): number[] =>
+  communesOf(w)
+    .slice(0, 10)
+    .map((c) => c.code);
 const SQL = readFileSync(new URL('./stats-bulk.sql', import.meta.url), 'utf8');
 const OUT = `${ARTIFACTS}test-37/perf/`;
 const AUTH = fileURLToPath(new URL('../.auth/', import.meta.url));
 const MONTHS = [
-  '2026-11', '2026-10', '2026-09', '2026-08', '2026-07', '2026-06',
-  '2026-05', '2026-04', '2026-03', '2026-02', '2026-01', '2025-12',
+  '2026-11',
+  '2026-10',
+  '2026-09',
+  '2026-08',
+  '2026-07',
+  '2026-06',
+  '2026-05',
+  '2026-04',
+  '2026-03',
+  '2026-02',
+  '2026-01',
+  '2025-12',
 ].map((m) => `${m}-01`);
 
 interface Spec {
@@ -44,7 +57,17 @@ interface Spec {
 }
 const small = Number(process.env['SMALL_PER_DAY'] ?? 6);
 const SPECS: Spec[] = [
-  { label: 'P1', trucks: 40, wilayas: [28, 5, 34, 19], areas: [[28, 5], [34, 19]], perDay: 16, stops: 25 },
+  {
+    label: 'P1',
+    trucks: 40,
+    wilayas: [28, 5, 34, 19],
+    areas: [
+      [28, 5],
+      [34, 19],
+    ],
+    perDay: 16,
+    stops: 25,
+  },
   { label: 'P2', trucks: 10, wilayas: [28, 5], areas: [[28, 5]], perDay: small, stops: 10 },
   { label: 'P3', trucks: 10, wilayas: [28, 5], areas: [[28, 5]], perDay: small, stops: 10 },
 ];
@@ -53,7 +76,22 @@ function psql(vars: Record<string, string | number>, input = SQL): string {
   const flags = Object.entries(vars).flatMap(([k, v]) => ['-v', `${k}=${v}`]);
   return execFileSync(
     'docker',
-    ['exec', '-i', CONTAINER, 'psql', '-U', 'erp', '-d', DBNAME, '-XAt', '-v', 'ON_ERROR_STOP=1', ...flags, '-f', '-'],
+    [
+      'exec',
+      '-i',
+      CONTAINER,
+      'psql',
+      '-U',
+      'erp',
+      '-d',
+      DBNAME,
+      '-XAt',
+      '-v',
+      'ON_ERROR_STOP=1',
+      ...flags,
+      '-f',
+      '-',
+    ],
     { input, encoding: 'utf8', maxBuffer: 1 << 26 },
   ).trim();
 }
@@ -84,7 +122,13 @@ async function adminToken(): Promise<string> {
 async function tenant(spec: Spec, admin: string) {
   const tag = `t37perf-${spec.label.toLowerCase()}-${Date.now().toString(36)}`;
   const ownerEmail = `${tag}@audit.local`;
-  const session = await register(`T37 ${spec.label} ${tag}`, `Owner ${spec.label}`, ownerEmail, PASSWORD, 'DISTRIBUTEUR');
+  const session = await register(
+    `T37 ${spec.label} ${tag}`,
+    `Owner ${spec.label}`,
+    ownerEmail,
+    PASSWORD,
+    'DISTRIBUTEUR',
+  );
   await call(`/admin/tenants/${session.tenantId}/subscription`, {
     method: 'PATCH',
     token: admin,
@@ -97,7 +141,9 @@ async function tenant(spec: Spec, admin: string) {
   const levels = (await owner.read<{ id: string; position: number }[]>('/price-levels'))
     .sort((a, b) => a.position - b.position)
     .map((l) => l.id);
-  const main = (await owner.read<{ id: string; type: string }[]>('/warehouses')).find((w) => w.type === 'MAIN')!.id;
+  const main = (await owner.read<{ id: string; type: string }[]>('/warehouses')).find(
+    (w) => w.type === 'MAIN',
+  )!.id;
   const company: Company = {
     session,
     tenantId: session.tenantId,
@@ -108,7 +154,8 @@ async function tenant(spec: Spec, admin: string) {
   };
 
   const areaManagers: Staff[] = [];
-  for (let a = 0; a < spec.areas.length; a++) areaManagers.push(await invite(company, 'AREA_MANAGER'));
+  for (let a = 0; a < spec.areas.length; a++)
+    areaManagers.push(await invite(company, 'AREA_MANAGER'));
   const supervisors: Staff[] = [];
   for (const w of spec.wilayas) {
     const a = spec.areas.findIndex((x) => x.includes(w));
@@ -142,7 +189,9 @@ async function tenant(spec: Spec, admin: string) {
     cityZones.push(z.id);
   }
   for (let k = 0; k < spec.trucks; k++) {
-    await owner.post(`/users/${sellers[k]!.id}/zone-assignment`, { zoneId: cityZones[k % spec.wilayas.length] });
+    await owner.post(`/users/${sellers[k]!.id}/zone-assignment`, {
+      zoneId: cityZones[k % spec.wilayas.length],
+    });
   }
 
   const depots = [main];
@@ -150,8 +199,14 @@ async function tenant(spec: Spec, admin: string) {
     depots.push((await owner.post<{ id: string }>('/warehouses', { name, type: 'SECONDARY' })).id);
   }
   const types: string[] = [];
-  for (const [code, activity] of [['MXT', 'CASH_VAN'], ['DD', 'PRESALE'], ['LIV', 'DELIVERY']] as const) {
-    types.push((await owner.post<{ id: string }>('/vehicle-types', { code, name: code, activity })).id);
+  for (const [code, activity] of [
+    ['MXT', 'CASH_VAN'],
+    ['DD', 'PRESALE'],
+    ['LIV', 'DELIVERY'],
+  ] as const) {
+    types.push(
+      (await owner.post<{ id: string }>('/vehicle-types', { code, name: code, activity })).id,
+    );
   }
   const trucks: string[] = [];
   for (let k = 0; k < spec.trucks; k++) {
@@ -168,15 +223,24 @@ async function tenant(spec: Spec, admin: string) {
     trucks.push(t.id);
   }
 
-  for (let i = 1; i <= 6; i++) await owner.post('/client-segments', { code: `SEG${i}`, name: `Segment ${i}` });
+  for (let i = 1; i <= 6; i++)
+    await owner.post('/client-segments', { code: `SEG${i}`, name: `Segment ${i}` });
   for (let i = 1; i <= 8; i++) await owner.post('/sectors', { name: `Secteur ${i}` });
   const brands: string[] = [];
-  for (let i = 1; i <= 6; i++) brands.push((await owner.post<{ id: string }>('/brands', { name: `Marque ${i}` })).id);
+  for (let i = 1; i <= 6; i++)
+    brands.push((await owner.post<{ id: string }>('/brands', { name: `Marque ${i}` })).id);
   const categories: string[] = [];
   for (let i = 1; i <= 3; i++) {
     const family = (await owner.post<{ id: string }>('/categories', { name: `Famille ${i}` })).id;
     for (let j = 1; j <= 3; j++) {
-      categories.push((await owner.post<{ id: string }>('/categories', { name: `Sous ${i}.${j}`, parentId: family })).id);
+      categories.push(
+        (
+          await owner.post<{ id: string }>('/categories', {
+            name: `Sous ${i}.${j}`,
+            parentId: family,
+          })
+        ).id,
+      );
     }
   }
   let productId = '';
@@ -192,10 +256,24 @@ async function tenant(spec: Spec, admin: string) {
       categoryId: categories[i % categories.length],
       ...(i % 40 === 0 ? {} : { weightKg: String(((i % 20) + 1) / 4) }),
       units: [
-        { unitId: unit('PIECE'), factorToBase: '1', barcode: null, isDefaultSale: true, isDefaultPurchase: true },
-        { unitId: unit('CARTON'), factorToBase: '12', barcode: null, isDefaultSale: false, isDefaultPurchase: false },
+        {
+          unitId: unit('PIECE'),
+          factorToBase: '1',
+          barcode: null,
+          isDefaultSale: true,
+          isDefaultPurchase: true,
+        },
+        {
+          unitId: unit('CARTON'),
+          factorToBase: '12',
+          barcode: null,
+          isDefaultSale: false,
+          isDefaultPurchase: false,
+        },
       ],
-      prices: levels.slice(0, 3).map((priceLevelId) => ({ unitId: unit('PIECE'), priceLevelId, priceHt })),
+      prices: levels
+        .slice(0, 3)
+        .map((priceLevelId) => ({ unitId: unit('PIECE'), priceLevelId, priceHt })),
     });
     if (i === 1) productId = p.id;
   }
@@ -204,9 +282,15 @@ async function tenant(spec: Spec, admin: string) {
     note: 'test 37 perf',
     lines: [{ productId, unitId: unit('PIECE'), qty: '100000', unitCost: '40' }],
   });
-  const client = await owner.post<{ id: string }>('/clients', { code: 'T37-POS', name: 'Client POS', type: 'PARTICULIER' });
+  const client = await owner.post<{ id: string }>('/clients', {
+    code: 'T37-POS',
+    name: 'Client POS',
+    type: 'PARTICULIER',
+  });
 
-  console.log(`${spec.label}: tenant ${session.tenantId}, users invited ${sellers.length + supervisors.length + areaManagers.length}`);
+  console.log(
+    `${spec.label}: tenant ${session.tenantId}, users invited ${sellers.length + supervisors.length + areaManagers.length}`,
+  );
   return {
     label: spec.label,
     tenantId: session.tenantId,
@@ -245,11 +329,15 @@ async function main(): Promise<void> {
     const t = tenants[i]!;
     if (stopped) break;
     const list = spec.wilayas.flatMap((w) => communes(w).map((c) => `${w}:${c}`)).join(';');
-    say(`${spec.label} setup: ${psql({ step: 'setup', tenant: t.tenantId, stops: spec.stops, communes: list })}`);
+    say(
+      `${spec.label} setup: ${psql({ step: 'setup', tenant: t.tenantId, stops: spec.stops, communes: list })}`,
+    );
     for (const [m, month] of MONTHS.entries()) {
       const free = freeMb();
       if (free < MIN_FREE_MB) {
-        say(`STOP before ${spec.label} ${month}: ${free} MB free on the Mac (floor ${MIN_FREE_MB})`);
+        say(
+          `STOP before ${spec.label} ${month}: ${free} MB free on the Mac (floor ${MIN_FREE_MB})`,
+        );
         stopped = true;
         break;
       }
@@ -263,20 +351,41 @@ async function main(): Promise<void> {
         seed: ((i * 12 + m + 1) / 100).toFixed(2),
       });
       const size = psql({}, 'SELECT pg_size_pretty(pg_database_size(current_database()));');
-      say(`${spec.label} ${month.slice(0, 7)}: ${out} | ${((Date.now() - started) / 1000).toFixed(0)} s | db ${size} | free ${freeMb()} MB`);
+      say(
+        `${spec.label} ${month.slice(0, 7)}: ${out} | ${((Date.now() - started) / 1000).toFixed(0)} s | db ${size} | free ${freeMb()} MB`,
+      );
     }
   }
   psql({ step: 'finish' });
 
   const tables = [
-    'sales', 'sale_lines', 'sale_returns', 'sale_return_lines', 'payments', 'visits', 'orders',
-    'order_lines', 'stock_transfers', 'stock_transfer_lines', 'stock_movements', 'seller_sessions',
-    'clients', 'routes', 'route_stops', 'products', 'users', 'vehicle_targets', 'sales_targets',
+    'sales',
+    'sale_lines',
+    'sale_returns',
+    'sale_return_lines',
+    'payments',
+    'visits',
+    'orders',
+    'order_lines',
+    'stock_transfers',
+    'stock_transfer_lines',
+    'stock_movements',
+    'seller_sessions',
+    'clients',
+    'routes',
+    'route_stops',
+    'products',
+    'users',
+    'vehicle_targets',
+    'sales_targets',
   ];
   const counts: Record<string, Record<string, number>> = {};
   for (const t of tenants) {
     counts[t.label] = Object.fromEntries(
-      tables.map((name) => [name, Number(psql({}, `SELECT count(*) FROM ${name} WHERE "tenantId" = '${t.tenantId}';`))]),
+      tables.map((name) => [
+        name,
+        Number(psql({}, `SELECT count(*) FROM ${name} WHERE "tenantId" = '${t.tenantId}';`)),
+      ]),
     );
   }
   const size = psql({}, 'SELECT pg_size_pretty(pg_database_size(current_database()));');

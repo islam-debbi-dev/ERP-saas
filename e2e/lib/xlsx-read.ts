@@ -64,7 +64,9 @@ export function readXlsx(buf: Buffer): XlsxCell[][] {
       shared.push(parts.join(''));
     }
   }
-  const sheetName = [...files.keys()].filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0];
+  const sheetName = [...files.keys()]
+    .filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k))
+    .sort()[0];
   if (!sheetName) throw new Error('no worksheet');
   const xml = files.get(sheetName)!.toString('utf8');
   const rows: XlsxCell[][] = [];

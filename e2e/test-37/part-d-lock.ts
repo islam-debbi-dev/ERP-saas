@@ -11,10 +11,31 @@ import { fileURLToPath } from 'node:url';
 import { Client } from 'pg';
 import { closeSql, DBURL, save, sql } from './part-d-lib.ts';
 
-const TABLES = ['sales', 'sale_lines', 'sale_return_lines', 'stock_transfers', 'stock_transfer_lines', 'payments', 'client_ledger_entries', 'stock_movements', 'visits', 'clients', 'warehouses', 'users', 'tenants'];
-const before = new Set((await sql<{ m: string }>(`SELECT migration_name AS m FROM _prisma_migrations`)).map((r) => r.m));
+const TABLES = [
+  'sales',
+  'sale_lines',
+  'sale_return_lines',
+  'stock_transfers',
+  'stock_transfer_lines',
+  'payments',
+  'client_ledger_entries',
+  'stock_movements',
+  'visits',
+  'clients',
+  'warehouses',
+  'users',
+  'tenants',
+];
+const before = new Set(
+  (await sql<{ m: string }>(`SELECT migration_name AS m FROM _prisma_migrations`)).map((r) => r.m),
+);
 
-interface Wait { table: string; kind: 'read' | 'write'; start: number; ms: number }
+interface Wait {
+  table: string;
+  kind: 'read' | 'write';
+  start: number;
+  ms: number;
+}
 const waits: Wait[] = [];
 let running = true;
 const probes = TABLES.flatMap((table) =>
@@ -62,7 +83,12 @@ const rows = applied
     const worst = (kind: string) =>
       during.filter((w) => w.kind === kind).sort((x, y) => y.ms - x.ms)[0];
     const show = (w?: Wait) => (w ? `${w.ms} ms (${w.table})` : '');
-    return { migration: m.name, ms: b - a, writerWaited: show(worst('write')), readerWaited: show(worst('read')) };
+    return {
+      migration: m.name,
+      ms: b - a,
+      writerWaited: show(worst('write')),
+      readerWaited: show(worst('read')),
+    };
   });
 const lines = [
   `prisma migrate deploy exit ${output.code}, ${total} ms in all, ${rows.length} migrations`,

@@ -20,10 +20,17 @@ const out: string[] = [];
 for (const [from, to] of cases) {
   try {
     const r = schema.safeParse({ from, to });
-    out.push(`${JSON.stringify([from, to])} -> ${r.success ? 'ACCEPTED' : `refused ${JSON.stringify(r.error.issues.map((i) => i.message))}`}`);
+    out.push(
+      `${JSON.stringify([from, to])} -> ${r.success ? 'ACCEPTED' : `refused ${JSON.stringify(r.error.issues.map((i) => i.message))}`}`,
+    );
   } catch (e) {
-    out.push(`${JSON.stringify([from, to])} -> THROWS ${(e as Error).message} at ${((e as Error).stack ?? '').split('\n')[1]?.trim()}`);
+    out.push(
+      `${JSON.stringify([from, to])} -> THROWS ${(e as Error).message} at ${((e as Error).stack ?? '').split('\n')[1]?.trim()}`,
+    );
   }
 }
 console.log(out.join('\n'));
-writeFileSync(new URL('../artifacts/test-37/part-b/schema-dates.txt', import.meta.url), out.join('\n') + '\n');
+writeFileSync(
+  new URL('../artifacts/test-37/part-b/schema-dates.txt', import.meta.url),
+  out.join('\n') + '\n',
+);

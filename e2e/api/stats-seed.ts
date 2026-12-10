@@ -90,7 +90,12 @@ function emptyTenant(c: Company): StatsTenant {
     tenantId: c.tenantId,
     password: PASSWORD,
     users: {
-      owner: { id: c.session.userId, email: c.session.email, role: 'OWNER', token: c.session.token },
+      owner: {
+        id: c.session.userId,
+        email: c.session.email,
+        role: 'OWNER',
+        token: c.session.token,
+      },
     },
     depots: { MAIN: c.mainWarehouseId },
     types: {},
@@ -270,12 +275,7 @@ async function pay(
 }
 
 /** The versement a sale or a delivery recorded itself (paidAmount). */
-async function salePayment(
-  t: StatsTenant,
-  key: string,
-  saleId: string,
-  at: string,
-): Promise<void> {
+async function salePayment(t: StatsTenant, key: string, saleId: string, at: string): Promise<void> {
   const [row] = await query<{ id: string }>(`SELECT id FROM payments WHERE "saleId" = $1::uuid`, [
     saleId,
   ]);
@@ -739,16 +739,7 @@ async function tenantA(): Promise<StatsTenant> {
   });
   assert(over.status >= 400, `over-delivery was accepted: ${over.raw.slice(0, 200)}`);
   refused['over-delivery (15 on a line of 12)'] = `${over.status} ${over.raw.slice(0, 200)}`;
-  await deliver(
-    c,
-    t,
-    'S-O2',
-    api('livreur2'),
-    O2,
-    { 'T37-P1': '12' },
-    '500',
-    '2026-11-18 16:00',
-  );
+  await deliver(c, t, 'S-O2', api('livreur2'), O2, { 'T37-P1': '12' }, '500', '2026-11-18 16:00');
   await toTruck(O4);
 
   // ---- visits
@@ -1055,9 +1046,7 @@ const counts = await query(
 );
 const publicPart = ({ users, password: _password, ...rest }: StatsTenant) => ({
   ...rest,
-  users: Object.fromEntries(
-    Object.entries(users).map(([k, u]) => [k, { id: u.id, role: u.role }]),
-  ),
+  users: Object.fromEntries(Object.entries(users).map(([k, u]) => [k, { id: u.id, role: u.role }])),
 });
 mkdirSync(`${ARTIFACTS}test-37`, { recursive: true });
 writeFileSync(

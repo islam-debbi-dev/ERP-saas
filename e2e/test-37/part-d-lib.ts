@@ -6,7 +6,11 @@ import { call, idemKey } from '../lib/http.ts';
 
 export const DBURL = process.env['DB'] ?? '';
 const u = new URL(DBURL || 'postgresql://invalid/invalid');
-if (!['127.0.0.1', 'localhost'].includes(u.hostname) || u.port !== '5443' || !u.pathname.startsWith('/erp_test37_upg')) {
+if (
+  !['127.0.0.1', 'localhost'].includes(u.hostname) ||
+  u.port !== '5443' ||
+  !u.pathname.startsWith('/erp_test37_upg')
+) {
   throw new Error('Part D runs only on 127.0.0.1:5443/erp_test37_upg*');
 }
 
@@ -16,7 +20,10 @@ mkdirSync(OUT, { recursive: true });
 mkdirSync(AUTH, { recursive: true });
 
 export const save = (name: string, data: unknown): void =>
-  writeFileSync(`${OUT}${name}`, typeof data === 'string' ? data : `${JSON.stringify(data, null, 2)}\n`);
+  writeFileSync(
+    `${OUT}${name}`,
+    typeof data === 'string' ? data : `${JSON.stringify(data, null, 2)}\n`,
+  );
 export const load = <T>(name: string): T => JSON.parse(readFileSync(`${OUT}${name}`, 'utf8')) as T;
 /** Passwords and ids of the scratch company: git-ignored. */
 export const saveFixture = (f: Fixture): void =>
@@ -40,7 +47,10 @@ export interface Fixture {
 }
 
 let db: Client | null = null;
-export async function sql<T = Record<string, string>>(text: string, params: unknown[] = []): Promise<T[]> {
+export async function sql<T = Record<string, string>>(
+  text: string,
+  params: unknown[] = [],
+): Promise<T[]> {
   if (!db) {
     db = new Client({ connectionString: DBURL });
     await db.connect();
@@ -57,8 +67,14 @@ export class Api {
   async get<T = any>(path: string): Promise<T> {
     return (await call<T>(path, { token: this.token })).body;
   }
-  async send<T = any>(method: 'POST' | 'PUT' | 'PATCH', path: string, body: unknown = {}): Promise<T> {
-    return (await call<T>(path, { method, token: this.token, body, idempotencyKey: idemKey('t37d') })).body;
+  async send<T = any>(
+    method: 'POST' | 'PUT' | 'PATCH',
+    path: string,
+    body: unknown = {},
+  ): Promise<T> {
+    return (
+      await call<T>(path, { method, token: this.token, body, idempotencyKey: idemKey('t37d') })
+    ).body;
   }
   post<T = any>(path: string, body: unknown = {}): Promise<T> {
     return this.send<T>('POST', path, body);

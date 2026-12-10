@@ -38,6 +38,10 @@ export default defineConfig({
     { name: 'm360-fr', use: { ...phone(360, 640, 'fr') }, metadata: { lang: 'fr' } },
     { name: 'm393-ar', use: { ...phone(393, 851, 'ar') }, metadata: { lang: 'ar' } },
     { name: 'm393-fr', use: { ...phone(393, 851, 'fr') }, metadata: { lang: 'fr' } },
-    { name: 'd1280-fr', use: { viewport: { width: 1280, height: 800 }, locale: 'fr' }, metadata: { lang: 'fr' } },
+    {
+      name: 'd1280-fr',
+      use: { viewport: { width: 1280, height: 800 }, locale: 'fr' },
+      metadata: { lang: 'fr' },
+    },
   ],
 });

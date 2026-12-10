@@ -39,7 +39,8 @@ const FILE = `${OUT}timing.json`;
 function save(results: Result[]): void {
   writeFileSync(FILE, JSON.stringify({ budgetMs: BUDGET, runs: RUNS, results }, null, 2));
   const names = [...new Set(results.map((r) => r.name))];
-  const find = (name: string, period: string) => results.find((r) => r.name === name && r.period === period);
+  const find = (name: string, period: string) =>
+    results.find((r) => r.name === name && r.period === period);
   const cell = (p?: Phase) => (p ? `${p.p50} / ${p.p95}` : 'not run');
   const flag = (r?: Result) => {
     const worst = Math.max(r?.cold?.p95 ?? 0, r?.warm?.p95 ?? 0);
@@ -92,7 +93,9 @@ async function main(): Promise<void> {
       runs.push(Math.round(t.ms));
     }
     r[cold ? 'cold' : 'warm'] = { p50: pct(runs, 50), p95: pct(runs, 95), runs, loadAvg: load() };
-    console.log(`${cold ? 'cold' : 'warm'} ${key(e)}: p50 ${pct(runs, 50)} p95 ${pct(runs, 95)} (HTTP ${r.status}, load ${load()})`);
+    console.log(
+      `${cold ? 'cold' : 'warm'} ${key(e)}: p50 ${pct(runs, 50)} p95 ${pct(runs, 95)} (HTTP ${r.status}, load ${load()})`,
+    );
     save(ordered());
   };
 

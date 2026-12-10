@@ -26,20 +26,43 @@ export const MONTH = 'from=2026-11-01&to=2026-11-30';
 export const YEAR = 'from=2025-12-01&to=2026-11-30';
 
 export const BY_DIMENSIONS = [
-  'vehicleType', 'activity', 'depot', 'vehicleWilaya', 'clientWilaya', 'clientDaira',
-  'clientCommune', 'segment', 'sector', 'member', 'supervisor', 'areaManager', 'supervisorPost',
-  'areaPost', 'zone', 'route', 'canal', 'brand', 'category', 'subCategory', 'product', 'client',
+  'vehicleType',
+  'activity',
+  'depot',
+  'vehicleWilaya',
+  'clientWilaya',
+  'clientDaira',
+  'clientCommune',
+  'segment',
+  'sector',
+  'member',
+  'supervisor',
+  'areaManager',
+  'supervisorPost',
+  'areaPost',
+  'zone',
+  'route',
+  'canal',
+  'brand',
+  'category',
+  'subCategory',
+  'product',
+  'client',
 ];
 
 export function endpoints(p1: PerfTenant): Endpoint[] {
   const s = '/stats/distribution';
   const out: Endpoint[] = [];
-  for (const [period, range] of [['1m', MONTH], ['1y', YEAR]] as const) {
+  for (const [period, range] of [
+    ['1m', MONTH],
+    ['1y', YEAR],
+  ] as const) {
     const add = (name: string, path: string) => out.push({ name, period, who: 'owner', path });
     add('overview', `${s}/overview?${range}`);
     add('overview-compare-previous', `${s}/overview?${range}&compare=previous`);
     add('by-vehicle', `${s}/by-vehicle?${range}`);
-    for (const d of BY_DIMENSIONS) add(`by-dimension-${d}`, `${s}/by-dimension?${range}&dimension=${d}`);
+    for (const d of BY_DIMENSIONS)
+      add(`by-dimension-${d}`, `${s}/by-dimension?${range}&dimension=${d}`);
     add('timeline-caTtc', `${s}/timeline?${range}&measure=caTtc`);
     add('timeline-weightT', `${s}/timeline?${range}&measure=weightT`);
     add('timeline-visitRate', `${s}/timeline?${range}&measure=visitRate`);
@@ -49,8 +72,12 @@ export function endpoints(p1: PerfTenant): Endpoint[] {
     add('dispersion', `${s}/dispersion?${range}`);
     add('lost-clients', `${s}/lost-clients?${range}`);
     for (const [view, extra] of [
-      ['overview', ''], ['by-vehicle', ''], ['by-dimension', '&dimension=product'],
-      ['by-dimension', '&dimension=client'], ['timeline', '&measure=caTtc'], ['visits', ''],
+      ['overview', ''],
+      ['by-vehicle', ''],
+      ['by-dimension', '&dimension=product'],
+      ['by-dimension', '&dimension=client'],
+      ['timeline', '&measure=caTtc'],
+      ['visits', ''],
       ['dispersion', ''],
     ] as const) {
       const suffix = extra.includes('dimension=') ? `-${extra.split('=')[1]}` : '';

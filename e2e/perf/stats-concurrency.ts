@@ -15,11 +15,19 @@ import { MONTH, type PerfTenant, YEAR } from './stats-endpoints.ts';
 
 const today = new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
 
-async function post(path: string, token: string, body: unknown): Promise<{ ms: number; status: number; json: { id?: string } }> {
+async function post(
+  path: string,
+  token: string,
+  body: unknown,
+): Promise<{ ms: number; status: number; json: { id?: string } }> {
   const start = performance.now();
   const res = await fetch(`${API}${path}`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'Idempotency-Key': idemKey('perf') },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': idemKey('perf'),
+    },
     body: JSON.stringify(body),
   });
   const json = (await res.json().catch(() => ({}))) as { id?: string };
@@ -41,7 +49,8 @@ async function probeOnce(t: PerfTenant, token: string, into: Probe): Promise<voi
     lines: [{ productId: t.saleProductId, unitId: t.saleUnitId, qty: '1', unitPriceHt: '100' }],
   });
   into.create.push(draft.ms);
-  if (draft.status >= 300) into.errors.push(`create HTTP ${draft.status} ${JSON.stringify(draft.json)}`);
+  if (draft.status >= 300)
+    into.errors.push(`create HTTP ${draft.status} ${JSON.stringify(draft.json)}`);
   else {
     const done = await post(`/sales/${draft.json.id}/validate`, token, {
       paidAmount: '0',
@@ -49,14 +58,16 @@ async function probeOnce(t: PerfTenant, token: string, into: Probe): Promise<voi
       forceCredit: true,
     });
     into.validate.push(done.ms);
-    if (done.status >= 300) into.errors.push(`validate HTTP ${done.status} ${JSON.stringify(done.json)}`);
+    if (done.status >= 300)
+      into.errors.push(`validate HTTP ${done.status} ${JSON.stringify(done.json)}`);
   }
   const get = await timed('/units', token);
   into.get.push(get.ms);
   if (get.status !== 200) into.errors.push(`GET /units HTTP ${get.status}`);
 }
 
-const summary = (v: number[]) => (v.length ? { n: v.length, p50: pct(v, 50), p95: pct(v, 95), max: pct(v, 100) } : null);
+const summary = (v: number[]) =>
+  v.length ? { n: v.length, p50: pct(v, 50), p95: pct(v, 95), max: pct(v, 100) } : null;
 const probeSummary = (p: Probe) => ({
   postSales: summary(p.create),
   postSalesValidate: summary(p.validate),
@@ -77,10 +88,25 @@ async function main(): Promise<void> {
   for (let i = 0; i < 20; i++) await probeOnce(p1, auth[0]!, idle);
 
   const scenarios = [
-    { name: '10 concurrent overview, P1, 1 year', rounds: 5, calls: Array.from({ length: 10 }, () => 0), range: YEAR },
-    { name: '10 concurrent overview, P1, 1 month', rounds: 5, calls: Array.from({ length: 10 }, () => 0), range: MONTH },
+    {
+      name: '10 concurrent overview, P1, 1 year',
+      rounds: 5,
+      calls: Array.from({ length: 10 }, () => 0),
+      range: YEAR,
+    },
+    {
+      name: '10 concurrent overview, P1, 1 month',
+      rounds: 5,
+      calls: Array.from({ length: 10 }, () => 0),
+      range: MONTH,
+    },
     { name: '3 tenants at once, 1 call each, 1 year', rounds: 5, calls: [0, 1, 2], range: YEAR },
-    { name: '3 tenants at once, 10 calls each, 1 year', rounds: 3, calls: Array.from({ length: 30 }, (_, i) => i % 3), range: YEAR },
+    {
+      name: '3 tenants at once, 10 calls each, 1 year',
+      rounds: 3,
+      calls: Array.from({ length: 30 }, (_, i) => i % 3),
+      range: YEAR,
+    },
   ];
   const out = [];
   for (const s of scenarios) {
@@ -111,7 +137,9 @@ async function main(): Promise<void> {
     const row = {
       name: s.name,
       all: summary(times.flat()),
-      perTenant: tenants.map((t, i) => ({ tenant: t.label, ...summary(times[i]!) })).filter((x) => x.n),
+      perTenant: tenants
+        .map((t, i) => ({ tenant: t.label, ...summary(times[i]!) }))
+        .filter((x) => x.n),
       round: summary(roundMs),
       statuses,
       probesDuring: probeSummary(probe),
@@ -120,7 +148,10 @@ async function main(): Promise<void> {
     console.log(JSON.stringify(row));
     out.push(row);
   }
-  writeFileSync(`${OUT}concurrency.json`, JSON.stringify({ idle: probeSummary(idle), scenarios: out }, null, 2));
+  writeFileSync(
+    `${OUT}concurrency.json`,
+    JSON.stringify({ idle: probeSummary(idle), scenarios: out }, null, 2),
+  );
   console.log(JSON.stringify({ idle: probeSummary(idle) }));
   await stopApi();
 }
