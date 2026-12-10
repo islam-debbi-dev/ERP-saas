@@ -1,0 +1,14 @@
+$ vitest run
+
+ RUN  v5.0.5 /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web
+
+
+ Test Files  44 passed (44)
+      Tests  346 passed (346)
+   Start at  05:13:28
+   Duration  12.84s (environment 51%, import 28%, tests 14%, transform 6%)
+
+Environment  jsdom was created 44 times · 40.35s total, 51% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

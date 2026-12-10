@@ -1,0 +1,793 @@
+$ tsx src/admin/admin-create.cli.ts --email e2e-admin-1796790237927@platform.dz
+
+Running 204 tests using 1 worker
+
+  ✓    1 [desktop] › web/homes.spec.ts:187:3 › superviseur home: strip, counters and one card per member, ar (2.0s)
+  ✓    2 [desktop] › web/homes.spec.ts:221:3 › superviseur home: the counters open their lists, ar (2.4s)
+  ✓    3 [desktop] › web/homes.spec.ts:239:3 › chef de zone home: ranking, communes, map and list, ar (2.4s)
+  ✓    4 [desktop] › web/homes.spec.ts:292:3 › chef de zone home without the client map: the list alone, ar (1.1s)
+  ✓    5 [desktop] › web/homes.spec.ts:317:3 › month change, error with retry and empty homes, ar (6.2s)
+  ✓    6 [desktop] › web/homes.spec.ts:347:3 › a member card opens his page: figures, products, routes and zone, ar (4.7s)
+  ✓    7 [desktop] › web/homes.spec.ts:395:3 › a member of another team is refused in words, ar (1.4s)
+  ✓    8 [desktop] › web/homes.spec.ts:405:3 › very long amounts stay inside their card, ar (11.2s)
+  ✓    9 [desktop] › web/homes.spec.ts:436:3 › dark mode: both homes, ar (6.5s)
+  ✓   10 [desktop] › web/homes.spec.ts:455:3 › the sales figures of the old home are one tap away, ar (1.2s)
+  ✓   11 [desktop] › web/homes.spec.ts:468:3 › owner and seller homes did not change, ar (3.8s)
+  ✓   12 [desktop] › web/homes.spec.ts:187:3 › superviseur home: strip, counters and one card per member, fr (2.0s)
+  ✓   13 [desktop] › web/homes.spec.ts:221:3 › superviseur home: the counters open their lists, fr (2.4s)
+  ✓   14 [desktop] › web/homes.spec.ts:239:3 › chef de zone home: ranking, communes, map and list, fr (2.4s)
+  ✓   15 [desktop] › web/homes.spec.ts:292:3 › chef de zone home without the client map: the list alone, fr (1.1s)
+  ✓   16 [desktop] › web/homes.spec.ts:317:3 › month change, error with retry and empty homes, fr (6.4s)
+  ✓   17 [desktop] › web/homes.spec.ts:347:3 › a member card opens his page: figures, products, routes and zone, fr (4.7s)
+  ✓   18 [desktop] › web/homes.spec.ts:395:3 › a member of another team is refused in words, fr (1.4s)
+  ✓   19 [desktop] › web/homes.spec.ts:405:3 › very long amounts stay inside their card, fr (11.2s)
+  ✓   20 [desktop] › web/homes.spec.ts:436:3 › dark mode: both homes, fr (6.5s)
+  ✓   21 [desktop] › web/homes.spec.ts:455:3 › the sales figures of the old home are one tap away, fr (1.3s)
+  ✓   22 [desktop] › web/homes.spec.ts:468:3 › owner and seller homes did not change, fr (3.8s)
+  ✓   23 [desktop] › web/homes.spec.ts:498:1 › the points of the map: not in the URL, the storage, a third party or Sentry (7.3s)
+  ✓   24 [desktop] › web/kpi.spec.ts:310:3 › KPI page: the card, the state in words, the month and the targets, ar (7.5s)
+  ✓   25 [desktop] › web/kpi.spec.ts:349:3 › KPI page: the month picker and the table of the days, ar (1.7s)
+  ✓   26 [desktop] › web/kpi.spec.ts:364:3 › KPI page: eight tabs, trucks and posts first, the sorted table, the groups with no name, ar (8.3s)
+  ✓   27 [desktop] › web/kpi.spec.ts:414:3 › KPI page: a line of the table opens its sales, and the splits that cannot be, ar (3.9s)
+  ✓   28 [desktop] › web/kpi.spec.ts:435:3 › very long amounts stay whole on the KPI page and on /statistiques, ar (9.2s)
+  ✓   29 [desktop] › web/kpi.spec.ts:477:3 › /statistiques: cards, KPI links and every view with no text under 14 px, ar (23.0s)
+  ✓   30 [desktop] › web/kpi.spec.ts:539:3 › dark mode: the text of the charts stays readable, ar (3.9s)
+  ✓   31 [desktop] › web/kpi.spec.ts:577:3 › no access and an unknown measure are said in words, ar (3.6s)
+  ✓   32 [desktop] › web/kpi.spec.ts:310:3 › KPI page: the card, the state in words, the month and the targets, fr (7.8s)
+  ✓   33 [desktop] › web/kpi.spec.ts:349:3 › KPI page: the month picker and the table of the days, fr (1.7s)
+  ✓   34 [desktop] › web/kpi.spec.ts:364:3 › KPI page: eight tabs, trucks and posts first, the sorted table, the groups with no name, fr (11.1s)
+  ✘   35 [desktop] › web/kpi.spec.ts:414:3 › KPI page: a line of the table opens its sales, and the splits that cannot be, fr (5.1m)
+  ✓   36 [desktop] › web/kpi.spec.ts:435:3 › very long amounts stay whole on the KPI page and on /statistiques, fr (12.6s)
+  ✘   37 [desktop] › web/kpi.spec.ts:477:3 › /statistiques: cards, KPI links and every view with no text under 14 px, fr (4.5m)
+  ✘   38 [desktop] › web/kpi.spec.ts:539:3 › dark mode: the text of the charts stays readable, fr (5.0m)
+  ✓   39 [desktop] › web/kpi.spec.ts:577:3 › no access and an unknown measure are said in words, fr (3.8s)
+  ✓   40 [desktop] › web/locations.spec.ts:127:1 › the commune data is only loaded by the screens that need it (3.9s)
+  ✓   41 [desktop] › web/locations.spec.ts:150:1 › the licence of the commune data is served (16ms)
+  ✓   42 [desktop] › web/locations.spec.ts:159:3 › client form: pick a commune, ar (5.5s)
+  ✘   43 [desktop] › web/locations.spec.ts:203:3 › client form: old text is kept until the user chooses, ar (16.9m)
+  ✘   44 [desktop] › web/locations.spec.ts:253:3 › client form: communes of wilayas 59 to 69 can be chosen, ar (0ms)
+  -   45 [desktop] › web/locations.spec.ts:266:3 › sector form: several communes as chips, ar
+  -   46 [desktop] › web/locations.spec.ts:305:3 › statistics: an old link, the place filters and the commune rows, ar
+  -   47 [desktop] › web/locations.spec.ts:159:3 › client form: pick a commune, fr
+  -   48 [desktop] › web/locations.spec.ts:203:3 › client form: old text is kept until the user chooses, fr
+  -   49 [desktop] › web/locations.spec.ts:253:3 › client form: communes of wilayas 59 to 69 can be chosen, fr
+  -   50 [desktop] › web/locations.spec.ts:266:3 › sector form: several communes as chips, fr
+  -   51 [desktop] › web/locations.spec.ts:305:3 › statistics: an old link, the place filters and the commune rows, fr
+  ✘   52 [desktop] › web/objectifs-qa-41a.spec.ts:176:3 › a long truck code under the seller's line, ar (0ms)
+  -   53 [desktop] › web/objectifs-qa-41a.spec.ts:189:3 › long post names under the leads' lines, ar
+  -   54 [desktop] › web/objectifs-qa-41a.spec.ts:176:3 › a long truck code under the seller's line, fr
+  -   55 [desktop] › web/objectifs-qa-41a.spec.ts:189:3 › long post names under the leads' lines, fr
+  ✘   56 [desktop] › web/objectifs.spec.ts:408:3 › grid: the team opens, numbers are whole, nothing scrolls sideways, ar (0ms)
+  -   57 [desktop] › web/objectifs.spec.ts:448:3 › grid: reste a repartir follows what is typed, "depasse" in words, ar
+  -   58 [desktop] › web/objectifs.spec.ts:479:3 › grid: save all round trip, a wrong value is refused in place, ar
+  -   59 [desktop] › web/objectifs.spec.ts:508:3 › grid: copy last month fills only the empty boxes, ar
+  -   60 [desktop] › web/objectifs.spec.ts:522:3 › grid: the company view groups the sellers with no supervisor, ar
+  -   61 [desktop] › web/objectifs.spec.ts:540:3 › grid: the company line and Nb BL, typed, split live and saved, ar
+  -   62 [desktop] › web/objectifs.spec.ts:596:3 › grid: each line says when its target is on the truck or the post, ar
+  -   63 [desktop] › web/objectifs.spec.ts:625:3 › grid: the office moves the month's person targets to the trucks and posts, ar
+  -   64 [desktop] › web/objectifs.spec.ts:662:3 › menu: no Objectifs entry and the page refused without the permission, ar
+  -   65 [desktop] › web/objectifs.spec.ts:684:3 › grid: a seller reads his own row and cannot change it, ar
+  -   66 [desktop] › web/objectifs.spec.ts:696:3 › follow-up: the calendar, the totals, the people, the comparisons, ar
+  -   67 [desktop] › web/objectifs.spec.ts:727:3 › calendar: a weekday is toggled and saved, ar
+  -   68 [desktop] › web/objectifs.spec.ts:769:3 › calendar: a holiday is added, refused twice, removed after a question, ar
+  -   69 [desktop] › web/objectifs.spec.ts:796:3 › product: the caisse unit is chosen among the units and saved, ar
+  -   70 [desktop] › web/objectifs.spec.ts:408:3 › grid: the team opens, numbers are whole, nothing scrolls sideways, fr
+  -   71 [desktop] › web/objectifs.spec.ts:448:3 › grid: reste a repartir follows what is typed, "depasse" in words, fr
+  -   72 [desktop] › web/objectifs.spec.ts:479:3 › grid: save all round trip, a wrong value is refused in place, fr
+  -   73 [desktop] › web/objectifs.spec.ts:508:3 › grid: copy last month fills only the empty boxes, fr
+  -   74 [desktop] › web/objectifs.spec.ts:522:3 › grid: the company view groups the sellers with no supervisor, fr
+  -   75 [desktop] › web/objectifs.spec.ts:540:3 › grid: the company line and Nb BL, typed, split live and saved, fr
+  -   76 [desktop] › web/objectifs.spec.ts:596:3 › grid: each line says when its target is on the truck or the post, fr
+  -   77 [desktop] › web/objectifs.spec.ts:625:3 › grid: the office moves the month's person targets to the trucks and posts, fr
+  -   78 [desktop] › web/objectifs.spec.ts:662:3 › menu: no Objectifs entry and the page refused without the permission, fr
+  -   79 [desktop] › web/objectifs.spec.ts:684:3 › grid: a seller reads his own row and cannot change it, fr
+  -   80 [desktop] › web/objectifs.spec.ts:696:3 › follow-up: the calendar, the totals, the people, the comparisons, fr
+  -   81 [desktop] › web/objectifs.spec.ts:727:3 › calendar: a weekday is toggled and saved, fr
+  -   82 [desktop] › web/objectifs.spec.ts:769:3 › calendar: a holiday is added, refused twice, removed after a question, fr
+  -   83 [desktop] › web/objectifs.spec.ts:796:3 › product: the caisse unit is chosen among the units and saved, fr
+  ✘   84 [desktop] › web/posts-41b.spec.ts:126:3 › /statistiques by post: posts first, "Par personne" is one switch, ar (0ms)
+  -   85 [desktop] › web/posts-41b.spec.ts:145:3 › superviseur home: top trucks, no top clients, a person switch, ar
+  -   86 [desktop] › web/posts-41b.spec.ts:160:3 › chef de zone home: top trucks and top supervisor posts, ar
+  -   87 [desktop] › web/posts-41b.spec.ts:173:3 › /objectifs/suivi: carrier rows and the person switch, ar
+  -   88 [desktop] › web/posts-41b.spec.ts:126:3 › /statistiques by post: posts first, "Par personne" is one switch, fr
+  -   89 [desktop] › web/posts-41b.spec.ts:145:3 › superviseur home: top trucks, no top clients, a person switch, fr
+  -   90 [desktop] › web/posts-41b.spec.ts:160:3 › chef de zone home: top trucks and top supervisor posts, fr
+  -   91 [desktop] › web/posts-41b.spec.ts:173:3 › /objectifs/suivi: carrier rows and the person switch, fr
+  ✓   92 [desktop] › web/posts-41c.spec.ts:171:3 › /statistiques posts: the post leads, the holder is small, a lost holder is vacant, ar (1.8s)
+  ✓   93 [desktop] › web/posts-41c.spec.ts:185:3 › /statistiques trucks: the code is whole, the driver is small under it, ar (1.7s)
+  ✓   94 [desktop] › web/posts-41c.spec.ts:197:3 › KPI page: the post tab and the truck tab lead with the label, ar (3.1s)
+  ✓   95 [desktop] › web/posts-41c.spec.ts:219:3 › /zones: zone cards lead with the post; the holder drawer lists and changes, ar (4.4s)
+  ✘   96 [desktop] › web/posts-41c.spec.ts:269:3 › /zones read by a chef de zone: the history, no change form, ar (17.3s)
+  ✓   97 [desktop] › web/posts-41c.spec.ts:280:3 › /stock/vehicules: the code leads and the driver is small under it, ar (2.1s)
+  ✓   98 [desktop] › web/posts-41c.spec.ts:291:3 › /tournees: the routes sit under their truck: code, then driver, ar (1.6s)
+  ✓   99 [desktop] › web/posts-41c.spec.ts:298:3 › /objectifs and /objectifs/suivi lead with the truck or the post, ar (3.7s)
+  ✓  100 [desktop] › web/posts-41c.spec.ts:307:3 › a team page names the post and the truck he holds, ar (3.7s)
+  ✓  101 [desktop] › web/posts-41c.spec.ts:321:3 › homes: the superviseur and the chef de zone see the labels, ar (10.5s)
+  ✓  102 [desktop] › web/posts-41c.spec.ts:171:3 › /statistiques posts: the post leads, the holder is small, a lost holder is vacant, fr (1.7s)
+  ✓  103 [desktop] › web/posts-41c.spec.ts:185:3 › /statistiques trucks: the code is whole, the driver is small under it, fr (1.6s)
+  ✓  104 [desktop] › web/posts-41c.spec.ts:197:3 › KPI page: the post tab and the truck tab lead with the label, fr (3.1s)
+  ✓  105 [desktop] › web/posts-41c.spec.ts:219:3 › /zones: zone cards lead with the post; the holder drawer lists and changes, fr (4.8s)
+  ✓  106 [desktop] › web/posts-41c.spec.ts:269:3 › /zones read by a chef de zone: the history, no change form, fr (1.2s)
+  ✓  107 [desktop] › web/posts-41c.spec.ts:280:3 › /stock/vehicules: the code leads and the driver is small under it, fr (1.5s)
+  ✓  108 [desktop] › web/posts-41c.spec.ts:291:3 › /tournees: the routes sit under their truck: code, then driver, fr (1.6s)
+  ✓  109 [desktop] › web/posts-41c.spec.ts:298:3 › /objectifs and /objectifs/suivi lead with the truck or the post, fr (3.9s)
+  ✓  110 [desktop] › web/posts-41c.spec.ts:307:3 › a team page names the post and the truck he holds, fr (3.5s)
+  ✓  111 [desktop] › web/posts-41c.spec.ts:321:3 › homes: the superviseur and the chef de zone see the labels, fr (5.4s)
+  ✘  112 [desktop] › web/prevente.spec.ts:391:3 › truck: the supervisor links, is refused in words, and unlinks, ar (0ms)
+  -  113 [desktop] › web/prevente.spec.ts:440:3 › truck: the office sets it in the users form, ar
+  -  114 [desktop] › web/prevente.spec.ts:479:3 › order: a pré-vendeur confirms and reads the delivery sentence, ar
+  -  115 [desktop] › web/prevente.spec.ts:516:3 › à assigner: todo item, filter with its count, assign, ar
+  -  116 [desktop] › web/prevente.spec.ts:567:3 › order: a commande on a truck switched off is to assign, ar
+  -  117 [desktop] › web/prevente.spec.ts:639:3 › order: a late commande says it was planned and is late, ar
+  -  118 [desktop] › web/prevente.spec.ts:655:3 › livreur: the day by pré-vendeur, in route order, ar
+  -  119 [desktop] › web/prevente.spec.ts:391:3 › truck: the supervisor links, is refused in words, and unlinks, fr
+  -  120 [desktop] › web/prevente.spec.ts:440:3 › truck: the office sets it in the users form, fr
+  -  121 [desktop] › web/prevente.spec.ts:479:3 › order: a pré-vendeur confirms and reads the delivery sentence, fr
+  -  122 [desktop] › web/prevente.spec.ts:516:3 › à assigner: todo item, filter with its count, assign, fr
+  -  123 [desktop] › web/prevente.spec.ts:567:3 › order: a commande on a truck switched off is to assign, fr
+  -  124 [desktop] › web/prevente.spec.ts:639:3 › order: a late commande says it was planned and is late, fr
+  -  125 [desktop] › web/prevente.spec.ts:655:3 › livreur: the day by pré-vendeur, in route order, fr
+  ✓  126 [desktop] › web/route-days.spec.ts:274:3 › canal: new route, list and route page, ar (6.4s)
+  ✓  127 [desktop] › web/route-days.spec.ts:323:3 › day: statuses, off plan, remove, put back, add, ar (6.6s)
+  ✘  128 [desktop] › web/route-days.spec.ts:438:3 › day: out of zone is not offered, and refusals are in words, ar (3.1m)
+  ✓  129 [desktop] › web/route-days.spec.ts:484:3 › day: a second change saves after an ADD with a position, ar (2.3s)
+  ✘  130 [desktop] › web/route-days.spec.ts:508:3 › day: past day read only, arrows, and a day off, ar (16.6m)
+  ✘  131 [desktop] › web/route-days.spec.ts:274:3 › canal: new route, list and route page, fr (0ms)
+  -  132 [desktop] › web/route-days.spec.ts:323:3 › day: statuses, off plan, remove, put back, add, fr
+  -  133 [desktop] › web/route-days.spec.ts:438:3 › day: out of zone is not offered, and refusals are in words, fr
+  -  134 [desktop] › web/route-days.spec.ts:484:3 › day: a second change saves after an ADD with a position, fr
+  -  135 [desktop] › web/route-days.spec.ts:508:3 › day: past day read only, arrows, and a day off, fr
+  ✘  136 [desktop] › web/stats-qa.spec.ts:179:1 › keyboard only: from the home to the KPI page, its tabs, its table, the member page (0ms)
+  -  137 [desktop] › web/stats-qa.spec.ts:219:1 › reduced motion: nothing moves on the three pages
+  -  138 [desktop] › web/stats-qa.spec.ts:238:1 › back: the month and the tab are kept, then the home is behind
+  -  139 [desktop] › web/stats-qa.spec.ts:261:1 › a negative figure and an objectif of 0 are shown as they are
+  -  140 [desktop] › web/stats-qa.spec.ts:285:1 › a seller who types an address is refused in words, with no figure of anybody
+  -  141 [desktop] › web/stats-qa.spec.ts:303:3 › tabs of the KPI page: ArrowRight twice, 400 ms apart, moves two tabs
+  -  142 [desktop] › web/stats-qa.spec.ts:303:3 › tabs of the KPI page: ArrowRight twice, 0 ms apart, moves two tabs
+  -  143 [desktop] › web/stats-qa.spec.ts:315:1 › /statistiques of a lead: a card is not a link to another figure, the buttons say whose
+  -  144 [desktop] › web/stats-qa.spec.ts:332:1 › the API of before 40f: the old home, and the follow-up without the factures
+  -  145 [desktop] › web/stats-qa.spec.ts:368:1 › a card is one link with a short name, and a click anywhere on it opens the page
+  -  146 [desktop] › web/stats-qa.spec.ts:388:1 › a lead without the statistics module keeps the old home
+  ✓  147 [desktop] › web/web.spec.ts:80:3 › the login itself › an anonymous visitor is sent to the login page (1.1s)
+  ✘  148 [desktop] › web/web.spec.ts:87:3 › the login itself › a wrong password is refused and says nothing about the secret (15.6m)
+  ✘  149 [desktop] › web/web.spec.ts:102:3 › the login itself › the right credentials open the dashboard (17.4m)
+  ✘  150 [desktop] › web/web.spec.ts:114:1 › the session survives a reload (the refresh cookie is used) (15.5m)
+  ✘  151 [desktop] › web/web.spec.ts:124:1 › the token stays out of the browser storage and the cookie is httpOnly (16.4m)
+  ✘  152 [desktop] › web/web.spec.ts:140:1 › the balance of a client is shown exactly, in DA (11.6m)
+  ✘  153 [desktop] › web/web.spec.ts:149:1 › a hostile client name is shown as text, not executed (17.9m)
+  ✘  154 [desktop] › web/web.spec.ts:167:1 › a hostile id in the URL gives a message, not a crash (2.4m)
+  ✓  155 [desktop] › web/web.spec.ts:178:1 › a payment made from the screen carries an idempotency key (2.4s)
+  ✓  156 [desktop] › web/web.spec.ts:231:3 › client map and tournée stops from the map (phase 35) › picks stops on the map, saves them in tap order, orders them by distance (5.5s)
+  ✓  157 [desktop] › web/web.spec.ts:279:3 › client map and tournée stops from the map (phase 35) › refused location explains itself and the map still loads (2.6s)
+  ✓  158 [desktop] › web/web.spec.ts:295:1 › a tournée planned for a truck follows its driver of the day (phase 36) (8.2s)
+  ✓  159 [desktop] › web/web.spec.ts:444:1 › statistiques: the period moves the tiles, a bar opens its sales with the same total (phase 37) (3.5s)
+  ✓  160 [desktop] › web/web.spec.ts:471:1 › logging out ends the session for good (2.2s)
+  ✓  161 [desktop] › web/wilaya-41c.spec.ts:158:5 › /statistiques: the filter is there and says what a wilaya means, ar (2.7s)
+  ✓  162 [desktop] › web/wilaya-41c.spec.ts:158:5 › /statistiques/kpi/caTtc: the filter is there and says what a wilaya means, ar (2.4s)
+  ✓  163 [desktop] › web/wilaya-41c.spec.ts:158:5 › /objectifs/suivi: the filter is there and says what a wilaya means, ar (2.6s)
+  ✓  164 [desktop] › web/wilaya-41c.spec.ts:158:5 › /zones: the filter is there and says what a wilaya means, ar (2.4s)
+  ✓  165 [desktop] › web/wilaya-41c.spec.ts:158:5 › /stock/vehicules: the filter is there and says what a wilaya means, ar (2.3s)
+  ✓  166 [desktop] › web/wilaya-41c.spec.ts:158:5 › /tournees: the filter is there and says what a wilaya means, ar (2.8s)
+  ✓  167 [desktop] › web/wilaya-41c.spec.ts:158:5 › /commandes: the filter is there and says what a wilaya means, ar (2.3s)
+  ✓  168 [desktop] › web/wilaya-41c.spec.ts:158:5 › /livraisons: the filter is there and says what a wilaya means, ar (2.1s)
+  ✓  169 [desktop] › web/wilaya-41c.spec.ts:158:5 › /clients: the filter is there and says what a wilaya means, ar (2.4s)
+  ✓  170 [desktop] › web/wilaya-41c.spec.ts:158:5 › /clients/carte: the filter is there and says what a wilaya means, ar (3.3s)
+  ✓  171 [desktop] › web/wilaya-41c.spec.ts:158:5 › /tableau-de-bord: the filter is there and says what a wilaya means, ar (2.9s)
+  ✓  172 [desktop] › web/wilaya-41c.spec.ts:169:3 › trucks: a choice narrows the list, is remembered, follows to /zones, clears with its chip, ar (6.7s)
+  ✓  173 [desktop] › web/wilaya-41c.spec.ts:202:3 › a superviseur is offered the wilayas of his post only, the owner those of the company, ar (5.2s)
+  ✓  174 [desktop] › web/wilaya-41c.spec.ts:224:3 › the truck page has its Statistiques tab: 12 months and the drivers, ar (4.5s)
+  ✓  175 [desktop] › web/wilaya-41c.spec.ts:158:5 › /statistiques: the filter is there and says what a wilaya means, fr (2.4s)
+  ✓  176 [desktop] › web/wilaya-41c.spec.ts:158:5 › /statistiques/kpi/caTtc: the filter is there and says what a wilaya means, fr (2.4s)
+  ✓  177 [desktop] › web/wilaya-41c.spec.ts:158:5 › /objectifs/suivi: the filter is there and says what a wilaya means, fr (2.3s)
+  ✓  178 [desktop] › web/wilaya-41c.spec.ts:158:5 › /zones: the filter is there and says what a wilaya means, fr (2.2s)
+  ✓  179 [desktop] › web/wilaya-41c.spec.ts:158:5 › /stock/vehicules: the filter is there and says what a wilaya means, fr (2.3s)
+  ✓  180 [desktop] › web/wilaya-41c.spec.ts:158:5 › /tournees: the filter is there and says what a wilaya means, fr (2.2s)
+  ✓  181 [desktop] › web/wilaya-41c.spec.ts:158:5 › /commandes: the filter is there and says what a wilaya means, fr (2.1s)
+  ✓  182 [desktop] › web/wilaya-41c.spec.ts:158:5 › /livraisons: the filter is there and says what a wilaya means, fr (2.1s)
+  ✓  183 [desktop] › web/wilaya-41c.spec.ts:158:5 › /clients: the filter is there and says what a wilaya means, fr (2.2s)
+  ✓  184 [desktop] › web/wilaya-41c.spec.ts:158:5 › /clients/carte: the filter is there and says what a wilaya means, fr (2.1s)
+  ✓  185 [desktop] › web/wilaya-41c.spec.ts:158:5 › /tableau-de-bord: the filter is there and says what a wilaya means, fr (2.7s)
+  ✓  186 [desktop] › web/wilaya-41c.spec.ts:169:3 › trucks: a choice narrows the list, is remembered, follows to /zones, clears with its chip, fr (5.8s)
+  ✓  187 [desktop] › web/wilaya-41c.spec.ts:202:3 › a superviseur is offered the wilayas of his post only, the owner those of the company, fr (5.0s)
+  ✓  188 [desktop] › web/wilaya-41c.spec.ts:224:3 › the truck page has its Statistiques tab: 12 months and the drivers, fr (4.4s)
+  ✓  189 [desktop] › web/zones.spec.ts:227:3 › users form: the two new roles and who they report to, ar (3.1s)
+  ✓  190 [desktop] › web/zones.spec.ts:274:3 › users edit: MANAGER_ROLE_NOT_ALLOWED in words, ar (2.2s)
+  ✓  191 [desktop] › web/zones.spec.ts:293:3 › settings: visibility by zone and its switch, ar (1.7s)
+  ✓  192 [desktop] › web/zones.spec.ts:319:3 › zones: create, edit, refusals and delete, ar (8.1s)
+  ✓  193 [desktop] › web/zones.spec.ts:421:3 › seller zone: current, move and history, ar (4.2s)
+  ✓  194 [desktop] › web/zones.spec.ts:460:3 › chef de zone: reads his zones, moves inside them only, ar (5.0s)
+  ✓  195 [desktop] › web/zones.spec.ts:518:3 › clients without a commune: count, list and fix, ar (3.9s)
+  ✓  196 [desktop] › web/zones.spec.ts:558:3 › pre-seller: commandes only, ar (7.8s)
+  ✓  197 [desktop] › web/zones.spec.ts:227:3 › users form: the two new roles and who they report to, fr (3.1s)
+  ✓  198 [desktop] › web/zones.spec.ts:274:3 › users edit: MANAGER_ROLE_NOT_ALLOWED in words, fr (2.3s)
+  ✓  199 [desktop] › web/zones.spec.ts:293:3 › settings: visibility by zone and its switch, fr (2.1s)
+  ✓  200 [desktop] › web/zones.spec.ts:319:3 › zones: create, edit, refusals and delete, fr (8.2s)
+  ✓  201 [desktop] › web/zones.spec.ts:421:3 › seller zone: current, move and history, fr (4.1s)
+  ✓  202 [desktop] › web/zones.spec.ts:460:3 › chef de zone: reads his zones, moves inside them only, fr (5.1s)
+  ✓  203 [desktop] › web/zones.spec.ts:518:3 › clients without a commune: count, list and fix, fr (3.9s)
+  ✓  204 [desktop] › web/zones.spec.ts:558:3 › pre-seller: commandes only, fr (7.7s)
+
+
+  1) [desktop] › web/kpi.spec.ts:414:3 › KPI page: a line of the table opens its sales, and the splits that cannot be, fr 
+
+    TimeoutError: page.waitForLoadState: Timeout 30000ms exceeded.
+
+      233 |   await s.context.addCookies([{ name: 'NEXT_LOCALE', value: locale, url: WEB }]);
+      234 |   await s.page.goto(path);
+    > 235 |   await s.page.waitForLoadState('networkidle');
+          |                ^
+      236 |   await expect(s.page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+      237 |   return s.page;
+      238 | }
+        at open (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/kpi.spec.ts:235:16)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/kpi.spec.ts:430:12
+
+    Error Context: test-results/kpi-KPI-page-a-line-of-the-92dca-he-splits-that-cannot-be-fr-desktop/error-context.md
+
+    Error Context: test-results/kpi-KPI-page-a-line-of-the-92dca-he-splits-that-cannot-be-fr-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/kpi-KPI-page-a-line-of-the-92dca-he-splits-that-cannot-be-fr-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/kpi-KPI-page-a-line-of-the-92dca-he-splits-that-cannot-be-fr-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › web/kpi.spec.ts:477:3 › /statistiques: cards, KPI links and every view with no text under 14 px, fr 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByTestId('kpi-caTtc')
+    Expected: visible
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByTestId('kpi-caTtc') with timeout 15000ms
+      - waiting for getByTestId('kpi-caTtc')
+      - Target page, context or browser has been closed
+
+
+      497 |     await page.getByTestId('stat-caTtc').click();
+      498 |     await page.waitForURL(new RegExp(`/statistiques/kpi/caTtc\\?period=${period()}`));
+    > 499 |     await expect(page.getByTestId('kpi-caTtc')).toBeVisible();
+          |                                                 ^
+      500 |     // Two days are not the month of the KPI page: the card keeps the list of those days.
+      501 |     page = await open(owner, locale, '/statistiques?period=custom&from=2026-01-02&to=2026-01-03');
+      502 |     await settled(page);
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/kpi.spec.ts:499:49
+
+    Error Context: test-results/kpi--statistiques-cards-KP-437af-with-no-text-under-14-px-fr-desktop/error-context.md
+
+    Error Context: test-results/kpi--statistiques-cards-KP-437af-with-no-text-under-14-px-fr-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/kpi--statistiques-cards-KP-437af-with-no-text-under-14-px-fr-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/kpi--statistiques-cards-KP-437af-with-no-text-under-14-px-fr-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [desktop] › web/kpi.spec.ts:539:3 › dark mode: the text of the charts stays readable, fr ──────
+
+    Test timeout of 60000ms exceeded.
+
+    TimeoutError: page.waitForLoadState: Timeout 30000ms exceeded.
+
+      233 |   await s.context.addCookies([{ name: 'NEXT_LOCALE', value: locale, url: WEB }]);
+      234 |   await s.page.goto(path);
+    > 235 |   await s.page.waitForLoadState('networkidle');
+          |                ^
+      236 |   await expect(s.page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+      237 |   return s.page;
+      238 | }
+        at open (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/kpi.spec.ts:235:16)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/kpi.spec.ts:543:7
+
+    Error Context: test-results/kpi-dark-mode-the-text-of-the-charts-stays-readable-fr-desktop/error-context.md
+
+    Error Context: test-results/kpi-dark-mode-the-text-of-the-charts-stays-readable-fr-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/kpi-dark-mode-the-text-of-the-charts-stays-readable-fr-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/kpi-dark-mode-the-text-of-the-charts-stays-readable-fr-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [desktop] › web/locations.spec.ts:203:3 › client form: old text is kept until the user chooses, ar 
+
+    Test timeout of 60000ms exceeded.
+
+    Error Context: test-results/locations-client-form-old--b725f-t-until-the-user-chooses-ar-desktop/error-context.md
+
+    Error Context: test-results/locations-client-form-old--b725f-t-until-the-user-chooses-ar-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/locations-client-form-old--b725f-t-until-the-user-chooses-ar-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/locations-client-form-old--b725f-t-until-the-user-chooses-ar-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [desktop] › web/locations.spec.ts:253:3 › client form: communes of wilayas 59 to 69 can be chosen, ar 
+
+    Error: register failed: HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"ceda0817-db16-448a-9ee9-fa3d187353c1"}
+
+       at ../lib/http.ts:148
+
+      146 |   );
+      147 |   if (res.status !== 200 && res.status !== 201) {
+    > 148 |     throw new Error(`register failed: HTTP ${res.status} ${res.raw.slice(0, 300)}`);
+          |           ^
+      149 |   }
+      150 |   return {
+      151 |     token: res.body.accessToken,
+        at register (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:148:11)
+        at makeTenant (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:37:19)
+        at buildFixture (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:63:19)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/locations.spec.ts:48:13
+
+    TypeError: Cannot read properties of undefined (reading 'close')
+
+      69 |
+      70 | test.afterAll(async () => {
+    > 71 |   await context.close();
+         |                 ^
+      72 | });
+      73 |
+      74 | const token = () => fixture.session.token;
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/locations.spec.ts:71:17
+
+    Error Context: test-results/locations-client-form-comm-1234b-s-59-to-69-can-be-chosen-ar-desktop/error-context.md
+
+    Error Context: test-results/locations-client-form-comm-1234b-s-59-to-69-can-be-chosen-ar-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/locations-client-form-comm-1234b-s-59-to-69-can-be-chosen-ar-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/locations-client-form-comm-1234b-s-59-to-69-can-be-chosen-ar-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [desktop] › web/objectifs-qa-41a.spec.ts:176:3 › a long truck code under the seller's line, ar 
+
+    TimeoutError: browserType.launch: Timeout 180000ms exceeded.
+    Call log:
+      - <launching> /Users/islamdebbi/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,AvoidCorsURLLoaderRestartOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=/var/folders/kf/5jy624952_s3r2g9x66wy9680000gn/T/playwright_chromiumdev_profile-PgRxWe --remote-debugging-pipe --no-startup-window
+      - <launched> pid=38106
+      - [pid=38106][err] [1209/061546.698690:WARNING:net/dns/dns_config_service_posix.cc:198] Failed to read DnsConfig.
+
+
+    Error Context: test-results/objectifs-qa-41a-a-long-tr-e3ff6--under-the-seller-s-line-ar-desktop/error-context.md
+
+    Error Context: test-results/objectifs-qa-41a-a-long-tr-e3ff6--under-the-seller-s-line-ar-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/objectifs-qa-41a-a-long-tr-e3ff6--under-the-seller-s-line-ar-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/objectifs-qa-41a-a-long-tr-e3ff6--under-the-seller-s-line-ar-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) [desktop] › web/objectifs.spec.ts:408:3 › grid: the team opens, numbers are whole, nothing scrolls sideways, ar 
+
+    Error: register failed: HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"b68633bb-b317-4a55-a965-0ceada49ddba"}
+
+       at ../lib/http.ts:148
+
+      146 |   );
+      147 |   if (res.status !== 200 && res.status !== 201) {
+    > 148 |     throw new Error(`register failed: HTTP ${res.status} ${res.raw.slice(0, 300)}`);
+          |           ^
+      149 |   }
+      150 |   return {
+      151 |     token: res.body.accessToken,
+        at register (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:148:11)
+        at makeTenant (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:37:19)
+        at buildFixture (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:63:19)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/objectifs.spec.ts:227:13
+
+    Error Context: test-results/objectifs-grid-the-team-op-a9d5c-nothing-scrolls-sideways-ar-desktop/error-context.md
+
+    Error Context: test-results/objectifs-grid-the-team-op-a9d5c-nothing-scrolls-sideways-ar-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/objectifs-grid-the-team-op-a9d5c-nothing-scrolls-sideways-ar-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/objectifs-grid-the-team-op-a9d5c-nothing-scrolls-sideways-ar-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) [desktop] › web/posts-41b.spec.ts:126:3 › /statistiques by post: posts first, "Par personne" is one switch, ar 
+
+    Error: register failed: HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"e1560874-3991-41a0-ba7b-20c7b7ea3abc"}
+
+       at ../lib/http.ts:148
+
+      146 |   );
+      147 |   if (res.status !== 200 && res.status !== 201) {
+    > 148 |     throw new Error(`register failed: HTTP ${res.status} ${res.raw.slice(0, 300)}`);
+          |           ^
+      149 |   }
+      150 |   return {
+      151 |     token: res.body.accessToken,
+        at register (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:148:11)
+        at makeTenant (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:37:19)
+        at buildFixture (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:63:19)
+        at seedHomes (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/homes-fixture.ts:81:19)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/posts-41b.spec.ts:71:11
+
+    Error Context: test-results/posts-41b--statistiques-by-fc943-r-personne-is-one-switch-ar-desktop/error-context.md
+
+    Error Context: test-results/posts-41b--statistiques-by-fc943-r-personne-is-one-switch-ar-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/posts-41b--statistiques-by-fc943-r-personne-is-one-switch-ar-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/posts-41b--statistiques-by-fc943-r-personne-is-one-switch-ar-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9) [desktop] › web/posts-41c.spec.ts:269:3 › /zones read by a chef de zone: the history, no change form, ar 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByTestId('holder-history-row').first()
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByTestId('holder-history-row').first() with timeout 15000ms
+      - waiting for getByTestId('holder-history-row').first()
+
+
+      274 |       .getByRole('button', { name: t['posts']!['historyFor']!.replace('{name}', CITY_NAMES.nord) })
+      275 |       .click();
+    > 276 |     await expect(page.getByTestId('holder-history-row').first()).toBeVisible();
+          |                                                                  ^
+      277 |     await expect(page.getByLabel(t['posts']!['newHolder']!)).toHaveCount(0);
+      278 |   });
+      279 |
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/posts-41c.spec.ts:276:66
+
+    Error Context: test-results/posts-41c--zones-read-by-a-f90c9-e-history-no-change-form-ar-desktop/error-context.md
+
+    Error Context: test-results/posts-41c--zones-read-by-a-f90c9-e-history-no-change-form-ar-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/posts-41c--zones-read-by-a-f90c9-e-history-no-change-form-ar-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/posts-41c--zones-read-by-a-f90c9-e-history-no-change-form-ar-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10) [desktop] › web/prevente.spec.ts:391:3 › truck: the supervisor links, is refused in words, and unlinks, ar 
+
+    TimeoutError: page.waitForLoadState: Timeout 30000ms exceeded.
+
+      236 |   const page = await context.newPage();
+      237 |   await page.goto('/login');
+    > 238 |   await page.waitForLoadState('networkidle');
+          |              ^
+      239 |   await page.locator('#identifier').fill(email);
+      240 |   await page.locator('#password').fill(PASSWORD);
+      241 |   await page.locator('form button[type="submit"]').click();
+        at signIn (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/prevente.spec.ts:238:14)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/prevente.spec.ts:331:11
+
+    Error Context: test-results/prevente-truck-the-supervi-8024f-sed-in-words-and-unlinks-ar-desktop/error-context.md
+
+    Error Context: test-results/prevente-truck-the-supervi-8024f-sed-in-words-and-unlinks-ar-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/prevente-truck-the-supervi-8024f-sed-in-words-and-unlinks-ar-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/prevente-truck-the-supervi-8024f-sed-in-words-and-unlinks-ar-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  11) [desktop] › web/route-days.spec.ts:438:3 › day: out of zone is not offered, and refusals are in words, ar 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: page.waitForTimeout: Target page, context or browser has been closed
+
+      232 |   await page.evaluate(() => document.fonts.ready);
+      233 |   // The sheet and dialog entry animations.
+    > 234 |   await page.waitForTimeout(600);
+          |              ^
+      235 |   await expectNoHorizontalOverflow(page, { soft: true });
+      236 |   const width = page.viewportSize()!.width;
+      237 |   await page.screenshot({
+        at check (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/route-days.spec.ts:234:14)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/route-days.spec.ts:466:5
+
+    Error Context: test-results/route-days-day-out-of-zone-b6dd1-nd-refusals-are-in-words-ar-desktop/error-context.md
+
+    Error Context: test-results/route-days-day-out-of-zone-b6dd1-nd-refusals-are-in-words-ar-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/route-days-day-out-of-zone-b6dd1-nd-refusals-are-in-words-ar-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/route-days-day-out-of-zone-b6dd1-nd-refusals-are-in-words-ar-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  12) [desktop] › web/route-days.spec.ts:508:3 › day: past day read only, arrows, and a day off, ar 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: page.waitForTimeout: Target page, context or browser has been closed
+
+      232 |   await page.evaluate(() => document.fonts.ready);
+      233 |   // The sheet and dialog entry animations.
+    > 234 |   await page.waitForTimeout(600);
+          |              ^
+      235 |   await expectNoHorizontalOverflow(page, { soft: true });
+      236 |   const width = page.viewportSize()!.width;
+      237 |   await page.screenshot({
+        at check (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/route-days.spec.ts:234:14)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/route-days.spec.ts:571:5
+
+    Error Context: test-results/route-days-day-past-day-read-only-arrows-and-a-day-off-ar-desktop/error-context.md
+
+    Error Context: test-results/route-days-day-past-day-read-only-arrows-and-a-day-off-ar-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/route-days-day-past-day-read-only-arrows-and-a-day-off-ar-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/route-days-day-past-day-read-only-arrows-and-a-day-off-ar-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  13) [desktop] › web/route-days.spec.ts:274:3 › canal: new route, list and route page, fr ─────────
+
+    TimeoutError: page.waitForURL: Timeout 30000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+      navigated to "http://localhost:3005/"
+    ============================================================
+
+      212 |   await page.locator('#password').fill(PASSWORD);
+      213 |   await page.locator('form button[type="submit"]').click();
+    > 214 |   await page.waitForURL(/\/(tableau-de-bord|vue-ensemble)/);
+          |              ^
+      215 | });
+      216 |
+      217 | test.afterAll(async () => {
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/route-days.spec.ts:214:14
+
+    Error Context: test-results/route-days-canal-new-route-list-and-route-page-fr-desktop/error-context.md
+
+    Error Context: test-results/route-days-canal-new-route-list-and-route-page-fr-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/route-days-canal-new-route-list-and-route-page-fr-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/route-days-canal-new-route-list-and-route-page-fr-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  14) [desktop] › web/stats-qa.spec.ts:179:1 › keyboard only: from the home to the KPI page, its tabs, its table, the member page 
+
+    Error: register failed: HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"d64ada35-4215-41cc-a4f3-3f7ebeed77b0"}
+
+       at ../lib/http.ts:148
+
+      146 |   );
+      147 |   if (res.status !== 200 && res.status !== 201) {
+    > 148 |     throw new Error(`register failed: HTTP ${res.status} ${res.raw.slice(0, 300)}`);
+          |           ^
+      149 |   }
+      150 |   return {
+      151 |     token: res.body.accessToken,
+        at register (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:148:11)
+        at makeTenant (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:37:19)
+        at buildFixture (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:63:19)
+        at seedHomes (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/homes-fixture.ts:81:19)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats-qa.spec.ts:124:11
+
+    Error Context: test-results/stats-qa-keyboard-only-fro-951a9-s-its-table-the-member-page-desktop/error-context.md
+
+    Error Context: test-results/stats-qa-keyboard-only-fro-951a9-s-its-table-the-member-page-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/stats-qa-keyboard-only-fro-951a9-s-its-table-the-member-page-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/stats-qa-keyboard-only-fro-951a9-s-its-table-the-member-page-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  15) [desktop] › web/web.spec.ts:87:3 › the login itself › a wrong password is refused and says nothing about the secret 
+
+    Test timeout of 60000ms exceeded while setting up "page".
+
+    TypeError: Cannot read properties of null (reading 'context')
+
+      68 | // the next test replays an old token (the API answers 401 on a replay).
+      69 | test.afterEach(async ({ page }) => {
+    > 70 |   const cookies = await page.context().cookies();
+         |                              ^
+      71 |   if (cookies.some((c) => c.name === 'erp_rt')) {
+      72 |     await page.context().storageState({ path: STATE_FILE });
+      73 |   }
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/web.spec.ts:70:30
+
+    Error Context: test-results/web-the-login-itself-a-wro-84e27-ys-nothing-about-the-secret-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/web-the-login-itself-a-wro-84e27-ys-nothing-about-the-secret-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/web-the-login-itself-a-wro-84e27-ys-nothing-about-the-secret-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  16) [desktop] › web/web.spec.ts:102:3 › the login itself › the right credentials open the dashboard 
+
+    TimeoutError: page.waitForURL: Timeout 30000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+    ============================================================
+
+      44 |   await page.getByRole('button', { name: 'Log in' }).click();
+      45 |   // The dashboard, or the Vue d'ensemble for a user with several dépôts (phase 26).
+    > 46 |   await page.waitForURL(/\/(tableau-de-bord|vue-ensemble)/);
+         |              ^
+      47 |   // The login page redirects on its own: wait for it, or the next navigation
+      48 |   // is thrown back to the dashboard.
+      49 |   await page.waitForLoadState('networkidle');
+        at login (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/web.spec.ts:46:14)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/web.spec.ts:105:5
+
+    Error Context: test-results/web-the-login-itself-the-r-5fdc1-dentials-open-the-dashboard-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/web-the-login-itself-the-r-5fdc1-dentials-open-the-dashboard-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/web-the-login-itself-the-r-5fdc1-dentials-open-the-dashboard-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  17) [desktop] › web/web.spec.ts:114:1 › the session survives a reload (the refresh cookie is used) 
+
+    TimeoutError: page.waitForLoadState: Timeout 30000ms exceeded.
+
+      35 | async function open(page: Page, path: string): Promise<void> {
+      36 |   await page.goto(`${WEB}${path}`);
+    > 37 |   await page.waitForLoadState('networkidle');
+         |              ^
+      38 | }
+      39 |
+      40 | async function login(page: Page, email: string, password = PASSWORD): Promise<void> {
+        at open (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/web.spec.ts:37:14)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/web.spec.ts:116:3
+
+    Error Context: test-results/web-the-session-survives-a-fcf07-the-refresh-cookie-is-used--desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/web-the-session-survives-a-fcf07-the-refresh-cookie-is-used--desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/web-the-session-survives-a-fcf07-the-refresh-cookie-is-used--desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  18) [desktop] › web/web.spec.ts:124:1 › the token stays out of the browser storage and the cookie is httpOnly 
+
+    TimeoutError: page.waitForLoadState: Timeout 30000ms exceeded.
+
+      35 | async function open(page: Page, path: string): Promise<void> {
+      36 |   await page.goto(`${WEB}${path}`);
+    > 37 |   await page.waitForLoadState('networkidle');
+         |              ^
+      38 | }
+      39 |
+      40 | async function login(page: Page, email: string, password = PASSWORD): Promise<void> {
+        at open (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/web.spec.ts:37:14)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/web.spec.ts:126:3
+
+    Error Context: test-results/web-the-token-stays-out-of-5697b--and-the-cookie-is-httpOnly-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/web-the-token-stays-out-of-5697b--and-the-cookie-is-httpOnly-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/web-the-token-stays-out-of-5697b--and-the-cookie-is-httpOnly-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  19) [desktop] › web/web.spec.ts:140:1 › the balance of a client is shown exactly, in DA ──────────
+
+    Test timeout of 60000ms exceeded.
+
+    Error Context: test-results/web-the-balance-of-a-client-is-shown-exactly-in-DA-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/web-the-balance-of-a-client-is-shown-exactly-in-DA-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/web-the-balance-of-a-client-is-shown-exactly-in-DA-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  20) [desktop] › web/web.spec.ts:149:1 › a hostile client name is shown as text, not executed ─────
+
+    Test timeout of 60000ms exceeded.
+
+    Error Context: test-results/web-a-hostile-client-name-is-shown-as-text-not-executed-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/web-a-hostile-client-name-is-shown-as-text-not-executed-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/web-a-hostile-client-name-is-shown-as-text-not-executed-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  21) [desktop] › web/web.spec.ts:167:1 › a hostile id in the URL gives a message, not a crash ─────
+
+    TimeoutError: page.waitForLoadState: Timeout 30000ms exceeded.
+
+      35 | async function open(page: Page, path: string): Promise<void> {
+      36 |   await page.goto(`${WEB}${path}`);
+    > 37 |   await page.waitForLoadState('networkidle');
+         |              ^
+      38 | }
+      39 |
+      40 | async function login(page: Page, email: string, password = PASSWORD): Promise<void> {
+        at open (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/web.spec.ts:37:14)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/web.spec.ts:169:3
+
+    Error Context: test-results/web-a-hostile-id-in-the-URL-gives-a-message-not-a-crash-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/web-a-hostile-id-in-the-URL-gives-a-message-not-a-crash-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/web-a-hostile-id-in-the-URL-gives-a-message-not-a-crash-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  21 failed
+    [desktop] › web/kpi.spec.ts:414:3 › KPI page: a line of the table opens its sales, and the splits that cannot be, fr 
+    [desktop] › web/kpi.spec.ts:477:3 › /statistiques: cards, KPI links and every view with no text under 14 px, fr 
+    [desktop] › web/kpi.spec.ts:539:3 › dark mode: the text of the charts stays readable, fr ───────
+    [desktop] › web/locations.spec.ts:203:3 › client form: old text is kept until the user chooses, ar 
+    [desktop] › web/locations.spec.ts:253:3 › client form: communes of wilayas 59 to 69 can be chosen, ar 
+    [desktop] › web/objectifs-qa-41a.spec.ts:176:3 › a long truck code under the seller's line, ar ─
+    [desktop] › web/objectifs.spec.ts:408:3 › grid: the team opens, numbers are whole, nothing scrolls sideways, ar 
+    [desktop] › web/posts-41b.spec.ts:126:3 › /statistiques by post: posts first, "Par personne" is one switch, ar 
+    [desktop] › web/posts-41c.spec.ts:269:3 › /zones read by a chef de zone: the history, no change form, ar 
+    [desktop] › web/prevente.spec.ts:391:3 › truck: the supervisor links, is refused in words, and unlinks, ar 
+    [desktop] › web/route-days.spec.ts:438:3 › day: out of zone is not offered, and refusals are in words, ar 
+    [desktop] › web/route-days.spec.ts:508:3 › day: past day read only, arrows, and a day off, ar ──
+    [desktop] › web/route-days.spec.ts:274:3 › canal: new route, list and route page, fr ───────────
+    [desktop] › web/stats-qa.spec.ts:179:1 › keyboard only: from the home to the KPI page, its tabs, its table, the member page 
+    [desktop] › web/web.spec.ts:87:3 › the login itself › a wrong password is refused and says nothing about the secret 
+    [desktop] › web/web.spec.ts:102:3 › the login itself › the right credentials open the dashboard 
+    [desktop] › web/web.spec.ts:114:1 › the session survives a reload (the refresh cookie is used) ─
+    [desktop] › web/web.spec.ts:124:1 › the token stays out of the browser storage and the cookie is httpOnly 
+    [desktop] › web/web.spec.ts:140:1 › the balance of a client is shown exactly, in DA ────────────
+    [desktop] › web/web.spec.ts:149:1 › a hostile client name is shown as text, not executed ───────
+    [desktop] › web/web.spec.ts:167:1 › a hostile id in the URL gives a message, not a crash ───────
+  71 did not run
+  112 passed (3.4h)

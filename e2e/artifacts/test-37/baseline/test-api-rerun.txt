@@ -1,0 +1,18 @@
+$ NODE_OPTIONS='--experimental-vm-modules --no-warnings=ExperimentalWarning' jest --selectProjects integration treasury.int-spec objectives-qa.int-spec assistant.int-spec
+Running one project: integration
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "erp_test37_base", schema "public" at "localhost:5440"
+
+56 migrations found in prisma/migrations
+
+
+No pending migrations to apply.
+[32m[Nest] 37323  - [39m09/12/2026, 5:23:42 am [32m    LOG[39m [38;5;3m[JobLock] [39m[32mjob job:test-1796790222302 skipped: running on another instance[39m
+
+Test Suites: 95 passed, 95 total
+Tests:       1457 passed, 1457 total
+Snapshots:   2 passed, 2 total
+Time:        599.716 s
+Ran all test suites.

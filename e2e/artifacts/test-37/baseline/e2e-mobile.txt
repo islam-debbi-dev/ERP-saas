@@ -1,0 +1,305 @@
+$ tsx src/admin/admin-create.cli.ts --email e2e-admin-1796803474819@platform.dz
+
+Running 204 tests using 1 worker
+
+  ✓    1 [mobile] › web/homes.spec.ts:187:3 › superviseur home: strip, counters and one card per member, ar (2.8s)
+  ✓    2 [mobile] › web/homes.spec.ts:221:3 › superviseur home: the counters open their lists, ar (2.5s)
+  ✓    3 [mobile] › web/homes.spec.ts:239:3 › chef de zone home: ranking, communes, map and list, ar (3.0s)
+  ✓    4 [mobile] › web/homes.spec.ts:292:3 › chef de zone home without the client map: the list alone, ar (1.4s)
+  ✓    5 [mobile] › web/homes.spec.ts:317:3 › month change, error with retry and empty homes, ar (7.3s)
+  ✓    6 [mobile] › web/homes.spec.ts:347:3 › a member card opens his page: figures, products, routes and zone, ar (5.2s)
+  ✓    7 [mobile] › web/homes.spec.ts:395:3 › a member of another team is refused in words, ar (1.4s)
+  ✓    8 [mobile] › web/homes.spec.ts:405:3 › very long amounts stay inside their card, ar (13.9s)
+  ✓    9 [mobile] › web/homes.spec.ts:436:3 › dark mode: both homes, ar (7.8s)
+  ✓   10 [mobile] › web/homes.spec.ts:455:3 › the sales figures of the old home are one tap away, ar (1.6s)
+  ✓   11 [mobile] › web/homes.spec.ts:468:3 › owner and seller homes did not change, ar (5.9s)
+  ✓   12 [mobile] › web/homes.spec.ts:187:3 › superviseur home: strip, counters and one card per member, fr (2.7s)
+  ✓   13 [mobile] › web/homes.spec.ts:221:3 › superviseur home: the counters open their lists, fr (2.5s)
+  ✓   14 [mobile] › web/homes.spec.ts:239:3 › chef de zone home: ranking, communes, map and list, fr (2.9s)
+  ✓   15 [mobile] › web/homes.spec.ts:292:3 › chef de zone home without the client map: the list alone, fr (1.2s)
+  ✓   16 [mobile] › web/homes.spec.ts:317:3 › month change, error with retry and empty homes, fr (7.9s)
+  ✓   17 [mobile] › web/homes.spec.ts:347:3 › a member card opens his page: figures, products, routes and zone, fr (5.5s)
+  ✓   18 [mobile] › web/homes.spec.ts:395:3 › a member of another team is refused in words, fr (1.6s)
+  ✓   19 [mobile] › web/homes.spec.ts:405:3 › very long amounts stay inside their card, fr (14.4s)
+  ✓   20 [mobile] › web/homes.spec.ts:436:3 › dark mode: both homes, fr (7.4s)
+  ✓   21 [mobile] › web/homes.spec.ts:455:3 › the sales figures of the old home are one tap away, fr (1.3s)
+  ✓   22 [mobile] › web/homes.spec.ts:468:3 › owner and seller homes did not change, fr (5.1s)
+  ✓   23 [mobile] › web/homes.spec.ts:498:1 › the points of the map: not in the URL, the storage, a third party or Sentry (7.8s)
+  ✓   24 [mobile] › web/kpi.spec.ts:310:3 › KPI page: the card, the state in words, the month and the targets, ar (8.6s)
+  ✓   25 [mobile] › web/kpi.spec.ts:349:3 › KPI page: the month picker and the table of the days, ar (2.5s)
+  ✓   26 [mobile] › web/kpi.spec.ts:364:3 › KPI page: eight tabs, trucks and posts first, the sorted table, the groups with no name, ar (9.6s)
+  ✓   27 [mobile] › web/kpi.spec.ts:414:3 › KPI page: a line of the table opens its sales, and the splits that cannot be, ar (4.8s)
+  ✓   28 [mobile] › web/kpi.spec.ts:435:3 › very long amounts stay whole on the KPI page and on /statistiques, ar (11.6s)
+  ✓   29 [mobile] › web/kpi.spec.ts:477:3 › /statistiques: cards, KPI links and every view with no text under 14 px, ar (25.9s)
+  ✓   30 [mobile] › web/kpi.spec.ts:539:3 › dark mode: the text of the charts stays readable, ar (4.5s)
+  ✓   31 [mobile] › web/kpi.spec.ts:577:3 › no access and an unknown measure are said in words, ar (4.2s)
+  ✓   32 [mobile] › web/kpi.spec.ts:310:3 › KPI page: the card, the state in words, the month and the targets, fr (8.6s)
+  ✓   33 [mobile] › web/kpi.spec.ts:349:3 › KPI page: the month picker and the table of the days, fr (2.4s)
+  ✓   34 [mobile] › web/kpi.spec.ts:364:3 › KPI page: eight tabs, trucks and posts first, the sorted table, the groups with no name, fr (9.6s)
+  ✓   35 [mobile] › web/kpi.spec.ts:414:3 › KPI page: a line of the table opens its sales, and the splits that cannot be, fr (3.9s)
+  ✓   36 [mobile] › web/kpi.spec.ts:435:3 › very long amounts stay whole on the KPI page and on /statistiques, fr (11.6s)
+  ✓   37 [mobile] › web/kpi.spec.ts:477:3 › /statistiques: cards, KPI links and every view with no text under 14 px, fr (26.3s)
+  ✓   38 [mobile] › web/kpi.spec.ts:539:3 › dark mode: the text of the charts stays readable, fr (4.5s)
+  ✓   39 [mobile] › web/kpi.spec.ts:577:3 › no access and an unknown measure are said in words, fr (3.6s)
+  ✓   40 [mobile] › web/locations.spec.ts:127:1 › the commune data is only loaded by the screens that need it (3.7s)
+  ✓   41 [mobile] › web/locations.spec.ts:150:1 › the licence of the commune data is served (18ms)
+  ✓   42 [mobile] › web/locations.spec.ts:159:3 › client form: pick a commune, ar (5.8s)
+  ✓   43 [mobile] › web/locations.spec.ts:203:3 › client form: old text is kept until the user chooses, ar (3.9s)
+  ✓   44 [mobile] › web/locations.spec.ts:253:3 › client form: communes of wilayas 59 to 69 can be chosen, ar (2.1s)
+  ✓   45 [mobile] › web/locations.spec.ts:266:3 › sector form: several communes as chips, ar (5.3s)
+  ✓   46 [mobile] › web/locations.spec.ts:305:3 › statistics: an old link, the place filters and the commune rows, ar (10.5s)
+  ✓   47 [mobile] › web/locations.spec.ts:159:3 › client form: pick a commune, fr (6.0s)
+  ✓   48 [mobile] › web/locations.spec.ts:203:3 › client form: old text is kept until the user chooses, fr (4.1s)
+  ✓   49 [mobile] › web/locations.spec.ts:253:3 › client form: communes of wilayas 59 to 69 can be chosen, fr (2.1s)
+  ✓   50 [mobile] › web/locations.spec.ts:266:3 › sector form: several communes as chips, fr (5.4s)
+  ✓   51 [mobile] › web/locations.spec.ts:305:3 › statistics: an old link, the place filters and the commune rows, fr (10.4s)
+  ✘   52 [mobile] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (ar) (56.6s)
+  ✓   53 [mobile] › web/mobile.spec.ts:1448:3 › the assistant sheet fits the phone (ar) (2.8s)
+  ✓   54 [mobile] › web/mobile.spec.ts:1535:3 › the dashboard morning round fits the phone (ar) (6.4s)
+  ✓   55 [mobile] › web/mobile.spec.ts:1628:3 › the vehicle screens fit the phone (ar) (8.4s)
+  ✓   56 [mobile] › web/mobile.spec.ts:1755:3 › the statistics views fit the phone (ar) (9.6s)
+  ✓   57 [mobile] › web/mobile.spec.ts:1829:3 › every public screen fits the phone (ar) (5.3s)
+  ✘   58 [mobile] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (fr) (59.4s)
+  ✘   59 [mobile] › web/mobile.spec.ts:1448:3 › the assistant sheet fits the phone (fr) (0ms)
+  -   60 [mobile] › web/mobile.spec.ts:1535:3 › the dashboard morning round fits the phone (fr)
+  -   61 [mobile] › web/mobile.spec.ts:1628:3 › the vehicle screens fit the phone (fr)
+  -   62 [mobile] › web/mobile.spec.ts:1755:3 › the statistics views fit the phone (fr)
+  -   63 [mobile] › web/mobile.spec.ts:1829:3 › every public screen fits the phone (fr)
+  -   64 [mobile] › web/mobile.spec.ts:1859:3 › every admin screen fits the phone (ar)
+  -   65 [mobile] › web/mobile.spec.ts:1859:3 › every admin screen fits the phone (fr)
+  ✓   66 [mobile] › web/objectifs-qa-41a.spec.ts:176:3 › a long truck code under the seller's line, ar (1.1s)
+  ✓   67 [mobile] › web/objectifs-qa-41a.spec.ts:189:3 › long post names under the leads' lines, ar (919ms)
+  ✓   68 [mobile] › web/objectifs-qa-41a.spec.ts:176:3 › a long truck code under the seller's line, fr (858ms)
+  ✓   69 [mobile] › web/objectifs-qa-41a.spec.ts:189:3 › long post names under the leads' lines, fr (924ms)
+  ✓   70 [mobile] › web/objectifs.spec.ts:408:3 › grid: the team opens, numbers are whole, nothing scrolls sideways, ar (2.5s)
+  ✓   71 [mobile] › web/objectifs.spec.ts:448:3 › grid: reste a repartir follows what is typed, "depasse" in words, ar (1.6s)
+  ✓   72 [mobile] › web/objectifs.spec.ts:479:3 › grid: save all round trip, a wrong value is refused in place, ar (2.4s)
+  ✓   73 [mobile] › web/objectifs.spec.ts:508:3 › grid: copy last month fills only the empty boxes, ar (1.6s)
+  ✓   74 [mobile] › web/objectifs.spec.ts:522:3 › grid: the company view groups the sellers with no supervisor, ar (1.4s)
+  ✓   75 [mobile] › web/objectifs.spec.ts:540:3 › grid: the company line and Nb BL, typed, split live and saved, ar (4.4s)
+  ✓   76 [mobile] › web/objectifs.spec.ts:596:3 › grid: each line says when its target is on the truck or the post, ar (2.7s)
+  ✓   77 [mobile] › web/objectifs.spec.ts:625:3 › grid: the office moves the month's person targets to the trucks and posts, ar (2.5s)
+  ✓   78 [mobile] › web/objectifs.spec.ts:662:3 › menu: no Objectifs entry and the page refused without the permission, ar (1.4s)
+  ✓   79 [mobile] › web/objectifs.spec.ts:684:3 › grid: a seller reads his own row and cannot change it, ar (1.4s)
+  ✓   80 [mobile] › web/objectifs.spec.ts:696:3 › follow-up: the calendar, the totals, the people, the comparisons, ar (3.3s)
+  ✓   81 [mobile] › web/objectifs.spec.ts:727:3 › calendar: a weekday is toggled and saved, ar (2.8s)
+  ✓   82 [mobile] › web/objectifs.spec.ts:769:3 › calendar: a holiday is added, refused twice, removed after a question, ar (2.4s)
+  ✓   83 [mobile] › web/objectifs.spec.ts:796:3 › product: the caisse unit is chosen among the units and saved, ar (2.1s)
+  ✓   84 [mobile] › web/objectifs.spec.ts:408:3 › grid: the team opens, numbers are whole, nothing scrolls sideways, fr (2.1s)
+  ✓   85 [mobile] › web/objectifs.spec.ts:448:3 › grid: reste a repartir follows what is typed, "depasse" in words, fr (1.7s)
+  ✓   86 [mobile] › web/objectifs.spec.ts:479:3 › grid: save all round trip, a wrong value is refused in place, fr (2.8s)
+  ✓   87 [mobile] › web/objectifs.spec.ts:508:3 › grid: copy last month fills only the empty boxes, fr (1.4s)
+  ✓   88 [mobile] › web/objectifs.spec.ts:522:3 › grid: the company view groups the sellers with no supervisor, fr (1.5s)
+  ✓   89 [mobile] › web/objectifs.spec.ts:540:3 › grid: the company line and Nb BL, typed, split live and saved, fr (4.6s)
+  ✓   90 [mobile] › web/objectifs.spec.ts:596:3 › grid: each line says when its target is on the truck or the post, fr (2.9s)
+  ✓   91 [mobile] › web/objectifs.spec.ts:625:3 › grid: the office moves the month's person targets to the trucks and posts, fr (2.3s)
+  ✓   92 [mobile] › web/objectifs.spec.ts:662:3 › menu: no Objectifs entry and the page refused without the permission, fr (1.2s)
+  ✓   93 [mobile] › web/objectifs.spec.ts:684:3 › grid: a seller reads his own row and cannot change it, fr (1.5s)
+  ✓   94 [mobile] › web/objectifs.spec.ts:696:3 › follow-up: the calendar, the totals, the people, the comparisons, fr (3.2s)
+  ✓   95 [mobile] › web/objectifs.spec.ts:727:3 › calendar: a weekday is toggled and saved, fr (2.8s)
+  ✓   96 [mobile] › web/objectifs.spec.ts:769:3 › calendar: a holiday is added, refused twice, removed after a question, fr (2.4s)
+  ✓   97 [mobile] › web/objectifs.spec.ts:796:3 › product: the caisse unit is chosen among the units and saved, fr (1.9s)
+  ✓   98 [mobile] › web/posts-41b.spec.ts:126:3 › /statistiques by post: posts first, "Par personne" is one switch, ar (2.3s)
+  ✓   99 [mobile] › web/posts-41b.spec.ts:145:3 › superviseur home: top trucks, no top clients, a person switch, ar (2.5s)
+  ✓  100 [mobile] › web/posts-41b.spec.ts:160:3 › chef de zone home: top trucks and top supervisor posts, ar (3.6s)
+  ✓  101 [mobile] › web/posts-41b.spec.ts:173:3 › /objectifs/suivi: carrier rows and the person switch, ar (3.6s)
+  ✓  102 [mobile] › web/posts-41b.spec.ts:126:3 › /statistiques by post: posts first, "Par personne" is one switch, fr (2.3s)
+  ✓  103 [mobile] › web/posts-41b.spec.ts:145:3 › superviseur home: top trucks, no top clients, a person switch, fr (2.9s)
+  ✓  104 [mobile] › web/posts-41b.spec.ts:160:3 › chef de zone home: top trucks and top supervisor posts, fr (2.9s)
+  ✓  105 [mobile] › web/posts-41b.spec.ts:173:3 › /objectifs/suivi: carrier rows and the person switch, fr (3.9s)
+  ✓  106 [mobile] › web/posts-41c.spec.ts:171:3 › /statistiques posts: the post leads, the holder is small, a lost holder is vacant, ar (1.8s)
+  ✓  107 [mobile] › web/posts-41c.spec.ts:185:3 › /statistiques trucks: the code is whole, the driver is small under it, ar (1.7s)
+  ✓  108 [mobile] › web/posts-41c.spec.ts:197:3 › KPI page: the post tab and the truck tab lead with the label, ar (3.9s)
+  ✓  109 [mobile] › web/posts-41c.spec.ts:219:3 › /zones: zone cards lead with the post; the holder drawer lists and changes, ar (4.3s)
+  ✓  110 [mobile] › web/posts-41c.spec.ts:269:3 › /zones read by a chef de zone: the history, no change form, ar (923ms)
+  ✓  111 [mobile] › web/posts-41c.spec.ts:280:3 › /stock/vehicules: the code leads and the driver is small under it, ar (1.5s)
+  ✓  112 [mobile] › web/posts-41c.spec.ts:291:3 › /tournees: the routes sit under their truck: code, then driver, ar (1.6s)
+  ✓  113 [mobile] › web/posts-41c.spec.ts:298:3 › /objectifs and /objectifs/suivi lead with the truck or the post, ar (4.1s)
+  ✓  114 [mobile] › web/posts-41c.spec.ts:307:3 › a team page names the post and the truck he holds, ar (4.0s)
+  ✓  115 [mobile] › web/posts-41c.spec.ts:321:3 › homes: the superviseur and the chef de zone see the labels, ar (5.5s)
+  ✓  116 [mobile] › web/posts-41c.spec.ts:171:3 › /statistiques posts: the post leads, the holder is small, a lost holder is vacant, fr (2.0s)
+  ✓  117 [mobile] › web/posts-41c.spec.ts:185:3 › /statistiques trucks: the code is whole, the driver is small under it, fr (2.0s)
+  ✓  118 [mobile] › web/posts-41c.spec.ts:197:3 › KPI page: the post tab and the truck tab lead with the label, fr (4.0s)
+  ✓  119 [mobile] › web/posts-41c.spec.ts:219:3 › /zones: zone cards lead with the post; the holder drawer lists and changes, fr (4.7s)
+  ✓  120 [mobile] › web/posts-41c.spec.ts:269:3 › /zones read by a chef de zone: the history, no change form, fr (1.1s)
+  ✓  121 [mobile] › web/posts-41c.spec.ts:280:3 › /stock/vehicules: the code leads and the driver is small under it, fr (1.7s)
+  ✓  122 [mobile] › web/posts-41c.spec.ts:291:3 › /tournees: the routes sit under their truck: code, then driver, fr (1.6s)
+  ✓  123 [mobile] › web/posts-41c.spec.ts:298:3 › /objectifs and /objectifs/suivi lead with the truck or the post, fr (4.3s)
+  ✓  124 [mobile] › web/posts-41c.spec.ts:307:3 › a team page names the post and the truck he holds, fr (4.1s)
+  ✓  125 [mobile] › web/posts-41c.spec.ts:321:3 › homes: the superviseur and the chef de zone see the labels, fr (5.2s)
+  ✓  126 [mobile] › web/prevente.spec.ts:391:3 › truck: the supervisor links, is refused in words, and unlinks, ar (6.3s)
+  ✓  127 [mobile] › web/prevente.spec.ts:440:3 › truck: the office sets it in the users form, ar (3.8s)
+  ✓  128 [mobile] › web/prevente.spec.ts:479:3 › order: a pré-vendeur confirms and reads the delivery sentence, ar (3.8s)
+  ✓  129 [mobile] › web/prevente.spec.ts:516:3 › à assigner: todo item, filter with its count, assign, ar (5.6s)
+  ✓  130 [mobile] › web/prevente.spec.ts:567:3 › order: a commande on a truck switched off is to assign, ar (5.3s)
+  ✓  131 [mobile] › web/prevente.spec.ts:639:3 › order: a late commande says it was planned and is late, ar (1.6s)
+  ✓  132 [mobile] › web/prevente.spec.ts:655:3 › livreur: the day by pré-vendeur, in route order, ar (4.1s)
+  ✓  133 [mobile] › web/prevente.spec.ts:391:3 › truck: the supervisor links, is refused in words, and unlinks, fr (6.6s)
+  ✓  134 [mobile] › web/prevente.spec.ts:440:3 › truck: the office sets it in the users form, fr (3.7s)
+  ✓  135 [mobile] › web/prevente.spec.ts:479:3 › order: a pré-vendeur confirms and reads the delivery sentence, fr (3.6s)
+  ✓  136 [mobile] › web/prevente.spec.ts:516:3 › à assigner: todo item, filter with its count, assign, fr (5.5s)
+  ✓  137 [mobile] › web/prevente.spec.ts:567:3 › order: a commande on a truck switched off is to assign, fr (5.2s)
+  ✓  138 [mobile] › web/prevente.spec.ts:639:3 › order: a late commande says it was planned and is late, fr (1.7s)
+  ✓  139 [mobile] › web/prevente.spec.ts:655:3 › livreur: the day by pré-vendeur, in route order, fr (3.8s)
+  ✓  140 [mobile] › web/route-days.spec.ts:274:3 › canal: new route, list and route page, ar (5.9s)
+  ✓  141 [mobile] › web/route-days.spec.ts:323:3 › day: statuses, off plan, remove, put back, add, ar (5.5s)
+  ✓  142 [mobile] › web/route-days.spec.ts:438:3 › day: out of zone is not offered, and refusals are in words, ar (4.1s)
+  ✓  143 [mobile] › web/route-days.spec.ts:484:3 › day: a second change saves after an ADD with a position, ar (1.8s)
+  ✓  144 [mobile] › web/route-days.spec.ts:508:3 › day: past day read only, arrows, and a day off, ar (3.9s)
+  ✓  145 [mobile] › web/route-days.spec.ts:274:3 › canal: new route, list and route page, fr (5.9s)
+  ✓  146 [mobile] › web/route-days.spec.ts:323:3 › day: statuses, off plan, remove, put back, add, fr (6.3s)
+  ✓  147 [mobile] › web/route-days.spec.ts:438:3 › day: out of zone is not offered, and refusals are in words, fr (4.1s)
+  ✓  148 [mobile] › web/route-days.spec.ts:484:3 › day: a second change saves after an ADD with a position, fr (2.0s)
+  ✓  149 [mobile] › web/route-days.spec.ts:508:3 › day: past day read only, arrows, and a day off, fr (3.7s)
+  ✓  150 [mobile] › web/stats-qa.spec.ts:179:1 › keyboard only: from the home to the KPI page, its tabs, its table, the member page (6.8s)
+  ✓  151 [mobile] › web/stats-qa.spec.ts:219:1 › reduced motion: nothing moves on the three pages (3.5s)
+  ✓  152 [mobile] › web/stats-qa.spec.ts:238:1 › back: the month and the tab are kept, then the home is behind (2.4s)
+  ✓  153 [mobile] › web/stats-qa.spec.ts:261:1 › a negative figure and an objectif of 0 are shown as they are (3.2s)
+  ✓  154 [mobile] › web/stats-qa.spec.ts:285:1 › a seller who types an address is refused in words, with no figure of anybody (3.2s)
+  ✓  155 [mobile] › web/stats-qa.spec.ts:303:3 › tabs of the KPI page: ArrowRight twice, 400 ms apart, moves two tabs (1.6s)
+  ✓  156 [mobile] › web/stats-qa.spec.ts:303:3 › tabs of the KPI page: ArrowRight twice, 0 ms apart, moves two tabs (1.2s)
+  ✓  157 [mobile] › web/stats-qa.spec.ts:315:1 › /statistiques of a lead: a card is not a link to another figure, the buttons say whose (1.9s)
+  ✓  158 [mobile] › web/stats-qa.spec.ts:332:1 › the API of before 40f: the old home, and the follow-up without the factures (2.0s)
+  ✓  159 [mobile] › web/stats-qa.spec.ts:368:1 › a card is one link with a short name, and a click anywhere on it opens the page (1.5s)
+  ✓  160 [mobile] › web/stats-qa.spec.ts:388:1 › a lead without the statistics module keeps the old home (30.9s)
+  ✓  161 [mobile] › web/wilaya-41c.spec.ts:158:5 › /statistiques: the filter is there and says what a wilaya means, ar (2.9s)
+  ✓  162 [mobile] › web/wilaya-41c.spec.ts:158:5 › /statistiques/kpi/caTtc: the filter is there and says what a wilaya means, ar (2.5s)
+  ✓  163 [mobile] › web/wilaya-41c.spec.ts:158:5 › /objectifs/suivi: the filter is there and says what a wilaya means, ar (2.9s)
+  ✓  164 [mobile] › web/wilaya-41c.spec.ts:158:5 › /zones: the filter is there and says what a wilaya means, ar (2.3s)
+  ✓  165 [mobile] › web/wilaya-41c.spec.ts:158:5 › /stock/vehicules: the filter is there and says what a wilaya means, ar (2.3s)
+  ✓  166 [mobile] › web/wilaya-41c.spec.ts:158:5 › /tournees: the filter is there and says what a wilaya means, ar (2.3s)
+  ✓  167 [mobile] › web/wilaya-41c.spec.ts:158:5 › /commandes: the filter is there and says what a wilaya means, ar (2.2s)
+  ✓  168 [mobile] › web/wilaya-41c.spec.ts:158:5 › /livraisons: the filter is there and says what a wilaya means, ar (2.3s)
+  ✓  169 [mobile] › web/wilaya-41c.spec.ts:158:5 › /clients: the filter is there and says what a wilaya means, ar (2.4s)
+  ✓  170 [mobile] › web/wilaya-41c.spec.ts:158:5 › /clients/carte: the filter is there and says what a wilaya means, ar (2.9s)
+  ✓  171 [mobile] › web/wilaya-41c.spec.ts:158:5 › /tableau-de-bord: the filter is there and says what a wilaya means, ar (3.3s)
+  ✓  172 [mobile] › web/wilaya-41c.spec.ts:169:3 › trucks: a choice narrows the list, is remembered, follows to /zones, clears with its chip, ar (5.9s)
+  ✓  173 [mobile] › web/wilaya-41c.spec.ts:202:3 › a superviseur is offered the wilayas of his post only, the owner those of the company, ar (5.9s)
+  ✓  174 [mobile] › web/wilaya-41c.spec.ts:224:3 › the truck page has its Statistiques tab: 12 months and the drivers, ar (5.0s)
+  ✓  175 [mobile] › web/wilaya-41c.spec.ts:158:5 › /statistiques: the filter is there and says what a wilaya means, fr (2.9s)
+  ✓  176 [mobile] › web/wilaya-41c.spec.ts:158:5 › /statistiques/kpi/caTtc: the filter is there and says what a wilaya means, fr (3.0s)
+  ✓  177 [mobile] › web/wilaya-41c.spec.ts:158:5 › /objectifs/suivi: the filter is there and says what a wilaya means, fr (3.2s)
+  ✓  178 [mobile] › web/wilaya-41c.spec.ts:158:5 › /zones: the filter is there and says what a wilaya means, fr (2.3s)
+  ✓  179 [mobile] › web/wilaya-41c.spec.ts:158:5 › /stock/vehicules: the filter is there and says what a wilaya means, fr (2.5s)
+  ✓  180 [mobile] › web/wilaya-41c.spec.ts:158:5 › /tournees: the filter is there and says what a wilaya means, fr (2.5s)
+  ✓  181 [mobile] › web/wilaya-41c.spec.ts:158:5 › /commandes: the filter is there and says what a wilaya means, fr (2.2s)
+  ✓  182 [mobile] › web/wilaya-41c.spec.ts:158:5 › /livraisons: the filter is there and says what a wilaya means, fr (2.3s)
+  ✓  183 [mobile] › web/wilaya-41c.spec.ts:158:5 › /clients: the filter is there and says what a wilaya means, fr (2.4s)
+  ✓  184 [mobile] › web/wilaya-41c.spec.ts:158:5 › /clients/carte: the filter is there and says what a wilaya means, fr (2.4s)
+  ✓  185 [mobile] › web/wilaya-41c.spec.ts:158:5 › /tableau-de-bord: the filter is there and says what a wilaya means, fr (3.4s)
+  ✓  186 [mobile] › web/wilaya-41c.spec.ts:169:3 › trucks: a choice narrows the list, is remembered, follows to /zones, clears with its chip, fr (6.0s)
+  ✓  187 [mobile] › web/wilaya-41c.spec.ts:202:3 › a superviseur is offered the wilayas of his post only, the owner those of the company, fr (6.0s)
+  ✓  188 [mobile] › web/wilaya-41c.spec.ts:224:3 › the truck page has its Statistiques tab: 12 months and the drivers, fr (5.0s)
+  ✓  189 [mobile] › web/zones.spec.ts:227:3 › users form: the two new roles and who they report to, ar (3.6s)
+  ✓  190 [mobile] › web/zones.spec.ts:274:3 › users edit: MANAGER_ROLE_NOT_ALLOWED in words, ar (2.7s)
+  ✓  191 [mobile] › web/zones.spec.ts:293:3 › settings: visibility by zone and its switch, ar (1.8s)
+  ✓  192 [mobile] › web/zones.spec.ts:319:3 › zones: create, edit, refusals and delete, ar (10.0s)
+  ✓  193 [mobile] › web/zones.spec.ts:421:3 › seller zone: current, move and history, ar (5.3s)
+  ✓  194 [mobile] › web/zones.spec.ts:460:3 › chef de zone: reads his zones, moves inside them only, ar (6.6s)
+  ✓  195 [mobile] › web/zones.spec.ts:518:3 › clients without a commune: count, list and fix, ar (4.3s)
+  ✓  196 [mobile] › web/zones.spec.ts:558:3 › pre-seller: commandes only, ar (11.6s)
+  ✓  197 [mobile] › web/zones.spec.ts:227:3 › users form: the two new roles and who they report to, fr (3.5s)
+  ✓  198 [mobile] › web/zones.spec.ts:274:3 › users edit: MANAGER_ROLE_NOT_ALLOWED in words, fr (2.9s)
+  ✓  199 [mobile] › web/zones.spec.ts:293:3 › settings: visibility by zone and its switch, fr (1.8s)
+  ✓  200 [mobile] › web/zones.spec.ts:319:3 › zones: create, edit, refusals and delete, fr (10.4s)
+  ✓  201 [mobile] › web/zones.spec.ts:421:3 › seller zone: current, move and history, fr (5.1s)
+  ✓  202 [mobile] › web/zones.spec.ts:460:3 › chef de zone: reads his zones, moves inside them only, fr (6.4s)
+  ✓  203 [mobile] › web/zones.spec.ts:518:3 › clients without a commune: count, list and fix, fr (4.4s)
+  ✓  204 [mobile] › web/zones.spec.ts:558:3 › pre-seller: commandes only, fr (9.9s)
+
+
+  1) [mobile] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (ar) › /stock/vehicules/[id] 
+
+    TimeoutError: locator.waitFor: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for locator('h1').first() to be visible
+
+
+      749 | async function settle(page: Page): Promise<void> {
+      750 |   await page.waitForLoadState('networkidle');
+    > 751 |   await page.locator('h1').first().waitFor();
+          |                                    ^
+      752 |   await page.evaluate(() => document.fonts.ready);
+      753 |   // The first paint of the client components after their data arrived.
+      754 |   await page.waitForTimeout(150);
+        at settle (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:751:36)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:828:11
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:820:9
+
+    Error Context: test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile/error-context.md
+
+    Error Context: test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [mobile] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (fr) › /stock/vehicules/[id] 
+
+    TimeoutError: locator.waitFor: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for locator('h1').first() to be visible
+
+
+      749 | async function settle(page: Page): Promise<void> {
+      750 |   await page.waitForLoadState('networkidle');
+    > 751 |   await page.locator('h1').first().waitFor();
+          |                                    ^
+      752 |   await page.evaluate(() => document.fonts.ready);
+      753 |   // The first paint of the client components after their data arrived.
+      754 |   await page.waitForTimeout(150);
+        at settle (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:751:36)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:828:11
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:820:9
+
+    Error Context: test-results/mobile-every-signed-in-screen-fits-the-phone-fr--mobile/error-context.md
+
+    Error Context: test-results/mobile-every-signed-in-screen-fits-the-phone-fr--mobile/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-every-signed-in-screen-fits-the-phone-fr--mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-every-signed-in-screen-fits-the-phone-fr--mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [mobile] › web/mobile.spec.ts:1448:3 › the assistant sheet fits the phone (fr) ────────────────
+
+    Error: HTTP 409 PLAN_LIMIT_REACHED Your plan allows 5 users (/users/invite)
+
+       at ../lib/http.ts:90
+
+      88 |     const code = (res.body as { code?: string })?.code ?? 'n/a';
+      89 |     const message = (res.body as { message?: string })?.message ?? res.raw.slice(0, 200);
+    > 90 |     throw new ApiError(res.status, res.body, `HTTP ${res.status} ${code} ${message} (${path})`);
+         |           ^
+      91 |   }
+      92 |   return res;
+      93 | }
+        at call (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:90:11)
+        at prepareIds (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:270:19)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:746:9
+
+    Error Context: test-results/mobile-the-assistant-sheet-fits-the-phone-fr--mobile/error-context.md
+
+    Error Context: test-results/mobile-the-assistant-sheet-fits-the-phone-fr--mobile/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-the-assistant-sheet-fits-the-phone-fr--mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-the-assistant-sheet-fits-the-phone-fr--mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    [mobile] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (ar) ───────────────
+    [mobile] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (fr) ───────────────
+    [mobile] › web/mobile.spec.ts:1448:3 › the assistant sheet fits the phone (fr) ─────────────────
+  6 did not run
+  195 passed (17.7m)

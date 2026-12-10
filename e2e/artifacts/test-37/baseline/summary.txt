@@ -1,0 +1,13 @@
+lint exit=0 seconds=106 cmd=pnpm lint --force
+typecheck exit=0 seconds=29 cmd=pnpm typecheck --force
+test exit=1 seconds=947 cmd=pnpm test --force --concurrency=1
+build exit=0 seconds=57 cmd=env NEXT_PUBLIC_API_URL=http://localhost:3003 pnpm build --force
+test-web exit=0 seconds=14 cmd=pnpm --filter @erp/web test
+test-api-rerun exit=0 seconds=602 cmd=pnpm --filter @erp/api test:int treasury.int-spec objectives-qa.int-spec assistant.int-spec
+e2e-migrate exit=0 seconds=3 cmd=e2e/web-stack.sh migrate
+e2e-desktop exit=0 seconds=953 cmd=playwright --project=desktop
+e2e-mobile exit=1 seconds=1061 cmd=playwright --project=mobile
+e2e-mobile-360 exit=1 seconds=801 cmd=playwright --project=mobile-360
+e2e-migrate exit=0 seconds=1 cmd=e2e/web-stack.sh migrate
+rerun-mobile-360-last-failed exit=1 seconds=646 cmd=playwright --project=mobile-360 --last-failed
+rerun-mobile-spec exit=1 seconds=162 cmd=playwright --project=mobile --project=mobile-360 web/mobile.spec.ts

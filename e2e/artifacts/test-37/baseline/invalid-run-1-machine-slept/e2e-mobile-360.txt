@@ -1,0 +1,18 @@
+TypeError: fetch failed
+
+   at ../lib/http.ts:51
+
+  49 |   if (opts.cookie) headers['Cookie'] = opts.cookie;
+  50 |
+> 51 |   const res = await fetch(`${API}${path}`, {
+     |               ^
+  52 |     method: opts.method ?? 'GET',
+  53 |     headers,
+  54 |     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    at request (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:51:15)
+    at register (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:139:15)
+    at makeTenant (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:37:19)
+    at buildFixture (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:63:19)
+    at globalSetup (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/global-setup.ts:25:19)
+[cause]: AggregateError: 
+

@@ -1,0 +1,146 @@
+$ turbo run build --force
+
+   • turbo 2.11.9
+   • Packages in scope: @erp/api, @erp/shared, @erp/web
+   • Running build in 3 packages
+   • Remote caching disabled, using shared worktree cache
+
+@erp/shared:build: cache bypass, force executing a415b8f8243fcc86
+@erp/shared:build: $ tsc -p tsconfig.build.json
+@erp/api:build: cache bypass, force executing 6d02f281dee3b85a
+@erp/web:build: cache bypass, force executing 3f84de162cfe5034
+@erp/api:build: $ prisma generate && nest build
+@erp/web:build: $ next build
+@erp/api:build: Loaded Prisma config from prisma.config.ts.
+@erp/api:build: 
+@erp/web:build: ▲ Next.js 16.4.6 (Turbopack)
+@erp/api:build: Prisma schema loaded from prisma/schema.prisma.
+@erp/web:build: ✓ Running next.config.ts took 1824ms
+@erp/web:build: 
+@erp/web:build:   Creating an optimized production build ...
+@erp/api:build: 
+@erp/api:build: ✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 1.76s
+@erp/api:build: 
+@erp/web:build: ✓ Compiled successfully in 18.4s
+@erp/web:build:   Running TypeScript ...
+@erp/web:build:   Finished TypeScript in 29.3s ...
+@erp/web:build:   Collecting page data using 7 workers ...
+@erp/web:build:   Generating static pages using 7 workers (0/78) ...
+@erp/web:build:   Generating static pages using 7 workers (19/78) 
+@erp/web:build:   Generating static pages using 7 workers (38/78) 
+@erp/web:build:   Generating static pages using 7 workers (58/78) 
+@erp/web:build: ✓ Generating static pages using 7 workers (78/78) in 544ms
+@erp/web:build:   Finalizing page optimization ...
+@erp/web:build: 
+@erp/web:build: Route (app)
+@erp/web:build: ┌ ƒ /
+@erp/web:build: ├ ƒ /_not-found
+@erp/web:build: ├ ƒ /achats
+@erp/web:build: ├ ƒ /achats/[id]
+@erp/web:build: ├ ƒ /achats/dossiers
+@erp/web:build: ├ ƒ /achats/dossiers/[id]
+@erp/web:build: ├ ƒ /achats/fournisseurs
+@erp/web:build: ├ ƒ /achats/fournisseurs/[id]
+@erp/web:build: ├ ƒ /achats/nouveau
+@erp/web:build: ├ ƒ /admin
+@erp/web:build: ├ ƒ /admin/assistant
+@erp/web:build: ├ ƒ /admin/assistant/usage
+@erp/web:build: ├ ƒ /admin/login
+@erp/web:build: ├ ƒ /admin/societes/[id]
+@erp/web:build: ├ ƒ /admin/taux-paie
+@erp/web:build: ├ ƒ /clients
+@erp/web:build: ├ ƒ /clients/[id]
+@erp/web:build: ├ ƒ /clients/[id]/modifier
+@erp/web:build: ├ ƒ /clients/a-relancer
+@erp/web:build: ├ ƒ /clients/carte
+@erp/web:build: ├ ƒ /clients/nouveau
+@erp/web:build: ├ ƒ /clients/sans-commune
+@erp/web:build: ├ ƒ /clients/secteurs
+@erp/web:build: ├ ƒ /commandes
+@erp/web:build: ├ ƒ /commandes/[id]
+@erp/web:build: ├ ƒ /depenses
+@erp/web:build: ├ ƒ /equipe/[userId]
+@erp/web:build: ├ ○ /icon.svg
+@erp/web:build: ├ ƒ /inscription
+@erp/web:build: ├ ƒ /invitation/[token]
+@erp/web:build: ├ ƒ /livraisons
+@erp/web:build: ├ ƒ /livraisons/[id]
+@erp/web:build: ├ ƒ /login
+@erp/web:build: ├ ƒ /mes-bulletins
+@erp/web:build: ├ ƒ /mon-pointage
+@erp/web:build: ├ ƒ /mot-de-passe
+@erp/web:build: ├ ƒ /objectifs
+@erp/web:build: ├ ƒ /objectifs/suivi
+@erp/web:build: ├ ƒ /operations-signalees
+@erp/web:build: ├ ƒ /parametres
+@erp/web:build: ├ ƒ /parametres/abonnement
+@erp/web:build: ├ ƒ /parametres/assistant
+@erp/web:build: ├ ƒ /parametres/calendrier
+@erp/web:build: ├ ƒ /parametres/import
+@erp/web:build: ├ ƒ /parametres/journal
+@erp/web:build: ├ ƒ /parametres/sessions
+@erp/web:build: ├ ƒ /parametres/types-vehicules
+@erp/web:build: ├ ƒ /parametres/utilisateurs
+@erp/web:build: ├ ƒ /primes
+@erp/web:build: ├ ƒ /primes/calculs/[id]
+@erp/web:build: ├ ƒ /primes/objectifs
+@erp/web:build: ├ ƒ /primes/plans/[id]
+@erp/web:build: ├ ƒ /produits
+@erp/web:build: ├ ƒ /produits/[id]
+@erp/web:build: ├ ƒ /produits/categories
+@erp/web:build: ├ ƒ /produits/emballages
+@erp/web:build: ├ ƒ /produits/marques
+@erp/web:build: ├ ƒ /produits/nouveau
+@erp/web:build: ├ ƒ /promotions
+@erp/web:build: ├ ƒ /rapports
+@erp/web:build: ├ ƒ /rapports/balance-agee
+@erp/web:build: ├ ƒ /rapports/charges
+@erp/web:build: ├ ƒ /rapports/sell-out
+@erp/web:build: ├ ƒ /rh
+@erp/web:build: ├ ƒ /rh/calendrier
+@erp/web:build: ├ ƒ /rh/conges
+@erp/web:build: ├ ƒ /rh/employes
+@erp/web:build: ├ ƒ /rh/employes/[id]
+@erp/web:build: ├ ƒ /rh/mois
+@erp/web:build: ├ ƒ /rh/paie
+@erp/web:build: ├ ƒ /rh/paie/[id]
+@erp/web:build: ├ ƒ /rh/paie/reglages
+@erp/web:build: ├ ƒ /rh/paie/taux
+@erp/web:build: ├ ○ /robots.txt
+@erp/web:build: ├ ƒ /s/[token]
+@erp/web:build: ├ ƒ /statistiques
+@erp/web:build: ├ ƒ /statistiques/kpi/[measure]
+@erp/web:build: ├ ƒ /stock
+@erp/web:build: ├ ƒ /stock/[productId]
+@erp/web:build: ├ ƒ /stock/depots
+@erp/web:build: ├ ƒ /stock/depots/[id]
+@erp/web:build: ├ ƒ /stock/inventaires
+@erp/web:build: ├ ƒ /stock/inventaires/[id]
+@erp/web:build: ├ ƒ /stock/transferts
+@erp/web:build: ├ ƒ /stock/transferts/[id]
+@erp/web:build: ├ ƒ /stock/vehicules
+@erp/web:build: ├ ƒ /stock/vehicules/[id]
+@erp/web:build: ├ ƒ /support
+@erp/web:build: ├ ƒ /tableau-de-bord
+@erp/web:build: ├ ƒ /tournees
+@erp/web:build: ├ ƒ /tournees/[id]
+@erp/web:build: ├ ƒ /tournees/aujourdhui
+@erp/web:build: ├ ƒ /tournees/cloture
+@erp/web:build: ├ ƒ /tournees/rapports
+@erp/web:build: ├ ƒ /tresorerie
+@erp/web:build: ├ ƒ /ventes
+@erp/web:build: ├ ƒ /ventes/[id]
+@erp/web:build: ├ ƒ /ventes/nouvelle
+@erp/web:build: ├ ƒ /versements
+@erp/web:build: ├ ƒ /vue-ensemble
+@erp/web:build: └ ƒ /zones
+@erp/web:build: 
+@erp/web:build: 
+@erp/web:build: ○  (Static)   prerendered as static content
+@erp/web:build: ƒ  (Dynamic)  server-rendered on demand
+@erp/web:build: 
+
+ Tasks:    3 successful, 3 total
+Cached:    0 cached, 3 total
+  Time:    55.97s 
+

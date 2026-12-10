@@ -1,0 +1,586 @@
+$ tsx src/admin/admin-create.cli.ts --email e2e-admin-1796804536257@platform.dz
+
+Running 204 tests using 1 worker
+
+  ✓    1 [mobile-360] › web/homes.spec.ts:187:3 › superviseur home: strip, counters and one card per member, ar (2.6s)
+  ✓    2 [mobile-360] › web/homes.spec.ts:221:3 › superviseur home: the counters open their lists, ar (2.6s)
+  ✓    3 [mobile-360] › web/homes.spec.ts:239:3 › chef de zone home: ranking, communes, map and list, ar (2.7s)
+  ✓    4 [mobile-360] › web/homes.spec.ts:292:3 › chef de zone home without the client map: the list alone, ar (1.2s)
+  ✓    5 [mobile-360] › web/homes.spec.ts:317:3 › month change, error with retry and empty homes, ar (8.2s)
+  ✓    6 [mobile-360] › web/homes.spec.ts:347:3 › a member card opens his page: figures, products, routes and zone, ar (5.4s)
+  ✓    7 [mobile-360] › web/homes.spec.ts:395:3 › a member of another team is refused in words, ar (1.4s)
+  ✓    8 [mobile-360] › web/homes.spec.ts:405:3 › very long amounts stay inside their card, ar (13.7s)
+  ✓    9 [mobile-360] › web/homes.spec.ts:436:3 › dark mode: both homes, ar (7.2s)
+  ✓   10 [mobile-360] › web/homes.spec.ts:455:3 › the sales figures of the old home are one tap away, ar (1.9s)
+  ✓   11 [mobile-360] › web/homes.spec.ts:468:3 › owner and seller homes did not change, ar (4.8s)
+  ✓   12 [mobile-360] › web/homes.spec.ts:187:3 › superviseur home: strip, counters and one card per member, fr (2.5s)
+  ✓   13 [mobile-360] › web/homes.spec.ts:221:3 › superviseur home: the counters open their lists, fr (2.5s)
+  ✓   14 [mobile-360] › web/homes.spec.ts:239:3 › chef de zone home: ranking, communes, map and list, fr (2.9s)
+  ✓   15 [mobile-360] › web/homes.spec.ts:292:3 › chef de zone home without the client map: the list alone, fr (1.3s)
+  ✓   16 [mobile-360] › web/homes.spec.ts:317:3 › month change, error with retry and empty homes, fr (7.6s)
+  ✓   17 [mobile-360] › web/homes.spec.ts:347:3 › a member card opens his page: figures, products, routes and zone, fr (5.3s)
+  ✓   18 [mobile-360] › web/homes.spec.ts:395:3 › a member of another team is refused in words, fr (1.4s)
+  ✓   19 [mobile-360] › web/homes.spec.ts:405:3 › very long amounts stay inside their card, fr (14.0s)
+  ✓   20 [mobile-360] › web/homes.spec.ts:436:3 › dark mode: both homes, fr (7.4s)
+  ✓   21 [mobile-360] › web/homes.spec.ts:455:3 › the sales figures of the old home are one tap away, fr (1.4s)
+  ✓   22 [mobile-360] › web/homes.spec.ts:468:3 › owner and seller homes did not change, fr (5.1s)
+  ✓   23 [mobile-360] › web/homes.spec.ts:498:1 › the points of the map: not in the URL, the storage, a third party or Sentry (8.1s)
+  ✓   24 [mobile-360] › web/kpi.spec.ts:310:3 › KPI page: the card, the state in words, the month and the targets, ar (8.2s)
+  ✓   25 [mobile-360] › web/kpi.spec.ts:349:3 › KPI page: the month picker and the table of the days, ar (2.2s)
+  ✓   26 [mobile-360] › web/kpi.spec.ts:364:3 › KPI page: eight tabs, trucks and posts first, the sorted table, the groups with no name, ar (9.1s)
+  ✓   27 [mobile-360] › web/kpi.spec.ts:414:3 › KPI page: a line of the table opens its sales, and the splits that cannot be, ar (4.3s)
+  ✓   28 [mobile-360] › web/kpi.spec.ts:435:3 › very long amounts stay whole on the KPI page and on /statistiques, ar (11.2s)
+  ✓   29 [mobile-360] › web/kpi.spec.ts:477:3 › /statistiques: cards, KPI links and every view with no text under 14 px, ar (24.3s)
+  ✓   30 [mobile-360] › web/kpi.spec.ts:539:3 › dark mode: the text of the charts stays readable, ar (4.1s)
+  ✓   31 [mobile-360] › web/kpi.spec.ts:577:3 › no access and an unknown measure are said in words, ar (3.6s)
+  ✓   32 [mobile-360] › web/kpi.spec.ts:310:3 › KPI page: the card, the state in words, the month and the targets, fr (7.9s)
+  ✓   33 [mobile-360] › web/kpi.spec.ts:349:3 › KPI page: the month picker and the table of the days, fr (1.9s)
+  ✓   34 [mobile-360] › web/kpi.spec.ts:364:3 › KPI page: eight tabs, trucks and posts first, the sorted table, the groups with no name, fr (8.8s)
+  ✓   35 [mobile-360] › web/kpi.spec.ts:414:3 › KPI page: a line of the table opens its sales, and the splits that cannot be, fr (3.9s)
+  ✓   36 [mobile-360] › web/kpi.spec.ts:435:3 › very long amounts stay whole on the KPI page and on /statistiques, fr (10.6s)
+  ✓   37 [mobile-360] › web/kpi.spec.ts:477:3 › /statistiques: cards, KPI links and every view with no text under 14 px, fr (24.9s)
+  ✓   38 [mobile-360] › web/kpi.spec.ts:539:3 › dark mode: the text of the charts stays readable, fr (4.0s)
+  ✓   39 [mobile-360] › web/kpi.spec.ts:577:3 › no access and an unknown measure are said in words, fr (3.4s)
+  ✓   40 [mobile-360] › web/locations.spec.ts:127:1 › the commune data is only loaded by the screens that need it (3.5s)
+  ✓   41 [mobile-360] › web/locations.spec.ts:150:1 › the licence of the commune data is served (9ms)
+  ✓   42 [mobile-360] › web/locations.spec.ts:159:3 › client form: pick a commune, ar (5.5s)
+  ✓   43 [mobile-360] › web/locations.spec.ts:203:3 › client form: old text is kept until the user chooses, ar (4.1s)
+  ✓   44 [mobile-360] › web/locations.spec.ts:253:3 › client form: communes of wilayas 59 to 69 can be chosen, ar (2.0s)
+  ✓   45 [mobile-360] › web/locations.spec.ts:266:3 › sector form: several communes as chips, ar (5.3s)
+  ✓   46 [mobile-360] › web/locations.spec.ts:305:3 › statistics: an old link, the place filters and the commune rows, ar (10.4s)
+  ✓   47 [mobile-360] › web/locations.spec.ts:159:3 › client form: pick a commune, fr (6.2s)
+  ✓   48 [mobile-360] › web/locations.spec.ts:203:3 › client form: old text is kept until the user chooses, fr (4.0s)
+  ✓   49 [mobile-360] › web/locations.spec.ts:253:3 › client form: communes of wilayas 59 to 69 can be chosen, fr (2.1s)
+  ✓   50 [mobile-360] › web/locations.spec.ts:266:3 › sector form: several communes as chips, fr (5.3s)
+  ✓   51 [mobile-360] › web/locations.spec.ts:305:3 › statistics: an old link, the place filters and the commune rows, fr (9.9s)
+  ✘   52 [mobile-360] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (ar) (55.3s)
+  ✓   53 [mobile-360] › web/mobile.spec.ts:1448:3 › the assistant sheet fits the phone (ar) (3.1s)
+  ✓   54 [mobile-360] › web/mobile.spec.ts:1535:3 › the dashboard morning round fits the phone (ar) (6.9s)
+  ✓   55 [mobile-360] › web/mobile.spec.ts:1628:3 › the vehicle screens fit the phone (ar) (9.8s)
+  ✓   56 [mobile-360] › web/mobile.spec.ts:1755:3 › the statistics views fit the phone (ar) (10.2s)
+  ✓   57 [mobile-360] › web/mobile.spec.ts:1829:3 › every public screen fits the phone (ar) (5.8s)
+  ✘   58 [mobile-360] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (fr) (1.8m)
+  ✘   59 [mobile-360] › web/mobile.spec.ts:1448:3 › the assistant sheet fits the phone (fr) (0ms)
+  -   60 [mobile-360] › web/mobile.spec.ts:1535:3 › the dashboard morning round fits the phone (fr)
+  -   61 [mobile-360] › web/mobile.spec.ts:1628:3 › the vehicle screens fit the phone (fr)
+  -   62 [mobile-360] › web/mobile.spec.ts:1755:3 › the statistics views fit the phone (fr)
+  -   63 [mobile-360] › web/mobile.spec.ts:1829:3 › every public screen fits the phone (fr)
+  -   64 [mobile-360] › web/mobile.spec.ts:1859:3 › every admin screen fits the phone (ar)
+  -   65 [mobile-360] › web/mobile.spec.ts:1859:3 › every admin screen fits the phone (fr)
+  ✓   66 [mobile-360] › web/objectifs-qa-41a.spec.ts:176:3 › a long truck code under the seller's line, ar (2.1s)
+  ✓   67 [mobile-360] › web/objectifs-qa-41a.spec.ts:189:3 › long post names under the leads' lines, ar (1.5s)
+  ✘   68 [mobile-360] › web/objectifs-qa-41a.spec.ts:176:3 › a long truck code under the seller's line, fr (55.1s)
+  ✓   69 [mobile-360] › web/objectifs-qa-41a.spec.ts:189:3 › long post names under the leads' lines, fr (1.7s)
+  ✘   70 [mobile-360] › web/objectifs.spec.ts:408:3 › grid: the team opens, numbers are whole, nothing scrolls sideways, ar (0ms)
+  -   71 [mobile-360] › web/objectifs.spec.ts:448:3 › grid: reste a repartir follows what is typed, "depasse" in words, ar
+  -   72 [mobile-360] › web/objectifs.spec.ts:479:3 › grid: save all round trip, a wrong value is refused in place, ar
+  -   73 [mobile-360] › web/objectifs.spec.ts:508:3 › grid: copy last month fills only the empty boxes, ar
+  -   74 [mobile-360] › web/objectifs.spec.ts:522:3 › grid: the company view groups the sellers with no supervisor, ar
+  -   75 [mobile-360] › web/objectifs.spec.ts:540:3 › grid: the company line and Nb BL, typed, split live and saved, ar
+  -   76 [mobile-360] › web/objectifs.spec.ts:596:3 › grid: each line says when its target is on the truck or the post, ar
+  -   77 [mobile-360] › web/objectifs.spec.ts:625:3 › grid: the office moves the month's person targets to the trucks and posts, ar
+  -   78 [mobile-360] › web/objectifs.spec.ts:662:3 › menu: no Objectifs entry and the page refused without the permission, ar
+  -   79 [mobile-360] › web/objectifs.spec.ts:684:3 › grid: a seller reads his own row and cannot change it, ar
+  -   80 [mobile-360] › web/objectifs.spec.ts:696:3 › follow-up: the calendar, the totals, the people, the comparisons, ar
+  -   81 [mobile-360] › web/objectifs.spec.ts:727:3 › calendar: a weekday is toggled and saved, ar
+  -   82 [mobile-360] › web/objectifs.spec.ts:769:3 › calendar: a holiday is added, refused twice, removed after a question, ar
+  -   83 [mobile-360] › web/objectifs.spec.ts:796:3 › product: the caisse unit is chosen among the units and saved, ar
+  -   84 [mobile-360] › web/objectifs.spec.ts:408:3 › grid: the team opens, numbers are whole, nothing scrolls sideways, fr
+  -   85 [mobile-360] › web/objectifs.spec.ts:448:3 › grid: reste a repartir follows what is typed, "depasse" in words, fr
+  -   86 [mobile-360] › web/objectifs.spec.ts:479:3 › grid: save all round trip, a wrong value is refused in place, fr
+  -   87 [mobile-360] › web/objectifs.spec.ts:508:3 › grid: copy last month fills only the empty boxes, fr
+  -   88 [mobile-360] › web/objectifs.spec.ts:522:3 › grid: the company view groups the sellers with no supervisor, fr
+  -   89 [mobile-360] › web/objectifs.spec.ts:540:3 › grid: the company line and Nb BL, typed, split live and saved, fr
+  -   90 [mobile-360] › web/objectifs.spec.ts:596:3 › grid: each line says when its target is on the truck or the post, fr
+  -   91 [mobile-360] › web/objectifs.spec.ts:625:3 › grid: the office moves the month's person targets to the trucks and posts, fr
+  -   92 [mobile-360] › web/objectifs.spec.ts:662:3 › menu: no Objectifs entry and the page refused without the permission, fr
+  -   93 [mobile-360] › web/objectifs.spec.ts:684:3 › grid: a seller reads his own row and cannot change it, fr
+  -   94 [mobile-360] › web/objectifs.spec.ts:696:3 › follow-up: the calendar, the totals, the people, the comparisons, fr
+  -   95 [mobile-360] › web/objectifs.spec.ts:727:3 › calendar: a weekday is toggled and saved, fr
+  -   96 [mobile-360] › web/objectifs.spec.ts:769:3 › calendar: a holiday is added, refused twice, removed after a question, fr
+  -   97 [mobile-360] › web/objectifs.spec.ts:796:3 › product: the caisse unit is chosen among the units and saved, fr
+  ✘   98 [mobile-360] › web/posts-41b.spec.ts:126:3 › /statistiques by post: posts first, "Par personne" is one switch, ar (0ms)
+  -   99 [mobile-360] › web/posts-41b.spec.ts:145:3 › superviseur home: top trucks, no top clients, a person switch, ar
+  -  100 [mobile-360] › web/posts-41b.spec.ts:160:3 › chef de zone home: top trucks and top supervisor posts, ar
+  -  101 [mobile-360] › web/posts-41b.spec.ts:173:3 › /objectifs/suivi: carrier rows and the person switch, ar
+  -  102 [mobile-360] › web/posts-41b.spec.ts:126:3 › /statistiques by post: posts first, "Par personne" is one switch, fr
+  -  103 [mobile-360] › web/posts-41b.spec.ts:145:3 › superviseur home: top trucks, no top clients, a person switch, fr
+  -  104 [mobile-360] › web/posts-41b.spec.ts:160:3 › chef de zone home: top trucks and top supervisor posts, fr
+  -  105 [mobile-360] › web/posts-41b.spec.ts:173:3 › /objectifs/suivi: carrier rows and the person switch, fr
+  ✘  106 [mobile-360] › web/posts-41c.spec.ts:171:3 › /statistiques posts: the post leads, the holder is small, a lost holder is vacant, ar (0ms)
+  -  107 [mobile-360] › web/posts-41c.spec.ts:185:3 › /statistiques trucks: the code is whole, the driver is small under it, ar
+  -  108 [mobile-360] › web/posts-41c.spec.ts:197:3 › KPI page: the post tab and the truck tab lead with the label, ar
+  -  109 [mobile-360] › web/posts-41c.spec.ts:219:3 › /zones: zone cards lead with the post; the holder drawer lists and changes, ar
+  -  110 [mobile-360] › web/posts-41c.spec.ts:269:3 › /zones read by a chef de zone: the history, no change form, ar
+  -  111 [mobile-360] › web/posts-41c.spec.ts:280:3 › /stock/vehicules: the code leads and the driver is small under it, ar
+  -  112 [mobile-360] › web/posts-41c.spec.ts:291:3 › /tournees: the routes sit under their truck: code, then driver, ar
+  -  113 [mobile-360] › web/posts-41c.spec.ts:298:3 › /objectifs and /objectifs/suivi lead with the truck or the post, ar
+  -  114 [mobile-360] › web/posts-41c.spec.ts:307:3 › a team page names the post and the truck he holds, ar
+  -  115 [mobile-360] › web/posts-41c.spec.ts:321:3 › homes: the superviseur and the chef de zone see the labels, ar
+  -  116 [mobile-360] › web/posts-41c.spec.ts:171:3 › /statistiques posts: the post leads, the holder is small, a lost holder is vacant, fr
+  -  117 [mobile-360] › web/posts-41c.spec.ts:185:3 › /statistiques trucks: the code is whole, the driver is small under it, fr
+  -  118 [mobile-360] › web/posts-41c.spec.ts:197:3 › KPI page: the post tab and the truck tab lead with the label, fr
+  -  119 [mobile-360] › web/posts-41c.spec.ts:219:3 › /zones: zone cards lead with the post; the holder drawer lists and changes, fr
+  -  120 [mobile-360] › web/posts-41c.spec.ts:269:3 › /zones read by a chef de zone: the history, no change form, fr
+  -  121 [mobile-360] › web/posts-41c.spec.ts:280:3 › /stock/vehicules: the code leads and the driver is small under it, fr
+  -  122 [mobile-360] › web/posts-41c.spec.ts:291:3 › /tournees: the routes sit under their truck: code, then driver, fr
+  -  123 [mobile-360] › web/posts-41c.spec.ts:298:3 › /objectifs and /objectifs/suivi lead with the truck or the post, fr
+  -  124 [mobile-360] › web/posts-41c.spec.ts:307:3 › a team page names the post and the truck he holds, fr
+  -  125 [mobile-360] › web/posts-41c.spec.ts:321:3 › homes: the superviseur and the chef de zone see the labels, fr
+  ✘  126 [mobile-360] › web/prevente.spec.ts:391:3 › truck: the supervisor links, is refused in words, and unlinks, ar (0ms)
+  -  127 [mobile-360] › web/prevente.spec.ts:440:3 › truck: the office sets it in the users form, ar
+  -  128 [mobile-360] › web/prevente.spec.ts:479:3 › order: a pré-vendeur confirms and reads the delivery sentence, ar
+  -  129 [mobile-360] › web/prevente.spec.ts:516:3 › à assigner: todo item, filter with its count, assign, ar
+  -  130 [mobile-360] › web/prevente.spec.ts:567:3 › order: a commande on a truck switched off is to assign, ar
+  -  131 [mobile-360] › web/prevente.spec.ts:639:3 › order: a late commande says it was planned and is late, ar
+  -  132 [mobile-360] › web/prevente.spec.ts:655:3 › livreur: the day by pré-vendeur, in route order, ar
+  -  133 [mobile-360] › web/prevente.spec.ts:391:3 › truck: the supervisor links, is refused in words, and unlinks, fr
+  -  134 [mobile-360] › web/prevente.spec.ts:440:3 › truck: the office sets it in the users form, fr
+  -  135 [mobile-360] › web/prevente.spec.ts:479:3 › order: a pré-vendeur confirms and reads the delivery sentence, fr
+  -  136 [mobile-360] › web/prevente.spec.ts:516:3 › à assigner: todo item, filter with its count, assign, fr
+  -  137 [mobile-360] › web/prevente.spec.ts:567:3 › order: a commande on a truck switched off is to assign, fr
+  -  138 [mobile-360] › web/prevente.spec.ts:639:3 › order: a late commande says it was planned and is late, fr
+  -  139 [mobile-360] › web/prevente.spec.ts:655:3 › livreur: the day by pré-vendeur, in route order, fr
+  ✘  140 [mobile-360] › web/route-days.spec.ts:274:3 › canal: new route, list and route page, ar (0ms)
+  -  141 [mobile-360] › web/route-days.spec.ts:323:3 › day: statuses, off plan, remove, put back, add, ar
+  -  142 [mobile-360] › web/route-days.spec.ts:438:3 › day: out of zone is not offered, and refusals are in words, ar
+  -  143 [mobile-360] › web/route-days.spec.ts:484:3 › day: a second change saves after an ADD with a position, ar
+  -  144 [mobile-360] › web/route-days.spec.ts:508:3 › day: past day read only, arrows, and a day off, ar
+  -  145 [mobile-360] › web/route-days.spec.ts:274:3 › canal: new route, list and route page, fr
+  -  146 [mobile-360] › web/route-days.spec.ts:323:3 › day: statuses, off plan, remove, put back, add, fr
+  -  147 [mobile-360] › web/route-days.spec.ts:438:3 › day: out of zone is not offered, and refusals are in words, fr
+  -  148 [mobile-360] › web/route-days.spec.ts:484:3 › day: a second change saves after an ADD with a position, fr
+  -  149 [mobile-360] › web/route-days.spec.ts:508:3 › day: past day read only, arrows, and a day off, fr
+  ✘  150 [mobile-360] › web/stats-qa.spec.ts:179:1 › keyboard only: from the home to the KPI page, its tabs, its table, the member page (0ms)
+  -  151 [mobile-360] › web/stats-qa.spec.ts:219:1 › reduced motion: nothing moves on the three pages
+  -  152 [mobile-360] › web/stats-qa.spec.ts:238:1 › back: the month and the tab are kept, then the home is behind
+  -  153 [mobile-360] › web/stats-qa.spec.ts:261:1 › a negative figure and an objectif of 0 are shown as they are
+  -  154 [mobile-360] › web/stats-qa.spec.ts:285:1 › a seller who types an address is refused in words, with no figure of anybody
+  -  155 [mobile-360] › web/stats-qa.spec.ts:303:3 › tabs of the KPI page: ArrowRight twice, 400 ms apart, moves two tabs
+  -  156 [mobile-360] › web/stats-qa.spec.ts:303:3 › tabs of the KPI page: ArrowRight twice, 0 ms apart, moves two tabs
+  -  157 [mobile-360] › web/stats-qa.spec.ts:315:1 › /statistiques of a lead: a card is not a link to another figure, the buttons say whose
+  -  158 [mobile-360] › web/stats-qa.spec.ts:332:1 › the API of before 40f: the old home, and the follow-up without the factures
+  -  159 [mobile-360] › web/stats-qa.spec.ts:368:1 › a card is one link with a short name, and a click anywhere on it opens the page
+  -  160 [mobile-360] › web/stats-qa.spec.ts:388:1 › a lead without the statistics module keeps the old home
+  ✘  161 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /statistiques: the filter is there and says what a wilaya means, ar (0ms)
+  -  162 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /statistiques/kpi/caTtc: the filter is there and says what a wilaya means, ar
+  -  163 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /objectifs/suivi: the filter is there and says what a wilaya means, ar
+  -  164 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /zones: the filter is there and says what a wilaya means, ar
+  -  165 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /stock/vehicules: the filter is there and says what a wilaya means, ar
+  -  166 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /tournees: the filter is there and says what a wilaya means, ar
+  -  167 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /commandes: the filter is there and says what a wilaya means, ar
+  -  168 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /livraisons: the filter is there and says what a wilaya means, ar
+  -  169 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /clients: the filter is there and says what a wilaya means, ar
+  -  170 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /clients/carte: the filter is there and says what a wilaya means, ar
+  -  171 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /tableau-de-bord: the filter is there and says what a wilaya means, ar
+  -  172 [mobile-360] › web/wilaya-41c.spec.ts:169:3 › trucks: a choice narrows the list, is remembered, follows to /zones, clears with its chip, ar
+  -  173 [mobile-360] › web/wilaya-41c.spec.ts:202:3 › a superviseur is offered the wilayas of his post only, the owner those of the company, ar
+  -  174 [mobile-360] › web/wilaya-41c.spec.ts:224:3 › the truck page has its Statistiques tab: 12 months and the drivers, ar
+  -  175 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /statistiques: the filter is there and says what a wilaya means, fr
+  -  176 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /statistiques/kpi/caTtc: the filter is there and says what a wilaya means, fr
+  -  177 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /objectifs/suivi: the filter is there and says what a wilaya means, fr
+  -  178 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /zones: the filter is there and says what a wilaya means, fr
+  -  179 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /stock/vehicules: the filter is there and says what a wilaya means, fr
+  -  180 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /tournees: the filter is there and says what a wilaya means, fr
+  -  181 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /commandes: the filter is there and says what a wilaya means, fr
+  -  182 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /livraisons: the filter is there and says what a wilaya means, fr
+  -  183 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /clients: the filter is there and says what a wilaya means, fr
+  -  184 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /clients/carte: the filter is there and says what a wilaya means, fr
+  -  185 [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /tableau-de-bord: the filter is there and says what a wilaya means, fr
+  -  186 [mobile-360] › web/wilaya-41c.spec.ts:169:3 › trucks: a choice narrows the list, is remembered, follows to /zones, clears with its chip, fr
+  -  187 [mobile-360] › web/wilaya-41c.spec.ts:202:3 › a superviseur is offered the wilayas of his post only, the owner those of the company, fr
+  -  188 [mobile-360] › web/wilaya-41c.spec.ts:224:3 › the truck page has its Statistiques tab: 12 months and the drivers, fr
+  ✘  189 [mobile-360] › web/zones.spec.ts:227:3 › users form: the two new roles and who they report to, ar (0ms)
+  -  190 [mobile-360] › web/zones.spec.ts:274:3 › users edit: MANAGER_ROLE_NOT_ALLOWED in words, ar
+  -  191 [mobile-360] › web/zones.spec.ts:293:3 › settings: visibility by zone and its switch, ar
+  -  192 [mobile-360] › web/zones.spec.ts:319:3 › zones: create, edit, refusals and delete, ar
+  -  193 [mobile-360] › web/zones.spec.ts:421:3 › seller zone: current, move and history, ar
+  -  194 [mobile-360] › web/zones.spec.ts:460:3 › chef de zone: reads his zones, moves inside them only, ar
+  -  195 [mobile-360] › web/zones.spec.ts:518:3 › clients without a commune: count, list and fix, ar
+  -  196 [mobile-360] › web/zones.spec.ts:558:3 › pre-seller: commandes only, ar
+  -  197 [mobile-360] › web/zones.spec.ts:227:3 › users form: the two new roles and who they report to, fr
+  -  198 [mobile-360] › web/zones.spec.ts:274:3 › users edit: MANAGER_ROLE_NOT_ALLOWED in words, fr
+  -  199 [mobile-360] › web/zones.spec.ts:293:3 › settings: visibility by zone and its switch, fr
+  -  200 [mobile-360] › web/zones.spec.ts:319:3 › zones: create, edit, refusals and delete, fr
+  -  201 [mobile-360] › web/zones.spec.ts:421:3 › seller zone: current, move and history, fr
+  -  202 [mobile-360] › web/zones.spec.ts:460:3 › chef de zone: reads his zones, moves inside them only, fr
+  -  203 [mobile-360] › web/zones.spec.ts:518:3 › clients without a commune: count, list and fix, fr
+  -  204 [mobile-360] › web/zones.spec.ts:558:3 › pre-seller: commandes only, fr
+
+
+  1) [mobile-360] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (ar) › /stock/vehicules/[id] 
+
+    TimeoutError: locator.waitFor: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for locator('h1').first() to be visible
+
+
+      749 | async function settle(page: Page): Promise<void> {
+      750 |   await page.waitForLoadState('networkidle');
+    > 751 |   await page.locator('h1').first().waitFor();
+          |                                    ^
+      752 |   await page.evaluate(() => document.fonts.ready);
+      753 |   // The first paint of the client components after their data arrived.
+      754 |   await page.waitForTimeout(150);
+        at settle (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:751:36)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:828:11
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:820:9
+
+    Error Context: test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile-360/error-context.md
+
+    Error Context: test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile-360/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile-360/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [mobile-360] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (fr) › /stock/vehicules/[id] 
+
+    TimeoutError: locator.waitFor: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for locator('h1').first() to be visible
+
+
+      749 | async function settle(page: Page): Promise<void> {
+      750 |   await page.waitForLoadState('networkidle');
+    > 751 |   await page.locator('h1').first().waitFor();
+          |                                    ^
+      752 |   await page.evaluate(() => document.fonts.ready);
+      753 |   // The first paint of the client components after their data arrived.
+      754 |   await page.waitForTimeout(150);
+        at settle (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:751:36)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:828:11
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:820:9
+
+    Error Context: test-results/mobile-every-signed-in-screen-fits-the-phone-fr--mobile-360/error-context.md
+
+    Error Context: test-results/mobile-every-signed-in-screen-fits-the-phone-fr--mobile-360/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-every-signed-in-screen-fits-the-phone-fr--mobile-360/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-every-signed-in-screen-fits-the-phone-fr--mobile-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [mobile-360] › web/mobile.spec.ts:1448:3 › the assistant sheet fits the phone (fr) ────────────
+
+    Error: HTTP 409 PLAN_LIMIT_REACHED Your plan allows 5 users (/users/invite)
+
+       at ../lib/http.ts:90
+
+      88 |     const code = (res.body as { code?: string })?.code ?? 'n/a';
+      89 |     const message = (res.body as { message?: string })?.message ?? res.raw.slice(0, 200);
+    > 90 |     throw new ApiError(res.status, res.body, `HTTP ${res.status} ${code} ${message} (${path})`);
+         |           ^
+      91 |   }
+      92 |   return res;
+      93 | }
+        at call (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:90:11)
+        at prepareIds (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:270:19)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:746:9
+
+    Error Context: test-results/mobile-the-assistant-sheet-fits-the-phone-fr--mobile-360/error-context.md
+
+    Error Context: test-results/mobile-the-assistant-sheet-fits-the-phone-fr--mobile-360/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-the-assistant-sheet-fits-the-phone-fr--mobile-360/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-the-assistant-sheet-fits-the-phone-fr--mobile-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [mobile-360] › web/objectifs-qa-41a.spec.ts:176:3 › a long truck code under the seller's line, fr 
+
+    TimeoutError: page.waitForLoadState: Timeout 30000ms exceeded.
+
+      145 |   await page.goto('/objectifs');
+      146 |   await page.locator('h1').first().waitFor();
+    > 147 |   await page.waitForLoadState('networkidle');
+          |              ^
+      148 |   await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+      149 |   if (teamOf) {
+      150 |     await page.locator('#objectives-team').selectOption(teamOf);
+        at open (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/objectifs-qa-41a.spec.ts:147:14)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/objectifs-qa-41a.spec.ts:178:18
+
+    Error Context: test-results/objectifs-qa-41a-a-long-tr-eef76--under-the-seller-s-line-fr-mobile-360/error-context.md
+
+    Error Context: test-results/objectifs-qa-41a-a-long-tr-eef76--under-the-seller-s-line-fr-mobile-360/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/objectifs-qa-41a-a-long-tr-eef76--under-the-seller-s-line-fr-mobile-360/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/objectifs-qa-41a-a-long-tr-eef76--under-the-seller-s-line-fr-mobile-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [mobile-360] › web/objectifs.spec.ts:408:3 › grid: the team opens, numbers are whole, nothing scrolls sideways, ar 
+
+    TimeoutError: page.waitForURL: Timeout 30000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+    ============================================================
+
+      174 |   await page.locator('#password').fill(PASSWORD);
+      175 |   await page.locator('form button[type="submit"]').click();
+    > 176 |   await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+          |              ^
+      177 |   await page.waitForLoadState('networkidle');
+      178 |   return { context, page };
+      179 | }
+        at signIn (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/objectifs.spec.ts:176:14)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/objectifs.spec.ts:305:11
+
+    Error Context: test-results/objectifs-grid-the-team-op-a9d5c-nothing-scrolls-sideways-ar-mobile-360/error-context.md
+
+    Error Context: test-results/objectifs-grid-the-team-op-a9d5c-nothing-scrolls-sideways-ar-mobile-360/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/objectifs-grid-the-team-op-a9d5c-nothing-scrolls-sideways-ar-mobile-360/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/objectifs-grid-the-team-op-a9d5c-nothing-scrolls-sideways-ar-mobile-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [mobile-360] › web/posts-41b.spec.ts:126:3 › /statistiques by post: posts first, "Par personne" is one switch, ar 
+
+    Error: register failed: HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"b6828e94-c239-4526-9098-de348f33a61a"}
+
+       at ../lib/http.ts:148
+
+      146 |   );
+      147 |   if (res.status !== 200 && res.status !== 201) {
+    > 148 |     throw new Error(`register failed: HTTP ${res.status} ${res.raw.slice(0, 300)}`);
+          |           ^
+      149 |   }
+      150 |   return {
+      151 |     token: res.body.accessToken,
+        at register (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:148:11)
+        at makeTenant (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:37:19)
+        at buildFixture (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:63:19)
+        at seedHomes (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/homes-fixture.ts:81:19)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/posts-41b.spec.ts:71:11
+
+    Error Context: test-results/posts-41b--statistiques-by-fc943-r-personne-is-one-switch-ar-mobile-360/error-context.md
+
+    Error Context: test-results/posts-41b--statistiques-by-fc943-r-personne-is-one-switch-ar-mobile-360/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/posts-41b--statistiques-by-fc943-r-personne-is-one-switch-ar-mobile-360/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/posts-41b--statistiques-by-fc943-r-personne-is-one-switch-ar-mobile-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) [mobile-360] › web/posts-41c.spec.ts:171:3 › /statistiques posts: the post leads, the holder is small, a lost holder is vacant, ar 
+
+    Error: register failed: HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"1adb1356-25cb-44c6-8eed-3b89cfeeeecc"}
+
+       at ../lib/http.ts:148
+
+      146 |   );
+      147 |   if (res.status !== 200 && res.status !== 201) {
+    > 148 |     throw new Error(`register failed: HTTP ${res.status} ${res.raw.slice(0, 300)}`);
+          |           ^
+      149 |   }
+      150 |   return {
+      151 |     token: res.body.accessToken,
+        at register (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:148:11)
+        at makeTenant (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:37:19)
+        at buildFixture (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:63:19)
+        at seedHomes (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/homes-fixture.ts:81:19)
+        at seedPosts (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/posts-fixture.ts:26:17)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/posts-41c.spec.ts:92:10
+
+    Error Context: test-results/posts-41c--statistiques-po-70e89--a-lost-holder-is-vacant-ar-mobile-360/error-context.md
+
+    Error Context: test-results/posts-41c--statistiques-po-70e89--a-lost-holder-is-vacant-ar-mobile-360/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/posts-41c--statistiques-po-70e89--a-lost-holder-is-vacant-ar-mobile-360/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/posts-41c--statistiques-po-70e89--a-lost-holder-is-vacant-ar-mobile-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) [mobile-360] › web/prevente.spec.ts:391:3 › truck: the supervisor links, is refused in words, and unlinks, ar 
+
+    Error: register failed: HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"d141ea77-bc67-477b-8f45-753276aa47ba"}
+
+       at ../lib/http.ts:148
+
+      146 |   );
+      147 |   if (res.status !== 200 && res.status !== 201) {
+    > 148 |     throw new Error(`register failed: HTTP ${res.status} ${res.raw.slice(0, 300)}`);
+          |           ^
+      149 |   }
+      150 |   return {
+      151 |     token: res.body.accessToken,
+        at register (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:148:11)
+        at makeTenant (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:37:19)
+        at buildFixture (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:63:19)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/prevente.spec.ts:318:13
+
+    Error Context: test-results/prevente-truck-the-supervi-8024f-sed-in-words-and-unlinks-ar-mobile-360/error-context.md
+
+    Error Context: test-results/prevente-truck-the-supervi-8024f-sed-in-words-and-unlinks-ar-mobile-360/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/prevente-truck-the-supervi-8024f-sed-in-words-and-unlinks-ar-mobile-360/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/prevente-truck-the-supervi-8024f-sed-in-words-and-unlinks-ar-mobile-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9) [mobile-360] › web/route-days.spec.ts:274:3 › canal: new route, list and route page, ar ───────
+
+    Error: register failed: HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"54e7e215-1ca1-429c-8994-44f34ae9099e"}
+
+       at ../lib/http.ts:148
+
+      146 |   );
+      147 |   if (res.status !== 200 && res.status !== 201) {
+    > 148 |     throw new Error(`register failed: HTTP ${res.status} ${res.raw.slice(0, 300)}`);
+          |           ^
+      149 |   }
+      150 |   return {
+      151 |     token: res.body.accessToken,
+        at register (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:148:11)
+        at makeTenant (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:37:19)
+        at buildFixture (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:63:19)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/route-days.spec.ts:173:13
+
+    Error Context: test-results/route-days-canal-new-route-list-and-route-page-ar-mobile-360/error-context.md
+
+    Error Context: test-results/route-days-canal-new-route-list-and-route-page-ar-mobile-360/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/route-days-canal-new-route-list-and-route-page-ar-mobile-360/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/route-days-canal-new-route-list-and-route-page-ar-mobile-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10) [mobile-360] › web/stats-qa.spec.ts:179:1 › keyboard only: from the home to the KPI page, its tabs, its table, the member page 
+
+    Error: register failed: HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"0622887e-1f64-446b-9c85-a33606a998ee"}
+
+       at ../lib/http.ts:148
+
+      146 |   );
+      147 |   if (res.status !== 200 && res.status !== 201) {
+    > 148 |     throw new Error(`register failed: HTTP ${res.status} ${res.raw.slice(0, 300)}`);
+          |           ^
+      149 |   }
+      150 |   return {
+      151 |     token: res.body.accessToken,
+        at register (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:148:11)
+        at makeTenant (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:37:19)
+        at buildFixture (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:63:19)
+        at seedHomes (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/homes-fixture.ts:81:19)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats-qa.spec.ts:124:11
+
+    Error Context: test-results/stats-qa-keyboard-only-fro-951a9-s-its-table-the-member-page-mobile-360/error-context.md
+
+    Error Context: test-results/stats-qa-keyboard-only-fro-951a9-s-its-table-the-member-page-mobile-360/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/stats-qa-keyboard-only-fro-951a9-s-its-table-the-member-page-mobile-360/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/stats-qa-keyboard-only-fro-951a9-s-its-table-the-member-page-mobile-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  11) [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /statistiques: the filter is there and says what a wilaya means, ar 
+
+    Error: register failed: HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"1f68d2c3-4ebc-4719-9b6e-6685f8f80420"}
+
+       at ../lib/http.ts:148
+
+      146 |   );
+      147 |   if (res.status !== 200 && res.status !== 201) {
+    > 148 |     throw new Error(`register failed: HTTP ${res.status} ${res.raw.slice(0, 300)}`);
+          |           ^
+      149 |   }
+      150 |   return {
+      151 |     token: res.body.accessToken,
+        at register (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:148:11)
+        at makeTenant (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:37:19)
+        at buildFixture (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:63:19)
+        at seedHomes (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/homes-fixture.ts:81:19)
+        at seedPosts (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/posts-fixture.ts:26:17)
+        at seedWilaya (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/wilaya-fixture.ts:17:16)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/wilaya-41c.spec.ts:82:10
+
+    Error Context: test-results/wilaya-41c--statistiques-t-1ffd3-says-what-a-wilaya-means-ar-mobile-360/error-context.md
+
+    Error Context: test-results/wilaya-41c--statistiques-t-1ffd3-says-what-a-wilaya-means-ar-mobile-360/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wilaya-41c--statistiques-t-1ffd3-says-what-a-wilaya-means-ar-mobile-360/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wilaya-41c--statistiques-t-1ffd3-says-what-a-wilaya-means-ar-mobile-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  12) [mobile-360] › web/zones.spec.ts:227:3 › users form: the two new roles and who they report to, ar 
+
+    Error: register failed: HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"86552617-1735-4199-a013-c5aa388e22c9"}
+
+       at ../lib/http.ts:148
+
+      146 |   );
+      147 |   if (res.status !== 200 && res.status !== 201) {
+    > 148 |     throw new Error(`register failed: HTTP ${res.status} ${res.raw.slice(0, 300)}`);
+          |           ^
+      149 |   }
+      150 |   return {
+      151 |     token: res.body.accessToken,
+        at register (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:148:11)
+        at makeTenant (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:37:19)
+        at buildFixture (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:63:19)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/zones.spec.ts:147:13
+
+    Error Context: test-results/zones-users-form-the-two-new-roles-and-who-they-report-to-ar-mobile-360/error-context.md
+
+    Error Context: test-results/zones-users-form-the-two-new-roles-and-who-they-report-to-ar-mobile-360/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/zones-users-form-the-two-new-roles-and-who-they-report-to-ar-mobile-360/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/zones-users-form-the-two-new-roles-and-who-they-report-to-ar-mobile-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  12 failed
+    [mobile-360] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (ar) ───────────
+    [mobile-360] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (fr) ───────────
+    [mobile-360] › web/mobile.spec.ts:1448:3 › the assistant sheet fits the phone (fr) ─────────────
+    [mobile-360] › web/objectifs-qa-41a.spec.ts:176:3 › a long truck code under the seller's line, fr 
+    [mobile-360] › web/objectifs.spec.ts:408:3 › grid: the team opens, numbers are whole, nothing scrolls sideways, ar 
+    [mobile-360] › web/posts-41b.spec.ts:126:3 › /statistiques by post: posts first, "Par personne" is one switch, ar 
+    [mobile-360] › web/posts-41c.spec.ts:171:3 › /statistiques posts: the post leads, the holder is small, a lost holder is vacant, ar 
+    [mobile-360] › web/prevente.spec.ts:391:3 › truck: the supervisor links, is refused in words, and unlinks, ar 
+    [mobile-360] › web/route-days.spec.ts:274:3 › canal: new route, list and route page, ar ────────
+    [mobile-360] › web/stats-qa.spec.ts:179:1 › keyboard only: from the home to the KPI page, its tabs, its table, the member page 
+    [mobile-360] › web/wilaya-41c.spec.ts:158:5 › /statistiques: the filter is there and says what a wilaya means, ar 
+    [mobile-360] › web/zones.spec.ts:227:3 › users form: the two new roles and who they report to, ar 
+  133 did not run
+  59 passed (13.3m)

@@ -1,0 +1,36 @@
+$ turbo run typecheck --force
+
+   • turbo 2.11.9
+   • Packages in scope: @erp/api, @erp/shared, @erp/web
+   • Running typecheck in 3 packages
+   • Remote caching disabled, using shared worktree cache
+
+@erp/shared:build: cache bypass, force executing a415b8f8243fcc86
+@erp/shared:typecheck: cache bypass, force executing b48503c1d4231ca3
+@erp/shared:typecheck: $ tsc --noEmit
+@erp/shared:build: $ tsc -p tsconfig.build.json
+@erp/web:typecheck: cache bypass, force executing 0c6e207e4ff162b7
+@erp/api:typecheck: cache bypass, force executing cb99a31c231dd40c
+@erp/api:typecheck: $ prisma generate && tsc --noEmit
+@erp/web:typecheck: $ tsc --noEmit
+@erp/api:typecheck: Loaded Prisma config from prisma.config.ts.
+@erp/api:typecheck: 
+@erp/api:typecheck: Prisma schema loaded from prisma/schema.prisma.
+@erp/api:typecheck: ┌─────────────────────────────────────────────────────────┐
+@erp/api:typecheck: │  Update available 7.10.1 -> 8.0.0-rc.42                 │
+@erp/api:typecheck: │                                                         │
+@erp/api:typecheck: │  This is a major update - please follow the guide at    │
+@erp/api:typecheck: │  https://pris.ly/d/major-version-upgrade                │
+@erp/api:typecheck: │                                                         │
+@erp/api:typecheck: │  Run the following to update                            │
+@erp/api:typecheck: │    npm i --save-dev prisma@latest                       │
+@erp/api:typecheck: │    npm i @prisma/client@latest                          │
+@erp/api:typecheck: └─────────────────────────────────────────────────────────┘
+@erp/api:typecheck: 
+@erp/api:typecheck: ✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 1.39s
+@erp/api:typecheck: 
+
+ Tasks:    4 successful, 4 total
+Cached:    0 cached, 4 total
+  Time:    28.228s 
+
