@@ -1,0 +1,4004 @@
+[
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 247,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&warehouseIds=bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-8750-4593-9198-0b14054defcb,24d0a6ec-e441-",
+    "ms": 131,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleIds=5d4b970f-5aa4-45d7-a555-2a6b89db467e,f522ec79-e5dd-4ccf-8c95-ca3858019045,ae0bdb26-9203-4d",
+    "ms": 137,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleTypeIds=7737080f-009e-4eb1-abfd-9f46f7278531,ef0a460f-b0ed-422b-997e-c28831a7299f,b293a242-ed7",
+    "ms": 67,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&productIds=82f625b7-98a5-47f8-b494-782fd4532e1d,5ad50975-2648-40ef-a871-29bb8df2360f,284059cc-e76f-44",
+    "ms": 69,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&segmentIds=8c2c9461-c11e-429b-a3be-b688d72d5555,12dcb2c7-2bed-4f37-9764-28589ed70d3e,b1bc28ea-ccbb-43",
+    "ms": 85,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&clientIds=aa811949-f7d2-4ed6-a665-401b6825a8a5,99b6e6bc-5617-4185-b308-21a10d4eca9f",
+    "ms": 56,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&routeIds=1a132c27-91a0-4eb6-99bf-37f1125736c7",
+    "ms": 31,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&memberIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 60,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&supervisorIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 52,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&areaManagerIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 21,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&warehouseIds=bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-8750-4593-9198-0b14054defcb,24d0a6ec-e44",
+    "ms": 84,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&vehicleIds=5d4b970f-5aa4-45d7-a555-2a6b89db467e,f522ec79-e5dd-4ccf-8c95-ca3858019045,ae0bdb26-9203-",
+    "ms": 49,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&vehicleTypeIds=7737080f-009e-4eb1-abfd-9f46f7278531,ef0a460f-b0ed-422b-997e-c28831a7299f,b293a242-e",
+    "ms": 46,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&productIds=82f625b7-98a5-47f8-b494-782fd4532e1d,5ad50975-2648-40ef-a871-29bb8df2360f,284059cc-e76f-",
+    "ms": 21,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&segmentIds=8c2c9461-c11e-429b-a3be-b688d72d5555,12dcb2c7-2bed-4f37-9764-28589ed70d3e,b1bc28ea-ccbb-",
+    "ms": 39,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientIds=aa811949-f7d2-4ed6-a665-401b6825a8a5,99b6e6bc-5617-4185-b308-21a10d4eca9f",
+    "ms": 45,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&routeIds=1a132c27-91a0-4eb6-99bf-37f1125736c7",
+    "ms": 47,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&memberIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 46,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&supervisorIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 97,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&areaManagerIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 56,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client&warehouseIds=bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-8750-4593-9198-0b1405",
+    "ms": 38,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client&vehicleIds=5d4b970f-5aa4-45d7-a555-2a6b89db467e,f522ec79-e5dd-4ccf-8c95-ca385801",
+    "ms": 28,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client&vehicleTypeIds=7737080f-009e-4eb1-abfd-9f46f7278531,ef0a460f-b0ed-422b-997e-c288",
+    "ms": 24,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client&productIds=82f625b7-98a5-47f8-b494-782fd4532e1d,5ad50975-2648-40ef-a871-29bb8df2",
+    "ms": 12,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client&segmentIds=8c2c9461-c11e-429b-a3be-b688d72d5555,12dcb2c7-2bed-4f37-9764-28589ed7",
+    "ms": 40,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client&clientIds=aa811949-f7d2-4ed6-a665-401b6825a8a5,99b6e6bc-5617-4185-b308-21a10d4ec",
+    "ms": 108,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client&routeIds=1a132c27-91a0-4eb6-99bf-37f1125736c7",
+    "ms": 44,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client&memberIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82",
+    "ms": 38,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client&supervisorIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab",
+    "ms": 32,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client&areaManagerIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31a",
+    "ms": 101,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot&warehouseIds=bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-8750-4593-9198-0b14054",
+    "ms": 38,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot&vehicleIds=5d4b970f-5aa4-45d7-a555-2a6b89db467e,f522ec79-e5dd-4ccf-8c95-ca3858019",
+    "ms": 18,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot&vehicleTypeIds=7737080f-009e-4eb1-abfd-9f46f7278531,ef0a460f-b0ed-422b-997e-c2883",
+    "ms": 16,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot&productIds=82f625b7-98a5-47f8-b494-782fd4532e1d,5ad50975-2648-40ef-a871-29bb8df23",
+    "ms": 9,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot&segmentIds=8c2c9461-c11e-429b-a3be-b688d72d5555,12dcb2c7-2bed-4f37-9764-28589ed70",
+    "ms": 18,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot&clientIds=aa811949-f7d2-4ed6-a665-401b6825a8a5,99b6e6bc-5617-4185-b308-21a10d4eca",
+    "ms": 22,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot&routeIds=1a132c27-91a0-4eb6-99bf-37f1125736c7",
+    "ms": 16,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot&memberIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b",
+    "ms": 19,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot&supervisorIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5",
+    "ms": 18,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot&areaManagerIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab",
+    "ms": 16,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product&warehouseIds=bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-8750-4593-9198-0b140",
+    "ms": 11,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product&vehicleIds=5d4b970f-5aa4-45d7-a555-2a6b89db467e,f522ec79-e5dd-4ccf-8c95-ca38580",
+    "ms": 10,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product&vehicleTypeIds=7737080f-009e-4eb1-abfd-9f46f7278531,ef0a460f-b0ed-422b-997e-c28",
+    "ms": 20,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product&productIds=82f625b7-98a5-47f8-b494-782fd4532e1d,5ad50975-2648-40ef-a871-29bb8df",
+    "ms": 25,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product&segmentIds=8c2c9461-c11e-429b-a3be-b688d72d5555,12dcb2c7-2bed-4f37-9764-28589ed",
+    "ms": 22,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product&clientIds=aa811949-f7d2-4ed6-a665-401b6825a8a5,99b6e6bc-5617-4185-b308-21a10d4e",
+    "ms": 22,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product&routeIds=1a132c27-91a0-4eb6-99bf-37f1125736c7",
+    "ms": 24,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product&memberIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b8",
+    "ms": 23,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product&supervisorIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31a",
+    "ms": 19,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product&areaManagerIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31",
+    "ms": 27,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&warehouseIds=bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-8750-4593-9198-0b14054defcb,",
+    "ms": 54,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&vehicleIds=5d4b970f-5aa4-45d7-a555-2a6b89db467e,f522ec79-e5dd-4ccf-8c95-ca3858019045,ae",
+    "ms": 30,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&vehicleTypeIds=7737080f-009e-4eb1-abfd-9f46f7278531,ef0a460f-b0ed-422b-997e-c28831a7299",
+    "ms": 7,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&productIds=82f625b7-98a5-47f8-b494-782fd4532e1d,5ad50975-2648-40ef-a871-29bb8df2360f,28",
+    "ms": 10,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&segmentIds=8c2c9461-c11e-429b-a3be-b688d72d5555,12dcb2c7-2bed-4f37-9764-28589ed70d3e,b1",
+    "ms": 44,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&clientIds=aa811949-f7d2-4ed6-a665-401b6825a8a5,99b6e6bc-5617-4185-b308-21a10d4eca9f",
+    "ms": 38,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&routeIds=1a132c27-91a0-4eb6-99bf-37f1125736c7",
+    "ms": 8,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&memberIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 15,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&supervisorIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 75,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&areaManagerIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4",
+    "ms": 22,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&warehouseIds=bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-8750-4593-9198-0b14054defcb,24d0a6ec-e441-46",
+    "ms": 152,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&vehicleIds=5d4b970f-5aa4-45d7-a555-2a6b89db467e,f522ec79-e5dd-4ccf-8c95-ca3858019045,ae0bdb26-9203-4db6",
+    "ms": 194,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&vehicleTypeIds=7737080f-009e-4eb1-abfd-9f46f7278531,ef0a460f-b0ed-422b-997e-c28831a7299f,b293a242-ed7e-",
+    "ms": 297,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&productIds=82f625b7-98a5-47f8-b494-782fd4532e1d,5ad50975-2648-40ef-a871-29bb8df2360f,284059cc-e76f-449c",
+    "ms": 25,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&segmentIds=8c2c9461-c11e-429b-a3be-b688d72d5555,12dcb2c7-2bed-4f37-9764-28589ed70d3e,b1bc28ea-ccbb-4322",
+    "ms": 65,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&clientIds=aa811949-f7d2-4ed6-a665-401b6825a8a5,99b6e6bc-5617-4185-b308-21a10d4eca9f",
+    "ms": 48,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&routeIds=1a132c27-91a0-4eb6-99bf-37f1125736c7",
+    "ms": 52,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&memberIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 42,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&supervisorIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 12,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&areaManagerIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 15,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30&warehouseIds=bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-8750-4593-9198-0b14054defcb,24d0a6ec-e44",
+    "ms": 47,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30&vehicleIds=5d4b970f-5aa4-45d7-a555-2a6b89db467e,f522ec79-e5dd-4ccf-8c95-ca3858019045,ae0bdb26-9203-",
+    "ms": 28,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30&vehicleTypeIds=7737080f-009e-4eb1-abfd-9f46f7278531,ef0a460f-b0ed-422b-997e-c28831a7299f,b293a242-e",
+    "ms": 9,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30&productIds=82f625b7-98a5-47f8-b494-782fd4532e1d,5ad50975-2648-40ef-a871-29bb8df2360f,284059cc-e76f-",
+    "ms": 31,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30&segmentIds=8c2c9461-c11e-429b-a3be-b688d72d5555,12dcb2c7-2bed-4f37-9764-28589ed70d3e,b1bc28ea-ccbb-",
+    "ms": 51,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30&clientIds=aa811949-f7d2-4ed6-a665-401b6825a8a5,99b6e6bc-5617-4185-b308-21a10d4eca9f",
+    "ms": 19,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30&routeIds=1a132c27-91a0-4eb6-99bf-37f1125736c7",
+    "ms": 11,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30&memberIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 33,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30&supervisorIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 28,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30&areaManagerIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 19,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&warehouseIds=bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-8750-4593-9198-0b14054defcb,24d0a6ec-e",
+    "ms": 8,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&vehicleIds=5d4b970f-5aa4-45d7-a555-2a6b89db467e,f522ec79-e5dd-4ccf-8c95-ca3858019045,ae0bdb26-920",
+    "ms": 7,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&vehicleTypeIds=7737080f-009e-4eb1-abfd-9f46f7278531,ef0a460f-b0ed-422b-997e-c28831a7299f,b293a242",
+    "ms": 7,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&productIds=82f625b7-98a5-47f8-b494-782fd4532e1d,5ad50975-2648-40ef-a871-29bb8df2360f,284059cc-e76",
+    "ms": 73,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&segmentIds=8c2c9461-c11e-429b-a3be-b688d72d5555,12dcb2c7-2bed-4f37-9764-28589ed70d3e,b1bc28ea-ccb",
+    "ms": 14,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&clientIds=aa811949-f7d2-4ed6-a665-401b6825a8a5,99b6e6bc-5617-4185-b308-21a10d4eca9f",
+    "ms": 6,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&routeIds=1a132c27-91a0-4eb6-99bf-37f1125736c7",
+    "ms": 12,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&memberIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 49,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&supervisorIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 28,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&areaManagerIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 68,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30&warehouseIds=bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-8750-4593-9198-0b14054def",
+    "ms": 68,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30&vehicleIds=5d4b970f-5aa4-45d7-a555-2a6b89db467e,f522ec79-e5dd-4ccf-8c95-ca3858019045",
+    "ms": 51,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30&vehicleTypeIds=7737080f-009e-4eb1-abfd-9f46f7278531,ef0a460f-b0ed-422b-997e-c28831a7",
+    "ms": 21,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30&productIds=82f625b7-98a5-47f8-b494-782fd4532e1d,5ad50975-2648-40ef-a871-29bb8df2360f",
+    "ms": 26,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30&segmentIds=8c2c9461-c11e-429b-a3be-b688d72d5555,12dcb2c7-2bed-4f37-9764-28589ed70d3e",
+    "ms": 62,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30&clientIds=aa811949-f7d2-4ed6-a665-401b6825a8a5,99b6e6bc-5617-4185-b308-21a10d4eca9f",
+    "ms": 41,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30&routeIds=1a132c27-91a0-4eb6-99bf-37f1125736c7",
+    "ms": 42,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30&memberIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 22,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30&supervisorIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b82",
+    "ms": 29,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30&areaManagerIds=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b,deca99cd-611f-46e0-8c73-e31ab5b8",
+    "ms": 98,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&warehouseIds=533dd33f-bf16-4efc-aff4-beb17624260d",
+    "ms": 121,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&warehouseIds=533dd33f-bf16-4efc-aff4-beb17624260d,bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-8750-",
+    "ms": 61,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&warehouseIds=533dd33f-bf16-4efc-aff4-beb17624260d",
+    "ms": 95,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&warehouseIds=533dd33f-bf16-4efc-aff4-beb17624260d,bdf83839-1156-4ad2-a25d-56b177e99cc0,a09f7f2a-875",
+    "ms": 203,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleIds=096121e7-cff5-46a8-a61f-d9c63f0301f7",
+    "ms": 68,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleIds=096121e7-cff5-46a8-a61f-d9c63f0301f7,5d4b970f-5aa4-45d7-a555-2a6b89db467e,f522ec79-e5dd-4c",
+    "ms": 33,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&vehicleIds=096121e7-cff5-46a8-a61f-d9c63f0301f7",
+    "ms": 99,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&vehicleIds=096121e7-cff5-46a8-a61f-d9c63f0301f7,5d4b970f-5aa4-45d7-a555-2a6b89db467e,f522ec79-e5dd-",
+    "ms": 88,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleTypeIds=4db72e05-c8e5-4cfc-8e37-412963fbdc90",
+    "ms": 21,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleTypeIds=4db72e05-c8e5-4cfc-8e37-412963fbdc90,7737080f-009e-4eb1-abfd-9f46f7278531,ef0a460f-b0e",
+    "ms": 46,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&vehicleTypeIds=4db72e05-c8e5-4cfc-8e37-412963fbdc90",
+    "ms": 56,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&vehicleTypeIds=4db72e05-c8e5-4cfc-8e37-412963fbdc90,7737080f-009e-4eb1-abfd-9f46f7278531,ef0a460f-b",
+    "ms": 89,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&brandIds=4a6c3a1a-8aee-4a95-89a7-4ac89734569a",
+    "ms": 25,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&brandIds=4a6c3a1a-8aee-4a95-89a7-4ac89734569a,",
+    "ms": 26,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&brandIds=4a6c3a1a-8aee-4a95-89a7-4ac89734569a",
+    "ms": 44,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&brandIds=4a6c3a1a-8aee-4a95-89a7-4ac89734569a,",
+    "ms": 44,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&categoryIds=a32f7514-e29f-4ed6-8a0d-179c3247a046",
+    "ms": 126,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&categoryIds=a32f7514-e29f-4ed6-8a0d-179c3247a046,",
+    "ms": 66,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&categoryIds=a32f7514-e29f-4ed6-8a0d-179c3247a046",
+    "ms": 162,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&categoryIds=a32f7514-e29f-4ed6-8a0d-179c3247a046,",
+    "ms": 94,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&productIds=e2e9e3cc-4227-47f2-8020-4c701ee07e90",
+    "ms": 33,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&productIds=e2e9e3cc-4227-47f2-8020-4c701ee07e90,82f625b7-98a5-47f8-b494-782fd4532e1d,5ad50975-2648-40",
+    "ms": 140,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&productIds=e2e9e3cc-4227-47f2-8020-4c701ee07e90",
+    "ms": 110,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&productIds=e2e9e3cc-4227-47f2-8020-4c701ee07e90,82f625b7-98a5-47f8-b494-782fd4532e1d,5ad50975-2648-",
+    "ms": 153,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&segmentIds=a0e454b6-e74b-4b55-93ea-bf7901dab884",
+    "ms": 95,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&segmentIds=a0e454b6-e74b-4b55-93ea-bf7901dab884,8c2c9461-c11e-429b-a3be-b688d72d5555,12dcb2c7-2bed-4f",
+    "ms": 28,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&segmentIds=a0e454b6-e74b-4b55-93ea-bf7901dab884",
+    "ms": 91,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&segmentIds=a0e454b6-e74b-4b55-93ea-bf7901dab884,8c2c9461-c11e-429b-a3be-b688d72d5555,12dcb2c7-2bed-",
+    "ms": 52,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&clientIds=51f808f4-1f28-4857-ad4c-fc36b7e2771b",
+    "ms": 23,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&clientIds=51f808f4-1f28-4857-ad4c-fc36b7e2771b,aa811949-f7d2-4ed6-a665-401b6825a8a5,99b6e6bc-5617-418",
+    "ms": 31,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientIds=51f808f4-1f28-4857-ad4c-fc36b7e2771b",
+    "ms": 46,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientIds=51f808f4-1f28-4857-ad4c-fc36b7e2771b,aa811949-f7d2-4ed6-a665-401b6825a8a5,99b6e6bc-5617-4",
+    "ms": 69,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=5d4b970f-5aa4-45d7-a555-2a6b89db467e&date=2026-11-10",
+    "ms": 8,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/5d4b970f-5aa4-45d7-a555-2a6b89db467e/months",
+    "ms": 22,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/5d4b970f-5aa4-45d7-a555-2a6b89db467e/months?to=2026-11-01",
+    "ms": 24,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=f522ec79-e5dd-4ccf-8c95-ca3858019045&date=2026-11-10",
+    "ms": 20,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/f522ec79-e5dd-4ccf-8c95-ca3858019045/months",
+    "ms": 18,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/f522ec79-e5dd-4ccf-8c95-ca3858019045/months?to=2026-11-01",
+    "ms": 8,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=ae0bdb26-9203-4db6-b3cb-69c87125c41d&date=2026-11-10",
+    "ms": 15,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/ae0bdb26-9203-4db6-b3cb-69c87125c41d/months",
+    "ms": 12,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/ae0bdb26-9203-4db6-b3cb-69c87125c41d/months?to=2026-11-01",
+    "ms": 9,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=18efa1bb-f5f6-46ed-8eab-59e70bbdff7c&date=2026-11-10",
+    "ms": 16,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/18efa1bb-f5f6-46ed-8eab-59e70bbdff7c/months",
+    "ms": 13,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/18efa1bb-f5f6-46ed-8eab-59e70bbdff7c/months?to=2026-11-01",
+    "ms": 13,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=1ebf7691-3915-4b96-a9af-046768c1ff46&date=2026-11-10",
+    "ms": 9,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/1ebf7691-3915-4b96-a9af-046768c1ff46/months",
+    "ms": 11,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/1ebf7691-3915-4b96-a9af-046768c1ff46/months?to=2026-11-01",
+    "ms": 29,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=b7c6e61b-36b7-4020-a8ac-e05c1a6c34db&date=2026-11-10",
+    "ms": 57,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/b7c6e61b-36b7-4020-a8ac-e05c1a6c34db/months",
+    "ms": 8,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/b7c6e61b-36b7-4020-a8ac-e05c1a6c34db/months?to=2026-11-01",
+    "ms": 7,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/vehicle-targets?period=2026-11-01",
+    "ms": 11,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/client-segments?archived=true",
+    "ms": 12,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/kpi/caTtc?period=2026-11&scope=member&id=deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 22,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/kpi/caTtc?period=2026-11&scope=team&id=deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 5,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/kpi/nbBl?period=2026-11&scope=area&id=2a72cb4b-07b4-4f46-9a6c-ea6031f8971b",
+    "ms": 7,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/objectives?period=2026-11&scope=member&id=deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 7,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/objectives?period=2026-11&scope=team&id=deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 7,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/members/deca99cd-611f-46e0-8c73-e31ab5b82b4a?period=2026-11",
+    "ms": 10,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/members/2a72cb4b-07b4-4f46-9a6c-ea6031f8971b?period=2026-11",
+    "ms": 9,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/home?period=2026-11",
+    "ms": 7,
+    "status": 403,
+    "who": "owner"
+  },
+  {
+    "path": "/targets?period=2026-11&teamOf=deca99cd-611f-46e0-8c73-e31ab5b82b4a",
+    "ms": 15,
+    "status": 404,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 3,
+    "status": 401,
+    "who": "anon"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 6,
+    "status": 401,
+    "who": "anon"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+    "ms": 3,
+    "status": 401,
+    "who": "anon"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+    "ms": 4,
+    "status": 401,
+    "who": "anon"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product",
+    "ms": 3,
+    "status": 401,
+    "who": "anon"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc",
+    "ms": 2,
+    "status": 401,
+    "who": "anon"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30",
+    "ms": 2,
+    "status": 401,
+    "who": "anon"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30",
+    "ms": 1,
+    "status": 401,
+    "who": "anon"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30",
+    "ms": 1,
+    "status": 401,
+    "who": "anon"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30",
+    "ms": 1,
+    "status": 401,
+    "who": "anon"
+  },
+  {
+    "path": "/vehicle-targets?period=2026-11-01",
+    "ms": 1,
+    "status": 401,
+    "who": "anon"
+  },
+  {
+    "path": "/client-segments",
+    "ms": 4,
+    "status": 401,
+    "who": "anon"
+  },
+  {
+    "path": "/stats/kpi/caTtc?period=2026-11",
+    "ms": 4,
+    "status": 401,
+    "who": "anon"
+  },
+  {
+    "path": "/stats/objectives?period=2026-11",
+    "ms": 7,
+    "status": 401,
+    "who": "anon"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 81,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+    "ms": 38,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/auth/me",
+    "ms": 7,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 50,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 13,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+    "ms": 27,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+    "ms": 34,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=83e10bca-0374-402d-8ba8-76962971601b&limit=100",
+    "ms": 10,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=ea178c39-d259-4243-9306-e6f9d466869e&limit=100",
+    "ms": 5,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=2d1d59e0-7ac7-4c9c-8682-70a0d0753dea&limit=100",
+    "ms": 5,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7&limit=100",
+    "ms": 5,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=de8e0eaa-af33-469a-bdfe-b5cf12b774b5&limit=100",
+    "ms": 7,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=af9280bf-efa7-4b54-8404-9efcd74ce0da&limit=100",
+    "ms": 7,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 15,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&limit=100",
+    "ms": 6,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/auth/me",
+    "ms": 19,
+    "status": 200,
+    "who": "managerViewBatna"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 92,
+    "status": 200,
+    "who": "managerViewBatna"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 125,
+    "status": 200,
+    "who": "managerViewBatna"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+    "ms": 83,
+    "status": 200,
+    "who": "managerViewBatna"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+    "ms": 104,
+    "status": 200,
+    "who": "managerViewBatna"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30",
+    "ms": 55,
+    "status": 200,
+    "who": "managerViewBatna"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30",
+    "ms": 24,
+    "status": 200,
+    "who": "managerViewBatna"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&splitBy=vehicle&vehicleIds=096121e7-cff5-46a8-a61f-d9c63f0301f7,de8e0eaa-af33-469a-bdfe",
+    "ms": 59,
+    "status": 200,
+    "who": "managerViewBatna"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=2026-11-10",
+    "ms": 60,
+    "status": 404,
+    "who": "managerViewBatna"
+  },
+  {
+    "path": "/stats/distribution/vehicles/096121e7-cff5-46a8-a61f-d9c63f0301f7/months",
+    "ms": 44,
+    "status": 404,
+    "who": "managerViewBatna"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=83e10bca-0374-402d-8ba8-76962971601b&limit=100",
+    "ms": 15,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=2d1d59e0-7ac7-4c9c-8682-70a0d0753dea&limit=100",
+    "ms": 12,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 197,
+    "status": 200,
+    "who": "managerViewBatna"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&limit=100",
+    "ms": 29,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/auth/me",
+    "ms": 12,
+    "status": 200,
+    "who": "managerOperateMsila"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 97,
+    "status": 200,
+    "who": "managerOperateMsila"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 36,
+    "status": 200,
+    "who": "managerOperateMsila"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+    "ms": 54,
+    "status": 200,
+    "who": "managerOperateMsila"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+    "ms": 19,
+    "status": 200,
+    "who": "managerOperateMsila"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30",
+    "ms": 36,
+    "status": 200,
+    "who": "managerOperateMsila"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30",
+    "ms": 16,
+    "status": 200,
+    "who": "managerOperateMsila"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&splitBy=vehicle&vehicleIds=096121e7-cff5-46a8-a61f-d9c63f0301f7,de8e0eaa-af33-469a-bdfe",
+    "ms": 8,
+    "status": 200,
+    "who": "managerOperateMsila"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=2d1d59e0-7ac7-4c9c-8682-70a0d0753dea&date=2026-11-10",
+    "ms": 5,
+    "status": 404,
+    "who": "managerOperateMsila"
+  },
+  {
+    "path": "/stats/distribution/vehicles/2d1d59e0-7ac7-4c9c-8682-70a0d0753dea/months",
+    "ms": 4,
+    "status": 404,
+    "who": "managerOperateMsila"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7&limit=100",
+    "ms": 17,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=de8e0eaa-af33-469a-bdfe-b5cf12b774b5&limit=100",
+    "ms": 15,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 25,
+    "status": 200,
+    "who": "managerOperateMsila"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&limit=100",
+    "ms": 6,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/auth/me",
+    "ms": 3,
+    "status": 200,
+    "who": "noFinance"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 65,
+    "status": 200,
+    "who": "noFinance"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 28,
+    "status": 200,
+    "who": "noFinance"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+    "ms": 73,
+    "status": 200,
+    "who": "noFinance"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+    "ms": 150,
+    "status": 200,
+    "who": "noFinance"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=83e10bca-0374-402d-8ba8-76962971601b&limit=100",
+    "ms": 34,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=ea178c39-d259-4243-9306-e6f9d466869e&limit=100",
+    "ms": 13,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=2d1d59e0-7ac7-4c9c-8682-70a0d0753dea&limit=100",
+    "ms": 20,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7&limit=100",
+    "ms": 57,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=de8e0eaa-af33-469a-bdfe-b5cf12b774b5&limit=100",
+    "ms": 53,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=af9280bf-efa7-4b54-8404-9efcd74ce0da&limit=100",
+    "ms": 18,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 72,
+    "status": 200,
+    "who": "noFinance"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&limit=100",
+    "ms": 23,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/auth/me",
+    "ms": 17,
+    "status": 200,
+    "who": "supervisor"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 64,
+    "status": 200,
+    "who": "supervisor"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 62,
+    "status": 200,
+    "who": "supervisor"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+    "ms": 61,
+    "status": 200,
+    "who": "supervisor"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+    "ms": 54,
+    "status": 200,
+    "who": "supervisor"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30",
+    "ms": 24,
+    "status": 200,
+    "who": "supervisor"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30",
+    "ms": 25,
+    "status": 200,
+    "who": "supervisor"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&splitBy=vehicle&vehicleIds=096121e7-cff5-46a8-a61f-d9c63f0301f7,de8e0eaa-af33-469a-bdfe",
+    "ms": 41,
+    "status": 200,
+    "who": "supervisor"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=2d1d59e0-7ac7-4c9c-8682-70a0d0753dea&date=2026-11-10",
+    "ms": 8,
+    "status": 404,
+    "who": "supervisor"
+  },
+  {
+    "path": "/stats/distribution/vehicles/2d1d59e0-7ac7-4c9c-8682-70a0d0753dea/months",
+    "ms": 7,
+    "status": 404,
+    "who": "supervisor"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7&limit=100",
+    "ms": 29,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=de8e0eaa-af33-469a-bdfe-b5cf12b774b5&limit=100",
+    "ms": 22,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 37,
+    "status": 200,
+    "who": "supervisor"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&limit=100",
+    "ms": 16,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/auth/me",
+    "ms": 9,
+    "status": 200,
+    "who": "storekeeper"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 43,
+    "status": 200,
+    "who": "storekeeper"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 25,
+    "status": 200,
+    "who": "storekeeper"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+    "ms": 81,
+    "status": 200,
+    "who": "storekeeper"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+    "ms": 93,
+    "status": 200,
+    "who": "storekeeper"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30",
+    "ms": 75,
+    "status": 200,
+    "who": "storekeeper"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30",
+    "ms": 79,
+    "status": 200,
+    "who": "storekeeper"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&splitBy=vehicle&vehicleIds=096121e7-cff5-46a8-a61f-d9c63f0301f7,de8e0eaa-af33-469a-bdfe",
+    "ms": 24,
+    "status": 200,
+    "who": "storekeeper"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=2026-11-10",
+    "ms": 95,
+    "status": 404,
+    "who": "storekeeper"
+  },
+  {
+    "path": "/stats/distribution/vehicles/096121e7-cff5-46a8-a61f-d9c63f0301f7/months",
+    "ms": 39,
+    "status": 404,
+    "who": "storekeeper"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=ea178c39-d259-4243-9306-e6f9d466869e&limit=100",
+    "ms": 47,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=af9280bf-efa7-4b54-8404-9efcd74ce0da&limit=100",
+    "ms": 13,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 64,
+    "status": 200,
+    "who": "storekeeper"
+  },
+  {
+    "path": "/sales?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&limit=100",
+    "ms": 21,
+    "status": 200,
+    "who": "user"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 89,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 46,
+    "status": 200,
+    "who": "noFinance"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 92,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 58,
+    "status": 200,
+    "who": "noFinance"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product",
+    "ms": 11,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product",
+    "ms": 29,
+    "status": 200,
+    "who": "noFinance"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=brand",
+    "ms": 36,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=brand",
+    "ms": 23,
+    "status": 200,
+    "who": "noFinance"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=loadValueCost",
+    "ms": 10,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=loadValueCost",
+    "ms": 13,
+    "status": 200,
+    "who": "noFinance"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=83e10bca-0374-402d-8ba8-76962971601b&date=2026-11-02",
+    "ms": 87,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=83e10bca-0374-402d-8ba8-76962971601b&date=2026-11-02",
+    "ms": 40,
+    "status": 200,
+    "who": "noFinance"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=2026-11-10",
+    "ms": 71,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=2026-11-10",
+    "ms": 62,
+    "status": 200,
+    "who": "noFinance"
+  },
+  {
+    "path": "/stats/distribution/vehicles/096121e7-cff5-46a8-a61f-d9c63f0301f7/months",
+    "ms": 15,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/096121e7-cff5-46a8-a61f-d9c63f0301f7/months",
+    "ms": 10,
+    "status": 200,
+    "who": "noFinance"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 5,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 9,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+    "ms": 12,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+    "ms": 23,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product",
+    "ms": 21,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc",
+    "ms": 12,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30",
+    "ms": 7,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30",
+    "ms": 15,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30",
+    "ms": 13,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/stats/distribution/my-vehicle",
+    "ms": 52,
+    "status": 200,
+    "who": "seller1"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=de8e0eaa-af33-469a-bdfe-b5cf12b774b5&date=2026-11-10",
+    "ms": 13,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/stats/distribution/vehicles/de8e0eaa-af33-469a-bdfe-b5cf12b774b5/months",
+    "ms": 5,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30",
+    "ms": 3,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/vehicle-targets?period=2026-11-01",
+    "ms": 15,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 20,
+    "status": 403,
+    "who": "seller2"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 34,
+    "status": 403,
+    "who": "seller2"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+    "ms": 19,
+    "status": 403,
+    "who": "seller2"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+    "ms": 10,
+    "status": 403,
+    "who": "seller2"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product",
+    "ms": 6,
+    "status": 403,
+    "who": "seller2"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc",
+    "ms": 15,
+    "status": 403,
+    "who": "seller2"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30",
+    "ms": 11,
+    "status": 403,
+    "who": "seller2"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30",
+    "ms": 7,
+    "status": 403,
+    "who": "seller2"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30",
+    "ms": 10,
+    "status": 403,
+    "who": "seller2"
+  },
+  {
+    "path": "/stats/distribution/my-vehicle",
+    "ms": 57,
+    "status": 200,
+    "who": "seller2"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=2026-11-10",
+    "ms": 16,
+    "status": 403,
+    "who": "seller2"
+  },
+  {
+    "path": "/stats/distribution/vehicles/096121e7-cff5-46a8-a61f-d9c63f0301f7/months",
+    "ms": 21,
+    "status": 403,
+    "who": "seller2"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30",
+    "ms": 10,
+    "status": 403,
+    "who": "seller2"
+  },
+  {
+    "path": "/vehicle-targets?period=2026-11-01",
+    "ms": 11,
+    "status": 403,
+    "who": "seller2"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 7,
+    "status": 403,
+    "who": "seller3"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 7,
+    "status": 403,
+    "who": "seller3"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+    "ms": 17,
+    "status": 403,
+    "who": "seller3"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+    "ms": 17,
+    "status": 403,
+    "who": "seller3"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product",
+    "ms": 11,
+    "status": 403,
+    "who": "seller3"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc",
+    "ms": 8,
+    "status": 403,
+    "who": "seller3"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30",
+    "ms": 15,
+    "status": 403,
+    "who": "seller3"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30",
+    "ms": 11,
+    "status": 403,
+    "who": "seller3"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30",
+    "ms": 7,
+    "status": 403,
+    "who": "seller3"
+  },
+  {
+    "path": "/stats/distribution/my-vehicle",
+    "ms": 100,
+    "status": 200,
+    "who": "seller3"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=2026-11-10",
+    "ms": 15,
+    "status": 403,
+    "who": "seller3"
+  },
+  {
+    "path": "/stats/distribution/vehicles/096121e7-cff5-46a8-a61f-d9c63f0301f7/months",
+    "ms": 7,
+    "status": 403,
+    "who": "seller3"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30",
+    "ms": 6,
+    "status": 403,
+    "who": "seller3"
+  },
+  {
+    "path": "/vehicle-targets?period=2026-11-01",
+    "ms": 5,
+    "status": 403,
+    "who": "seller3"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 14,
+    "status": 403,
+    "who": "livreur1"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 11,
+    "status": 403,
+    "who": "livreur1"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+    "ms": 9,
+    "status": 403,
+    "who": "livreur1"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+    "ms": 15,
+    "status": 403,
+    "who": "livreur1"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product",
+    "ms": 19,
+    "status": 403,
+    "who": "livreur1"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc",
+    "ms": 10,
+    "status": 403,
+    "who": "livreur1"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30",
+    "ms": 11,
+    "status": 403,
+    "who": "livreur1"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30",
+    "ms": 6,
+    "status": 403,
+    "who": "livreur1"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30",
+    "ms": 11,
+    "status": 403,
+    "who": "livreur1"
+  },
+  {
+    "path": "/stats/distribution/my-vehicle",
+    "ms": 18,
+    "status": 200,
+    "who": "livreur1"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=2026-11-10",
+    "ms": 7,
+    "status": 403,
+    "who": "livreur1"
+  },
+  {
+    "path": "/stats/distribution/vehicles/096121e7-cff5-46a8-a61f-d9c63f0301f7/months",
+    "ms": 8,
+    "status": 403,
+    "who": "livreur1"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30",
+    "ms": 11,
+    "status": 403,
+    "who": "livreur1"
+  },
+  {
+    "path": "/vehicle-targets?period=2026-11-01",
+    "ms": 6,
+    "status": 403,
+    "who": "livreur1"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 7,
+    "status": 403,
+    "who": "livreur2"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 7,
+    "status": 403,
+    "who": "livreur2"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+    "ms": 5,
+    "status": 403,
+    "who": "livreur2"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+    "ms": 6,
+    "status": 403,
+    "who": "livreur2"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product",
+    "ms": 4,
+    "status": 403,
+    "who": "livreur2"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc",
+    "ms": 3,
+    "status": 403,
+    "who": "livreur2"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30",
+    "ms": 2,
+    "status": 403,
+    "who": "livreur2"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30",
+    "ms": 2,
+    "status": 403,
+    "who": "livreur2"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30",
+    "ms": 2,
+    "status": 403,
+    "who": "livreur2"
+  },
+  {
+    "path": "/stats/distribution/my-vehicle",
+    "ms": 30,
+    "status": 200,
+    "who": "livreur2"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=2026-11-10",
+    "ms": 7,
+    "status": 403,
+    "who": "livreur2"
+  },
+  {
+    "path": "/stats/distribution/vehicles/096121e7-cff5-46a8-a61f-d9c63f0301f7/months",
+    "ms": 5,
+    "status": 403,
+    "who": "livreur2"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&to=2026-11-30",
+    "ms": 4,
+    "status": 403,
+    "who": "livreur2"
+  },
+  {
+    "path": "/vehicle-targets?period=2026-11-01",
+    "ms": 3,
+    "status": 403,
+    "who": "livreur2"
+  },
+  {
+    "path": "/auth/me",
+    "ms": 19,
+    "status": 200,
+    "who": "seller1"
+  },
+  {
+    "path": "/auth/me",
+    "ms": 9,
+    "status": 200,
+    "who": "seller2"
+  },
+  {
+    "path": "/auth/me",
+    "ms": 4,
+    "status": 200,
+    "who": "seller3"
+  },
+  {
+    "path": "/auth/me",
+    "ms": 3,
+    "status": 200,
+    "who": "livreur1"
+  },
+  {
+    "path": "/auth/me",
+    "ms": 5,
+    "status": 200,
+    "who": "livreur2"
+  },
+  {
+    "path": "/stats/members/5f52fe22-c059-413f-ac43-5a30612fb9c1?period=2026-11",
+    "ms": 3,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/stats/kpi/caTtc?period=2026-11&scope=member&id=5f52fe22-c059-413f-ac43-5a30612fb9c1",
+    "ms": 2,
+    "status": 403,
+    "who": "seller1"
+  },
+  {
+    "path": "/auth/me",
+    "ms": 11,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/auth/me",
+    "ms": 4,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/auth/me",
+    "ms": 9,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&productIds=e2e9e3cc-4227-47f2-8020-4c701ee07e90",
+    "ms": 8,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30&brandIds=4a6c3a1a-8aee-4a95-89a7-4ac89734569a",
+    "ms": 8,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=bcCount&splitBy=product",
+    "ms": 9,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=visitsDone&splitBy=brand",
+    "ms": 13,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-02-31&to=2026-03-01",
+    "ms": 42,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-02-31&to=2026-03-01",
+    "ms": 20,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-02-31&to=2026-03-01&dimension=client",
+    "ms": 67,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-02-31&to=2026-03-01&dimension=depot",
+    "ms": 19,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-02-31&to=2026-03-01&dimension=product",
+    "ms": 12,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-02-31&to=2026-03-01&measure=caTtc",
+    "ms": 5,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-02-31&to=2026-03-01",
+    "ms": 13,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-02-31&to=2026-03-01",
+    "ms": 18,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-02-31&to=2026-03-01",
+    "ms": 16,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-02-31&to=2026-03-01",
+    "ms": 36,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-13-01&to=2026-13-02",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-13-01&to=2026-13-02",
+    "ms": 4,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-13-01&to=2026-13-02&dimension=client",
+    "ms": 4,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-13-01&to=2026-13-02&dimension=depot",
+    "ms": 4,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-13-01&to=2026-13-02&dimension=product",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-13-01&to=2026-13-02&measure=caTtc",
+    "ms": 21,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-13-01&to=2026-13-02",
+    "ms": 7,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-13-01&to=2026-13-02",
+    "ms": 8,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-13-01&to=2026-13-02",
+    "ms": 12,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-13-01&to=2026-13-02",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-00&to=2026-11-05",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-00&to=2026-11-05",
+    "ms": 4,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-00&to=2026-11-05&dimension=client",
+    "ms": 3,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-00&to=2026-11-05&dimension=depot",
+    "ms": 3,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-00&to=2026-11-05&dimension=product",
+    "ms": 3,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-00&to=2026-11-05&measure=caTtc",
+    "ms": 2,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-00&to=2026-11-05",
+    "ms": 3,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-00&to=2026-11-05",
+    "ms": 2,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-00&to=2026-11-05",
+    "ms": 3,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-00&to=2026-11-05",
+    "ms": 7,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=-2026-01-01&to=2026-01-02",
+    "ms": 3,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=-2026-01-01&to=2026-01-02",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=-2026-01-01&to=2026-01-02&dimension=client",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=-2026-01-01&to=2026-01-02&dimension=depot",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=-2026-01-01&to=2026-01-02&dimension=product",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=-2026-01-01&to=2026-01-02&measure=caTtc",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=-2026-01-01&to=2026-01-02",
+    "ms": 4,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=-2026-01-01&to=2026-01-02",
+    "ms": 11,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=-2026-01-01&to=2026-01-02",
+    "ms": 4,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=-2026-01-01&to=2026-01-02",
+    "ms": 8,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=99999-01-01&to=99999-01-02",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=99999-01-01&to=99999-01-02",
+    "ms": 4,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=99999-01-01&to=99999-01-02&dimension=client",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=99999-01-01&to=99999-01-02&dimension=depot",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=99999-01-01&to=99999-01-02&dimension=product",
+    "ms": 3,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=99999-01-01&to=99999-01-02&measure=caTtc",
+    "ms": 2,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=99999-01-01&to=99999-01-02",
+    "ms": 3,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=99999-01-01&to=99999-01-02",
+    "ms": 3,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=99999-01-01&to=99999-01-02",
+    "ms": 2,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=99999-01-01&to=99999-01-02",
+    "ms": 2,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=0000-01-01&to=0000-01-02",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=0000-01-01&to=0000-01-02",
+    "ms": 7,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=0000-01-01&to=0000-01-02&dimension=client",
+    "ms": 11,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=0000-01-01&to=0000-01-02&dimension=depot",
+    "ms": 22,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=0000-01-01&to=0000-01-02&dimension=product",
+    "ms": 14,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=0000-01-01&to=0000-01-02&measure=caTtc",
+    "ms": 10,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=0000-01-01&to=0000-01-02",
+    "ms": 9,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=0000-01-01&to=0000-01-02",
+    "ms": 7,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=0000-01-01&to=0000-01-02",
+    "ms": 4,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=0000-01-01&to=0000-01-02",
+    "ms": 4,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=yesterday&to=today",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=yesterday&to=today",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=yesterday&to=today&dimension=client",
+    "ms": 1,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=yesterday&to=today&dimension=depot",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=yesterday&to=today&dimension=product",
+    "ms": 2,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=yesterday&to=today&measure=caTtc",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=yesterday&to=today",
+    "ms": 11,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=yesterday&to=today",
+    "ms": 10,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=yesterday&to=today",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=yesterday&to=today",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01'%20OR%20'1'%3D'1&to=2026-11-30",
+    "ms": 4,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01'%20OR%20'1'%3D'1&to=2026-11-30",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01'%20OR%20'1'%3D'1&to=2026-11-30&dimension=client",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01'%20OR%20'1'%3D'1&to=2026-11-30&dimension=depot",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01'%20OR%20'1'%3D'1&to=2026-11-30&dimension=product",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01'%20OR%20'1'%3D'1&to=2026-11-30&measure=caTtc",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01'%20OR%20'1'%3D'1&to=2026-11-30",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01'%20OR%20'1'%3D'1&to=2026-11-30",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01'%20OR%20'1'%3D'1&to=2026-11-30",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01'%20OR%20'1'%3D'1&to=2026-11-30",
+    "ms": 7,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-30&to=2026-11-01",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-30&to=2026-11-01",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-30&to=2026-11-01&dimension=client",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-30&to=2026-11-01&dimension=depot",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-30&to=2026-11-01&dimension=product",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-30&to=2026-11-01&measure=caTtc",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-30&to=2026-11-01",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-30&to=2026-11-01",
+    "ms": 8,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-30&to=2026-11-01",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-30&to=2026-11-01",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2025-01-01&to=2026-11-30",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2025-01-01&to=2026-11-30",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2025-01-01&to=2026-11-30&dimension=client",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2025-01-01&to=2026-11-30&dimension=depot",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2025-01-01&to=2026-11-30&dimension=product",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2025-01-01&to=2026-11-30&measure=caTtc",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2025-01-01&to=2026-11-30",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2025-01-01&to=2026-11-30",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2025-01-01&to=2026-11-30",
+    "ms": 12,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2025-01-01&to=2026-11-30",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=&to=",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=&to=",
+    "ms": 4,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=&to=&dimension=client",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=&to=&dimension=depot",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=&to=&dimension=product",
+    "ms": 3,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=&to=&measure=caTtc",
+    "ms": 4,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=&to=",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=&to=",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=&to=",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=&to=",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01T00%3A00%3A00Z&to=2026-11-30T23%3A59%3A59Z",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01T00%3A00%3A00Z&to=2026-11-30T23%3A59%3A59Z",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01T00%3A00%3A00Z&to=2026-11-30T23%3A59%3A59Z&dimension=client",
+    "ms": 4,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01T00%3A00%3A00Z&to=2026-11-30T23%3A59%3A59Z&dimension=depot",
+    "ms": 5,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01T00%3A00%3A00Z&to=2026-11-30T23%3A59%3A59Z&dimension=product",
+    "ms": 11,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01T00%3A00%3A00Z&to=2026-11-30T23%3A59%3A59Z&measure=caTtc",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01T00%3A00%3A00Z&to=2026-11-30T23%3A59%3A59Z",
+    "ms": 13,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01T00%3A00%3A00Z&to=2026-11-30T23%3A59%3A59Z",
+    "ms": 7,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01T00%3A00%3A00Z&to=2026-11-30T23%3A59%3A59Z",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01T00%3A00%3A00Z&to=2026-11-30T23%3A59%3A59Z",
+    "ms": 6,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&from=2026-10-01&to=2026-11-30",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&from=2026-10-01&to=2026-11-30",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&from=2026-10-01&to=2026-11-30&dimension=client",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&from=2026-10-01&to=2026-11-30&dimension=depot",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&from=2026-10-01&to=2026-11-30&dimension=product",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&from=2026-10-01&to=2026-11-30&measure=caTtc",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&from=2026-10-01&to=2026-11-30",
+    "ms": 8,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&from=2026-10-01&to=2026-11-30",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&from=2026-10-01&to=2026-11-30",
+    "ms": 8,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=overview&from=2026-11-01&from=2026-10-01&to=2026-11-30",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=2026-02-31",
+    "ms": 20,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=2026-13-40",
+    "ms": 17,
+    "status": 500,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=abc",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=2026-11-01'%3B--",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/096121e7-cff5-46a8-a61f-d9c63f0301f7/months?to=2026-02-31",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/096121e7-cff5-46a8-a61f-d9c63f0301f7/months?to=2026-11-15",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/096121e7-cff5-46a8-a61f-d9c63f0301f7/months?to=x",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/096121e7-cff5-46a8-a61f-d9c63f0301f7/months?to=2026-11-01'%3B--",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/not-a-uuid/months",
+    "ms": 10,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&warehouseIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&warehouseIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-000",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&warehouseIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0",
+    "ms": 8,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-40",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&vehicleIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&vehicleIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-000",
+    "ms": 9,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleTypeIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-000",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&vehicleTypeIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&vehicleTypeIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&brandIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4000",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&brandIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-40",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&brandIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-",
+    "ms": 9,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&categoryIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&categoryIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&categoryIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-00",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&productIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-40",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&productIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&productIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-000",
+    "ms": 8,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&segmentIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-40",
+    "ms": 8,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&segmentIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&segmentIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-000",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&sectorIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-400",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&sectorIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4",
+    "ms": 12,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&sectorIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000",
+    "ms": 10,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&clientIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-400",
+    "ms": 17,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4",
+    "ms": 11,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&clientIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000",
+    "ms": 11,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&routeIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4000",
+    "ms": 12,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&routeIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-40",
+    "ms": 12,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&routeIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-",
+    "ms": 21,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&zoneIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4000-",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&zoneIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-400",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&zoneIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&memberIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-400",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&memberIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4",
+    "ms": 10,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&memberIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&supervisorIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&supervisorIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-00",
+    "ms": 8,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&supervisorIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&areaManagerIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-000",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&areaManagerIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0",
+    "ms": 9,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&areaManagerIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000",
+    "ms": 14,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&warehouseIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-",
+    "ms": 28,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&warehouseIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-000",
+    "ms": 1,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&warehouseIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0",
+    "ms": 4,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-40",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&vehicleIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-",
+    "ms": 3,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&vehicleIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-000",
+    "ms": 6,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleTypeIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-000",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&vehicleTypeIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&vehicleTypeIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&brandIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4000",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&brandIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-40",
+    "ms": 6,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&brandIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-",
+    "ms": 3,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&categoryIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&categoryIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&categoryIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-00",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&productIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-40",
+    "ms": 3,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&productIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-",
+    "ms": 4,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&productIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-000",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&segmentIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-40",
+    "ms": 3,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&segmentIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&segmentIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-000",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&sectorIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-400",
+    "ms": 1,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&sectorIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4",
+    "ms": 6,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&sectorIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000",
+    "ms": 5,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&clientIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-400",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4",
+    "ms": 1,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&clientIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000",
+    "ms": 1,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&routeIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4000",
+    "ms": 1,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&routeIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-40",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&routeIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&zoneIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4000-",
+    "ms": 3,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&zoneIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-400",
+    "ms": 1,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&zoneIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&memberIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-400",
+    "ms": 1,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&memberIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-4",
+    "ms": 1,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&memberIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000",
+    "ms": 1,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&supervisorIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&supervisorIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-00",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&supervisorIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-",
+    "ms": 1,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&areaManagerIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-000",
+    "ms": 1,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&areaManagerIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0",
+    "ms": 2,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30&areaManagerIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000",
+    "ms": 1,
+    "status": 431,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000-000000000001,00000000-0000-40",
+    "ms": 30,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleIds=096121e7-cff5-46a8-a61f-d9c63f0301f7,096121e7-cff5-46a8-a61f-d9c63f0301f7,096121e7-cff5-46",
+    "ms": 22,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleIds=096121e7-cff5-46a8-a61f-d9c63f0301f7",
+    "ms": 23,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleIds=096121e7-cff5-46a8-a61f-d9c63f0301f7&vehicleIds=096121e7-cff5-46a8-a61f-d9c63f0301f7",
+    "ms": 21,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleIds=not-a-uuid",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleIds='%20OR%201%3D1%20--",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleIds=%7B%22%24ne%22%3Anull%7D",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleWilayas=0",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleWilayas=70",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleWilayas=-1",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleWilayas=1.5",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&vehicleWilayas=abc",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&wilayaCodes=99",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&clientCommunes=0",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&clientCommunes=999999",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&clientCommunes=x",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&activities=NOPE",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&activities=CASH_VAN'%20OR%20'1'%3D'1",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&compare=sideways",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&groupBy=year",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&groupBy=day%3BDROP%20TABLE%20sales",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=nope",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=vehicle",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client%3BDROP%20TABLE%20sales%3B--",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client'%20OR%20'1'%3D'1",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=nope",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30",
+    "ms": 11,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc'%20OR%201%3D1--",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&splitBy=nope",
+    "ms": 10,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&splitBy=vehicle",
+    "ms": 10,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&splitBy=vehicle&vehicleIds=00000000-0000-4000-8000-000000000000,00000000-0000-4000-8000",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=nope&from=2026-11-01&to=2026-11-30",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30",
+    "ms": 10,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=by-dimension&from=2026-11-01&to=2026-11-30",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/export.xlsx?view=timeline&from=2026-11-01&to=2026-11-30",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/kpi/nope?period=2026-11",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/kpi/caTtc?period=2026-13",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/kpi/caTtc?period=2026-11'%3B--",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/objectives?period=2026-00",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/objectives?period=2026-11&scope=nope",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/objectives?period=2026-11&scope=member&id=not-a-uuid",
+    "ms": 6,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/members/not-a-uuid?period=2026-11",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/vehicle-targets?period=2026-11-15",
+    "ms": 7,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/vehicle-targets?period=2026-02-30",
+    "ms": 3,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/vehicle-targets?period=2026-11-01'%3B--",
+    "ms": 9,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/client-segments?archived=x'%20OR%201%3D1",
+    "ms": 7,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/targets?period=2026-11'%3B--",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientWilayas='%20OR%201%3D1%20--",
+    "ms": 28,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientDairas='%20OR%201%3D1%20--",
+    "ms": 32,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientWilayas='%3B%20DROP%20TABLE%20sales%3B%20--",
+    "ms": 35,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientDairas='%3B%20DROP%20TABLE%20sales%3B%20--",
+    "ms": 35,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientWilayas=%ED%A0%80",
+    "ms": 25,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientDairas=%ED%A0%80",
+    "ms": 23,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientWilayas=%00",
+    "ms": 20,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientDairas=%00",
+    "ms": 20,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientWilayas=%C0%AF",
+    "ms": 20,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientDairas=%C0%AF",
+    "ms": 27,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientWilayas=%E2%80%AE%E2%81%A6abc",
+    "ms": 26,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientDairas=%E2%80%AE%E2%81%A6abc",
+    "ms": 27,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientWilayas=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ms": 4,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientDairas=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ms": 5,
+    "status": 400,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientWilayas=%C3%9Cn%C3%AF%CC%81c%C3%B8d%C3%A9%20%F0%9F%98%80",
+    "ms": 28,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientDairas=%C3%9Cn%C3%AF%CC%81c%C3%B8d%C3%A9%20%F0%9F%98%80",
+    "ms": 30,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientWilayas=%E0%A4%A",
+    "ms": 36,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientDairas=%E0%A4%A",
+    "ms": 73,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientWilayas=%24%7Bjndi%3Aldap%3A%2F%2Fx%7D",
+    "ms": 24,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30&clientDairas=%24%7Bjndi%3Aldap%3A%2F%2Fx%7D",
+    "ms": 51,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+    "ms": 38,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+    "ms": 87,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+    "ms": 60,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+    "ms": 79,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product",
+    "ms": 34,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc",
+    "ms": 31,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30",
+    "ms": 52,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30",
+    "ms": 10,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30",
+    "ms": 8,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=2026-11-10",
+    "ms": 100,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/vehicles/096121e7-cff5-46a8-a61f-d9c63f0301f7/months",
+    "ms": 84,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/distribution/my-vehicle",
+    "ms": 8,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/stats/home?period=2026-11",
+    "ms": 574,
+    "status": 200,
+    "who": "supervisor"
+  },
+  {
+    "path": "/vehicle-targets?period=2026-11-01",
+    "ms": 11,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/targets?period=2026-11",
+    "ms": 21,
+    "status": 200,
+    "who": "owner"
+  },
+  {
+    "path": "/client-segments",
+    "ms": 5,
+    "status": 200,
+    "who": "owner"
+  }
+]
