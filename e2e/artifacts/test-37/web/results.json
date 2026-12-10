@@ -1,0 +1,3802 @@
+{
+  "config": {
+    "argv": [
+      "/Users/islamdebbi/.npm/_npx/52027bd8fc0022aa/node_modules/node/bin/node",
+      "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "web/stats.playwright.config.ts"
+    ],
+    "configFile": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.playwright.config.ts",
+    "rootDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "lang": "ar"
+        },
+        "id": "m360-ar",
+        "name": "m360-ar",
+        "testDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "testIgnore": [],
+        "testMatch": [
+          "/web\\/stats\\.spec\\.ts$/"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "lang": "fr"
+        },
+        "id": "m360-fr",
+        "name": "m360-fr",
+        "testDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "testIgnore": [],
+        "testMatch": [
+          "/web\\/stats\\.spec\\.ts$/"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "lang": "ar"
+        },
+        "id": "m393-ar",
+        "name": "m393-ar",
+        "testDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "testIgnore": [],
+        "testMatch": [
+          "/web\\/stats\\.spec\\.ts$/"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "lang": "fr"
+        },
+        "id": "m393-fr",
+        "name": "m393-fr",
+        "testDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "testIgnore": [],
+        "testMatch": [
+          "/web\\/stats\\.spec\\.ts$/"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "lang": "fr"
+        },
+        "id": "d1280-fr",
+        "name": "d1280-fr",
+        "testDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "testIgnore": [],
+        "testMatch": [
+          "/web\\/stats\\.spec\\.ts$/"
+        ],
+        "timeout": 180000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "lang": "ar"
+        },
+        "name": "m360-ar",
+        "testDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "snapshotDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 180000,
+        "use": {
+          "baseURL": "http://localhost:3005",
+          "actionTimeout": 20000,
+          "navigationTimeout": 45000,
+          "trace": "off",
+          "acceptDownloads": true,
+          "userAgent": "Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Mobile Safari/537.36",
+          "viewport": {
+            "width": 360,
+            "height": 640
+          },
+          "screen": {
+            "width": 360,
+            "height": 640
+          },
+          "deviceScaleFactor": 2.75,
+          "isMobile": true,
+          "hasTouch": true,
+          "defaultBrowserType": "chromium",
+          "locale": "ar"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "m360-ar"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "lang": "fr"
+        },
+        "name": "m360-fr",
+        "testDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "snapshotDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 180000,
+        "use": {
+          "baseURL": "http://localhost:3005",
+          "actionTimeout": 20000,
+          "navigationTimeout": 45000,
+          "trace": "off",
+          "acceptDownloads": true,
+          "userAgent": "Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Mobile Safari/537.36",
+          "viewport": {
+            "width": 360,
+            "height": 640
+          },
+          "screen": {
+            "width": 360,
+            "height": 640
+          },
+          "deviceScaleFactor": 2.75,
+          "isMobile": true,
+          "hasTouch": true,
+          "defaultBrowserType": "chromium",
+          "locale": "fr"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "m360-fr"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "lang": "ar"
+        },
+        "name": "m393-ar",
+        "testDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "snapshotDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 180000,
+        "use": {
+          "baseURL": "http://localhost:3005",
+          "actionTimeout": 20000,
+          "navigationTimeout": 45000,
+          "trace": "off",
+          "acceptDownloads": true,
+          "userAgent": "Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Mobile Safari/537.36",
+          "viewport": {
+            "width": 393,
+            "height": 851
+          },
+          "screen": {
+            "width": 393,
+            "height": 851
+          },
+          "deviceScaleFactor": 2.75,
+          "isMobile": true,
+          "hasTouch": true,
+          "defaultBrowserType": "chromium",
+          "locale": "ar"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "m393-ar"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "lang": "fr"
+        },
+        "name": "m393-fr",
+        "testDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "snapshotDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 180000,
+        "use": {
+          "baseURL": "http://localhost:3005",
+          "actionTimeout": 20000,
+          "navigationTimeout": 45000,
+          "trace": "off",
+          "acceptDownloads": true,
+          "userAgent": "Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Mobile Safari/537.36",
+          "viewport": {
+            "width": 393,
+            "height": 851
+          },
+          "screen": {
+            "width": 393,
+            "height": 851
+          },
+          "deviceScaleFactor": 2.75,
+          "isMobile": true,
+          "hasTouch": true,
+          "defaultBrowserType": "chromium",
+          "locale": "fr"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "m393-fr"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "lang": "fr"
+        },
+        "name": "d1280-fr",
+        "testDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "snapshotDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 180000,
+        "use": {
+          "baseURL": "http://localhost:3005",
+          "actionTimeout": 20000,
+          "navigationTimeout": 45000,
+          "trace": "off",
+          "acceptDownloads": true,
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "locale": "fr"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "d1280-fr"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "../artifacts/test-37/web/results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "stats.spec.ts",
+      "file": "stats.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "1 global view: figures equal the API, formats, sticky bar, sheet-free screenshot",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "tiles",
+                  "description": "14"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5487,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:13:31.320Z",
+                  "annotations": [
+                    {
+                      "type": "tiles",
+                      "description": "14"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-7a58fdcc6e20d493946e",
+          "file": "stats.spec.ts",
+          "line": 237,
+          "column": 1
+        },
+        {
+          "title": "2 every view loads, with a select on a phone and tabs on md+",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13391,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:13:37.733Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-3c77ed2163272d6e4bf6",
+          "file": "stats.spec.ts",
+          "line": 287,
+          "column": 1
+        },
+        {
+          "title": "3 filters stay in the URL: sheet, reload, shared link, focus trap, Escape",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 33404,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:13:51.133Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-41c21ea94cf446cb8457",
+          "file": "stats.spec.ts",
+          "line": 306,
+          "column": 1
+        },
+        {
+          "title": "4 period chips, compare and custom range are URL state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6575,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:14:24.549Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-ae28b2a393b767f6282d",
+          "file": "stats.spec.ts",
+          "line": 379,
+          "column": 1
+        },
+        {
+          "title": "5 Tableau toggle shows the numbers of the API; export downloads an xlsx",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3552,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:14:31.132Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-09a9cc0c4b38b8ce66ed",
+          "file": "stats.spec.ts",
+          "line": 419,
+          "column": 1
+        },
+        {
+          "title": "6 drill-down: a bar and a row open the list with the same total (owner)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4559,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:14:34.691Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-a0f9f8437bb36bb6170a",
+          "file": "stats.spec.ts",
+          "line": 473,
+          "column": 1
+        },
+        {
+          "title": "7 empty state and a period with no data",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 14947,
+                  "error": {
+                    "message": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                    "stack": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:521:105",
+                    "location": {
+                      "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                      "column": 105,
+                      "line": 521
+                    },
+                    "snippet": "  519 |     const hasEmpty = norm(text).includes(norm(x.m['stats']!['empty']!)) || /—/.test(text);\n  520 |     const noFigure = norm(text).includes(norm('Pas de chiffre')) || norm(text).includes(norm(x.m['kpi']?.['noFigure'] ?? '§'));\n> 521 |     expect.soft(hasEmpty || noFigure, `empty period, view ${v}: neither the empty sentence nor a dash`).toBe(true);\n      |                                                                                                         ^\n  522 |     // A chart card with no bar and no sentence is an empty state that says nothing.\n  523 |     const silent = await page.locator('[data-slot=\"card\"]:has(.recharts-wrapper)').evaluateAll((cards, sentence) =>\n  524 |       cards.filter((c) => !(c.textContent ?? '').includes(sentence) && c.querySelectorAll('.recharts-bar-rectangle path[height]:not([height=\"0\"])').length === 0 && c.querySelectorAll('.recharts-area-area').length === 0).map((c) => c.querySelector('h2')?.textContent ?? '?'),"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "column": 105,
+                        "line": 521
+                      },
+                      "message": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  519 |     const hasEmpty = norm(text).includes(norm(x.m['stats']!['empty']!)) || /—/.test(text);\n  520 |     const noFigure = norm(text).includes(norm('Pas de chiffre')) || norm(text).includes(norm(x.m['kpi']?.['noFigure'] ?? '§'));\n> 521 |     expect.soft(hasEmpty || noFigure, `empty period, view ${v}: neither the empty sentence nor a dash`).toBe(true);\n      |                                                                                                         ^\n  522 |     // A chart card with no bar and no sentence is an empty state that says nothing.\n  523 |     const silent = await page.locator('[data-slot=\"card\"]:has(.recharts-wrapper)').evaluateAll((cards, sentence) =>\n  524 |       cards.filter((c) => !(c.textContent ?? '').includes(sentence) && c.querySelectorAll('.recharts-bar-rectangle path[height]:not([height=\"0\"])').length === 0 && c.querySelectorAll('.recharts-area-area').length === 0).map((c) => c.querySelector('h2')?.textContent ?? '?'),\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:521:105"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "FINDING m360-ar empty-chart: view global: 1 chart(s) of an empty period show axes and no sentence: أفضل المركبات\n"
+                    },
+                    {
+                      "text": "FINDING m360-ar empty-chart: view vehicles: 4 chart(s) of an empty period show axes and no sentence: رقم الأعمال والدفعات حسب المركبة | متوسط الوصل | الوزن المباع | عدد الوصولات\n"
+                    },
+                    {
+                      "text": "FINDING m360-ar empty-chart: view orders: 3 chart(s) of an empty period show axes and no sentence: الطلبيات حسب المركبة | نسبة التسليم حسب المركبة | الطلبيات المعلقة حسب المركبة\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:14:39.259Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats/stats-7-empty-state-and-a-period-with-no-data-m360-ar/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "column": 105,
+                    "line": 521
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-2a42334d04503662a9e6",
+          "file": "stats.spec.ts",
+          "line": 512,
+          "column": 1
+        },
+        {
+          "title": "8 poids estimé / poids inconnu states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3915,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:14:55.047Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-d4ee621a3758463407b1",
+          "file": "stats.spec.ts",
+          "line": 531,
+          "column": 1
+        },
+        {
+          "title": "9 targets view and the target editor (SETTINGS_EDIT only)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11380,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:14:59.605Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-d5d08401be822592e45f",
+          "file": "stats.spec.ts",
+          "line": 548,
+          "column": 1
+        },
+        {
+          "title": "10 formats and bidi in Arabic: numbers and truck codes keep their order",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5354,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:15:10.998Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-d083931238b0e553fe7e",
+          "file": "stats.spec.ts",
+          "line": 594,
+          "column": 1
+        },
+        {
+          "title": "11 motion: growth once, none under prefers-reduced-motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10707,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:15:16.365Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-1581133ae228db3668de",
+          "file": "stats.spec.ts",
+          "line": 639,
+          "column": 1
+        },
+        {
+          "title": "12 the five KPI pages",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11481,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:15:27.080Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-4bf041bff9c61ab67a02",
+          "file": "stats.spec.ts",
+          "line": 680,
+          "column": 1
+        },
+        {
+          "title": "13 no raw i18n key in en",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "en is checked once, on the desktop project",
+                  "location": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "line": 697,
+                    "column": 46
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 2,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:15:38.572Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "en is checked once, on the desktop project",
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "line": 697,
+                        "column": 46
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-e4f33c572f16e54777d5",
+          "file": "stats.spec.ts",
+          "line": 696,
+          "column": 1
+        },
+        {
+          "title": "14 seller and livreur see only \"Mon véhicule\"",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11625,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:15:38.590Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-0c95182c487eb98ff22b",
+          "file": "stats.spec.ts",
+          "line": 718,
+          "column": 1
+        },
+        {
+          "title": "15 supervisor in the browser: B-F2, the link opens an empty list",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 6753,
+                  "error": {
+                    "message": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m",
+                    "stack": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:759:87",
+                    "location": {
+                      "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                      "column": 87,
+                      "line": 759
+                    },
+                    "snippet": "  757 |     const shown = (await salesCount(s.page)) ?? -1;\n  758 |     if (shown === 0) x.note('B-F2', `supervisor: ${href} shows 0 documents, the statistics row showed ${nb} BL`);\n> 759 |     expect.soft(shown, `supervisor: the list opened by \"${href}\" shows the ${nb} BL`).toBe(nb);\n      |                                                                                       ^\n  760 |   }\n  761 |   await signOff(s);\n  762 | });"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "column": 87,
+                        "line": 759
+                      },
+                      "message": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n\n  757 |     const shown = (await salesCount(s.page)) ?? -1;\n  758 |     if (shown === 0) x.note('B-F2', `supervisor: ${href} shows 0 documents, the statistics row showed ${nb} BL`);\n> 759 |     expect.soft(shown, `supervisor: the list opened by \"${href}\" shows the ${nb} BL`).toBe(nb);\n      |                                                                                       ^\n  760 |   }\n  761 |   await signOff(s);\n  762 | });\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:759:87"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "FINDING m360-ar B-F2: supervisor: /ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7 shows 0 documents, the statistics row showed 5 BL\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:15:50.227Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats/stats-15-supervisor-in-the-58990-he-link-opens-an-empty-list-m360-ar/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "column": 87,
+                    "line": 759
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-3be86b9cf3f920809aac",
+          "file": "stats.spec.ts",
+          "line": 742,
+          "column": 1
+        },
+        {
+          "title": "16 segment name with control and bidi characters renders without breaking the screen (B-F4)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23960,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:15:57.748Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-b681a4cdf40af954e744",
+          "file": "stats.spec.ts",
+          "line": 764,
+          "column": 1
+        },
+        {
+          "title": "17 keyboard: Escape closes the custom range dialog; tab stops are visible",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-ar",
+              "projectName": "m360-ar",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4267,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:16:21.968Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-b9197b6ca235251e4858",
+          "file": "stats.spec.ts",
+          "line": 801,
+          "column": 1
+        },
+        {
+          "title": "1 global view: figures equal the API, formats, sticky bar, sheet-free screenshot",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "tiles",
+                  "description": "14"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 5677,
+                  "error": {
+                    "message": "Error: the sticky filter bar takes 38 % of the 640 px high screen (more than 30 % leaves little room for the figures)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: <= \u001b[32m0.3\u001b[39m\nReceived:    \u001b[31m0.3765625\u001b[39m",
+                    "stack": "Error: the sticky filter bar takes 38 % of the 640 px high screen (more than 30 % leaves little room for the figures)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: <= \u001b[32m0.3\u001b[39m\nReceived:    \u001b[31m0.3765625\u001b[39m\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:277:162",
+                    "location": {
+                      "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                      "column": 162,
+                      "line": 277
+                    },
+                    "snippet": "  275 |   const share = box ? box.height / vh : 0;\n  276 |   writeFileSync(`${SHOTS}sticky-${info.project.name}.json`, JSON.stringify({ barHeightPx: box?.height, viewportHeightPx: vh, share }, null, 2));\n> 277 |   expect.soft(share, `the sticky filter bar takes ${Math.round(share * 100)} % of the ${vh} px high screen (more than 30 % leaves little room for the figures)`).toBeLessThanOrEqual(0.3);\n      |                                                                                                                                                                  ^\n  278 |   if (share > 0.3) x.note('sticky-height', `the sticky filter bar is ${Math.round(box!.height)} px of ${vh} px (${Math.round(share * 100)} %)`);\n  279 |   await expect(bar.getByRole('button', { name: new RegExp(x.m['stats']!['filters']!.replace('{count}', '\\\\d+').replace(/[()]/g, '\\\\$&')) })).toBeVisible();\n  280 |"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "column": 162,
+                        "line": 277
+                      },
+                      "message": "Error: the sticky filter bar takes 38 % of the 640 px high screen (more than 30 % leaves little room for the figures)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: <= \u001b[32m0.3\u001b[39m\nReceived:    \u001b[31m0.3765625\u001b[39m\n\n  275 |   const share = box ? box.height / vh : 0;\n  276 |   writeFileSync(`${SHOTS}sticky-${info.project.name}.json`, JSON.stringify({ barHeightPx: box?.height, viewportHeightPx: vh, share }, null, 2));\n> 277 |   expect.soft(share, `the sticky filter bar takes ${Math.round(share * 100)} % of the ${vh} px high screen (more than 30 % leaves little room for the figures)`).toBeLessThanOrEqual(0.3);\n      |                                                                                                                                                                  ^\n  278 |   if (share > 0.3) x.note('sticky-height', `the sticky filter bar is ${Math.round(box!.height)} px of ${vh} px (${Math.round(share * 100)} %)`);\n  279 |   await expect(bar.getByRole('button', { name: new RegExp(x.m['stats']!['filters']!.replace('{count}', '\\\\d+').replace(/[()]/g, '\\\\$&')) })).toBeVisible();\n  280 |\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:277:162"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "FINDING m360-fr sticky-height: the sticky filter bar is 241 px of 640 px (38 %)\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:16:26.833Z",
+                  "annotations": [
+                    {
+                      "type": "tiles",
+                      "description": "14"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats/stats-1-global-view-figure-f52bc-y-bar-sheet-free-screenshot-m360-fr/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "column": 162,
+                    "line": 277
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-639364c1640ef15aa4b9",
+          "file": "stats.spec.ts",
+          "line": 237,
+          "column": 1
+        },
+        {
+          "title": "2 every view loads, with a select on a phone and tabs on md+",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13773,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:16:33.426Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-fa659a4238d35ce66bca",
+          "file": "stats.spec.ts",
+          "line": 287,
+          "column": 1
+        },
+        {
+          "title": "3 filters stay in the URL: sheet, reload, shared link, focus trap, Escape",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 35180,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:16:47.627Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-02a8543ed4144d3fb1bc",
+          "file": "stats.spec.ts",
+          "line": 306,
+          "column": 1
+        },
+        {
+          "title": "4 period chips, compare and custom range are URL state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7317,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:17:22.882Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-a9fd6d60a0987a14c548",
+          "file": "stats.spec.ts",
+          "line": 379,
+          "column": 1
+        },
+        {
+          "title": "5 Tableau toggle shows the numbers of the API; export downloads an xlsx",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4798,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:17:30.212Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-8010c7deee224eaded72",
+          "file": "stats.spec.ts",
+          "line": 419,
+          "column": 1
+        },
+        {
+          "title": "6 drill-down: a bar and a row open the list with the same total (owner)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4175,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:17:35.024Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-862aa514d560a1687e87",
+          "file": "stats.spec.ts",
+          "line": 473,
+          "column": 1
+        },
+        {
+          "title": "7 empty state and a period with no data",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 16173,
+                  "error": {
+                    "message": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                    "stack": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:521:105",
+                    "location": {
+                      "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                      "column": 105,
+                      "line": 521
+                    },
+                    "snippet": "  519 |     const hasEmpty = norm(text).includes(norm(x.m['stats']!['empty']!)) || /—/.test(text);\n  520 |     const noFigure = norm(text).includes(norm('Pas de chiffre')) || norm(text).includes(norm(x.m['kpi']?.['noFigure'] ?? '§'));\n> 521 |     expect.soft(hasEmpty || noFigure, `empty period, view ${v}: neither the empty sentence nor a dash`).toBe(true);\n      |                                                                                                         ^\n  522 |     // A chart card with no bar and no sentence is an empty state that says nothing.\n  523 |     const silent = await page.locator('[data-slot=\"card\"]:has(.recharts-wrapper)').evaluateAll((cards, sentence) =>\n  524 |       cards.filter((c) => !(c.textContent ?? '').includes(sentence) && c.querySelectorAll('.recharts-bar-rectangle path[height]:not([height=\"0\"])').length === 0 && c.querySelectorAll('.recharts-area-area').length === 0).map((c) => c.querySelector('h2')?.textContent ?? '?'),"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "column": 105,
+                        "line": 521
+                      },
+                      "message": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  519 |     const hasEmpty = norm(text).includes(norm(x.m['stats']!['empty']!)) || /—/.test(text);\n  520 |     const noFigure = norm(text).includes(norm('Pas de chiffre')) || norm(text).includes(norm(x.m['kpi']?.['noFigure'] ?? '§'));\n> 521 |     expect.soft(hasEmpty || noFigure, `empty period, view ${v}: neither the empty sentence nor a dash`).toBe(true);\n      |                                                                                                         ^\n  522 |     // A chart card with no bar and no sentence is an empty state that says nothing.\n  523 |     const silent = await page.locator('[data-slot=\"card\"]:has(.recharts-wrapper)').evaluateAll((cards, sentence) =>\n  524 |       cards.filter((c) => !(c.textContent ?? '').includes(sentence) && c.querySelectorAll('.recharts-bar-rectangle path[height]:not([height=\"0\"])').length === 0 && c.querySelectorAll('.recharts-area-area').length === 0).map((c) => c.querySelector('h2')?.textContent ?? '?'),\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:521:105"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "FINDING m360-fr empty-chart: view global: 1 chart(s) of an empty period show axes and no sentence: Meilleurs véhicules\n"
+                    },
+                    {
+                      "text": "FINDING m360-fr empty-chart: view vehicles: 4 chart(s) of an empty period show axes and no sentence: CA et versements par véhicule | Drop size | Poids vendu | Nb BL\n"
+                    },
+                    {
+                      "text": "FINDING m360-fr empty-chart: view orders: 3 chart(s) of an empty period show axes and no sentence: Bons de commande par véhicule | Taux de livraison par véhicule | Commandes en attente par véhicule\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:17:39.209Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats/stats-7-empty-state-and-a-period-with-no-data-m360-fr/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "column": 105,
+                    "line": 521
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-886adc2c2bf5f54faa00",
+          "file": "stats.spec.ts",
+          "line": 512,
+          "column": 1
+        },
+        {
+          "title": "8 poids estimé / poids inconnu states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4949,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:17:56.211Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-616f5f906101a94d4613",
+          "file": "stats.spec.ts",
+          "line": 531,
+          "column": 1
+        },
+        {
+          "title": "9 targets view and the target editor (SETTINGS_EDIT only)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11704,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:18:02.117Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-a2650befada6c4f9dd6a",
+          "file": "stats.spec.ts",
+          "line": 548,
+          "column": 1
+        },
+        {
+          "title": "10 formats and bidi in Arabic: numbers and truck codes keep their order",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5487,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:18:13.832Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-949d5f778a18ee4a46e4",
+          "file": "stats.spec.ts",
+          "line": 594,
+          "column": 1
+        },
+        {
+          "title": "11 motion: growth once, none under prefers-reduced-motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10572,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:18:19.328Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-ddba3ad3da981b630e60",
+          "file": "stats.spec.ts",
+          "line": 639,
+          "column": 1
+        },
+        {
+          "title": "12 the five KPI pages",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11128,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:18:29.909Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-03abaa80a6ab40f186ba",
+          "file": "stats.spec.ts",
+          "line": 680,
+          "column": 1
+        },
+        {
+          "title": "13 no raw i18n key in en",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "en is checked once, on the desktop project",
+                  "location": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "line": 697,
+                    "column": 46
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 1,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:18:41.052Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "en is checked once, on the desktop project",
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "line": 697,
+                        "column": 46
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-612c7006105f2e28eb72",
+          "file": "stats.spec.ts",
+          "line": 696,
+          "column": 1
+        },
+        {
+          "title": "14 seller and livreur see only \"Mon véhicule\"",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9455,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:18:41.067Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-0ee1fe37ef5481c661f1",
+          "file": "stats.spec.ts",
+          "line": 718,
+          "column": 1
+        },
+        {
+          "title": "15 supervisor in the browser: B-F2, the link opens an empty list",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 5353,
+                  "error": {
+                    "message": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m",
+                    "stack": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:759:87",
+                    "location": {
+                      "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                      "column": 87,
+                      "line": 759
+                    },
+                    "snippet": "  757 |     const shown = (await salesCount(s.page)) ?? -1;\n  758 |     if (shown === 0) x.note('B-F2', `supervisor: ${href} shows 0 documents, the statistics row showed ${nb} BL`);\n> 759 |     expect.soft(shown, `supervisor: the list opened by \"${href}\" shows the ${nb} BL`).toBe(nb);\n      |                                                                                       ^\n  760 |   }\n  761 |   await signOff(s);\n  762 | });"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "column": 87,
+                        "line": 759
+                      },
+                      "message": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n\n  757 |     const shown = (await salesCount(s.page)) ?? -1;\n  758 |     if (shown === 0) x.note('B-F2', `supervisor: ${href} shows 0 documents, the statistics row showed ${nb} BL`);\n> 759 |     expect.soft(shown, `supervisor: the list opened by \"${href}\" shows the ${nb} BL`).toBe(nb);\n      |                                                                                       ^\n  760 |   }\n  761 |   await signOff(s);\n  762 | });\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:759:87"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "FINDING m360-fr B-F2: supervisor: /ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7 shows 0 documents, the statistics row showed 5 BL\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:18:50.533Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats/stats-15-supervisor-in-the-58990-he-link-opens-an-empty-list-m360-fr/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "column": 87,
+                    "line": 759
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-718496a3cfb28068e4d5",
+          "file": "stats.spec.ts",
+          "line": 742,
+          "column": 1
+        },
+        {
+          "title": "16 segment name with control and bidi characters renders without breaking the screen (B-F4)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 24038,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:18:56.326Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-11da8cfd44ff79e843ec",
+          "file": "stats.spec.ts",
+          "line": 764,
+          "column": 1
+        },
+        {
+          "title": "17 keyboard: Escape closes the custom range dialog; tab stops are visible",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m360-fr",
+              "projectName": "m360-fr",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3640,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:19:20.656Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-cfec60f44db5c8f71548",
+          "file": "stats.spec.ts",
+          "line": 801,
+          "column": 1
+        },
+        {
+          "title": "1 global view: figures equal the API, formats, sticky bar, sheet-free screenshot",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "tiles",
+                  "description": "14"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4264,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:19:24.879Z",
+                  "annotations": [
+                    {
+                      "type": "tiles",
+                      "description": "14"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-3ac33af42322dd68bd27",
+          "file": "stats.spec.ts",
+          "line": 237,
+          "column": 1
+        },
+        {
+          "title": "2 every view loads, with a select on a phone and tabs on md+",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12047,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:19:29.392Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-175c18d5b0a9b56c89f5",
+          "file": "stats.spec.ts",
+          "line": 287,
+          "column": 1
+        },
+        {
+          "title": "3 filters stay in the URL: sheet, reload, shared link, focus trap, Escape",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 31495,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:19:41.444Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-5914d0759b33553a876c",
+          "file": "stats.spec.ts",
+          "line": 306,
+          "column": 1
+        },
+        {
+          "title": "4 period chips, compare and custom range are URL state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5926,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:20:12.947Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-aa4ec05542b49973b133",
+          "file": "stats.spec.ts",
+          "line": 379,
+          "column": 1
+        },
+        {
+          "title": "5 Tableau toggle shows the numbers of the API; export downloads an xlsx",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3113,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:20:18.880Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-f06f6ac16c3c72a49c73",
+          "file": "stats.spec.ts",
+          "line": 419,
+          "column": 1
+        },
+        {
+          "title": "6 drill-down: a bar and a row open the list with the same total (owner)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4098,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:20:22.001Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-fb63731dc8acf8c3c128",
+          "file": "stats.spec.ts",
+          "line": 473,
+          "column": 1
+        },
+        {
+          "title": "7 empty state and a period with no data",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 13356,
+                  "error": {
+                    "message": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                    "stack": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:521:105",
+                    "location": {
+                      "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                      "column": 105,
+                      "line": 521
+                    },
+                    "snippet": "  519 |     const hasEmpty = norm(text).includes(norm(x.m['stats']!['empty']!)) || /—/.test(text);\n  520 |     const noFigure = norm(text).includes(norm('Pas de chiffre')) || norm(text).includes(norm(x.m['kpi']?.['noFigure'] ?? '§'));\n> 521 |     expect.soft(hasEmpty || noFigure, `empty period, view ${v}: neither the empty sentence nor a dash`).toBe(true);\n      |                                                                                                         ^\n  522 |     // A chart card with no bar and no sentence is an empty state that says nothing.\n  523 |     const silent = await page.locator('[data-slot=\"card\"]:has(.recharts-wrapper)').evaluateAll((cards, sentence) =>\n  524 |       cards.filter((c) => !(c.textContent ?? '').includes(sentence) && c.querySelectorAll('.recharts-bar-rectangle path[height]:not([height=\"0\"])').length === 0 && c.querySelectorAll('.recharts-area-area').length === 0).map((c) => c.querySelector('h2')?.textContent ?? '?'),"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "column": 105,
+                        "line": 521
+                      },
+                      "message": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  519 |     const hasEmpty = norm(text).includes(norm(x.m['stats']!['empty']!)) || /—/.test(text);\n  520 |     const noFigure = norm(text).includes(norm('Pas de chiffre')) || norm(text).includes(norm(x.m['kpi']?.['noFigure'] ?? '§'));\n> 521 |     expect.soft(hasEmpty || noFigure, `empty period, view ${v}: neither the empty sentence nor a dash`).toBe(true);\n      |                                                                                                         ^\n  522 |     // A chart card with no bar and no sentence is an empty state that says nothing.\n  523 |     const silent = await page.locator('[data-slot=\"card\"]:has(.recharts-wrapper)').evaluateAll((cards, sentence) =>\n  524 |       cards.filter((c) => !(c.textContent ?? '').includes(sentence) && c.querySelectorAll('.recharts-bar-rectangle path[height]:not([height=\"0\"])').length === 0 && c.querySelectorAll('.recharts-area-area').length === 0).map((c) => c.querySelector('h2')?.textContent ?? '?'),\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:521:105"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "FINDING m393-ar empty-chart: view global: 1 chart(s) of an empty period show axes and no sentence: أفضل المركبات\n"
+                    },
+                    {
+                      "text": "FINDING m393-ar empty-chart: view vehicles: 4 chart(s) of an empty period show axes and no sentence: رقم الأعمال والدفعات حسب المركبة | متوسط الوصل | الوزن المباع | عدد الوصولات\n"
+                    },
+                    {
+                      "text": "FINDING m393-ar empty-chart: view orders: 3 chart(s) of an empty period show axes and no sentence: الطلبيات حسب المركبة | نسبة التسليم حسب المركبة | الطلبيات المعلقة حسب المركبة\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:20:26.109Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats/stats-7-empty-state-and-a-period-with-no-data-m393-ar/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "column": 105,
+                    "line": 521
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-ae93e99c9a7ead8699c0",
+          "file": "stats.spec.ts",
+          "line": 512,
+          "column": 1
+        },
+        {
+          "title": "8 poids estimé / poids inconnu states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3256,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:20:39.863Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-c7cf483cf6569fe7febb",
+          "file": "stats.spec.ts",
+          "line": 531,
+          "column": 1
+        },
+        {
+          "title": "9 targets view and the target editor (SETTINGS_EDIT only)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10334,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:20:43.297Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-61620cbb84eac0cb4830",
+          "file": "stats.spec.ts",
+          "line": 548,
+          "column": 1
+        },
+        {
+          "title": "10 formats and bidi in Arabic: numbers and truck codes keep their order",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4843,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:20:53.640Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-887b540e4d2e0b7fb627",
+          "file": "stats.spec.ts",
+          "line": 594,
+          "column": 1
+        },
+        {
+          "title": "11 motion: growth once, none under prefers-reduced-motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10297,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:20:58.498Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-c3e372bc55237a0950d5",
+          "file": "stats.spec.ts",
+          "line": 639,
+          "column": 1
+        },
+        {
+          "title": "12 the five KPI pages",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10376,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:21:08.811Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-a805e10c434e697bbd3d",
+          "file": "stats.spec.ts",
+          "line": 680,
+          "column": 1
+        },
+        {
+          "title": "13 no raw i18n key in en",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "en is checked once, on the desktop project",
+                  "location": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "line": 697,
+                    "column": 46
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:21:19.193Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "en is checked once, on the desktop project",
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "line": 697,
+                        "column": 46
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-17d1432e007f26f974d7",
+          "file": "stats.spec.ts",
+          "line": 696,
+          "column": 1
+        },
+        {
+          "title": "14 seller and livreur see only \"Mon véhicule\"",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9689,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:21:19.197Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-c45dc9753baf6a77cec9",
+          "file": "stats.spec.ts",
+          "line": 718,
+          "column": 1
+        },
+        {
+          "title": "15 supervisor in the browser: B-F2, the link opens an empty list",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 5000,
+                  "error": {
+                    "message": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m",
+                    "stack": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:759:87",
+                    "location": {
+                      "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                      "column": 87,
+                      "line": 759
+                    },
+                    "snippet": "  757 |     const shown = (await salesCount(s.page)) ?? -1;\n  758 |     if (shown === 0) x.note('B-F2', `supervisor: ${href} shows 0 documents, the statistics row showed ${nb} BL`);\n> 759 |     expect.soft(shown, `supervisor: the list opened by \"${href}\" shows the ${nb} BL`).toBe(nb);\n      |                                                                                       ^\n  760 |   }\n  761 |   await signOff(s);\n  762 | });"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "column": 87,
+                        "line": 759
+                      },
+                      "message": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n\n  757 |     const shown = (await salesCount(s.page)) ?? -1;\n  758 |     if (shown === 0) x.note('B-F2', `supervisor: ${href} shows 0 documents, the statistics row showed ${nb} BL`);\n> 759 |     expect.soft(shown, `supervisor: the list opened by \"${href}\" shows the ${nb} BL`).toBe(nb);\n      |                                                                                       ^\n  760 |   }\n  761 |   await signOff(s);\n  762 | });\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:759:87"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "FINDING m393-ar B-F2: supervisor: /ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7 shows 0 documents, the statistics row showed 5 BL\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:21:28.895Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats/stats-15-supervisor-in-the-58990-he-link-opens-an-empty-list-m393-ar/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "column": 87,
+                    "line": 759
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-b8edbd02a6b800aed4aa",
+          "file": "stats.spec.ts",
+          "line": 742,
+          "column": 1
+        },
+        {
+          "title": "16 segment name with control and bidi characters renders without breaking the screen (B-F4)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23268,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:21:34.333Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-b803663ae688068d1710",
+          "file": "stats.spec.ts",
+          "line": 764,
+          "column": 1
+        },
+        {
+          "title": "17 keyboard: Escape closes the custom range dialog; tab stops are visible",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-ar",
+              "projectName": "m393-ar",
+              "results": [
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3496,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:21:57.755Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-6e8cf0cb4ad5a81ac3af",
+          "file": "stats.spec.ts",
+          "line": 801,
+          "column": 1
+        },
+        {
+          "title": "1 global view: figures equal the API, formats, sticky bar, sheet-free screenshot",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "tiles",
+                  "description": "14"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4861,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:22:01.630Z",
+                  "annotations": [
+                    {
+                      "type": "tiles",
+                      "description": "14"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-884c6621ed4921addc2a",
+          "file": "stats.spec.ts",
+          "line": 237,
+          "column": 1
+        },
+        {
+          "title": "2 every view loads, with a select on a phone and tabs on md+",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13032,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:22:06.617Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-0f135b3ac0b0545f05c2",
+          "file": "stats.spec.ts",
+          "line": 287,
+          "column": 1
+        },
+        {
+          "title": "3 filters stay in the URL: sheet, reload, shared link, focus trap, Escape",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 33011,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:22:19.655Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-3ab24ba87c5d8e50f565",
+          "file": "stats.spec.ts",
+          "line": 306,
+          "column": 1
+        },
+        {
+          "title": "4 period chips, compare and custom range are URL state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5990,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:22:52.673Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-717aa7be476ba1a9a0e8",
+          "file": "stats.spec.ts",
+          "line": 379,
+          "column": 1
+        },
+        {
+          "title": "5 Tableau toggle shows the numbers of the API; export downloads an xlsx",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3364,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:22:58.673Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-1b6abf29a18700439e03",
+          "file": "stats.spec.ts",
+          "line": 419,
+          "column": 1
+        },
+        {
+          "title": "6 drill-down: a bar and a row open the list with the same total (owner)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4240,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:23:02.048Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-6c616e67050dd3e4eb42",
+          "file": "stats.spec.ts",
+          "line": 473,
+          "column": 1
+        },
+        {
+          "title": "7 empty state and a period with no data",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 14631,
+                  "error": {
+                    "message": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                    "stack": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:521:105",
+                    "location": {
+                      "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                      "column": 105,
+                      "line": 521
+                    },
+                    "snippet": "  519 |     const hasEmpty = norm(text).includes(norm(x.m['stats']!['empty']!)) || /—/.test(text);\n  520 |     const noFigure = norm(text).includes(norm('Pas de chiffre')) || norm(text).includes(norm(x.m['kpi']?.['noFigure'] ?? '§'));\n> 521 |     expect.soft(hasEmpty || noFigure, `empty period, view ${v}: neither the empty sentence nor a dash`).toBe(true);\n      |                                                                                                         ^\n  522 |     // A chart card with no bar and no sentence is an empty state that says nothing.\n  523 |     const silent = await page.locator('[data-slot=\"card\"]:has(.recharts-wrapper)').evaluateAll((cards, sentence) =>\n  524 |       cards.filter((c) => !(c.textContent ?? '').includes(sentence) && c.querySelectorAll('.recharts-bar-rectangle path[height]:not([height=\"0\"])').length === 0 && c.querySelectorAll('.recharts-area-area').length === 0).map((c) => c.querySelector('h2')?.textContent ?? '?'),"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "column": 105,
+                        "line": 521
+                      },
+                      "message": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  519 |     const hasEmpty = norm(text).includes(norm(x.m['stats']!['empty']!)) || /—/.test(text);\n  520 |     const noFigure = norm(text).includes(norm('Pas de chiffre')) || norm(text).includes(norm(x.m['kpi']?.['noFigure'] ?? '§'));\n> 521 |     expect.soft(hasEmpty || noFigure, `empty period, view ${v}: neither the empty sentence nor a dash`).toBe(true);\n      |                                                                                                         ^\n  522 |     // A chart card with no bar and no sentence is an empty state that says nothing.\n  523 |     const silent = await page.locator('[data-slot=\"card\"]:has(.recharts-wrapper)').evaluateAll((cards, sentence) =>\n  524 |       cards.filter((c) => !(c.textContent ?? '').includes(sentence) && c.querySelectorAll('.recharts-bar-rectangle path[height]:not([height=\"0\"])').length === 0 && c.querySelectorAll('.recharts-area-area').length === 0).map((c) => c.querySelector('h2')?.textContent ?? '?'),\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:521:105"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "FINDING m393-fr empty-chart: view global: 1 chart(s) of an empty period show axes and no sentence: Meilleurs véhicules\n"
+                    },
+                    {
+                      "text": "FINDING m393-fr empty-chart: view vehicles: 4 chart(s) of an empty period show axes and no sentence: CA et versements par véhicule | Drop size | Poids vendu | Nb BL\n"
+                    },
+                    {
+                      "text": "FINDING m393-fr empty-chart: view orders: 3 chart(s) of an empty period show axes and no sentence: Bons de commande par véhicule | Taux de livraison par véhicule | Commandes en attente par véhicule\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:23:06.297Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats/stats-7-empty-state-and-a-period-with-no-data-m393-fr/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "column": 105,
+                    "line": 521
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-1b189f1c65baa82fbc12",
+          "file": "stats.spec.ts",
+          "line": 512,
+          "column": 1
+        },
+        {
+          "title": "8 poids estimé / poids inconnu states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3797,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:23:21.500Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-d9add09de7492dc0009f",
+          "file": "stats.spec.ts",
+          "line": 531,
+          "column": 1
+        },
+        {
+          "title": "9 targets view and the target editor (SETTINGS_EDIT only)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11296,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:23:25.560Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-c9549deeaf0fe571961e",
+          "file": "stats.spec.ts",
+          "line": 548,
+          "column": 1
+        },
+        {
+          "title": "10 formats and bidi in Arabic: numbers and truck codes keep their order",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5704,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:23:36.868Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-0a9666ab6cb753f59716",
+          "file": "stats.spec.ts",
+          "line": 594,
+          "column": 1
+        },
+        {
+          "title": "11 motion: growth once, none under prefers-reduced-motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10235,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:23:42.585Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-42eaeb444409ac8dbdc4",
+          "file": "stats.spec.ts",
+          "line": 639,
+          "column": 1
+        },
+        {
+          "title": "12 the five KPI pages",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11092,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:23:52.830Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-b185d6e5a3a46528f568",
+          "file": "stats.spec.ts",
+          "line": 680,
+          "column": 1
+        },
+        {
+          "title": "13 no raw i18n key in en",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "en is checked once, on the desktop project",
+                  "location": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "line": 697,
+                    "column": 46
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 2,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:24:03.933Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "en is checked once, on the desktop project",
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "line": 697,
+                        "column": 46
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-671ba35f870881e8086f",
+          "file": "stats.spec.ts",
+          "line": 696,
+          "column": 1
+        },
+        {
+          "title": "14 seller and livreur see only \"Mon véhicule\"",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9896,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:24:03.948Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-4cabbe86d553a0d9800f",
+          "file": "stats.spec.ts",
+          "line": 718,
+          "column": 1
+        },
+        {
+          "title": "15 supervisor in the browser: B-F2, the link opens an empty list",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 5591,
+                  "error": {
+                    "message": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m",
+                    "stack": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:759:87",
+                    "location": {
+                      "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                      "column": 87,
+                      "line": 759
+                    },
+                    "snippet": "  757 |     const shown = (await salesCount(s.page)) ?? -1;\n  758 |     if (shown === 0) x.note('B-F2', `supervisor: ${href} shows 0 documents, the statistics row showed ${nb} BL`);\n> 759 |     expect.soft(shown, `supervisor: the list opened by \"${href}\" shows the ${nb} BL`).toBe(nb);\n      |                                                                                       ^\n  760 |   }\n  761 |   await signOff(s);\n  762 | });"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "column": 87,
+                        "line": 759
+                      },
+                      "message": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n\n  757 |     const shown = (await salesCount(s.page)) ?? -1;\n  758 |     if (shown === 0) x.note('B-F2', `supervisor: ${href} shows 0 documents, the statistics row showed ${nb} BL`);\n> 759 |     expect.soft(shown, `supervisor: the list opened by \"${href}\" shows the ${nb} BL`).toBe(nb);\n      |                                                                                       ^\n  760 |   }\n  761 |   await signOff(s);\n  762 | });\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:759:87"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "FINDING m393-fr B-F2: supervisor: /ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7 shows 0 documents, the statistics row showed 5 BL\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:24:13.854Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats/stats-15-supervisor-in-the-58990-he-link-opens-an-empty-list-m393-fr/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "column": 87,
+                    "line": 759
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-c0cbcbae0a1b349b6a3a",
+          "file": "stats.spec.ts",
+          "line": 742,
+          "column": 1
+        },
+        {
+          "title": "16 segment name with control and bidi characters renders without breaking the screen (B-F4)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 12,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23215,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:24:19.988Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-60a9c54cc1373a370c43",
+          "file": "stats.spec.ts",
+          "line": 764,
+          "column": 1
+        },
+        {
+          "title": "17 keyboard: Escape closes the custom range dialog; tab stops are visible",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "m393-fr",
+              "projectName": "m393-fr",
+              "results": [
+                {
+                  "workerIndex": 12,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3490,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:24:43.406Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-cbf43d97db48d2bb70c6",
+          "file": "stats.spec.ts",
+          "line": 801,
+          "column": 1
+        },
+        {
+          "title": "1 global view: figures equal the API, formats, sticky bar, sheet-free screenshot",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "tiles",
+                  "description": "14"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 13,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4180,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:24:47.376Z",
+                  "annotations": [
+                    {
+                      "type": "tiles",
+                      "description": "14"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-7950550056df79b86950",
+          "file": "stats.spec.ts",
+          "line": 237,
+          "column": 1
+        },
+        {
+          "title": "2 every view loads, with a select on a phone and tabs on md+",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 13,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10809,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:24:51.708Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-1827077f2d041e48148f",
+          "file": "stats.spec.ts",
+          "line": 287,
+          "column": 1
+        },
+        {
+          "title": "3 filters stay in the URL: sheet, reload, shared link, focus trap, Escape",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 13,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11437,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:25:02.526Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-34223c4b7d4aea06fcfd",
+          "file": "stats.spec.ts",
+          "line": 306,
+          "column": 1
+        },
+        {
+          "title": "4 period chips, compare and custom range are URL state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 13,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5549,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:25:13.972Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-7ae9a2ca86caf609da5c",
+          "file": "stats.spec.ts",
+          "line": 379,
+          "column": 1
+        },
+        {
+          "title": "5 Tableau toggle shows the numbers of the API; export downloads an xlsx",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 13,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3397,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:25:19.536Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-76e39749d5dfe39bdae8",
+          "file": "stats.spec.ts",
+          "line": 419,
+          "column": 1
+        },
+        {
+          "title": "6 drill-down: a bar and a row open the list with the same total (owner)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 13,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4332,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:25:22.947Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-60635e2621016cb3740c",
+          "file": "stats.spec.ts",
+          "line": 473,
+          "column": 1
+        },
+        {
+          "title": "7 empty state and a period with no data",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 13,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 14136,
+                  "error": {
+                    "message": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                    "stack": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:521:105",
+                    "location": {
+                      "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                      "column": 105,
+                      "line": 521
+                    },
+                    "snippet": "  519 |     const hasEmpty = norm(text).includes(norm(x.m['stats']!['empty']!)) || /—/.test(text);\n  520 |     const noFigure = norm(text).includes(norm('Pas de chiffre')) || norm(text).includes(norm(x.m['kpi']?.['noFigure'] ?? '§'));\n> 521 |     expect.soft(hasEmpty || noFigure, `empty period, view ${v}: neither the empty sentence nor a dash`).toBe(true);\n      |                                                                                                         ^\n  522 |     // A chart card with no bar and no sentence is an empty state that says nothing.\n  523 |     const silent = await page.locator('[data-slot=\"card\"]:has(.recharts-wrapper)').evaluateAll((cards, sentence) =>\n  524 |       cards.filter((c) => !(c.textContent ?? '').includes(sentence) && c.querySelectorAll('.recharts-bar-rectangle path[height]:not([height=\"0\"])').length === 0 && c.querySelectorAll('.recharts-area-area').length === 0).map((c) => c.querySelector('h2')?.textContent ?? '?'),"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "column": 105,
+                        "line": 521
+                      },
+                      "message": "Error: empty period, view dispersion: neither the empty sentence nor a dash\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  519 |     const hasEmpty = norm(text).includes(norm(x.m['stats']!['empty']!)) || /—/.test(text);\n  520 |     const noFigure = norm(text).includes(norm('Pas de chiffre')) || norm(text).includes(norm(x.m['kpi']?.['noFigure'] ?? '§'));\n> 521 |     expect.soft(hasEmpty || noFigure, `empty period, view ${v}: neither the empty sentence nor a dash`).toBe(true);\n      |                                                                                                         ^\n  522 |     // A chart card with no bar and no sentence is an empty state that says nothing.\n  523 |     const silent = await page.locator('[data-slot=\"card\"]:has(.recharts-wrapper)').evaluateAll((cards, sentence) =>\n  524 |       cards.filter((c) => !(c.textContent ?? '').includes(sentence) && c.querySelectorAll('.recharts-bar-rectangle path[height]:not([height=\"0\"])').length === 0 && c.querySelectorAll('.recharts-area-area').length === 0).map((c) => c.querySelector('h2')?.textContent ?? '?'),\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:521:105"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "FINDING d1280-fr empty-chart: view global: 1 chart(s) of an empty period show axes and no sentence: Meilleurs véhicules\n"
+                    },
+                    {
+                      "text": "FINDING d1280-fr empty-chart: view vehicles: 4 chart(s) of an empty period show axes and no sentence: CA et versements par véhicule | Drop size | Poids vendu | Nb BL\n"
+                    },
+                    {
+                      "text": "FINDING d1280-fr empty-chart: view orders: 3 chart(s) of an empty period show axes and no sentence: Bons de commande par véhicule | Taux de livraison par véhicule | Commandes en attente par véhicule\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:25:27.290Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats/stats-7-empty-state-and-a-period-with-no-data-d1280-fr/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "column": 105,
+                    "line": 521
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-04397844d32e6eb7bc57",
+          "file": "stats.spec.ts",
+          "line": 512,
+          "column": 1
+        },
+        {
+          "title": "8 poids estimé / poids inconnu states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 14,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3299,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:25:41.849Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-0105169b0baeadf4d30f",
+          "file": "stats.spec.ts",
+          "line": 531,
+          "column": 1
+        },
+        {
+          "title": "9 targets view and the target editor (SETTINGS_EDIT only)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 14,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11056,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:25:45.313Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-1d07e91abc94ccbb284a",
+          "file": "stats.spec.ts",
+          "line": 548,
+          "column": 1
+        },
+        {
+          "title": "10 formats and bidi in Arabic: numbers and truck codes keep their order",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 14,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4500,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:25:56.378Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-fb53266bc787d5bc6fe3",
+          "file": "stats.spec.ts",
+          "line": 594,
+          "column": 1
+        },
+        {
+          "title": "11 motion: growth once, none under prefers-reduced-motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 14,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10640,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:26:00.890Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-de1de0b8badb397d28ee",
+          "file": "stats.spec.ts",
+          "line": 639,
+          "column": 1
+        },
+        {
+          "title": "12 the five KPI pages",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 14,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11575,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:26:11.541Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-7a1c5f757f93929d1bc8",
+          "file": "stats.spec.ts",
+          "line": 680,
+          "column": 1
+        },
+        {
+          "title": "13 no raw i18n key in en",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 14,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23530,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:26:23.126Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-2b25653ddd367a17fa85",
+          "file": "stats.spec.ts",
+          "line": 696,
+          "column": 1
+        },
+        {
+          "title": "14 seller and livreur see only \"Mon véhicule\"",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 14,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10687,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:26:46.665Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-108b4909b1f1651f982c",
+          "file": "stats.spec.ts",
+          "line": 718,
+          "column": 1
+        },
+        {
+          "title": "15 supervisor in the browser: B-F2, the link opens an empty list",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 14,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 5494,
+                  "error": {
+                    "message": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m",
+                    "stack": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:759:87",
+                    "location": {
+                      "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                      "column": 87,
+                      "line": 759
+                    },
+                    "snippet": "  757 |     const shown = (await salesCount(s.page)) ?? -1;\n  758 |     if (shown === 0) x.note('B-F2', `supervisor: ${href} shows 0 documents, the statistics row showed ${nb} BL`);\n> 759 |     expect.soft(shown, `supervisor: the list opened by \"${href}\" shows the ${nb} BL`).toBe(nb);\n      |                                                                                       ^\n  760 |   }\n  761 |   await signOff(s);\n  762 | });"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "column": 87,
+                        "line": 759
+                      },
+                      "message": "Error: supervisor: the list opened by \"/ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7\" shows the 5 BL\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m5\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n\n  757 |     const shown = (await salesCount(s.page)) ?? -1;\n  758 |     if (shown === 0) x.note('B-F2', `supervisor: ${href} shows 0 documents, the statistics row showed ${nb} BL`);\n> 759 |     expect.soft(shown, `supervisor: the list opened by \"${href}\" shows the ${nb} BL`).toBe(nb);\n      |                                                                                       ^\n  760 |   }\n  761 |   await signOff(s);\n  762 | });\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:759:87"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "FINDING d1280-fr B-F2: supervisor: /ventes?status=VALIDATED&validatedFrom=2026-11-01&validatedTo=2026-11-30&warehouseId=096121e7-cff5-46a8-a61f-d9c63f0301f7 shows 0 documents, the statistics row showed 5 BL\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:26:57.363Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats/stats-15-supervisor-in-the-58990-he-link-opens-an-empty-list-d1280-fr/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "column": 87,
+                    "line": 759
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-8bce385e8b4787dd737a",
+          "file": "stats.spec.ts",
+          "line": 742,
+          "column": 1
+        },
+        {
+          "title": "16 segment name with control and bidi characters renders without breaking the screen (B-F4)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 15,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23467,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:27:03.448Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-c0640b7bdbbc08f3a407",
+          "file": "stats.spec.ts",
+          "line": 764,
+          "column": 1
+        },
+        {
+          "title": "17 keyboard: Escape closes the custom range dialog; tab stops are visible",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "d1280-fr",
+              "projectName": "d1280-fr",
+              "results": [
+                {
+                  "workerIndex": 15,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 3238,
+                  "error": {
+                    "message": "Error: controls under 40 px high: [{\"t\":\"Afficher ou masquer le m\",\"h\":28,\"w\":28},{\"t\":\"Tous les dépôts\",\"h\":32,\"w\":175.390625},{\"t\":\"LangueFRFrançais\",\"h\":32,\"w\":123.703125}]\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m0\u001b[39m\nReceived: \u001b[31m3\u001b[39m",
+                    "stack": "Error: controls under 40 px high: [{\"t\":\"Afficher ou masquer le m\",\"h\":28,\"w\":28},{\"t\":\"Tous les dépôts\",\"h\":32,\"w\":175.390625},{\"t\":\"LangueFRFrançais\",\"h\":32,\"w\":123.703125}]\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m0\u001b[39m\nReceived: \u001b[31m3\u001b[39m\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:822:96",
+                    "location": {
+                      "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                      "column": 96,
+                      "line": 822
+                    },
+                    "snippet": "  820 |   );\n  821 |   if (small.length) x.note('tap-target', `${small.length} controls under 40 px high: ${small.slice(0, 6).map((s) => `${s.t}(${Math.round(s.h)})`).join(', ')}`);\n> 822 |   expect.soft(small.length, `controls under 40 px high: ${JSON.stringify(small.slice(0, 6))}`).toBe(0);\n      |                                                                                                ^\n  823 | });\n  824 |"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                        "column": 96,
+                        "line": 822
+                      },
+                      "message": "Error: controls under 40 px high: [{\"t\":\"Afficher ou masquer le m\",\"h\":28,\"w\":28},{\"t\":\"Tous les dépôts\",\"h\":32,\"w\":175.390625},{\"t\":\"LangueFRFrançais\",\"h\":32,\"w\":123.703125}]\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m0\u001b[39m\nReceived: \u001b[31m3\u001b[39m\n\n  820 |   );\n  821 |   if (small.length) x.note('tap-target', `${small.length} controls under 40 px high: ${small.slice(0, 6).map((s) => `${s.t}(${Math.round(s.h)})`).join(', ')}`);\n> 822 |   expect.soft(small.length, `controls under 40 px high: ${JSON.stringify(small.slice(0, 6))}`).toBe(0);\n      |                                                                                                ^\n  823 | });\n  824 |\n    at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts:822:96"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "FINDING d1280-fr tap-target: 3 controls under 40 px high: Afficher ou masquer le m(28), Tous les dépôts(32), LangueFRFrançais(32)\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T00:27:27.319Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results/stats/stats-17-keyboard-Escape-c-ab9bc-ialog-tab-stops-are-visible-d1280-fr/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/stats.spec.ts",
+                    "column": 96,
+                    "line": 822
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "9a556c9a72d046cd2b56-5a6656b329b9102db9de",
+          "file": "stats.spec.ts",
+          "line": 801,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-10T00:13:30.561Z",
+    "duration": 840001.369,
+    "expected": 69,
+    "skipped": 4,
+    "unexpected": 12,
+    "flaky": 0
+  }
+}
