@@ -7,12 +7,12 @@ import {
   type SalesTargetProgress,
 } from '../dashboard';
 import { rangeLength } from '../periods';
-import { wilayaCodesQuery } from './common';
+import { areDays, isoDay, wilayaCodesQuery } from './common';
 import { type DebtorDto } from './clients';
 import { type DueChequesDto } from './credit';
 import { type CashBalances } from './treasury';
 
-const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'invalid_date');
+const dateString = isoDay;
 
 /** Each report and the groupings it accepts; the first one is the default. */
 export const REPORT_GROUPS = {
@@ -63,8 +63,11 @@ export const reportQuerySchema = z
     /** Only this dépôt's figures (phase 24); one outside the user's reach gives nothing. */
     warehouseId: z.uuid().optional(),
   })
-  .refine((q) => q.from <= q.to, { message: 'invalid_range', path: ['to'] })
-  .refine((q) => q.from > q.to || rangeLength(q) <= MAX_REPORT_DAYS, {
+  .refine((q) => !areDays(q.from, q.to) || q.from <= q.to, {
+    message: 'invalid_range',
+    path: ['to'],
+  })
+  .refine((q) => !areDays(q.from, q.to) || q.from > q.to || rangeLength(q) <= MAX_REPORT_DAYS, {
     message: 'range_too_long',
     path: ['from'],
   });
@@ -100,13 +103,15 @@ export const dashboardQuerySchema = z
     message: 'range_required',
     path: ['from'],
   })
-  .refine((q) => !q.from || !q.to || q.from <= q.to, { message: 'invalid_range', path: ['to'] })
+  .refine((q) => !areDays(q.from, q.to) || q.from! <= q.to!, {
+    message: 'invalid_range',
+    path: ['to'],
+  })
   .refine(
     (q) =>
-      !q.from ||
-      !q.to ||
-      q.from > q.to ||
-      rangeLength({ from: q.from, to: q.to }) <= MAX_REPORT_DAYS,
+      !areDays(q.from, q.to) ||
+      q.from! > q.to! ||
+      rangeLength({ from: q.from!, to: q.to! }) <= MAX_REPORT_DAYS,
     { message: 'range_too_long', path: ['from'] },
   );
 export type DashboardQuery = z.infer<typeof dashboardQuerySchema>;
@@ -114,8 +119,11 @@ export type DashboardQuery = z.infer<typeof dashboardQuerySchema>;
 /** Vue d'ensemble (phase 26): Algiers days, both included, at most a year. */
 export const overviewQuerySchema = z
   .object({ from: dateString, to: dateString })
-  .refine((q) => q.from <= q.to, { message: 'invalid_range', path: ['to'] })
-  .refine((q) => q.from > q.to || rangeLength(q) <= MAX_REPORT_DAYS, {
+  .refine((q) => !areDays(q.from, q.to) || q.from <= q.to, {
+    message: 'invalid_range',
+    path: ['to'],
+  })
+  .refine((q) => !areDays(q.from, q.to) || q.from > q.to || rangeLength(q) <= MAX_REPORT_DAYS, {
     message: 'range_too_long',
     path: ['from'],
   });

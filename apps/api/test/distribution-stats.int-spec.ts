@@ -1239,6 +1239,46 @@ describe('statistiques distribution (phase 37)', () => {
       await as(d).get(`/stats/distribution/by-dimension?${range}&dimension=vehicle`).expect(400);
       await as(d).get(`/stats/distribution/overview?${range}&vehicleIds=nope`).expect(400);
     });
+
+    it('answers 400 to an impossible date or month on every route', async () => {
+      const refused = async (url: string, who: Who = d) => {
+        const res = await as(who).get(url);
+        expect([url, res.status, (res.body as ApiError).code]).toEqual([
+          url,
+          400,
+          ErrorCode.VALIDATION_FAILED,
+        ]);
+      };
+      const ranged = [
+        'overview?',
+        'by-vehicle?',
+        'by-dimension?dimension=depot&',
+        'timeline?measure=caTtc&',
+        'visits?',
+        'dispersion?',
+        'lost-clients?',
+        'export.xlsx?view=overview&',
+      ];
+      for (const day of ['2026-13-01', '2026-02-31', '0000-01-01']) {
+        for (const path of ranged) {
+          await refused(`/stats/distribution/${path}from=${day}&to=${today}`);
+          await refused(`/stats/distribution/${path}from=${today}&to=${day}`);
+        }
+        await refused(`/stats/distribution/vehicle-day?vehicleId=${v1.id}&date=${day}`);
+        await refused(
+          `/stats/distribution/export.xlsx?view=vehicle-day&vehicleId=${v1.id}&date=${day}`,
+        );
+      }
+      // These routes take a month (or the first day of one), never a day.
+      for (const month of ['2026-13', '2026-02-31', '0000-01']) {
+        await refused(`/stats/distribution/vehicles/${v1.id}/months?to=${month}`);
+        await refused(`/stats/distribution/vehicles/${v1.id}/months?to=${month}-01`);
+        await refused(`/stats/kpi/caTtc?period=${month}`);
+        await refused(`/stats/objectives?period=${month}`);
+        await refused(`/stats/home?period=${month}`, supervisor);
+        await refused(`/stats/members/${s1.id}?period=${month}`);
+      }
+    });
   });
 
   describe('drill-down', () => {

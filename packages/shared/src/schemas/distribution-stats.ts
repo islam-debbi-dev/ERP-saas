@@ -17,11 +17,11 @@ import { type NoSaleReason, VEHICLE_ACTIVITIES, type VehicleActivity } from '../
 import { parseDA } from '../money';
 import { type DayRange, rangeLength } from '../periods';
 import { WILAYA_MAX, WILAYA_MIN } from '../wilayas';
-import { normalizeDecimal } from './common';
+import { areDays, isoDay, normalizeDecimal } from './common';
 import { MAX_REPORT_DAYS } from './reports';
 
 const id = z.uuid();
-const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'invalid_date');
+const dateString = isoDay;
 /** The most values one multi-select filter carries. */
 export const STAT_FILTER_MAX = 100;
 
@@ -116,8 +116,11 @@ const baseFields = {
 type Ranged = { from: string; to: string };
 const ranged = <T extends z.ZodType<Ranged>>(schema: T) =>
   schema
-    .refine((q) => q.from <= q.to, { message: 'invalid_range', path: ['to'] })
-    .refine((q) => q.from > q.to || rangeLength(q) <= MAX_REPORT_DAYS, {
+    .refine((q) => !areDays(q.from, q.to) || q.from <= q.to, {
+      message: 'invalid_range',
+      path: ['to'],
+    })
+    .refine((q) => !areDays(q.from, q.to) || q.from > q.to || rangeLength(q) <= MAX_REPORT_DAYS, {
       message: 'range_too_long',
       path: ['from'],
     });
@@ -194,7 +197,7 @@ export const statsExportQuerySchema = z
     need('to');
     if (q.view === 'by-dimension') need('dimension');
     if (q.view === 'timeline') need('measure');
-    if (q.from && q.to) {
+    if (q.from && q.to && areDays(q.from, q.to)) {
       if (q.from > q.to) ctx.addIssue({ code: 'custom', message: 'invalid_range', path: ['to'] });
       else if (rangeLength({ from: q.from, to: q.to }) > MAX_REPORT_DAYS) {
         ctx.addIssue({ code: 'custom', message: 'range_too_long', path: ['from'] });
@@ -435,7 +438,7 @@ export interface ClientSegmentDto {
 // ---------------------------------------------------------------- vehicle targets
 
 /** First day of a month: `YYYY-MM-01`. */
-export const monthStartString = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-01$/, 'invalid_month');
+export const monthStartString = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])-01$/, 'invalid_month');
 
 /** A target value: positive, at most 3 decimals, fits `Decimal(16,3)`. */
 const targetValue = z
