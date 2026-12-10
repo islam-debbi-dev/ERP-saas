@@ -1155,17 +1155,26 @@ test('15 supervisor in the browser: B-F2, the link opens an empty list', async (
   expect.soft(van, 'supervisor sees VAN-01 in by-vehicle').toBeTruthy();
   const nb = Number(van?.cells.find((c) => c.measure === 'nbBl')?.value ?? 0);
   expect.soft(nb, 'supervisor: 5 BL for VAN-01 in the statistics').toBe(5);
-  const link = s.page.locator('main a[href^="/ventes"]').first();
-  const href = await link.getAttribute('href');
-  expect.soft(href, 'supervisor: a row links to the sales list').toBeTruthy();
-  if (href) {
-    await open(s.page, href);
+  // 37-M1: every visible link opens the count of its row; a row without a list shows none.
+  const links = s.page.locator('main a[href^="/ventes"]:visible');
+  const hrefs = [
+    ...new Set(await links.evaluateAll((all) => all.map((el) => el.getAttribute('href')!))),
+  ];
+  const listed = bv.rows.filter((r) => r.link !== null);
+  expect
+    .soft([...hrefs].sort(), 'supervisor: the links on screen are the rows with a list')
+    .toEqual(listed.map((r) => r.link!).sort());
+  for (const row of listed) {
+    const figure = Number(row.cells.find((c) => c.measure === 'nbBl')?.value ?? 0);
+    await open(s.page, row.link!);
     await x.shot(s.page, 'supervisor-drilldown');
-    const shown = (await salesCount(s.page)) ?? -1;
-    if (shown === 0)
-      x.note('B-F2', `supervisor: ${href} shows 0 documents, the statistics row showed ${nb} BL`);
-    expect.soft(shown, `supervisor: the list opened by "${href}" shows the ${nb} BL`).toBe(nb);
+    const shown = (await salesCount(s.page)) ?? 0;
+    expect.soft(shown, `supervisor: the list opened by "${row.link}" shows its BL`).toBe(figure);
   }
+  x.note(
+    'B-F2',
+    `supervisor: VAN-01 shows ${nb} BL, ${van?.link ? 'with' : 'without'} a link; ${hrefs.length} link(s) on screen`,
+  );
   await signOff(s);
 });
 

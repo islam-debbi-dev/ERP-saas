@@ -1,6 +1,8 @@
 import {
   type DayRange,
+  money,
   type ObjectiveScope,
+  type StatCell,
   type StatDimension,
   type StatFilters,
   type StatMeasure,
@@ -60,6 +62,36 @@ const VISITS: readonly StatMeasure[] = [
   'successPlannedRate',
   'successRate',
 ];
+
+/** Does this figure's list live under `/ventes`? */
+export const opensSales = (measure: StatMeasure): boolean => SALES.includes(measure);
+
+/**
+ * A figure links to a list only when that list shows the documents it counts (phase 37
+ * R33). `listed` is the same figure computed under the scope and the filters of the list.
+ */
+export function sameFigures(
+  figure: readonly StatCell[],
+  listed: readonly StatCell[] | undefined,
+): boolean {
+  if (!listed) return false;
+  const of = (cells: readonly StatCell[], measure: StatMeasure) =>
+    money(cells.find((c) => c.measure === measure)?.value ?? '0');
+  return (['caTtc', 'nbBl'] as const).every((m) => of(figure, m).eq(of(listed, m)));
+}
+
+/** The filters of the query that `measureLink` puts on a sales list, and no other. */
+export function salesLinkFilters(filters: StatFilters): StatFilters {
+  const only = (values: string[] | undefined) => (one(values) ? values : undefined);
+  const vehicleIds = only(filters.vehicleIds);
+  return {
+    vehicleIds,
+    warehouseIds: vehicleIds ? undefined : only(filters.warehouseIds),
+    clientIds: only(filters.clientIds),
+    brandIds: only(filters.brandIds),
+    segmentIds: only(filters.segmentIds),
+  };
+}
 
 type SalesOn = {
   /** A truck (or one dépôt alone). */

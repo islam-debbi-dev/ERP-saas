@@ -67,6 +67,7 @@ import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ScopeService } from '../sales-force/scope.service';
 import { fromIsoDate, toIsoDate } from '../sales/sale.mapper';
 import { VehiclesService } from '../stock/vehicles.service';
 import { type EngineDimension, type FactCtx, vehicleOfSql } from './registry';
@@ -78,7 +79,14 @@ import {
   toHolderDtos,
   vehicleHolders,
 } from './stats-holders';
-import { dimensionLink, measureLink, salesLink } from './stats-links';
+import {
+  dimensionLink,
+  measureLink,
+  opensSales,
+  salesLink,
+  salesLinkFilters,
+  sameFigures,
+} from './stats-links';
 import {
   activeFilters,
   components,
@@ -176,6 +184,18 @@ const MY_VEHICLE_MEASURES: readonly StatMeasure[] = [
   'visitsPlanned',
 ];
 
+/** The dimensions whose rows open the sales list (`dimensionLink`). */
+const SALES_DIMENSIONS: readonly EngineDimension[] = [
+  'vehicle',
+  'depot',
+  'client',
+  'brand',
+  'segment',
+];
+
+/** What `/sales` lets a restricted caller see; null for a caller who sees every sale. */
+type ListScope = { warehouseIds: string[] | null; documentUserIds: string[] | null } | null;
+
 const cellOf = (cells: StatCell[], measure: StatMeasure) =>
   cells.find((c) => c.measure === measure);
 const num = (cells: StatCell[], measure: StatMeasure) =>
@@ -204,6 +224,7 @@ export class DistributionStatsService {
     private readonly scopes: StatsScopeService,
     private readonly vehicles: VehiclesService,
     private readonly clock: ClockService,
+    private readonly scope: ScopeService,
   ) {}
 
   // ---------------------------------------------------------------- overview
@@ -216,7 +237,8 @@ export class DistributionStatsService {
     const measures: StatMeasure[] = [...OVERVIEW_MEASURES, 'weightUnknownLines'];
     const compare = comparisonRange(range, query.compare);
     const eve = addDays(query.to, -1);
-    const [current, previous, dayBefore] = await Promise.all([
+    const list = await this.listScope(user);
+    const [current, previous, dayBefore, listed] = await Promise.all([
       this.engine.run({
         range,
         measures,
@@ -236,8 +258,11 @@ export class DistributionStatsService {
         reach,
         finance,
       }),
+      list ? this.listRun(list, range, reach, salesLinkFilters(query), []) : null,
     ]);
     const totals = current.sets[0]![0]!.cells;
+    // One list behind every sales tile: it is the figures' list or no tile opens it.
+    const sameSales = !list || sameFigures(totals, listed?.sets[0]![0]?.cells);
     const before = previous?.sets[0]![0]!.cells ?? null;
     const buckets = statBuckets(range, query.groupBy);
     const perBucket = new Map(current.sets[1]!.map((r) => [r.keys[0], r.cells]));
@@ -267,7 +292,8 @@ export class DistributionStatsService {
                 value: cellOf(perBucket.get(b.bucket) ?? current.blank, measure)?.value ?? '0',
               }))
             : null,
-        link: measureLink(measure, range, query),
+        // The other lists have their own, narrower scope: no link for a restricted caller.
+        link: (opensSales(measure) ? sameSales : !list) ? measureLink(measure, range, query) : null,
       };
     });
     const j1 = dayBefore.sets[0]![0]!.cells;
@@ -289,14 +315,20 @@ export class DistributionStatsService {
     const finance = can(user, Permission.REPORTS_FINANCE);
     const range: DayRange = { from: query.from, to: query.to };
     this.assertFilters(ROW_MEASURES, ['vehicle'], query);
-    const result = await this.engine.run({
-      range,
-      measures: ROW_MEASURES,
-      sets: [[], ['vehicle']],
-      filters: query,
-      reach,
-      finance,
-    });
+    const list = await this.listScope(user);
+    const [result, listRows] = await Promise.all([
+      this.engine.run({
+        range,
+        measures: ROW_MEASURES,
+        sets: [[], ['vehicle']],
+        filters: query,
+        reach,
+        finance,
+      }),
+      // A row's link carries the truck alone.
+      list ? this.listRun(list, range, reach, {}, ['vehicle']) : null,
+    ]);
+    const ofList = new Map(listRows?.sets[0]!.map((r) => [r.keys[0] ?? null, r.cells]) ?? []);
     const totals = result.sets[0]![0]!.cells;
     const byKey = new Map(result.sets[1]!.map((r) => [r.keys[0] ?? null, r.cells]));
     const listed = await this.listedVehicles(reach, query, [...byKey.keys()]);
@@ -335,7 +367,11 @@ export class DistributionStatsService {
           : [],
       cells: byKey.get(vehicle.id) ?? result.blank,
       objectives: objectives.get(vehicle.id) ?? [],
-      link: salesLink(range, { warehouseId: vehicle.id }),
+      link:
+        !listRows ||
+        sameFigures(byKey.get(vehicle.id) ?? result.blank, ofList.get(vehicle.id) ?? listRows.blank)
+          ? salesLink(range, { warehouseId: vehicle.id })
+          : null,
     }));
     const none = byKey.get(null);
     if (none) {
@@ -479,14 +515,20 @@ export class DistributionStatsService {
     // The parts of each rate come along, to derive the rate of "Autres" again.
     const withParts = [...new Set([...measures, ...measures.flatMap(components)])];
     const shown = (cells: StatCell[]) => cells.filter((c) => measures.includes(c.measure));
-    const result = await this.engine.run({
-      range,
-      measures: withParts,
-      sets: [[], [dimension]],
-      filters: query,
-      reach,
-      finance,
-    });
+    const list = SALES_DIMENSIONS.includes(dimension) ? await this.listScope(user) : null;
+    const [result, listRows] = await Promise.all([
+      this.engine.run({
+        range,
+        measures: withParts,
+        sets: [[], [dimension]],
+        filters: query,
+        reach,
+        finance,
+      }),
+      // A row's link carries its own value alone.
+      list ? this.listRun(list, range, reach, {}, [dimension]) : null,
+    ]);
+    const ofList = new Map(listRows?.sets[0]!.map((r) => [r.keys[0] ?? null, r.cells]) ?? []);
     const totals = result.sets[0]![0]!.cells;
     const ranked = [...result.sets[1]!].sort((a, b) => {
       const diff = num(b.cells, 'caTtc').comparedTo(num(a.cells, 'caTtc'));
@@ -525,7 +567,10 @@ export class DistributionStatsService {
             }
           : {}),
         cells: shown(r.cells),
-        link: dimensionLink(dimension, key, range),
+        link:
+          !listRows || sameFigures(r.cells, ofList.get(key) ?? listRows.blank)
+            ? dimensionLink(dimension, key, range)
+            : null,
       };
     });
     return {
@@ -625,6 +670,7 @@ export class DistributionStatsService {
     const finance = can(user, Permission.REPORTS_FINANCE);
     const range: DayRange = { from: query.from, to: query.to };
     this.assertFilters(VISIT_MEASURES, ['vehicle'], query);
+    const list = await this.listScope(user);
     const [result, reasons, firstRoute] = await Promise.all([
       this.engine.run({
         range,
@@ -658,7 +704,7 @@ export class DistributionStatsService {
     const rows: StatsVisitsDto['rows'] = vehicles.map((v) => ({
       vehicle: toVehicleRef(v),
       cells: byKey.get(v.id)!,
-      link: measureLink('visitsDone', range, query, v.id),
+      link: list ? null : measureLink('visitsDone', range, query, v.id),
     }));
     const none = byKey.get(null);
     if (none) rows.push({ vehicle: null, cells: none, link: null });
@@ -1090,6 +1136,32 @@ export class DistributionStatsService {
   }
 
   // ---------------------------------------------------------------- shared
+
+  private async listScope(user: CurrentUserInfo): Promise<ListScope> {
+    const { warehouseIds, documentUserIds } = await this.scope.of(user);
+    return warehouseIds || documentUserIds ? { warehouseIds, documentUserIds } : null;
+  }
+
+  /**
+   * CA and BL as the sales list counts them for this caller: his OPERATE dépôts and his
+   * team of today (no post reach), with the filters the link carries and no other.
+   */
+  private listRun(
+    list: NonNullable<ListScope>,
+    range: DayRange,
+    { defaultWarehouseId }: StatsReach,
+    filters: StatFilters,
+    group: EngineDimension[],
+  ): Promise<StatsRunResult> {
+    return this.engine.run({
+      range,
+      measures: ['caTtc', 'nbBl'],
+      sets: [group],
+      filters: { ...filters, memberIds: list.documentUserIds ?? undefined },
+      reach: { warehouseIds: list.warehouseIds, defaultWarehouseId },
+      finance: false,
+    });
+  }
 
   /**
    * A filter that none of the view's figures can follow is refused, never ignored. One
