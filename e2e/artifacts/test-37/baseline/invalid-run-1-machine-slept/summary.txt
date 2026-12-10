@@ -1,0 +1,4 @@
+INVALID (machine slept) e2e-migrate exit=0 seconds=3 cmd=e2e/web-stack.sh migrate
+INVALID (machine slept) e2e-desktop exit=1 seconds=12153 cmd=playwright --project=desktop
+INVALID (machine slept) e2e-mobile exit=1 seconds=93 cmd=playwright --project=mobile
+INVALID (machine slept) e2e-mobile-360 exit=1 seconds=1 cmd=playwright --project=mobile-360

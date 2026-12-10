@@ -1,0 +1,432 @@
+{
+  "dashboard": {
+    "current": {
+      "ttc": "26061.00",
+      "count": 8
+    },
+    "series": [
+      {
+        "from": "2026-10-01",
+        "to": "2026-10-07",
+        "ttc": "9282.00",
+        "count": 2,
+        "cash": "1500.00",
+        "margin": "6100.00",
+        "previousTtc": "0.00"
+      },
+      {
+        "from": "2026-10-08",
+        "to": "2026-10-14",
+        "ttc": "-1309.00",
+        "count": 0,
+        "cash": "0.00",
+        "margin": "-950.00",
+        "previousTtc": "0.00"
+      },
+      {
+        "from": "2026-10-15",
+        "to": "2026-10-21",
+        "ttc": "0.00",
+        "count": 0,
+        "cash": "0.00",
+        "margin": "0.00",
+        "previousTtc": "0.00"
+      },
+      {
+        "from": "2026-10-22",
+        "to": "2026-10-28",
+        "ttc": "0.00",
+        "count": 0,
+        "cash": "0.00",
+        "margin": "0.00",
+        "previousTtc": "0.00"
+      },
+      {
+        "from": "2026-10-29",
+        "to": "2026-11-04",
+        "ttc": "5236.00",
+        "count": 4,
+        "cash": "300.00",
+        "margin": "2900.00",
+        "previousTtc": "0.00"
+      },
+      {
+        "from": "2026-11-05",
+        "to": "2026-11-11",
+        "ttc": "12852.00",
+        "count": 2,
+        "cash": "2000.00",
+        "margin": "8400.00",
+        "previousTtc": "0.00"
+      },
+      {
+        "from": "2026-11-12",
+        "to": "2026-11-18",
+        "ttc": "0.00",
+        "count": 0,
+        "cash": "0.00",
+        "margin": "0.00",
+        "previousTtc": "0.00"
+      },
+      {
+        "from": "2026-11-19",
+        "to": "2026-11-25",
+        "ttc": "0.00",
+        "count": 0,
+        "cash": "0.00",
+        "margin": "0.00",
+        "previousTtc": "0.00"
+      },
+      {
+        "from": "2026-11-26",
+        "to": "2026-11-30",
+        "ttc": "0.00",
+        "count": 0,
+        "cash": "0.00",
+        "margin": "0.00",
+        "previousTtc": "0.00"
+      }
+    ],
+    "margin": "16450.00"
+  },
+  "sales by day": {
+    "rows": [
+      {
+        "key": "2026-10-06",
+        "link": null,
+        "values": {
+          "day": "2026-10-06",
+          "count": "2",
+          "grossHt": "7800.00",
+          "returnsHt": "0.00",
+          "netHt": "7800.00",
+          "netTtc": "9282.00"
+        }
+      },
+      {
+        "key": "2026-10-12",
+        "link": null,
+        "values": {
+          "day": "2026-10-12",
+          "count": "0",
+          "grossHt": "0.00",
+          "returnsHt": "1100.00",
+          "netHt": "-1100.00",
+          "netTtc": "-1309.00"
+        }
+      },
+      {
+        "key": "2026-11-03",
+        "link": null,
+        "values": {
+          "day": "2026-11-03",
+          "count": "1",
+          "grossHt": "1500.00",
+          "returnsHt": "0.00",
+          "netHt": "1500.00",
+          "netTtc": "1785.00"
+        }
+      },
+      {
+        "key": "2026-11-04",
+        "link": null,
+        "values": {
+          "day": "2026-11-04",
+          "count": "3",
+          "grossHt": "2900.00",
+          "returnsHt": "0.00",
+          "netHt": "2900.00",
+          "netTtc": "3451.00"
+        }
+      },
+      {
+        "key": "2026-11-10",
+        "link": null,
+        "values": {
+          "day": "2026-11-10",
+          "count": "2",
+          "grossHt": "10800.00",
+          "returnsHt": "0.00",
+          "netHt": "10800.00",
+          "netTtc": "12852.00"
+        }
+      }
+    ],
+    "totals": {
+      "count": "8",
+      "grossHt": "23000.00",
+      "returnsHt": "1100.00",
+      "netHt": "21900.00",
+      "netTtc": "26061.00"
+    }
+  },
+  "sales by product": {
+    "rows": [
+      {
+        "key": "baee2489-343c-4deb-8852-47dd7ba6a69e",
+        "link": {
+          "type": "product",
+          "id": "baee2489-343c-4deb-8852-47dd7ba6a69e"
+        },
+        "values": {
+          "reference": "P4",
+          "designation": "Article P4",
+          "unit": "PIECE",
+          "count": "4",
+          "qty": "31.000",
+          "grossHt": "13200.00",
+          "returnsHt": "800.00",
+          "netHt": "12400.00"
+        }
+      },
+      {
+        "key": "bab82372-782d-4eeb-b530-b3ed9d998540",
+        "link": {
+          "type": "product",
+          "id": "bab82372-782d-4eeb-b530-b3ed9d998540"
+        },
+        "values": {
+          "reference": "P1",
+          "designation": "Article P1",
+          "unit": "PIECE",
+          "count": "5",
+          "qty": "59.000",
+          "grossHt": "6200.00",
+          "returnsHt": "300.00",
+          "netHt": "5900.00"
+        }
+      },
+      {
+        "key": "62798e3a-8bd9-445c-b08f-2eccec8bb798",
+        "link": {
+          "type": "product",
+          "id": "62798e3a-8bd9-445c-b08f-2eccec8bb798"
+        },
+        "values": {
+          "reference": "P2",
+          "designation": "Article P2",
+          "unit": "PIECE",
+          "count": "3",
+          "qty": "15.000",
+          "grossHt": "3000.00",
+          "returnsHt": "0.00",
+          "netHt": "3000.00"
+        }
+      },
+      {
+        "key": "177450e7-2d30-4dc8-97f0-fe605b5abb06",
+        "link": {
+          "type": "product",
+          "id": "177450e7-2d30-4dc8-97f0-fe605b5abb06"
+        },
+        "values": {
+          "reference": "P3",
+          "designation": "Article P3",
+          "unit": "PIECE",
+          "count": "1",
+          "qty": "2.000",
+          "grossHt": "600.00",
+          "returnsHt": "0.00",
+          "netHt": "600.00"
+        }
+      }
+    ],
+    "totals": {
+      "count": "13",
+      "grossHt": "23000.00",
+      "returnsHt": "1100.00",
+      "netHt": "21900.00"
+    }
+  },
+  "sales by client": {
+    "rows": [
+      {
+        "key": "db90a951-fc58-4641-8ffb-a6802738dcc4",
+        "link": {
+          "type": "client",
+          "id": "db90a951-fc58-4641-8ffb-a6802738dcc4"
+        },
+        "values": {
+          "code": "C1",
+          "name": "Client C1",
+          "count": "2",
+          "grossHt": "10000.00",
+          "returnsHt": "300.00",
+          "netHt": "9700.00",
+          "netTtc": "11543.00"
+        }
+      },
+      {
+        "key": "defaa1ba-9d78-43bc-a60b-243b7b3070bc",
+        "link": {
+          "type": "client",
+          "id": "defaa1ba-9d78-43bc-a60b-243b7b3070bc"
+        },
+        "values": {
+          "code": "C2",
+          "name": "Client C2",
+          "count": "2",
+          "grossHt": "8600.00",
+          "returnsHt": "800.00",
+          "netHt": "7800.00",
+          "netTtc": "9282.00"
+        }
+      },
+      {
+        "key": "d53ac345-0a14-400f-a02a-f715f034f7c1",
+        "link": {
+          "type": "client",
+          "id": "d53ac345-0a14-400f-a02a-f715f034f7c1"
+        },
+        "values": {
+          "code": "C4",
+          "name": "Client C4",
+          "count": "3",
+          "grossHt": "2900.00",
+          "returnsHt": "0.00",
+          "netHt": "2900.00",
+          "netTtc": "3451.00"
+        }
+      },
+      {
+        "key": "6d0b49a9-efa3-46bb-b77a-201c4adbc269",
+        "link": {
+          "type": "client",
+          "id": "6d0b49a9-efa3-46bb-b77a-201c4adbc269"
+        },
+        "values": {
+          "code": "C3",
+          "name": "Client C3",
+          "count": "1",
+          "grossHt": "1500.00",
+          "returnsHt": "0.00",
+          "netHt": "1500.00",
+          "netTtc": "1785.00"
+        }
+      }
+    ],
+    "totals": {
+      "count": "8",
+      "grossHt": "23000.00",
+      "returnsHt": "1100.00",
+      "netHt": "21900.00",
+      "netTtc": "26061.00"
+    }
+  },
+  "sales by seller": {
+    "rows": [
+      {
+        "key": "39017b01-775b-44cd-841b-62576a019055",
+        "link": null,
+        "values": {
+          "user": "Vendeur s1",
+          "count": "3",
+          "grossHt": "11500.00",
+          "returnsHt": "300.00",
+          "netHt": "11200.00",
+          "netTtc": "13328.00"
+        }
+      },
+      {
+        "key": "5230dc74-2c9b-419e-8f8f-2ff1ed988206",
+        "link": null,
+        "values": {
+          "user": "Vendeur s2",
+          "count": "4",
+          "grossHt": "10500.00",
+          "returnsHt": "800.00",
+          "netHt": "9700.00",
+          "netTtc": "11543.00"
+        }
+      },
+      {
+        "key": "106f43b0-ea3f-4a77-b1af-18810c5550fd",
+        "link": null,
+        "values": {
+          "user": "Owner T37D",
+          "count": "1",
+          "grossHt": "1000.00",
+          "returnsHt": "0.00",
+          "netHt": "1000.00",
+          "netTtc": "1190.00"
+        }
+      }
+    ],
+    "totals": {
+      "count": "8",
+      "grossHt": "23000.00",
+      "returnsHt": "1100.00",
+      "netHt": "21900.00",
+      "netTtc": "26061.00"
+    }
+  },
+  "payments by mode": {
+    "rows": [
+      {
+        "key": "ESPECES",
+        "link": null,
+        "values": {
+          "mode": "ESPECES",
+          "count": "4",
+          "total": "3800.00"
+        }
+      }
+    ],
+    "totals": {
+      "count": "4",
+      "total": "3800.00"
+    }
+  },
+  "stock-movements by type": {
+    "rows": [
+      {
+        "key": "SALE",
+        "link": null,
+        "values": {
+          "type": "SALE",
+          "count": "14",
+          "products": "4"
+        }
+      },
+      {
+        "key": "TRANSFER_IN",
+        "link": null,
+        "values": {
+          "type": "TRANSFER_IN",
+          "count": "8",
+          "products": "4"
+        }
+      },
+      {
+        "key": "TRANSFER_OUT",
+        "link": null,
+        "values": {
+          "type": "TRANSFER_OUT",
+          "count": "8",
+          "products": "4"
+        }
+      },
+      {
+        "key": "SALE_RETURN",
+        "link": null,
+        "values": {
+          "type": "SALE_RETURN",
+          "count": "3",
+          "products": "2"
+        }
+      },
+      {
+        "key": "ADJUSTMENT",
+        "link": null,
+        "values": {
+          "type": "ADJUSTMENT",
+          "count": "1",
+          "products": "1"
+        }
+      }
+    ],
+    "totals": {
+      "count": "34"
+    }
+  }
+}

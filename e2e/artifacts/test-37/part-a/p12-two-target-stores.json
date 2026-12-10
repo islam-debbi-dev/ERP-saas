@@ -1,0 +1,55 @@
+{
+  "byVehicleObjectives": [
+    {
+      "metric": "CA_TTC",
+      "periodStart": "2026-11-01",
+      "target": "10000.00",
+      "achieved": "8290.33",
+      "pct": "82.9"
+    },
+    {
+      "metric": "POIDS_KG",
+      "periodStart": "2026-11-01",
+      "target": "50.000",
+      "achieved": "41.250",
+      "pct": "82.5"
+    },
+    {
+      "metric": "NB_BL",
+      "periodStart": "2026-11-01",
+      "target": "10",
+      "achieved": "5",
+      "pct": "50.0"
+    },
+    {
+      "metric": "CLIENTS_ACTIFS",
+      "periodStart": "2026-11-01",
+      "target": "5",
+      "achieved": "4",
+      "pct": "80.0"
+    }
+  ],
+  "monthsNov": {
+    "month": "2026-11-01",
+    "caTtc": {
+      "measure": "caTtc",
+      "unit": "DA",
+      "value": "8290.33",
+      "estimated": false
+    },
+    "caisses": {
+      "measure": "caisses",
+      "unit": "QTY",
+      "value": "0.000",
+      "estimated": false
+    },
+    "visitsDone": {
+      "measure": "visitsDone",
+      "unit": "COUNT",
+      "value": "5",
+      "estimated": false
+    },
+    "objective": null
+  },
+  "kpiCompany": "30000.00"
+}

@@ -23,7 +23,13 @@
     "test:vehicles:scope": "AUDIT_RUN=test-36 tsx api/vehicles-scope.ts",
     "test:vehicles:race": "AUDIT_RUN=test-36 tsx api/vehicles-race.ts",
     "test:vehicles:backfill": "bash test-36/part-d.sh",
-    "test:vehicles:web": "playwright test --config web/vehicles.playwright.config.ts"
+    "test:vehicles:web": "playwright test --config web/vehicles.playwright.config.ts",
+    "test:stats:seed": "tsx api/stats-seed.ts",
+    "test:stats:scope": "AUDIT_RUN=test-37/part-b API=http://localhost:3371 DB=postgresql://erp:erp@127.0.0.1:5441/erp_test37 tsx api/stats-scope.ts",
+    "test:stats:perf:bulk": "API=http://localhost:3381 DB=postgresql://erp:erp@127.0.0.1:5442/erp_test37_perf tsx perf/stats-bulk.ts",
+    "test:stats:perf": "API=http://localhost:3381 DB=postgresql://erp:erp@127.0.0.1:5442/erp_test37_perf tsx perf/stats-timing.ts",
+    "test:stats:web": "playwright test --config web/stats.playwright.config.ts",
+    "test:stats:api": "API=http://localhost:3371 DB=postgresql://erp:erp@127.0.0.1:5441/erp_test37 AUDIT_RUN=test-37/part-a tsx api/stats.ts"
   },
   "dependencies": {
     "decimal.js": "^10.6.0",

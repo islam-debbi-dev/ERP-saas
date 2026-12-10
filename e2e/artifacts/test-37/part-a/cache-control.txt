@@ -1,0 +1,8 @@
+GET /stats/distribution/overview -> 200 Cache-Control: private, max-age=60
+GET /stats/distribution/by-vehicle -> 200 Cache-Control: private, max-age=60
+GET /stats/distribution/export.xlsx -> 200 Cache-Control: null
+GET /stats/kpi/caTtc -> 200 Cache-Control: null
+GET /stats/objectives -> 200 Cache-Control: null
+GET /stats/members/4bd97ed0-c830-4c1c-8416-c86366d28b74 -> 200 Cache-Control: null
+GET /vehicle-targets -> 200 Cache-Control: null
+GET /client-segments -> 200 Cache-Control: null

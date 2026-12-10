@@ -1,0 +1,4122 @@
+{
+  "budgetMs": 600,
+  "runs": 10,
+  "results": [
+    {
+      "name": "overview",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 10587,
+      "warm": {
+        "p50": 281,
+        "p95": 510,
+        "runs": [
+          294,
+          289,
+          278,
+          510,
+          286,
+          213,
+          229,
+          251,
+          281,
+          452
+        ],
+        "loadAvg": 9.6
+      },
+      "cold": {
+        "p50": 318,
+        "p95": 918,
+        "runs": [
+          918,
+          356,
+          292,
+          326,
+          294,
+          318,
+          315,
+          376,
+          313,
+          329
+        ],
+        "loadAvg": 6.3
+      }
+    },
+    {
+      "name": "overview-compare-previous",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&compare=previous",
+      "status": 200,
+      "bytes": 10712,
+      "warm": {
+        "p50": 768,
+        "p95": 1225,
+        "runs": [
+          925,
+          821,
+          768,
+          479,
+          500,
+          1225,
+          859,
+          876,
+          534,
+          420
+        ],
+        "loadAvg": 14.3
+      },
+      "cold": {
+        "p50": 579,
+        "p95": 615,
+        "runs": [
+          612,
+          615,
+          611,
+          579,
+          552,
+          597,
+          601,
+          548,
+          555,
+          540
+        ],
+        "loadAvg": 5.6
+      }
+    },
+    {
+      "name": "by-vehicle",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 127288,
+      "warm": {
+        "p50": 577,
+        "p95": 840,
+        "runs": [
+          661,
+          577,
+          840,
+          694,
+          544,
+          749,
+          732,
+          517,
+          537,
+          566
+        ],
+        "loadAvg": 14.4
+      },
+      "cold": {
+        "p50": 661,
+        "p95": 889,
+        "runs": [
+          889,
+          644,
+          609,
+          667,
+          686,
+          627,
+          661,
+          649,
+          730,
+          716
+        ],
+        "loadAvg": 5.5
+      }
+    },
+    {
+      "name": "by-dimension-vehicleType",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=vehicleType",
+      "status": 200,
+      "bytes": 8878,
+      "warm": {
+        "p50": 560,
+        "p95": 905,
+        "runs": [
+          669,
+          481,
+          807,
+          506,
+          863,
+          905,
+          551,
+          558,
+          560,
+          683
+        ],
+        "loadAvg": 12.9
+      },
+      "cold": {
+        "p50": 618,
+        "p95": 701,
+        "runs": [
+          627,
+          603,
+          571,
+          602,
+          618,
+          613,
+          692,
+          621,
+          623,
+          701
+        ],
+        "loadAvg": 5.2
+      }
+    },
+    {
+      "name": "by-dimension-activity",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=activity",
+      "status": 200,
+      "bytes": 8671,
+      "warm": {
+        "p50": 696,
+        "p95": 835,
+        "runs": [
+          538,
+          730,
+          713,
+          819,
+          720,
+          579,
+          835,
+          652,
+          696,
+          472
+        ],
+        "loadAvg": 12.2
+      },
+      "cold": {
+        "p50": 552,
+        "p95": 1095,
+        "runs": [
+          1095,
+          557,
+          558,
+          557,
+          552,
+          520,
+          545,
+          548,
+          563,
+          521
+        ],
+        "loadAvg": 3.4
+      }
+    },
+    {
+      "name": "by-dimension-depot",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+      "status": 200,
+      "bytes": 8905,
+      "warm": {
+        "p50": 659,
+        "p95": 953,
+        "runs": [
+          824,
+          704,
+          953,
+          631,
+          706,
+          576,
+          695,
+          459,
+          585,
+          659
+        ],
+        "loadAvg": 12.1
+      },
+      "cold": {
+        "p50": 539,
+        "p95": 592,
+        "runs": [
+          531,
+          549,
+          592,
+          529,
+          523,
+          552,
+          539,
+          541,
+          525,
+          540
+        ],
+        "loadAvg": 3.2
+      }
+    },
+    {
+      "name": "by-dimension-vehicleWilaya",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=vehicleWilaya",
+      "status": 200,
+      "bytes": 10786,
+      "warm": {
+        "p50": 520,
+        "p95": 1003,
+        "runs": [
+          450,
+          537,
+          520,
+          670,
+          497,
+          1003,
+          548,
+          516,
+          512,
+          548
+        ],
+        "loadAvg": 11.9
+      },
+      "cold": {
+        "p50": 530,
+        "p95": 541,
+        "runs": [
+          534,
+          515,
+          531,
+          509,
+          532,
+          530,
+          522,
+          535,
+          500,
+          541
+        ],
+        "loadAvg": 3.2
+      }
+    },
+    {
+      "name": "by-dimension-clientWilaya",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=clientWilaya",
+      "status": 200,
+      "bytes": 8488,
+      "warm": {
+        "p50": 529,
+        "p95": 662,
+        "runs": [
+          482,
+          467,
+          628,
+          529,
+          543,
+          470,
+          662,
+          473,
+          588,
+          567
+        ],
+        "loadAvg": 11.2
+      },
+      "cold": {
+        "p50": 556,
+        "p95": 603,
+        "runs": [
+          603,
+          575,
+          570,
+          555,
+          546,
+          573,
+          548,
+          598,
+          556,
+          552
+        ],
+        "loadAvg": 6.6
+      }
+    },
+    {
+      "name": "by-dimension-clientDaira",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=clientDaira",
+      "status": 200,
+      "bytes": 56052,
+      "warm": {
+        "p50": 605,
+        "p95": 8243,
+        "runs": [
+          605,
+          635,
+          959,
+          549,
+          558,
+          750,
+          593,
+          504,
+          656,
+          8243
+        ],
+        "loadAvg": 40.3
+      },
+      "cold": {
+        "p50": 603,
+        "p95": 828,
+        "runs": [
+          595,
+          619,
+          828,
+          626,
+          580,
+          600,
+          608,
+          606,
+          576,
+          603
+        ],
+        "loadAvg": 5.6
+      }
+    },
+    {
+      "name": "by-dimension-clientCommune",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=clientCommune",
+      "status": 200,
+      "bytes": 68907,
+      "warm": {
+        "p50": 769,
+        "p95": 1475,
+        "runs": [
+          1475,
+          1191,
+          1138,
+          769,
+          1067,
+          612,
+          904,
+          496,
+          520,
+          642
+        ],
+        "loadAvg": 38.7
+      },
+      "cold": {
+        "p50": 619,
+        "p95": 752,
+        "runs": [
+          627,
+          752,
+          654,
+          626,
+          565,
+          582,
+          619,
+          592,
+          582,
+          648
+        ],
+        "loadAvg": 5.7
+      }
+    },
+    {
+      "name": "by-dimension-segment",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=segment",
+      "status": 200,
+      "bytes": 13978,
+      "warm": {
+        "p50": 640,
+        "p95": 1126,
+        "runs": [
+          696,
+          545,
+          589,
+          482,
+          452,
+          786,
+          1126,
+          640,
+          665,
+          820
+        ],
+        "loadAvg": 33.5
+      },
+      "cold": {
+        "p50": 671,
+        "p95": 1624,
+        "runs": [
+          671,
+          628,
+          686,
+          623,
+          564,
+          787,
+          658,
+          684,
+          1624,
+          1476
+        ],
+        "loadAvg": 7.1
+      }
+    },
+    {
+      "name": "by-dimension-sector",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=sector",
+      "status": 200,
+      "bytes": 15381,
+      "warm": {
+        "p50": 566,
+        "p95": 828,
+        "runs": [
+          741,
+          665,
+          541,
+          828,
+          632,
+          566,
+          483,
+          485,
+          526,
+          644
+        ],
+        "loadAvg": 31.9
+      },
+      "cold": {
+        "p50": 1105,
+        "p95": 1511,
+        "runs": [
+          678,
+          1144,
+          1280,
+          1105,
+          1357,
+          1511,
+          707,
+          640,
+          616,
+          1127
+        ],
+        "loadAvg": 5.9
+      }
+    },
+    {
+      "name": "by-dimension-member",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=member",
+      "status": 200,
+      "bytes": 43714,
+      "warm": {
+        "p50": 853,
+        "p95": 1457,
+        "runs": [
+          589,
+          420,
+          580,
+          628,
+          1305,
+          1118,
+          1457,
+          1305,
+          853,
+          910
+        ],
+        "loadAvg": 30.1
+      },
+      "cold": {
+        "p50": 905,
+        "p95": 2894,
+        "runs": [
+          599,
+          608,
+          905,
+          951,
+          1580,
+          746,
+          908,
+          1487,
+          2894,
+          668
+        ],
+        "loadAvg": 11
+      }
+    },
+    {
+      "name": "by-dimension-supervisor",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=supervisor",
+      "status": 200,
+      "bytes": 5469,
+      "warm": {
+        "p50": 510,
+        "p95": 1024,
+        "runs": [
+          784,
+          727,
+          510,
+          403,
+          424,
+          441,
+          511,
+          554,
+          464,
+          1024
+        ],
+        "loadAvg": 28.2
+      },
+      "cold": {
+        "p50": 551,
+        "p95": 974,
+        "runs": [
+          974,
+          622,
+          654,
+          730,
+          551,
+          554,
+          474,
+          490,
+          529,
+          494
+        ],
+        "loadAvg": 11.1
+      }
+    },
+    {
+      "name": "by-dimension-areaManager",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=areaManager",
+      "status": 200,
+      "bytes": 3336,
+      "warm": {
+        "p50": 668,
+        "p95": 991,
+        "runs": [
+          728,
+          769,
+          625,
+          863,
+          668,
+          991,
+          711,
+          500,
+          569,
+          511
+        ],
+        "loadAvg": 24.6
+      },
+      "cold": {
+        "p50": 701,
+        "p95": 853,
+        "runs": [
+          682,
+          724,
+          733,
+          853,
+          710,
+          648,
+          724,
+          638,
+          655,
+          701
+        ],
+        "loadAvg": 9.3
+      }
+    },
+    {
+      "name": "by-dimension-supervisorPost",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=supervisorPost",
+      "status": 200,
+      "bytes": 7371,
+      "warm": {
+        "p50": 660,
+        "p95": 1043,
+        "runs": [
+          660,
+          797,
+          912,
+          967,
+          515,
+          536,
+          892,
+          520,
+          473,
+          1043
+        ],
+        "loadAvg": 23.4
+      },
+      "cold": {
+        "p50": 592,
+        "p95": 776,
+        "runs": [
+          756,
+          776,
+          693,
+          614,
+          662,
+          552,
+          578,
+          553,
+          559,
+          592
+        ],
+        "loadAvg": 7.2
+      }
+    },
+    {
+      "name": "by-dimension-areaPost",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=areaPost",
+      "status": 200,
+      "bytes": 4823,
+      "warm": {
+        "p50": 590,
+        "p95": 912,
+        "runs": [
+          753,
+          727,
+          912,
+          590,
+          520,
+          597,
+          524,
+          487,
+          660,
+          504
+        ],
+        "loadAvg": 22.7
+      },
+      "cold": {
+        "p50": 598,
+        "p95": 681,
+        "runs": [
+          632,
+          603,
+          549,
+          620,
+          540,
+          587,
+          540,
+          635,
+          681,
+          598
+        ],
+        "loadAvg": 6.6
+      }
+    },
+    {
+      "name": "by-dimension-zone",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=zone",
+      "status": 200,
+      "bytes": 8357,
+      "warm": {
+        "p50": 639,
+        "p95": 1222,
+        "runs": [
+          567,
+          669,
+          617,
+          623,
+          639,
+          615,
+          768,
+          811,
+          1202,
+          1222
+        ],
+        "loadAvg": 20.1
+      },
+      "cold": {
+        "p50": 654,
+        "p95": 1176,
+        "runs": [
+          818,
+          1176,
+          713,
+          699,
+          654,
+          616,
+          638,
+          626,
+          654,
+          757
+        ],
+        "loadAvg": 6.1
+      }
+    },
+    {
+      "name": "by-dimension-route",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=route",
+      "status": 200,
+      "bytes": 54820,
+      "warm": {
+        "p50": 1145,
+        "p95": 1374,
+        "runs": [
+          1309,
+          951,
+          1339,
+          1146,
+          1145,
+          1056,
+          937,
+          1162,
+          819,
+          1374
+        ],
+        "loadAvg": 19.5
+      },
+      "cold": {
+        "p50": 571,
+        "p95": 630,
+        "runs": [
+          630,
+          583,
+          584,
+          552,
+          577,
+          568,
+          560,
+          571,
+          555,
+          573
+        ],
+        "loadAvg": 5.9
+      }
+    },
+    {
+      "name": "by-dimension-canal",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=canal",
+      "status": 200,
+      "bytes": 8548,
+      "warm": {
+        "p50": 861,
+        "p95": 1274,
+        "runs": [
+          1142,
+          1274,
+          1158,
+          648,
+          912,
+          710,
+          1149,
+          684,
+          861,
+          738
+        ],
+        "loadAvg": 19.5
+      },
+      "cold": {
+        "p50": 563,
+        "p95": 722,
+        "runs": [
+          554,
+          566,
+          530,
+          541,
+          722,
+          622,
+          563,
+          604,
+          612,
+          561
+        ],
+        "loadAvg": 7.1
+      }
+    },
+    {
+      "name": "by-dimension-brand",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=brand",
+      "status": 200,
+      "bytes": 5537,
+      "warm": {
+        "p50": 599,
+        "p95": 1114,
+        "runs": [
+          599,
+          1114,
+          607,
+          669,
+          923,
+          502,
+          434,
+          749,
+          490,
+          551
+        ],
+        "loadAvg": 18.5
+      },
+      "cold": {
+        "p50": 554,
+        "p95": 717,
+        "runs": [
+          717,
+          529,
+          554,
+          547,
+          621,
+          571,
+          515,
+          563,
+          525,
+          612
+        ],
+        "loadAvg": 6.4
+      }
+    },
+    {
+      "name": "by-dimension-category",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=category",
+      "status": 200,
+      "bytes": 3135,
+      "warm": {
+        "p50": 634,
+        "p95": 981,
+        "runs": [
+          981,
+          866,
+          616,
+          542,
+          889,
+          577,
+          499,
+          649,
+          634,
+          969
+        ],
+        "loadAvg": 17.8
+      },
+      "cold": {
+        "p50": 581,
+        "p95": 743,
+        "runs": [
+          638,
+          575,
+          576,
+          608,
+          612,
+          581,
+          601,
+          546,
+          743,
+          573
+        ],
+        "loadAvg": 8.3
+      }
+    },
+    {
+      "name": "by-dimension-subCategory",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=subCategory",
+      "status": 200,
+      "bytes": 7811,
+      "warm": {
+        "p50": 788,
+        "p95": 1245,
+        "runs": [
+          788,
+          591,
+          618,
+          814,
+          949,
+          1012,
+          703,
+          802,
+          602,
+          1245
+        ],
+        "loadAvg": 17.7
+      },
+      "cold": {
+        "p50": 591,
+        "p95": 662,
+        "runs": [
+          563,
+          591,
+          566,
+          567,
+          607,
+          618,
+          588,
+          593,
+          662,
+          621
+        ],
+        "loadAvg": 10.6
+      }
+    },
+    {
+      "name": "by-dimension-product",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product",
+      "status": 200,
+      "bytes": 40978,
+      "warm": {
+        "p50": 765,
+        "p95": 1161,
+        "runs": [
+          684,
+          1161,
+          1131,
+          765,
+          846,
+          951,
+          616,
+          885,
+          469,
+          447
+        ],
+        "loadAvg": 16.9
+      },
+      "cold": {
+        "p50": 595,
+        "p95": 685,
+        "runs": [
+          593,
+          595,
+          685,
+          576,
+          588,
+          617,
+          532,
+          655,
+          596,
+          637
+        ],
+        "loadAvg": 13.1
+      }
+    },
+    {
+      "name": "by-dimension-client",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+      "status": 200,
+      "bytes": 90241,
+      "warm": {
+        "p50": 891,
+        "p95": 1247,
+        "runs": [
+          842,
+          1057,
+          850,
+          828,
+          891,
+          787,
+          944,
+          1176,
+          1247,
+          1192
+        ],
+        "loadAvg": 15.7
+      },
+      "cold": {
+        "p50": 930,
+        "p95": 1493,
+        "runs": [
+          1493,
+          1002,
+          1064,
+          930,
+          855,
+          850,
+          991,
+          897,
+          943,
+          902
+        ],
+        "loadAvg": 12.7
+      }
+    },
+    {
+      "name": "timeline-caTtc",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc",
+      "status": 200,
+      "bytes": 3728,
+      "warm": {
+        "p50": 41,
+        "p95": 89,
+        "runs": [
+          41,
+          31,
+          45,
+          41,
+          48,
+          39,
+          66,
+          89,
+          81,
+          36
+        ],
+        "loadAvg": 15.7
+      },
+      "cold": {
+        "p50": 85,
+        "p95": 95,
+        "runs": [
+          95,
+          91,
+          85,
+          93,
+          88,
+          83,
+          85,
+          66,
+          77,
+          89
+        ],
+        "loadAvg": 12.4
+      }
+    },
+    {
+      "name": "timeline-weightT",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=weightT",
+      "status": 200,
+      "bytes": 3707,
+      "warm": {
+        "p50": 100,
+        "p95": 205,
+        "runs": [
+          205,
+          168,
+          94,
+          93,
+          105,
+          129,
+          143,
+          100,
+          93,
+          88
+        ],
+        "loadAvg": 14.8
+      },
+      "cold": {
+        "p50": 170,
+        "p95": 243,
+        "runs": [
+          194,
+          155,
+          169,
+          171,
+          234,
+          170,
+          163,
+          162,
+          243,
+          175
+        ],
+        "loadAvg": 11.2
+      }
+    },
+    {
+      "name": "timeline-visitRate",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=visitRate",
+      "status": 200,
+      "bytes": 3553,
+      "warm": {
+        "p50": 241,
+        "p95": 321,
+        "runs": [
+          241,
+          256,
+          230,
+          265,
+          240,
+          321,
+          228,
+          240,
+          302,
+          274
+        ],
+        "loadAvg": 14.8
+      },
+      "cold": {
+        "p50": 303,
+        "p95": 362,
+        "runs": [
+          304,
+          282,
+          285,
+          327,
+          319,
+          299,
+          291,
+          362,
+          314,
+          303
+        ],
+        "loadAvg": 10.3
+      }
+    },
+    {
+      "name": "timeline-caTtc-by-vehicle",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&splitBy=vehicle",
+      "status": 200,
+      "bytes": 7196,
+      "warm": {
+        "p50": 80,
+        "p95": 98,
+        "runs": [
+          92,
+          91,
+          98,
+          76,
+          85,
+          84,
+          74,
+          68,
+          71,
+          80
+        ],
+        "loadAvg": 14.8
+      },
+      "cold": {
+        "p50": 117,
+        "p95": 150,
+        "runs": [
+          117,
+          150,
+          119,
+          120,
+          105,
+          119,
+          110,
+          115,
+          123,
+          106
+        ],
+        "loadAvg": 9.3
+      }
+    },
+    {
+      "name": "timeline-caTtc-compare-previous",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&compare=previous",
+      "status": 200,
+      "bytes": 4023,
+      "warm": {
+        "p50": 86,
+        "p95": 270,
+        "runs": [
+          84,
+          86,
+          88,
+          104,
+          79,
+          81,
+          71,
+          94,
+          209,
+          270
+        ],
+        "loadAvg": 15.1
+      },
+      "cold": {
+        "p50": 127,
+        "p95": 232,
+        "runs": [
+          171,
+          232,
+          119,
+          137,
+          111,
+          127,
+          130,
+          123,
+          128,
+          117
+        ],
+        "loadAvg": 9
+      }
+    },
+    {
+      "name": "visits",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 45504,
+      "warm": {
+        "p50": 472,
+        "p95": 740,
+        "runs": [
+          539,
+          361,
+          421,
+          648,
+          635,
+          740,
+          371,
+          439,
+          472,
+          549
+        ],
+        "loadAvg": 14.6
+      },
+      "cold": {
+        "p50": 389,
+        "p95": 700,
+        "runs": [
+          700,
+          443,
+          432,
+          418,
+          413,
+          348,
+          389,
+          345,
+          387,
+          335
+        ],
+        "loadAvg": 8.6
+      }
+    },
+    {
+      "name": "dispersion",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 52003,
+      "warm": {
+        "p50": 78,
+        "p95": 122,
+        "runs": [
+          122,
+          91,
+          78,
+          52,
+          107,
+          65,
+          88,
+          76,
+          100,
+          51
+        ],
+        "loadAvg": 14.6
+      },
+      "cold": {
+        "p50": 124,
+        "p95": 148,
+        "runs": [
+          121,
+          148,
+          142,
+          131,
+          124,
+          101,
+          119,
+          121,
+          126,
+          125
+        ],
+        "loadAvg": 7.6
+      }
+    },
+    {
+      "name": "lost-clients",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 148,
+      "warm": {
+        "p50": 103,
+        "p95": 345,
+        "runs": [
+          116,
+          107,
+          103,
+          101,
+          128,
+          94,
+          94,
+          188,
+          345,
+          102
+        ],
+        "loadAvg": 14.6
+      },
+      "cold": {
+        "p50": 175,
+        "p95": 202,
+        "runs": [
+          187,
+          179,
+          170,
+          162,
+          173,
+          173,
+          202,
+          175,
+          175,
+          175
+        ],
+        "loadAvg": 6.7
+      }
+    },
+    {
+      "name": "export-overview",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30&view=overview",
+      "status": 200,
+      "bytes": 7135,
+      "warm": {
+        "p50": 361,
+        "p95": 704,
+        "runs": [
+          361,
+          281,
+          320,
+          366,
+          292,
+          380,
+          460,
+          462,
+          704,
+          313
+        ],
+        "loadAvg": 14
+      },
+      "cold": {
+        "p50": 360,
+        "p95": 2389,
+        "runs": [
+          2389,
+          425,
+          362,
+          335,
+          359,
+          386,
+          393,
+          340,
+          351,
+          360
+        ],
+        "loadAvg": 6.2
+      }
+    },
+    {
+      "name": "export-by-vehicle",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30&view=by-vehicle",
+      "status": 200,
+      "bytes": 15780,
+      "warm": {
+        "p50": 964,
+        "p95": 1393,
+        "runs": [
+          766,
+          881,
+          1020,
+          989,
+          1000,
+          1393,
+          929,
+          1379,
+          917,
+          964
+        ],
+        "loadAvg": 14.5
+      },
+      "cold": {
+        "p50": 749,
+        "p95": 910,
+        "runs": [
+          875,
+          718,
+          711,
+          878,
+          742,
+          801,
+          749,
+          910,
+          769,
+          729
+        ],
+        "loadAvg": 7.7
+      }
+    },
+    {
+      "name": "export-by-dimension-product",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30&view=by-dimension&dimension=product",
+      "status": 200,
+      "bytes": 10290,
+      "warm": {
+        "p50": 726,
+        "p95": 962,
+        "runs": [
+          956,
+          629,
+          726,
+          829,
+          640,
+          698,
+          780,
+          847,
+          962,
+          704
+        ],
+        "loadAvg": 12.9
+      },
+      "cold": {
+        "p50": 585,
+        "p95": 794,
+        "runs": [
+          794,
+          591,
+          605,
+          549,
+          585,
+          571,
+          557,
+          583,
+          589,
+          614
+        ],
+        "loadAvg": 7
+      }
+    },
+    {
+      "name": "export-by-dimension-client",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30&view=by-dimension&dimension=client",
+      "status": 200,
+      "bytes": 12902,
+      "warm": {
+        "p50": 1019,
+        "p95": 1255,
+        "runs": [
+          1255,
+          1157,
+          1022,
+          1010,
+          1214,
+          944,
+          848,
+          921,
+          1019,
+          1055
+        ],
+        "loadAvg": 13.5
+      },
+      "cold": {
+        "p50": 931,
+        "p95": 1323,
+        "runs": [
+          931,
+          928,
+          904,
+          966,
+          879,
+          882,
+          933,
+          1323,
+          991,
+          934
+        ],
+        "loadAvg": 6.6
+      }
+    },
+    {
+      "name": "export-timeline",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30&view=timeline&measure=caTtc",
+      "status": 200,
+      "bytes": 7258,
+      "warm": {
+        "p50": 35,
+        "p95": 46,
+        "runs": [
+          46,
+          35,
+          35,
+          33,
+          33,
+          34,
+          35,
+          39,
+          36,
+          35
+        ],
+        "loadAvg": 13.5
+      },
+      "cold": {
+        "p50": 112,
+        "p95": 128,
+        "runs": [
+          117,
+          109,
+          115,
+          128,
+          112,
+          100,
+          119,
+          112,
+          101,
+          106
+        ],
+        "loadAvg": 6.8
+      }
+    },
+    {
+      "name": "export-visits",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30&view=visits",
+      "status": 200,
+      "bytes": 8432,
+      "warm": {
+        "p50": 334,
+        "p95": 615,
+        "runs": [
+          265,
+          338,
+          455,
+          257,
+          334,
+          370,
+          313,
+          615,
+          286,
+          444
+        ],
+        "loadAvg": 12.6
+      },
+      "cold": {
+        "p50": 375,
+        "p95": 487,
+        "runs": [
+          487,
+          375,
+          439,
+          388,
+          406,
+          359,
+          372,
+          409,
+          341,
+          371
+        ],
+        "loadAvg": 6.1
+      }
+    },
+    {
+      "name": "export-dispersion",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30&view=dispersion",
+      "status": 200,
+      "bytes": 17548,
+      "warm": {
+        "p50": 47,
+        "p95": 64,
+        "runs": [
+          64,
+          53,
+          42,
+          48,
+          47,
+          42,
+          50,
+          39,
+          51,
+          44
+        ],
+        "loadAvg": 12.6
+      },
+      "cold": {
+        "p50": 154,
+        "p95": 170,
+        "runs": [
+          158,
+          154,
+          147,
+          152,
+          144,
+          162,
+          157,
+          138,
+          155,
+          170
+        ],
+        "loadAvg": 6.9
+      }
+    },
+    {
+      "name": "overview",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/overview?from=2025-12-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 94928,
+      "warm": {
+        "p50": 4896,
+        "p95": 6096,
+        "runs": [
+          3272,
+          4896,
+          3540,
+          6080,
+          5214,
+          6036,
+          5557,
+          6096,
+          4878,
+          4223
+        ],
+        "loadAvg": 12.9
+      },
+      "cold": {
+        "p50": 2918,
+        "p95": 3765,
+        "runs": [
+          3765,
+          2856,
+          2820,
+          2918,
+          2973,
+          2827,
+          3141,
+          3409,
+          2956,
+          2710
+        ],
+        "loadAvg": 5.5
+      }
+    },
+    {
+      "name": "overview-compare-previous",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/overview?from=2025-12-01&to=2026-11-30&compare=previous",
+      "status": 200,
+      "bytes": 94999,
+      "warm": {
+        "p50": 5228,
+        "p95": 7543,
+        "runs": [
+          3859,
+          3850,
+          2942,
+          3373,
+          7543,
+          6232,
+          5743,
+          5228,
+          5781,
+          6316
+        ],
+        "loadAvg": 11.8
+      },
+      "cold": {
+        "p50": 2825,
+        "p95": 3103,
+        "runs": [
+          2761,
+          2797,
+          2825,
+          2845,
+          3021,
+          2786,
+          2753,
+          3000,
+          3103,
+          2967
+        ],
+        "loadAvg": 6.7
+      }
+    },
+    {
+      "name": "by-vehicle",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-vehicle?from=2025-12-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 111905,
+      "warm": {
+        "p50": 7224,
+        "p95": 9228,
+        "runs": [
+          6797,
+          9225,
+          6324,
+          8006,
+          7224,
+          7830,
+          6782,
+          9228,
+          7169,
+          7309
+        ],
+        "loadAvg": 12.1
+      },
+      "cold": {
+        "p50": 4641,
+        "p95": 4970,
+        "runs": [
+          4959,
+          4812,
+          4517,
+          4468,
+          4401,
+          4761,
+          4970,
+          4641,
+          4605,
+          4688
+        ],
+        "loadAvg": 6.4
+      }
+    },
+    {
+      "name": "by-dimension-vehicleType",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=vehicleType",
+      "status": 200,
+      "bytes": 8968,
+      "warm": {
+        "p50": 7345,
+        "p95": 8905,
+        "runs": [
+          6378,
+          7345,
+          8241,
+          8424,
+          7803,
+          8423,
+          6335,
+          8905,
+          6923,
+          5459
+        ],
+        "loadAvg": 12.5
+      },
+      "cold": {
+        "p50": 4649,
+        "p95": 7581,
+        "runs": [
+          4390,
+          4368,
+          4788,
+          4649,
+          4669,
+          7581,
+          5025,
+          4424,
+          4493,
+          5182
+        ],
+        "loadAvg": 7.9
+      }
+    },
+    {
+      "name": "by-dimension-activity",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=activity",
+      "status": 200,
+      "bytes": 8761,
+      "warm": {
+        "p50": 6515,
+        "p95": 8405,
+        "runs": [
+          7499,
+          7790,
+          6666,
+          8241,
+          8405,
+          6515,
+          5541,
+          5774,
+          6310,
+          5772
+        ],
+        "loadAvg": 14.7
+      },
+      "cold": {
+        "p50": 4013,
+        "p95": 4623,
+        "runs": [
+          4623,
+          4280,
+          4317,
+          4178,
+          4066,
+          4013,
+          3973,
+          3903,
+          3829,
+          3813
+        ],
+        "loadAvg": 4.4
+      }
+    },
+    {
+      "name": "by-dimension-depot",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=depot",
+      "status": 200,
+      "bytes": 8995,
+      "warm": {
+        "p50": 6004,
+        "p95": 8219,
+        "runs": [
+          5581,
+          5543,
+          8219,
+          5993,
+          6921,
+          6153,
+          5927,
+          6004,
+          6456,
+          6790
+        ],
+        "loadAvg": 10.4
+      },
+      "cold": {
+        "p50": 3972,
+        "p95": 4577,
+        "runs": [
+          4577,
+          4313,
+          3972,
+          3898,
+          3689,
+          3878,
+          4001,
+          4209,
+          4100,
+          3865
+        ],
+        "loadAvg": 4.5
+      }
+    },
+    {
+      "name": "by-dimension-vehicleWilaya",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=vehicleWilaya",
+      "status": 200,
+      "bytes": 10879,
+      "warm": {
+        "p50": 6135,
+        "p95": 6856,
+        "runs": [
+          6685,
+          6850,
+          5692,
+          5688,
+          6856,
+          6715,
+          6159,
+          5965,
+          5977,
+          6135
+        ],
+        "loadAvg": 9.5
+      },
+      "cold": {
+        "p50": 3908,
+        "p95": 4617,
+        "runs": [
+          3668,
+          4043,
+          4088,
+          3862,
+          3894,
+          3631,
+          4113,
+          4617,
+          4099,
+          3908
+        ],
+        "loadAvg": 4.4
+      }
+    },
+    {
+      "name": "by-dimension-clientWilaya",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=clientWilaya",
+      "status": 200,
+      "bytes": 8555,
+      "warm": {
+        "p50": 5216,
+        "p95": 5716,
+        "runs": [
+          4682,
+          5366,
+          4989,
+          5448,
+          4116,
+          4688,
+          5716,
+          5216,
+          5349,
+          5242
+        ],
+        "loadAvg": 8.4
+      },
+      "cold": {
+        "p50": 4194,
+        "p95": 6305,
+        "runs": [
+          4402,
+          4822,
+          4194,
+          4144,
+          4169,
+          4098,
+          3752,
+          6305,
+          5653,
+          4821
+        ],
+        "loadAvg": 13.4
+      }
+    },
+    {
+      "name": "by-dimension-clientDaira",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=clientDaira",
+      "status": 200,
+      "bytes": 56525,
+      "warm": {
+        "p50": 5463,
+        "p95": 6191,
+        "runs": [
+          6191,
+          5383,
+          5373,
+          5868,
+          5772,
+          5741,
+          5295,
+          5036,
+          5700,
+          5463
+        ],
+        "loadAvg": 7
+      },
+      "cold": {
+        "p50": 4517,
+        "p95": 7858,
+        "runs": [
+          4841,
+          7637,
+          7858,
+          5272,
+          4369,
+          4434,
+          4426,
+          4315,
+          4666,
+          4517
+        ],
+        "loadAvg": 8.8
+      }
+    },
+    {
+      "name": "by-dimension-clientCommune",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=clientCommune",
+      "status": 200,
+      "bytes": 69496,
+      "warm": {
+        "p50": 5160,
+        "p95": 5666,
+        "runs": [
+          5666,
+          5266,
+          5140,
+          5084,
+          5068,
+          5160,
+          5028,
+          5336,
+          5295,
+          5419
+        ],
+        "loadAvg": 6.5
+      },
+      "cold": {
+        "p50": 4973,
+        "p95": 5659,
+        "runs": [
+          4973,
+          5090,
+          5331,
+          5324,
+          5659,
+          5037,
+          4277,
+          4135,
+          4069,
+          4586
+        ],
+        "loadAvg": 8.1
+      }
+    },
+    {
+      "name": "by-dimension-segment",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=segment",
+      "status": 200,
+      "bytes": 14085,
+      "warm": {
+        "p50": 5234,
+        "p95": 8004,
+        "runs": [
+          5070,
+          5489,
+          6335,
+          5338,
+          8004,
+          5234,
+          5015,
+          4990,
+          5199,
+          5272
+        ],
+        "loadAvg": 9.6
+      },
+      "cold": {
+        "p50": 4625,
+        "p95": 5492,
+        "runs": [
+          4625,
+          5259,
+          5195,
+          5350,
+          4555,
+          4338,
+          4190,
+          4173,
+          5492,
+          4701
+        ],
+        "loadAvg": 7.7
+      }
+    },
+    {
+      "name": "by-dimension-sector",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=sector",
+      "status": 200,
+      "bytes": 15503,
+      "warm": {
+        "p50": 4206,
+        "p95": 5417,
+        "runs": [
+          5150,
+          5417,
+          4960,
+          3990,
+          3813,
+          3933,
+          3977,
+          4206,
+          4725,
+          4987
+        ],
+        "loadAvg": 10.2
+      },
+      "cold": {
+        "p50": 5374,
+        "p95": 6231,
+        "runs": [
+          5588,
+          6162,
+          6035,
+          6231,
+          5374,
+          5107,
+          5175,
+          5116,
+          5031,
+          6180
+        ],
+        "loadAvg": 7
+      }
+    },
+    {
+      "name": "by-dimension-member",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=member",
+      "status": 200,
+      "bytes": 44002,
+      "warm": {
+        "p50": 4692,
+        "p95": 5645,
+        "runs": [
+          4692,
+          4672,
+          5645,
+          4519,
+          4537,
+          5152,
+          4651,
+          4982,
+          5301,
+          4887
+        ],
+        "loadAvg": 9.8
+      },
+      "cold": {
+        "p50": 4757,
+        "p95": 5455,
+        "runs": [
+          4978,
+          5420,
+          4670,
+          4757,
+          4890,
+          5455,
+          4563,
+          4718,
+          4525,
+          4776
+        ],
+        "loadAvg": 6.5
+      }
+    },
+    {
+      "name": "by-dimension-supervisor",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=supervisor",
+      "status": 200,
+      "bytes": 5505,
+      "warm": {
+        "p50": 5293,
+        "p95": 7321,
+        "runs": [
+          5388,
+          4607,
+          4772,
+          4791,
+          4081,
+          5293,
+          6260,
+          5970,
+          7321,
+          6062
+        ],
+        "loadAvg": 8.2
+      },
+      "cold": {
+        "p50": 5356,
+        "p95": 7969,
+        "runs": [
+          6098,
+          7969,
+          5336,
+          5584,
+          5391,
+          5592,
+          5326,
+          5356,
+          4858,
+          5025
+        ],
+        "loadAvg": 6.8
+      }
+    },
+    {
+      "name": "by-dimension-areaManager",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=areaManager",
+      "status": 200,
+      "bytes": 3362,
+      "warm": {
+        "p50": 6186,
+        "p95": 6969,
+        "runs": [
+          5712,
+          6186,
+          6240,
+          6205,
+          5900,
+          6284,
+          6293,
+          6969,
+          5755,
+          6164
+        ],
+        "loadAvg": 8.8
+      },
+      "cold": {
+        "p50": 5248,
+        "p95": 6135,
+        "runs": [
+          5085,
+          5036,
+          5248,
+          5601,
+          6135,
+          6026,
+          6008,
+          5530,
+          5131,
+          4655
+        ],
+        "loadAvg": 7.1
+      }
+    },
+    {
+      "name": "by-dimension-supervisorPost",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=supervisorPost",
+      "status": 200,
+      "bytes": 7404,
+      "warm": {
+        "p50": 5201,
+        "p95": 5604,
+        "runs": [
+          4519,
+          5422,
+          5201,
+          4154,
+          5207,
+          5604,
+          5201,
+          5302,
+          5199,
+          5382
+        ],
+        "loadAvg": 7.9
+      },
+      "cold": {
+        "p50": 4383,
+        "p95": 4773,
+        "runs": [
+          3897,
+          3549,
+          3511,
+          3903,
+          4383,
+          4386,
+          4773,
+          4438,
+          4729,
+          4646
+        ],
+        "loadAvg": 6.4
+      }
+    },
+    {
+      "name": "by-dimension-areaPost",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=areaPost",
+      "status": 200,
+      "bytes": 4848,
+      "warm": {
+        "p50": 5469,
+        "p95": 6384,
+        "runs": [
+          6194,
+          6384,
+          6329,
+          5366,
+          5469,
+          5774,
+          5181,
+          5884,
+          4779,
+          4626
+        ],
+        "loadAvg": 12.6
+      },
+      "cold": {
+        "p50": 4601,
+        "p95": 4876,
+        "runs": [
+          4601,
+          4662,
+          4282,
+          4775,
+          4689,
+          4386,
+          4466,
+          4876,
+          4424,
+          4656
+        ],
+        "loadAvg": 7.9
+      }
+    },
+    {
+      "name": "by-dimension-zone",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=zone",
+      "status": 200,
+      "bytes": 8424,
+      "warm": {
+        "p50": 5192,
+        "p95": 5892,
+        "runs": [
+          5197,
+          5892,
+          5859,
+          4979,
+          4952,
+          5774,
+          5136,
+          5335,
+          5088,
+          5192
+        ],
+        "loadAvg": 9
+      },
+      "cold": {
+        "p50": 4904,
+        "p95": 5293,
+        "runs": [
+          5015,
+          4525,
+          4753,
+          4972,
+          4557,
+          5293,
+          5044,
+          4904,
+          4661,
+          5286
+        ],
+        "loadAvg": 5.5
+      }
+    },
+    {
+      "name": "by-dimension-route",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=route",
+      "status": 200,
+      "bytes": 55193,
+      "warm": {
+        "p50": 5445,
+        "p95": 6180,
+        "runs": [
+          5398,
+          4956,
+          5445,
+          4831,
+          5023,
+          5728,
+          5926,
+          6140,
+          5499,
+          6180
+        ],
+        "loadAvg": 9.3
+      },
+      "cold": {
+        "p50": 4825,
+        "p95": 5626,
+        "runs": [
+          4666,
+          4825,
+          5500,
+          5083,
+          5626,
+          4205,
+          4180,
+          3808,
+          5041,
+          5394
+        ],
+        "loadAvg": 6
+      }
+    },
+    {
+      "name": "by-dimension-canal",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=canal",
+      "status": 200,
+      "bytes": 8605,
+      "warm": {
+        "p50": 4239,
+        "p95": 5440,
+        "runs": [
+          4079,
+          4300,
+          4037,
+          4239,
+          3886,
+          4090,
+          5440,
+          4765,
+          5218,
+          5229
+        ],
+        "loadAvg": 8.1
+      },
+      "cold": {
+        "p50": 5126,
+        "p95": 6225,
+        "runs": [
+          4952,
+          5361,
+          4770,
+          5126,
+          6225,
+          5348,
+          5462,
+          5764,
+          4367,
+          4524
+        ],
+        "loadAvg": 6.9
+      }
+    },
+    {
+      "name": "by-dimension-brand",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=brand",
+      "status": 200,
+      "bytes": 5563,
+      "warm": {
+        "p50": 6512,
+        "p95": 7356,
+        "runs": [
+          6118,
+          6586,
+          6067,
+          6604,
+          7356,
+          7070,
+          6959,
+          6512,
+          6360,
+          6189
+        ],
+        "loadAvg": 10.3
+      },
+      "cold": {
+        "p50": 4685,
+        "p95": 6356,
+        "runs": [
+          4756,
+          5274,
+          4769,
+          4391,
+          4262,
+          4662,
+          4200,
+          6356,
+          4685,
+          4843
+        ],
+        "loadAvg": 5.9
+      }
+    },
+    {
+      "name": "by-dimension-category",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=category",
+      "status": 200,
+      "bytes": 3155,
+      "warm": {
+        "p50": 5825,
+        "p95": 6665,
+        "runs": [
+          6150,
+          5721,
+          5565,
+          5772,
+          5825,
+          6665,
+          5750,
+          6556,
+          6038,
+          6014
+        ],
+        "loadAvg": 9.8
+      },
+      "cold": {
+        "p50": 5341,
+        "p95": 8571,
+        "runs": [
+          5006,
+          4832,
+          5160,
+          8571,
+          5711,
+          6146,
+          6403,
+          5489,
+          5341,
+          4794
+        ],
+        "loadAvg": 5
+      }
+    },
+    {
+      "name": "by-dimension-subCategory",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=subCategory",
+      "status": 200,
+      "bytes": 7849,
+      "warm": {
+        "p50": 6144,
+        "p95": 6918,
+        "runs": [
+          6144,
+          6398,
+          5879,
+          6258,
+          6164,
+          5729,
+          6039,
+          6918,
+          6059,
+          6383
+        ],
+        "loadAvg": 9.1
+      },
+      "cold": {
+        "p50": 5102,
+        "p95": 6718,
+        "runs": [
+          4817,
+          6001,
+          5470,
+          5771,
+          6718,
+          5102,
+          4864,
+          4837,
+          4688,
+          5108
+        ],
+        "loadAvg": 9
+      }
+    },
+    {
+      "name": "by-dimension-product",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=product",
+      "status": 200,
+      "bytes": 41189,
+      "warm": {
+        "p50": 6353,
+        "p95": 7088,
+        "runs": [
+          6195,
+          6353,
+          7088,
+          6998,
+          6417,
+          6250,
+          6043,
+          6041,
+          7007,
+          6655
+        ],
+        "loadAvg": 8.8
+      },
+      "cold": {
+        "p50": 5985,
+        "p95": 7070,
+        "runs": [
+          5500,
+          5399,
+          5060,
+          4791,
+          6155,
+          6473,
+          6297,
+          5985,
+          6978,
+          7070
+        ],
+        "loadAvg": 7.1
+      }
+    },
+    {
+      "name": "by-dimension-client",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=client",
+      "status": 200,
+      "bytes": 90870,
+      "warm": {
+        "p50": 5678,
+        "p95": 6215,
+        "runs": [
+          5709,
+          6215,
+          5193,
+          4942,
+          5409,
+          5774,
+          5411,
+          6131,
+          5710,
+          5678
+        ],
+        "loadAvg": 9.8
+      },
+      "cold": {
+        "p50": 5839,
+        "p95": 8325,
+        "runs": [
+          7714,
+          6494,
+          7009,
+          5365,
+          5802,
+          8325,
+          5839,
+          4873,
+          5066,
+          6033
+        ],
+        "loadAvg": 7.1
+      }
+    },
+    {
+      "name": "timeline-caTtc",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2025-12-01&to=2026-11-30&measure=caTtc",
+      "status": 200,
+      "bytes": 43164,
+      "warm": {
+        "p50": 444,
+        "p95": 550,
+        "runs": [
+          408,
+          416,
+          503,
+          444,
+          467,
+          485,
+          391,
+          478,
+          398,
+          550
+        ],
+        "loadAvg": 9.7
+      },
+      "cold": {
+        "p50": 572,
+        "p95": 715,
+        "runs": [
+          715,
+          615,
+          613,
+          596,
+          588,
+          572,
+          550,
+          548,
+          551,
+          549
+        ],
+        "loadAvg": 7
+      }
+    },
+    {
+      "name": "timeline-weightT",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2025-12-01&to=2026-11-30&measure=weightT",
+      "status": 200,
+      "bytes": 42841,
+      "warm": {
+        "p50": 1792,
+        "p95": 2302,
+        "runs": [
+          1750,
+          1750,
+          2071,
+          2302,
+          1888,
+          1950,
+          1788,
+          1792,
+          1784,
+          1958
+        ],
+        "loadAvg": 7.9
+      },
+      "cold": {
+        "p50": 2439,
+        "p95": 3048,
+        "runs": [
+          2527,
+          2196,
+          1874,
+          2741,
+          2537,
+          3048,
+          2699,
+          2439,
+          2089,
+          1890
+        ],
+        "loadAvg": 8
+      }
+    },
+    {
+      "name": "timeline-visitRate",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2025-12-01&to=2026-11-30&measure=visitRate",
+      "status": 200,
+      "bytes": 40929,
+      "warm": {
+        "p50": 2281,
+        "p95": 2644,
+        "runs": [
+          2441,
+          2502,
+          2644,
+          2456,
+          2243,
+          2275,
+          2268,
+          2335,
+          2159,
+          2281
+        ],
+        "loadAvg": 6.1
+      },
+      "cold": {
+        "p50": 2503,
+        "p95": 3422,
+        "runs": [
+          2455,
+          2186,
+          2347,
+          2503,
+          2603,
+          2384,
+          2618,
+          3116,
+          3357,
+          3422
+        ],
+        "loadAvg": 6
+      }
+    },
+    {
+      "name": "timeline-caTtc-by-vehicle",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2025-12-01&to=2026-11-30&measure=caTtc&splitBy=vehicle",
+      "status": 200,
+      "bytes": 77258,
+      "warm": {
+        "p50": 676,
+        "p95": 883,
+        "runs": [
+          640,
+          676,
+          646,
+          798,
+          633,
+          632,
+          883,
+          841,
+          747,
+          728
+        ],
+        "loadAvg": 5.7
+      },
+      "cold": {
+        "p50": 1048,
+        "p95": 1184,
+        "runs": [
+          1111,
+          887,
+          1048,
+          1070,
+          1109,
+          990,
+          1019,
+          1153,
+          1184,
+          913
+        ],
+        "loadAvg": 8.5
+      }
+    },
+    {
+      "name": "timeline-caTtc-compare-previous",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2025-12-01&to=2026-11-30&measure=caTtc&compare=previous",
+      "status": 200,
+      "bytes": 43929,
+      "warm": {
+        "p50": 406,
+        "p95": 590,
+        "runs": [
+          418,
+          381,
+          422,
+          378,
+          590,
+          395,
+          406,
+          452,
+          448,
+          394
+        ],
+        "loadAvg": 5.7
+      },
+      "cold": {
+        "p50": 688,
+        "p95": 754,
+        "runs": [
+          754,
+          573,
+          601,
+          688,
+          696,
+          724,
+          595,
+          713,
+          695,
+          686
+        ],
+        "loadAvg": 8.7
+      }
+    },
+    {
+      "name": "visits",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/visits?from=2025-12-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 45756,
+      "warm": {
+        "p50": 2633,
+        "p95": 3216,
+        "runs": [
+          2865,
+          2633,
+          3216,
+          2727,
+          2594,
+          2773,
+          2406,
+          2431,
+          2489,
+          2696
+        ],
+        "loadAvg": 5.6
+      },
+      "cold": {
+        "p50": 2814,
+        "p95": 3637,
+        "runs": [
+          3113,
+          2803,
+          2814,
+          2555,
+          2514,
+          3399,
+          3637,
+          3460,
+          2953,
+          2575
+        ],
+        "loadAvg": 7.2
+      }
+    },
+    {
+      "name": "dispersion",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/dispersion?from=2025-12-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 475816,
+      "warm": {
+        "p50": 789,
+        "p95": 875,
+        "runs": [
+          839,
+          758,
+          789,
+          805,
+          875,
+          758,
+          736,
+          802,
+          849,
+          720
+        ],
+        "loadAvg": 5.5
+      },
+      "cold": {
+        "p50": 950,
+        "p95": 1122,
+        "runs": [
+          925,
+          941,
+          950,
+          943,
+          961,
+          1113,
+          1122,
+          1040,
+          1007,
+          933
+        ],
+        "loadAvg": 6.2
+      }
+    },
+    {
+      "name": "lost-clients",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/lost-clients?from=2025-12-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 145,
+      "warm": {
+        "p50": 228,
+        "p95": 282,
+        "runs": [
+          251,
+          228,
+          257,
+          228,
+          211,
+          222,
+          282,
+          231,
+          219,
+          251
+        ],
+        "loadAvg": 5.2
+      },
+      "cold": {
+        "p50": 476,
+        "p95": 605,
+        "runs": [
+          458,
+          398,
+          476,
+          397,
+          486,
+          525,
+          605,
+          604,
+          433,
+          595
+        ],
+        "loadAvg": 6.6
+      }
+    },
+    {
+      "name": "export-overview",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2025-12-01&to=2026-11-30&view=overview",
+      "status": 200,
+      "bytes": 7144,
+      "warm": {
+        "p50": 3444,
+        "p95": 3897,
+        "runs": [
+          3533,
+          3074,
+          2910,
+          3744,
+          3433,
+          3348,
+          3444,
+          3897,
+          3631,
+          3533
+        ],
+        "loadAvg": 8
+      },
+      "cold": {
+        "p50": 4443,
+        "p95": 6360,
+        "runs": [
+          5221,
+          4443,
+          3555,
+          3676,
+          3932,
+          3611,
+          4909,
+          5000,
+          6360,
+          5503
+        ],
+        "loadAvg": 7.2
+      }
+    },
+    {
+      "name": "export-by-vehicle",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2025-12-01&to=2026-11-30&view=by-vehicle",
+      "status": 200,
+      "bytes": 16150,
+      "warm": {
+        "p50": 5238,
+        "p95": 6065,
+        "runs": [
+          5214,
+          5525,
+          5845,
+          5516,
+          5697,
+          5172,
+          6065,
+          5238,
+          4844,
+          4303
+        ],
+        "loadAvg": 6.4
+      },
+      "cold": {
+        "p50": 6888,
+        "p95": 7587,
+        "runs": [
+          5948,
+          5504,
+          5846,
+          6888,
+          7429,
+          7554,
+          7073,
+          7587,
+          6899,
+          6597
+        ],
+        "loadAvg": 7.1
+      }
+    },
+    {
+      "name": "export-by-dimension-product",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2025-12-01&to=2026-11-30&view=by-dimension&dimension=product",
+      "status": 200,
+      "bytes": 10362,
+      "warm": {
+        "p50": 5979,
+        "p95": 6452,
+        "runs": [
+          4349,
+          5296,
+          5684,
+          6302,
+          6015,
+          5979,
+          6401,
+          6452,
+          6039,
+          5767
+        ],
+        "loadAvg": 7.1
+      },
+      "cold": {
+        "p50": 8009,
+        "p95": 9520,
+        "runs": [
+          9491,
+          8364,
+          6770,
+          6250,
+          8009,
+          8071,
+          7968,
+          9520,
+          6567,
+          8893
+        ],
+        "loadAvg": 20.3
+      }
+    },
+    {
+      "name": "export-by-dimension-client",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2025-12-01&to=2026-11-30&view=by-dimension&dimension=client",
+      "status": 200,
+      "bytes": 13513,
+      "warm": {
+        "p50": 5872,
+        "p95": 7081,
+        "runs": [
+          7068,
+          6594,
+          7081,
+          5872,
+          5214,
+          4722,
+          4567,
+          6122,
+          5699,
+          6663
+        ],
+        "loadAvg": 27.1
+      },
+      "cold": {
+        "p50": 7190,
+        "p95": 11685,
+        "runs": [
+          8967,
+          9287,
+          11685,
+          8126,
+          6345,
+          7340,
+          7190,
+          6921,
+          6960,
+          6034
+        ],
+        "loadAvg": 9
+      }
+    },
+    {
+      "name": "export-timeline",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2025-12-01&to=2026-11-30&view=timeline&measure=caTtc",
+      "status": 200,
+      "bytes": 14310,
+      "warm": {
+        "p50": 426,
+        "p95": 497,
+        "runs": [
+          464,
+          497,
+          455,
+          426,
+          437,
+          418,
+          430,
+          423,
+          420,
+          418
+        ],
+        "loadAvg": 12.4
+      },
+      "cold": {
+        "p50": 724,
+        "p95": 1204,
+        "runs": [
+          759,
+          727,
+          695,
+          1204,
+          969,
+          686,
+          785,
+          724,
+          715,
+          694
+        ],
+        "loadAvg": 7.8
+      }
+    },
+    {
+      "name": "export-visits",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2025-12-01&to=2026-11-30&view=visits",
+      "status": 200,
+      "bytes": 8469,
+      "warm": {
+        "p50": 2204,
+        "p95": 3171,
+        "runs": [
+          3171,
+          2685,
+          2199,
+          2256,
+          2106,
+          2167,
+          2147,
+          2204,
+          2368,
+          2958
+        ],
+        "loadAvg": 21.8
+      },
+      "cold": {
+        "p50": 3017,
+        "p95": 3754,
+        "runs": [
+          3627,
+          3455,
+          3005,
+          2705,
+          2717,
+          3017,
+          2759,
+          3414,
+          3754,
+          3282
+        ],
+        "loadAvg": 5.6
+      }
+    },
+    {
+      "name": "export-dispersion",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2025-12-01&to=2026-11-30&view=dispersion",
+      "status": 200,
+      "bytes": 122041,
+      "warm": {
+        "p50": 1087,
+        "p95": 2135,
+        "runs": [
+          950,
+          960,
+          1371,
+          1372,
+          1134,
+          2135,
+          1393,
+          926,
+          1087,
+          955
+        ],
+        "loadAvg": 33.7
+      },
+      "cold": {
+        "p50": 1261,
+        "p95": 1489,
+        "runs": [
+          1381,
+          1285,
+          1253,
+          1232,
+          1283,
+          1489,
+          1388,
+          1165,
+          1261,
+          1244
+        ],
+        "loadAvg": 5.6
+      }
+    },
+    {
+      "name": "vehicle-day",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/distribution/vehicle-day?vehicleId=90a31a13-10ab-423c-87d9-d63b1525cc8a&date=2026-11-30",
+      "status": 200,
+      "bytes": 7776,
+      "warm": {
+        "p50": 45,
+        "p95": 99,
+        "runs": [
+          45,
+          59,
+          72,
+          31,
+          99,
+          54,
+          49,
+          36,
+          24,
+          21
+        ],
+        "loadAvg": 33.7
+      },
+      "cold": {
+        "p50": 138,
+        "p95": 228,
+        "runs": [
+          228,
+          144,
+          186,
+          132,
+          125,
+          121,
+          138,
+          132,
+          147,
+          179
+        ],
+        "loadAvg": 4.8
+      }
+    },
+    {
+      "name": "export-vehicle-day",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?view=vehicle-day&vehicleId=90a31a13-10ab-423c-87d9-d63b1525cc8a&date=2026-11-30",
+      "status": 200,
+      "bytes": 8468,
+      "warm": {
+        "p50": 27,
+        "p95": 39,
+        "runs": [
+          28,
+          25,
+          26,
+          23,
+          27,
+          24,
+          28,
+          30,
+          30,
+          39
+        ],
+        "loadAvg": 33.7
+      },
+      "cold": {
+        "p50": 185,
+        "p95": 291,
+        "runs": [
+          185,
+          189,
+          291,
+          254,
+          181,
+          174,
+          200,
+          243,
+          170,
+          181
+        ],
+        "loadAvg": 5.1
+      }
+    },
+    {
+      "name": "vehicle-months",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/distribution/vehicles/90a31a13-10ab-423c-87d9-d63b1525cc8a/months?to=2026-11-01",
+      "status": 200,
+      "bytes": 4756,
+      "warm": {
+        "p50": 84,
+        "p95": 147,
+        "runs": [
+          147,
+          133,
+          83,
+          81,
+          79,
+          100,
+          84,
+          87,
+          79,
+          84
+        ],
+        "loadAvg": 33.7
+      },
+      "cold": {
+        "p50": 309,
+        "p95": 1351,
+        "runs": [
+          1351,
+          334,
+          554,
+          554,
+          337,
+          295,
+          309,
+          224,
+          241,
+          241
+        ],
+        "loadAvg": 5.4
+      }
+    },
+    {
+      "name": "my-vehicle",
+      "period": "fixed",
+      "who": "seller",
+      "path": "/stats/distribution/my-vehicle",
+      "status": 200,
+      "bytes": 697,
+      "warm": {
+        "p50": 12,
+        "p95": 21,
+        "runs": [
+          21,
+          19,
+          21,
+          17,
+          14,
+          11,
+          11,
+          12,
+          10,
+          10
+        ],
+        "loadAvg": 33.7
+      },
+      "cold": {
+        "p50": 95,
+        "p95": 142,
+        "runs": [
+          109,
+          95,
+          99,
+          88,
+          92,
+          86,
+          128,
+          114,
+          142,
+          92
+        ],
+        "loadAvg": 5.5
+      }
+    },
+    {
+      "name": "kpi-caTtc",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/kpi/caTtc?period=2026-11",
+      "status": 200,
+      "bytes": 53469,
+      "warm": {
+        "p50": 1907,
+        "p95": 2712,
+        "runs": [
+          2046,
+          1841,
+          2161,
+          1994,
+          1582,
+          1578,
+          1866,
+          1907,
+          2551,
+          2712
+        ],
+        "loadAvg": 25.2
+      },
+      "cold": {
+        "p50": 2490,
+        "p95": 3266,
+        "runs": [
+          3266,
+          2985,
+          2988,
+          3078,
+          3245,
+          2490,
+          2223,
+          2190,
+          2183,
+          2198
+        ],
+        "loadAvg": 5.9
+      }
+    },
+    {
+      "name": "kpi-caisses",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/kpi/caisses?period=2026-11",
+      "status": 200,
+      "bytes": 52796,
+      "warm": {
+        "p50": 2457,
+        "p95": 3659,
+        "runs": [
+          2135,
+          3659,
+          2739,
+          2457,
+          2604,
+          2471,
+          2257,
+          2872,
+          2390,
+          1932
+        ],
+        "loadAvg": 19
+      },
+      "cold": {
+        "p50": 3164,
+        "p95": 3633,
+        "runs": [
+          2321,
+          2922,
+          3091,
+          3164,
+          3189,
+          3007,
+          3470,
+          3633,
+          3236,
+          3185
+        ],
+        "loadAvg": 6.9
+      }
+    },
+    {
+      "name": "kpi-nbBl",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/kpi/nbBl?period=2026-11",
+      "status": 200,
+      "bytes": 51493,
+      "warm": {
+        "p50": 1738,
+        "p95": 1901,
+        "runs": [
+          1500,
+          1738,
+          1639,
+          1901,
+          1817,
+          1765,
+          1541,
+          1610,
+          1761,
+          1815
+        ],
+        "loadAvg": 16.5
+      },
+      "cold": {
+        "p50": 2825,
+        "p95": 3229,
+        "runs": [
+          3179,
+          2269,
+          2454,
+          3010,
+          2812,
+          3229,
+          2825,
+          2952,
+          3041,
+          2464
+        ],
+        "loadAvg": 8.6
+      }
+    },
+    {
+      "name": "kpi-visitsDone",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/kpi/visitsDone?period=2026-11",
+      "status": 200,
+      "bytes": 26218,
+      "warm": {
+        "p50": 1486,
+        "p95": 1551,
+        "runs": [
+          1486,
+          1402,
+          1487,
+          1548,
+          1462,
+          1550,
+          1551,
+          1513,
+          1481,
+          1434
+        ],
+        "loadAvg": 13.6
+      },
+      "cold": {
+        "p50": 2244,
+        "p95": 2830,
+        "runs": [
+          2196,
+          2227,
+          2140,
+          2234,
+          2244,
+          2378,
+          2830,
+          2619,
+          2472,
+          2801
+        ],
+        "loadAvg": 7.1
+      }
+    },
+    {
+      "name": "kpi-activeClients",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/kpi/activeClients?period=2026-11",
+      "status": 200,
+      "bytes": 51132,
+      "warm": {
+        "p50": 1717,
+        "p95": 2411,
+        "runs": [
+          1608,
+          1700,
+          1733,
+          1660,
+          1717,
+          1654,
+          1840,
+          1953,
+          2098,
+          2411
+        ],
+        "loadAvg": 11.7
+      },
+      "cold": {
+        "p50": 3279,
+        "p95": 4368,
+        "runs": [
+          3413,
+          3279,
+          3248,
+          4368,
+          3338,
+          3245,
+          3229,
+          3097,
+          3286,
+          3350
+        ],
+        "loadAvg": 8.4
+      }
+    },
+    {
+      "name": "objectives-company",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/objectives?period=2026-11",
+      "status": 200,
+      "bytes": 268964,
+      "warm": {
+        "p50": 3689,
+        "p95": 4027,
+        "runs": [
+          4027,
+          3479,
+          3643,
+          3786,
+          4016,
+          3689,
+          3793,
+          3844,
+          3646,
+          3463
+        ],
+        "loadAvg": 8.9
+      },
+      "cold": {
+        "p50": 6523,
+        "p95": 7360,
+        "runs": [
+          5827,
+          7360,
+          6722,
+          7010,
+          6523,
+          6599,
+          7120,
+          5088,
+          5199,
+          4998
+        ],
+        "loadAvg": 9.3
+      }
+    },
+    {
+      "name": "objectives-company-by-person",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/objectives?period=2026-11&by=person",
+      "status": 200,
+      "bytes": 202945,
+      "warm": {
+        "p50": 3405,
+        "p95": 3779,
+        "runs": [
+          3231,
+          3565,
+          3779,
+          3405,
+          3776,
+          3551,
+          3503,
+          3385,
+          3220,
+          3287
+        ],
+        "loadAvg": 6.8
+      },
+      "cold": {
+        "p50": 4961,
+        "p95": 6130,
+        "runs": [
+          4889,
+          5520,
+          4904,
+          4682,
+          4912,
+          5051,
+          5398,
+          4961,
+          5514,
+          6130
+        ],
+        "loadAvg": 7.8
+      }
+    },
+    {
+      "name": "objectives-team",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/objectives?period=2026-11&scope=team&id=3d3804b8-8c04-47a8-9b98-a98f3a12a70d",
+      "status": 200,
+      "bytes": 215763,
+      "warm": {
+        "p50": 1311,
+        "p95": 2246,
+        "runs": [
+          1486,
+          1652,
+          1329,
+          1221,
+          1208,
+          1311,
+          1287,
+          1294,
+          1762,
+          2246
+        ],
+        "loadAvg": 6.6
+      },
+      "cold": {
+        "p50": 2538,
+        "p95": 3632,
+        "runs": [
+          2788,
+          2362,
+          2245,
+          2656,
+          2377,
+          2272,
+          2538,
+          3632,
+          3055,
+          3153
+        ],
+        "loadAvg": 10.4
+      }
+    },
+    {
+      "name": "member",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/members/545768c7-6022-427d-ba45-f7e9c83bac89?period=2026-11",
+      "status": 200,
+      "bytes": 74139,
+      "warm": {
+        "p50": 568,
+        "p95": 704,
+        "runs": [
+          704,
+          577,
+          560,
+          568,
+          561,
+          544,
+          572,
+          594,
+          503,
+          593
+        ],
+        "loadAvg": 7.1
+      },
+      "cold": {
+        "p50": 1055,
+        "p95": 1591,
+        "runs": [
+          1326,
+          1207,
+          1121,
+          1591,
+          976,
+          990,
+          924,
+          966,
+          1267,
+          1055
+        ],
+        "loadAvg": 9.2
+      }
+    },
+    {
+      "name": "home-supervisor",
+      "period": "fixed",
+      "who": "supervisor",
+      "path": "/stats/home?period=2026-11",
+      "status": 200,
+      "bytes": 9691,
+      "warm": {
+        "p50": 672,
+        "p95": 736,
+        "runs": [
+          646,
+          684,
+          611,
+          715,
+          669,
+          736,
+          673,
+          633,
+          688,
+          672
+        ],
+        "loadAvg": 6.8
+      },
+      "cold": {
+        "p50": 1111,
+        "p95": 1244,
+        "runs": [
+          1244,
+          1213,
+          1119,
+          1111,
+          1104,
+          1100,
+          1115,
+          1083,
+          1059,
+          1117
+        ],
+        "loadAvg": 7.9
+      }
+    },
+    {
+      "name": "home-area-manager",
+      "period": "fixed",
+      "who": "area",
+      "path": "/stats/home?period=2026-11",
+      "status": 200,
+      "bytes": 19948,
+      "warm": {
+        "p50": 1016,
+        "p95": 1253,
+        "runs": [
+          1076,
+          997,
+          985,
+          1032,
+          981,
+          1007,
+          1035,
+          1189,
+          1253,
+          1016
+        ],
+        "loadAvg": 7.5
+      },
+      "cold": {
+        "p50": 1465,
+        "p95": 1526,
+        "runs": [
+          1474,
+          1433,
+          1478,
+          1465,
+          1471,
+          1526,
+          1403,
+          1357,
+          1514,
+          1404
+        ],
+        "loadAvg": 6.3
+      }
+    },
+    {
+      "name": "dashboard-supervisor-post-tops",
+      "period": "fixed",
+      "who": "supervisor",
+      "path": "/dashboard?date=2026-11-30",
+      "status": 200,
+      "bytes": 6929,
+      "warm": {
+        "p50": 54,
+        "p95": 66,
+        "runs": [
+          61,
+          54,
+          56,
+          54,
+          66,
+          51,
+          49,
+          55,
+          52,
+          50
+        ],
+        "loadAvg": 7.5
+      },
+      "cold": {
+        "p50": 168,
+        "p95": 218,
+        "runs": [
+          218,
+          174,
+          166,
+          160,
+          159,
+          168,
+          170,
+          166,
+          170,
+          171
+        ],
+        "loadAvg": 6.4
+      }
+    },
+    {
+      "name": "dashboard-area-post-tops",
+      "period": "fixed",
+      "who": "area",
+      "path": "/dashboard?date=2026-11-30",
+      "status": 200,
+      "bytes": 7545,
+      "warm": {
+        "p50": 79,
+        "p95": 89,
+        "runs": [
+          89,
+          89,
+          79,
+          69,
+          71,
+          81,
+          85,
+          69,
+          69,
+          89
+        ],
+        "loadAvg": 7.5
+      },
+      "cold": {
+        "p50": 214,
+        "p95": 253,
+        "runs": [
+          223,
+          237,
+          216,
+          206,
+          207,
+          211,
+          214,
+          205,
+          253,
+          217
+        ],
+        "loadAvg": 6.9
+      }
+    },
+    {
+      "name": "vehicle-targets",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/vehicle-targets?period=2026-11-01",
+      "status": 200,
+      "bytes": 19515,
+      "warm": {
+        "p50": 5,
+        "p95": 8,
+        "runs": [
+          8,
+          8,
+          7,
+          8,
+          8,
+          5,
+          4,
+          4,
+          5,
+          5
+        ],
+        "loadAvg": 7.5
+      },
+      "cold": {
+        "p50": 64,
+        "p95": 70,
+        "runs": [
+          67,
+          64,
+          63,
+          63,
+          67,
+          70,
+          69,
+          63,
+          64,
+          64
+        ],
+        "loadAvg": 6.3
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "id": "saleLines-covering",
+    "endpoint": "overview@1y",
+    "fact": "fact_saleLines",
+    "ddl": [
+      "CREATE INDEX t37_sale_lines_cover ON sale_lines (\"tenantId\", \"saleId\") INCLUDE (\"productId\", \"lineHt\", \"tvaRate\", \"qtyBase\", \"weightKg\", caisses)"
+    ],
+    "note": "index-only scan of the lines instead of reading the 1 M row heap",
+    "beforeMs": 1647.182,
+    "afterMs": 1645.684
+  },
+  {
+    "id": "saleLines-covering-plus-sales",
+    "endpoint": "overview@1y",
+    "fact": "fact_saleLines",
+    "ddl": [
+      "CREATE INDEX t37_sale_lines_cover ON sale_lines (\"tenantId\", \"saleId\") INCLUDE (\"productId\", \"lineHt\", \"tvaRate\", \"qtyBase\", \"weightKg\", caisses)",
+      "CREATE INDEX t37_sales_cover ON sales (\"tenantId\", \"validatedAt\") INCLUDE (\"warehouseId\", \"clientId\", \"sellerId\", \"createdBy\", \"supervisorId\", \"areaManagerId\", \"teamFrozenAt\", \"supervisorZoneId\", \"areaZoneId\", \"routeId\", \"assujettiTva\") WHERE status = 'VALIDATED'"
+    ],
+    "note": "both sides of the join as index-only scans",
+    "beforeMs": 1646.593,
+    "afterMs": 1659.586
+  },
+  {
+    "id": "saleDuplicateLines-pos",
+    "endpoint": "overview@1y",
+    "fact": "fact_saleDuplicateLines",
+    "ddl": [
+      "CREATE INDEX t37_sale_lines_dup ON sale_lines (\"tenantId\", \"saleId\", \"productId\", position, id)"
+    ],
+    "note": "lets the EXISTS (same sale, same product, earlier line) probe the index instead of hashing 1 M lines a second time",
+    "beforeMs": 1104.369,
+    "afterMs": 1079.939
+  },
+  {
+    "id": "planned-route_stops",
+    "endpoint": "by-vehicle@1y",
+    "fact": "fact_planned",
+    "ddl": [
+      "CREATE INDEX t37_route_stops_cover ON route_stops (\"routeId\") INCLUDE (\"clientId\", \"createdAt\")"
+    ],
+    "note": "the stops of a route read from the index only",
+    "beforeMs": 2115.745,
+    "afterMs": 2117.668
+  },
+  {
+    "id": "planned-visits",
+    "endpoint": "by-vehicle@1y",
+    "fact": "fact_planned",
+    "ddl": [
+      "CREATE INDEX t37_visits_cover ON visits (\"tenantId\", \"startedAt\") INCLUDE (\"vehicleId\", \"clientId\", outcome, \"sellerId\", \"supervisorId\", \"areaManagerId\", \"teamFrozenAt\", \"supervisorZoneId\", \"areaZoneId\", \"routeId\")"
+    ],
+    "note": "the visit grouping of the planned fact as an index-only scan",
+    "beforeMs": 2160.896,
+    "afterMs": 2086.051
+  }
+]

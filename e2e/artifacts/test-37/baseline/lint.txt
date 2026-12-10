@@ -1,0 +1,163 @@
+$ turbo run lint --force
+
+   • turbo 2.11.9
+   • Packages in scope: @erp/api, @erp/shared, @erp/web
+   • Running lint in 3 packages
+   • Remote caching disabled, using shared worktree cache
+
+@erp/shared:lint: cache bypass, force executing 0370bac3fcb14b4b
+@erp/shared:build: cache bypass, force executing a415b8f8243fcc86
+@erp/shared:build: $ tsc -p tsconfig.build.json
+@erp/shared:lint: $ eslint .
+@erp/web:lint: cache bypass, force executing 738b4cdfd4449701
+@erp/api:lint: cache bypass, force executing 2c446513a2e89e62
+@erp/api:lint: $ eslint .
+@erp/web:lint: $ eslint .
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/clients/clients-list.tsx
+@erp/web:lint:   227:17  warning  Compilation Skipped: Use of incompatible library
+@erp/web:lint: 
+@erp/web:lint: This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/clients/clients-list.tsx:227:17
+@erp/web:lint:   225 |     [t, canAssign, salesForce, selected, communes.data, locale],
+@erp/web:lint:   226 |   );
+@erp/web:lint: > 227 |   const table = useReactTable({ data: items, columns, getCoreRowModel: getCoreRowModel() });
+@erp/web:lint:       |                 ^^^^^^^^^^^^^ TanStack Table's `useReactTable()` API returns functions that cannot be memoized safely
+@erp/web:lint:   228 |
+@erp/web:lint:   229 |   return (
+@erp/web:lint:   230 |     <>  react-hooks/incompatible-library
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/expenses/expenses-page.tsx
+@erp/web:lint:   263:17  warning  Compilation Skipped: Use of incompatible library
+@erp/web:lint: 
+@erp/web:lint: This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/expenses/expenses-page.tsx:263:17
+@erp/web:lint:   261 |     [t, ts, multiUnit, canCancel],
+@erp/web:lint:   262 |   );
+@erp/web:lint: > 263 |   const table = useReactTable({ data: items, columns, getCoreRowModel: getCoreRowModel() });
+@erp/web:lint:       |                 ^^^^^^^^^^^^^ TanStack Table's `useReactTable()` API returns functions that cannot be memoized safely
+@erp/web:lint:   264 |
+@erp/web:lint:   265 |   return (
+@erp/web:lint:   266 |     <>  react-hooks/incompatible-library
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/hr/employees-page.tsx
+@erp/web:lint:   104:17  warning  Compilation Skipped: Use of incompatible library
+@erp/web:lint: 
+@erp/web:lint: This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/hr/employees-page.tsx:104:17
+@erp/web:lint:   102 |     [t, canPay],
+@erp/web:lint:   103 |   );
+@erp/web:lint: > 104 |   const table = useReactTable({ data: items, columns, getCoreRowModel: getCoreRowModel() });
+@erp/web:lint:       |                 ^^^^^^^^^^^^^ TanStack Table's `useReactTable()` API returns functions that cannot be memoized safely
+@erp/web:lint:   105 |
+@erp/web:lint:   106 |   return (
+@erp/web:lint:   107 |     <>  react-hooks/incompatible-library
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/import-files/import-files-list.tsx
+@erp/web:lint:   104:17  warning  Compilation Skipped: Use of incompatible library
+@erp/web:lint: 
+@erp/web:lint: This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/import-files/import-files-list.tsx:104:17
+@erp/web:lint:   102 |     [t, format],
+@erp/web:lint:   103 |   );
+@erp/web:lint: > 104 |   const table = useReactTable({ data: items, columns, getCoreRowModel: getCoreRowModel() });
+@erp/web:lint:       |                 ^^^^^^^^^^^^^ TanStack Table's `useReactTable()` API returns functions that cannot be memoized safely
+@erp/web:lint:   105 |
+@erp/web:lint:   106 |   return (
+@erp/web:lint:   107 |     <>  react-hooks/incompatible-library
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/payments/versements-page.tsx
+@erp/web:lint:   289:17  warning  Compilation Skipped: Use of incompatible library
+@erp/web:lint: 
+@erp/web:lint: This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/payments/versements-page.tsx:289:17
+@erp/web:lint:   287 |     [t, ts, format, cheques, onOpen, today],
+@erp/web:lint:   288 |   );
+@erp/web:lint: > 289 |   const table = useReactTable({ data: items, columns, getCoreRowModel: getCoreRowModel() });
+@erp/web:lint:       |                 ^^^^^^^^^^^^^ TanStack Table's `useReactTable()` API returns functions that cannot be memoized safely
+@erp/web:lint:   290 |
+@erp/web:lint:   291 |   return (
+@erp/web:lint:   292 |     <>  react-hooks/incompatible-library
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/products/products-list.tsx
+@erp/web:lint:   155:17  warning  Compilation Skipped: Use of incompatible library
+@erp/web:lint: 
+@erp/web:lint: This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/products/products-list.tsx:155:17
+@erp/web:lint:   153 |   );
+@erp/web:lint:   154 |
+@erp/web:lint: > 155 |   const table = useReactTable({ data: items, columns, getCoreRowModel: getCoreRowModel() });
+@erp/web:lint:       |                 ^^^^^^^^^^^^^ TanStack Table's `useReactTable()` API returns functions that cannot be memoized safely
+@erp/web:lint:   156 |
+@erp/web:lint:   157 |   /** Enter on a scanned barcode opens the product directly. */
+@erp/web:lint:   158 |   async function onEnter(value: string) {  react-hooks/incompatible-library
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/purchases/purchases-list.tsx
+@erp/web:lint:   137:17  warning  Compilation Skipped: Use of incompatible library
+@erp/web:lint: 
+@erp/web:lint: This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/purchases/purchases-list.tsx:137:17
+@erp/web:lint:   135 |     [t, format, showTotal],
+@erp/web:lint:   136 |   );
+@erp/web:lint: > 137 |   const table = useReactTable({ data: items, columns, getCoreRowModel: getCoreRowModel() });
+@erp/web:lint:       |                 ^^^^^^^^^^^^^ TanStack Table's `useReactTable()` API returns functions that cannot be memoized safely
+@erp/web:lint:   138 |
+@erp/web:lint:   139 |   return (
+@erp/web:lint:   140 |     <>  react-hooks/incompatible-library
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/sales/sales-list.tsx
+@erp/web:lint:   270:17  warning  Compilation Skipped: Use of incompatible library
+@erp/web:lint: 
+@erp/web:lint: This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/sales/sales-list.tsx:270:17
+@erp/web:lint:   268 |     [t, format, selected],
+@erp/web:lint:   269 |   );
+@erp/web:lint: > 270 |   const table = useReactTable({ data: items, columns, getCoreRowModel: getCoreRowModel() });
+@erp/web:lint:       |                 ^^^^^^^^^^^^^ TanStack Table's `useReactTable()` API returns functions that cannot be memoized safely
+@erp/web:lint:   271 |
+@erp/web:lint:   272 |   return (
+@erp/web:lint:   273 |     <>  react-hooks/incompatible-library
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/stock/stock-card.tsx
+@erp/web:lint:   120:17  warning  Compilation Skipped: Use of incompatible library
+@erp/web:lint: 
+@erp/web:lint: This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/stock/stock-card.tsx:120:17
+@erp/web:lint:   118 |     [t, tt, tr, format],
+@erp/web:lint:   119 |   );
+@erp/web:lint: > 120 |   const table = useReactTable({ data: items, columns, getCoreRowModel: getCoreRowModel() });
+@erp/web:lint:       |                 ^^^^^^^^^^^^^ TanStack Table's `useReactTable()` API returns functions that cannot be memoized safely
+@erp/web:lint:   121 |
+@erp/web:lint:   122 |   if (level.isError) {
+@erp/web:lint:   123 |     return (  react-hooks/incompatible-library
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/stock/stock-levels.tsx
+@erp/web:lint:   257:17  warning  Compilation Skipped: Use of incompatible library
+@erp/web:lint: 
+@erp/web:lint: This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+@erp/web:lint: 
+@erp/web:lint: /Users/islamdebbi/coding/ERP saas/erp-test37/apps/web/src/components/stock/stock-levels.tsx:257:17
+@erp/web:lint:   255 |   );
+@erp/web:lint:   256 |
+@erp/web:lint: > 257 |   const table = useReactTable({ data: items, columns, getCoreRowModel: getCoreRowModel() });
+@erp/web:lint:       |                 ^^^^^^^^^^^^^ TanStack Table's `useReactTable()` API returns functions that cannot be memoized safely
+@erp/web:lint:   258 |
+@erp/web:lint:   259 |   return (
+@erp/web:lint:   260 |     <>  react-hooks/incompatible-library
+@erp/web:lint: 
+@erp/web:lint: ✖ 10 problems (0 errors, 10 warnings)
+@erp/web:lint: 
+
+ Tasks:    4 successful, 4 total
+Cached:    0 cached, 4 total
+  Time:    1m43.82s 
+

@@ -1,0 +1,159 @@
+$ tsx src/admin/admin-create.cli.ts --email e2e-admin-1796860775373@platform.dz
+
+Running 28 tests using 1 worker
+
+  ✘   1 [mobile] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (ar) (55.8s)
+  ✓   2 [mobile] › web/mobile.spec.ts:1448:3 › the assistant sheet fits the phone (ar) (2.8s)
+  ✓   3 [mobile] › web/mobile.spec.ts:1535:3 › the dashboard morning round fits the phone (ar) (6.5s)
+  ✓   4 [mobile] › web/mobile.spec.ts:1628:3 › the vehicle screens fit the phone (ar) (9.1s)
+  ✓   5 [mobile] › web/mobile.spec.ts:1755:3 › the statistics views fit the phone (ar) (9.8s)
+  ✓   6 [mobile] › web/mobile.spec.ts:1829:3 › every public screen fits the phone (ar) (5.4s)
+  ✘   7 [mobile] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (fr) (58.0s)
+  ✘   8 [mobile] › web/mobile.spec.ts:1448:3 › the assistant sheet fits the phone (fr) (0ms)
+  -   9 [mobile] › web/mobile.spec.ts:1535:3 › the dashboard morning round fits the phone (fr)
+  -  10 [mobile] › web/mobile.spec.ts:1628:3 › the vehicle screens fit the phone (fr)
+  -  11 [mobile] › web/mobile.spec.ts:1755:3 › the statistics views fit the phone (fr)
+  -  12 [mobile] › web/mobile.spec.ts:1829:3 › every public screen fits the phone (fr)
+  -  13 [mobile] › web/mobile.spec.ts:1859:3 › every admin screen fits the phone (ar)
+  -  14 [mobile] › web/mobile.spec.ts:1859:3 › every admin screen fits the phone (fr)
+  ✘  15 [mobile-360] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (ar) (0ms)
+  -  16 [mobile-360] › web/mobile.spec.ts:1448:3 › the assistant sheet fits the phone (ar)
+  -  17 [mobile-360] › web/mobile.spec.ts:1535:3 › the dashboard morning round fits the phone (ar)
+  -  18 [mobile-360] › web/mobile.spec.ts:1628:3 › the vehicle screens fit the phone (ar)
+  -  19 [mobile-360] › web/mobile.spec.ts:1755:3 › the statistics views fit the phone (ar)
+  -  20 [mobile-360] › web/mobile.spec.ts:1829:3 › every public screen fits the phone (ar)
+  -  21 [mobile-360] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (fr)
+  -  22 [mobile-360] › web/mobile.spec.ts:1448:3 › the assistant sheet fits the phone (fr)
+  -  23 [mobile-360] › web/mobile.spec.ts:1535:3 › the dashboard morning round fits the phone (fr)
+  -  24 [mobile-360] › web/mobile.spec.ts:1628:3 › the vehicle screens fit the phone (fr)
+  -  25 [mobile-360] › web/mobile.spec.ts:1755:3 › the statistics views fit the phone (fr)
+  -  26 [mobile-360] › web/mobile.spec.ts:1829:3 › every public screen fits the phone (fr)
+  -  27 [mobile-360] › web/mobile.spec.ts:1859:3 › every admin screen fits the phone (ar)
+  -  28 [mobile-360] › web/mobile.spec.ts:1859:3 › every admin screen fits the phone (fr)
+
+
+  1) [mobile] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (ar) › /stock/vehicules/[id] 
+
+    TimeoutError: locator.waitFor: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for locator('h1').first() to be visible
+
+
+      749 | async function settle(page: Page): Promise<void> {
+      750 |   await page.waitForLoadState('networkidle');
+    > 751 |   await page.locator('h1').first().waitFor();
+          |                                    ^
+      752 |   await page.evaluate(() => document.fonts.ready);
+      753 |   // The first paint of the client components after their data arrived.
+      754 |   await page.waitForTimeout(150);
+        at settle (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:751:36)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:828:11
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:820:9
+
+    Error Context: test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile/error-context.md
+
+    Error Context: test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [mobile] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (fr) › /stock/vehicules/[id] 
+
+    TimeoutError: locator.waitFor: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for locator('h1').first() to be visible
+
+
+      749 | async function settle(page: Page): Promise<void> {
+      750 |   await page.waitForLoadState('networkidle');
+    > 751 |   await page.locator('h1').first().waitFor();
+          |                                    ^
+      752 |   await page.evaluate(() => document.fonts.ready);
+      753 |   // The first paint of the client components after their data arrived.
+      754 |   await page.waitForTimeout(150);
+        at settle (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:751:36)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:828:11
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:820:9
+
+    Error Context: test-results/mobile-every-signed-in-screen-fits-the-phone-fr--mobile/error-context.md
+
+    Error Context: test-results/mobile-every-signed-in-screen-fits-the-phone-fr--mobile/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-every-signed-in-screen-fits-the-phone-fr--mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-every-signed-in-screen-fits-the-phone-fr--mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [mobile] › web/mobile.spec.ts:1448:3 › the assistant sheet fits the phone (fr) ────────────────
+
+    Error: HTTP 409 PLAN_LIMIT_REACHED Your plan allows 5 users (/users/invite)
+
+       at ../lib/http.ts:90
+
+      88 |     const code = (res.body as { code?: string })?.code ?? 'n/a';
+      89 |     const message = (res.body as { message?: string })?.message ?? res.raw.slice(0, 200);
+    > 90 |     throw new ApiError(res.status, res.body, `HTTP ${res.status} ${code} ${message} (${path})`);
+         |           ^
+      91 |   }
+      92 |   return res;
+      93 | }
+        at call (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:90:11)
+        at prepareIds (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:270:19)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:746:9
+
+    Error Context: test-results/mobile-the-assistant-sheet-fits-the-phone-fr--mobile/error-context.md
+
+    Error Context: test-results/mobile-the-assistant-sheet-fits-the-phone-fr--mobile/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-the-assistant-sheet-fits-the-phone-fr--mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-the-assistant-sheet-fits-the-phone-fr--mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [mobile-360] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (ar) ──────────
+
+    Error: HTTP 409 PLAN_LIMIT_REACHED Your plan allows 5 users (/users/invite)
+
+       at ../lib/http.ts:90
+
+      88 |     const code = (res.body as { code?: string })?.code ?? 'n/a';
+      89 |     const message = (res.body as { message?: string })?.message ?? res.raw.slice(0, 200);
+    > 90 |     throw new ApiError(res.status, res.body, `HTTP ${res.status} ${code} ${message} (${path})`);
+         |           ^
+      91 |   }
+      92 |   return res;
+      93 | }
+        at call (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:90:11)
+        at prepareIds (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:270:19)
+        at /Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/mobile.spec.ts:746:9
+
+    Error Context: test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile-360/error-context.md
+
+    Error Context: test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile-360/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile-360/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-every-signed-in-screen-fits-the-phone-ar--mobile-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [mobile] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (ar) ───────────────
+    [mobile] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (fr) ───────────────
+    [mobile] › web/mobile.spec.ts:1448:3 › the assistant sheet fits the phone (fr) ─────────────────
+    [mobile-360] › web/mobile.spec.ts:803:3 › every signed-in screen fits the phone (ar) ───────────
+  19 did not run
+  5 passed (2.7m)

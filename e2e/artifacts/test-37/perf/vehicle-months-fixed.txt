@@ -1,0 +1,3 @@
+GET /stats/distribution/vehicles/90a31a13-10ab-423c-87d9-d63b1525cc8a/months?to=2026-11-01 (as owner, tenant P1)
+107 ms for the call with statement logging on; 13 statements, 150 ms of SQL in total;
+0 statements of 100 ms or more, slowest first.

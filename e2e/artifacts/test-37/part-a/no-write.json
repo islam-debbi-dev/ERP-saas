@@ -1,0 +1,13 @@
+{
+  "requests": 136,
+  "tables": 114,
+  "excluded": [
+    "refresh_tokens",
+    "sessions",
+    "user_sessions",
+    "login_attempts",
+    "request_logs",
+    "idempotency_keys"
+  ],
+  "differences": []
+}

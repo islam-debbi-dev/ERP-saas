@@ -1,0 +1,48 @@
+{
+ "runs": [
+  {
+   "run": 1,
+   "performance": 47,
+   "accessibility": 100,
+   "best-practices": 100,
+   "fcpMs": 1541,
+   "lcpMs": 7284,
+   "tbtMs": 1354,
+   "cls": 0.094,
+   "ttiMs": 9031
+  },
+  {
+   "run": 2,
+   "performance": 48,
+   "accessibility": 100,
+   "best-practices": 100,
+   "fcpMs": 1516,
+   "lcpMs": 7119,
+   "tbtMs": 1256,
+   "cls": 0.094,
+   "ttiMs": 8851
+  },
+  {
+   "run": 3,
+   "performance": 51,
+   "accessibility": 100,
+   "best-practices": 100,
+   "fcpMs": 1516,
+   "lcpMs": 6507,
+   "tbtMs": 1159,
+   "cls": 0.094,
+   "ttiMs": 8098
+  }
+ ],
+ "median": {
+  "performance": 48,
+  "accessibility": 100,
+  "best-practices": 100,
+  "fcpMs": 1516,
+  "lcpMs": 7119,
+  "tbtMs": 1256,
+  "cls": 0.094,
+  "ttiMs": 8851
+ },
+ "tool": "lighthouse 13.8.0 mobile preset (simulated slow 4G, 4x CPU), local production build, owner signed in, /statistiques?period=custom&from=2026-11-01&to=2026-11-30"
+}

@@ -1,0 +1,19 @@
+{
+  "normal": {
+    "names": [
+      "spin:1000",
+      "pulse:2000",
+      "enter:200"
+    ],
+    "maxMs": 2000
+  },
+  "reduced": {
+    "names": [
+      "spin:0.01",
+      "pulse:0.01",
+      "width:0.01",
+      "x:0.01"
+    ],
+    "maxMs": 0.01
+  }
+}

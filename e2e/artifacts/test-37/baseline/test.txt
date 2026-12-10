@@ -1,0 +1,561 @@
+$ turbo run test --force --concurrency=1
+
+   • turbo 2.11.9
+   • Packages in scope: @erp/api, @erp/shared, @erp/web
+   • Running test in 3 packages
+   • Remote caching disabled, using shared worktree cache
+
+@erp/shared:test: cache bypass, force executing 58231f4abde402ef
+@erp/shared:test: $ vitest run
+@erp/shared:test: 
+@erp/shared:test: [1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m/Users/islamdebbi/coding/ERP saas/erp-test37/packages/shared[39m
+@erp/shared:test: 
+@erp/shared:test:  [32m✓[39m src/work-calendar.test.ts [2m([22m[2m33 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/attendance.test.ts [2m([22m[2m36 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/rent.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/payroll.test.ts [2m([22m[2m50 tests[22m[2m)[22m[32m 52[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/incentives.test.ts [2m([22m[2m38 tests[22m[2m)[22m[32m 59[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/distribution-stats.test.ts [2m([22m[2m32 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/promotions.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/geo.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/communes.test.ts [2m([22m[2m71 tests[22m[2m)[22m[32m 251[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/svp-figures.qa.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/schemas/clients.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/permissions.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/route-days.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/dashboard.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/position-privacy.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/sentry-privacy.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/landed-cost.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/svp-figures.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/features.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/imports.test.ts [2m([22m[2m45 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/schemas/vehicles.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/kpi-cards.qa.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/schemas/tournees.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/aging.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 52[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/kpi-cards.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/schemas/targets-grid.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/treasury.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/todo.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/documents.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/schemas/catalog.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/overview.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/amount-in-words.test.ts [2m([22m[2m63 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/stock.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/carrier.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/subscription.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/schemas/tenant-settings.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/messages.qa-41a.test.ts [2m([22m[2m36 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/money.test.ts [2m([22m[2m35 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/periods.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/schemas/zones.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/schemas/common.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/timbre.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/work-calendar.qa.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 98[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/schemas/sales-force.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/targets-split.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/schemas/geo.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/schemas/sales.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/phone.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/enums.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/vehicles.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/caisses.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/wilayas.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/schemas/payments.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/quantity.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/commande-day.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/pricing.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+@erp/shared:test:  [32m✓[39m src/schemas/wilaya-codes.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@erp/shared:test: 
+@erp/shared:test: [2m Test Files [22m [1m[32m57 passed[39m[22m[90m (57)[39m
+@erp/shared:test: [2m      Tests [22m [1m[32m887 passed[39m[22m[90m (887)[39m
+@erp/shared:test: [2m   Start at [22m 04:56:32
+@erp/shared:test: [2m   Duration [22m 2.04s[2m (transform 41%, import 38%, tests 16%, worker 5%)[22m
+@erp/shared:test: 
+@erp/shared:test: [2m    Isolate [22m [33m57 workers spawned[39m[2m · ~120ms startup each (spawn + environment, per file)[22m
+@erp/shared:test: [2m            [22m [2mat least ~858ms faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+@erp/shared:test: 
+@erp/shared:build: cache bypass, force executing a415b8f8243fcc86
+@erp/shared:build: $ tsc -p tsconfig.build.json
+@erp/api:test: cache bypass, force executing 1819d58a0a920aaf
+@erp/api:test: $ NODE_OPTIONS='--experimental-vm-modules --no-warnings=ExperimentalWarning' jest
+@erp/api:test: Loaded Prisma config from prisma.config.ts.
+@erp/api:test: 
+@erp/api:test: Prisma schema loaded from prisma/schema.prisma.
+@erp/api:test: Datasource "db": PostgreSQL database "erp_test37_base", schema "public" at "localhost:5440"
+@erp/api:test: 
+@erp/api:test: 56 migrations found in prisma/migrations
+@erp/api:test: 
+@erp/api:test: Applying migration `20261018120000_init`
+@erp/api:test: Applying migration `20261018200000_catalog`
+@erp/api:test: Applying migration `20261018210000_session_refresh_grace`
+@erp/api:test: Applying migration `20261019090000_stock`
+@erp/api:test: Applying migration `20261020090000_purchases`
+@erp/api:test: Applying migration `20261021090000_clients`
+@erp/api:test: Applying migration `20261022090000_sales`
+@erp/api:test: Applying migration `20261023090000_versements`
+@erp/api:test: Applying migration `20261024090000_documents`
+@erp/api:test: Applying migration `20261025090000_import_jobs`
+@erp/api:test: Applying migration `20261026090000_reports_indexes`
+@erp/api:test: Applying migration `20261027090000_users_permissions`
+@erp/api:test: Applying migration `20261028090000_row_level_security`
+@erp/api:test: Applying migration `20261029090000_subscriptions_admin`
+@erp/api:test: Applying migration `20261029101358_editions_feature_flags`
+@erp/api:test: Applying migration `20261029120000_edition_supplements`
+@erp/api:test: Applying migration `20261029140000_credit_advanced`
+@erp/api:test: Applying migration `20261029200124_sales_force`
+@erp/api:test: Applying migration `20261029214213_warehouses_expand`
+@erp/api:test: Applying migration `20261030005324_tournees_orders`
+@erp/api:test: Applying migration `20261030022059_geolocation`
+@erp/api:test: Applying migration `20261030083449_incentives`
+@erp/api:test: Applying migration `20261030102318_distribution_mode`
+@erp/api:test: Applying migration `20261030120000_geo_row_level_security`
+@erp/api:test: Applying migration `20261030150000_import_landed_cost`
+@erp/api:test: Applying migration `20261030160000_cost_adjust_check`
+@erp/api:test: Applying migration `20261101194658_warehouse_teams_access`
+@erp/api:test: Applying migration `20261101194700_warehouse_access_at_deploy`
+@erp/api:test: Applying migration `20261101234919_expenses_rent`
+@erp/api:test: Applying migration `20261102092146_supplier_payment_warehouse`
+@erp/api:test: Applying migration `20261104185607_hr_attendance`
+@erp/api:test: Applying migration `20261104211626_payroll`
+@erp/api:test: Applying migration `20261105084745_payroll_company_rates`
+@erp/api:test: Applying migration `20261105104628_assistant`
+@erp/api:test: Applying migration `20261106100000_treasury`
+@erp/api:test: Applying migration `20261110120000_dashboard_sales_target`
+@erp/api:test: Applying migration `20261110130000_dashboard_layout`
+@erp/api:test: Applying migration `20261110140000_clients_geo_index`
+@erp/api:test: Applying migration `20261113120000_clients_geo_float_index`
+@erp/api:test: Applying migration `20261113130000_livreur_scope`
+@erp/api:test: Applying migration `20261114232622_vehicle_first_distribution`
+@erp/api:test: Applying migration `20261116045109_distribution_statistics`
+@erp/api:test: Applying migration `20261122120000_session_client_type`
+@erp/api:test: Applying migration `20261127120000_location_codes`
+@erp/api:test: Applying migration `20261128100000_field_zones_roles`
+@erp/api:test: Applying migration `20261128120000_dated_routes`
+@erp/api:test: Applying migration `20261129090000_prevente_linked_vehicle`
+@erp/api:test: Applying migration `20261130090000_objectives_base`
+@erp/api:test: Applying migration `20261202090000_work_calendar_versions`
+@erp/api:test: Applying migration `20261203090000_visit_team_company_target`
+@erp/api:test: Applying migration `20261204090000_posts_history`
+@erp/api:test: Applying migration `20261208090000_payment_allocations_append_only`
+@erp/api:test: Applying migration `20261208100000_platform_admin_last_totp_step`
+@erp/api:test: Applying migration `20261208110000_operation_rows_share_created_at`
+@erp/api:test: Applying migration `20261209090000_warehouses_contract`
+@erp/api:test: Applying migration `20261209090100_units_contract`
+@erp/api:test: 
+@erp/api:test: The following migration(s) have been applied:
+@erp/api:test: 
+@erp/api:test: migrations/
+@erp/api:test:   └─ 20261018120000_init/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261018200000_catalog/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261018210000_session_refresh_grace/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261019090000_stock/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261020090000_purchases/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261021090000_clients/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261022090000_sales/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261023090000_versements/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261024090000_documents/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261025090000_import_jobs/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261026090000_reports_indexes/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261027090000_users_permissions/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261028090000_row_level_security/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261029090000_subscriptions_admin/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261029101358_editions_feature_flags/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261029120000_edition_supplements/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261029140000_credit_advanced/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261029200124_sales_force/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261029214213_warehouses_expand/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261030005324_tournees_orders/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261030022059_geolocation/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261030083449_incentives/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261030102318_distribution_mode/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261030120000_geo_row_level_security/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261030150000_import_landed_cost/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261030160000_cost_adjust_check/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261101194658_warehouse_teams_access/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261101194700_warehouse_access_at_deploy/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261101234919_expenses_rent/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261102092146_supplier_payment_warehouse/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261104185607_hr_attendance/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261104211626_payroll/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261105084745_payroll_company_rates/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261105104628_assistant/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261106100000_treasury/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261110120000_dashboard_sales_target/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261110130000_dashboard_layout/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261110140000_clients_geo_index/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261113120000_clients_geo_float_index/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261113130000_livreur_scope/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261114232622_vehicle_first_distribution/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261116045109_distribution_statistics/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261122120000_session_client_type/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261127120000_location_codes/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261128100000_field_zones_roles/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261128120000_dated_routes/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261129090000_prevente_linked_vehicle/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261130090000_objectives_base/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261202090000_work_calendar_versions/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261203090000_visit_team_company_target/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261204090000_posts_history/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261208090000_payment_allocations_append_only/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261208100000_platform_admin_last_totp_step/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261208110000_operation_rows_share_created_at/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261209090000_warehouses_contract/
+@erp/api:test:     └─ migration.sql
+@erp/api:test:   └─ 20261209090100_units_contract/
+@erp/api:test:     └─ migration.sql
+@erp/api:test: 
+@erp/api:test: All migrations have been successfully applied.
+@erp/api:test: PASS integration test/vehicles.int-spec.ts (18.577 s)
+@erp/api:test: PASS integration test/distribution-stats.int-spec.ts (7.135 s)
+@erp/api:test: PASS integration test/payroll.int-spec.ts (37.83 s)
+@erp/api:test: PASS integration test/objectives-figures.int-spec.ts (10.437 s)
+@erp/api:test: PASS integration test/prevente.int-spec.ts (19.924 s)
+@erp/api:test: PASS integration test/hr.int-spec.ts (12.619 s)
+@erp/api:test: PASS integration test/prevente-qa.int-spec.ts (23.972 s)
+@erp/api:test: PASS integration test/field-teams.int-spec.ts (8.943 s)
+@erp/api:test: PASS integration test/targets-grid.int-spec.ts (6.807 s)
+@erp/api:test: PASS integration test/dated-routes.int-spec.ts (13.781 s)
+@erp/api:test: FAIL integration test/treasury.int-spec.ts (108.763 s)
+@erp/api:test:   ● treasury (phase 34) › opening balance › a movement backdated before it does not count
+@erp/api:test: 
+@erp/api:test:     thrown: "Exceeded timeout of 5000 ms for a test.
+@erp/api:test:     Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+@erp/api:test: 
+@erp/api:test:       at _getError (../../node_modules/.pnpm/jest-circus@30.5.2_supports-color@8.1.1/node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+@erp/api:test:           at Array.map (<anonymous>)
+@erp/api:test: 
+@erp/api:test:     Cause:
+@erp/api:test:         thrown: "Exceeded timeout of 5000 ms for a test.
+@erp/api:test:         Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+@erp/api:test: 
+@erp/api:test:           696 |     });
+@erp/api:test:           697 |
+@erp/api:test:         > 698 |     it('a movement backdated before it does not count', async () => {
+@erp/api:test:               |     ^
+@erp/api:test:           699 |       const main = await caisse(a);
+@erp/api:test:           700 |       const before = (await balance(a, main.id)).balance;
+@erp/api:test:           701 |       await expense(a, { amount: '77', date: dayBefore(20) });
+@erp/api:test: 
+@erp/api:test:           at test/treasury.int-spec.ts:698:5
+@erp/api:test:           at test/treasury.int-spec.ts:666:3
+@erp/api:test:           at Object.<anonymous> (test/treasury.int-spec.ts:60:1)
+@erp/api:test: 
+@erp/api:test: FAIL integration test/objectives-qa.int-spec.ts (121.831 s)
+@erp/api:test:   ● objectives QA (phase 40e) › October 2027: frozen team, reassign and a facture grouping BLs › counts BLs grouped on one facture of one seller once, with the same caisses and CA
+@erp/api:test: 
+@erp/api:test:     thrown: "Exceeded timeout of 5000 ms for a test.
+@erp/api:test:     Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+@erp/api:test: 
+@erp/api:test:       at _getError (../../node_modules/.pnpm/jest-circus@30.5.2_supports-color@8.1.1/node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+@erp/api:test:           at Array.map (<anonymous>)
+@erp/api:test: 
+@erp/api:test:     Cause:
+@erp/api:test:         thrown: "Exceeded timeout of 5000 ms for a test.
+@erp/api:test:         Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+@erp/api:test: 
+@erp/api:test:           511 |     });
+@erp/api:test:           512 |
+@erp/api:test:         > 513 |     it('counts BLs grouped on one facture of one seller once, with the same caisses and CA', async () => {
+@erp/api:test:               |     ^
+@erp/api:test:           514 |       const c = await client('QA facture');
+@erp/api:test:           515 |       const m0 = await objectives(d, `${P}&scope=member&id=${v2.id}`, TODAY);
+@erp/api:test:           516 |       const b1 = await sell('2027-10-11', v2.id, c.id, [[p1, carton, '1']]);
+@erp/api:test: 
+@erp/api:test:           at test/objectives-qa.int-spec.ts:513:5
+@erp/api:test:           at test/objectives-qa.int-spec.ts:467:3
+@erp/api:test:           at Object.<anonymous> (test/objectives-qa.int-spec.ts:64:1)
+@erp/api:test: 
+@erp/api:test: FAIL integration test/assistant.int-spec.ts (133.539 s)
+@erp/api:test:   ● assistant (phase 30) › conversations › drops conversations after 90 days, on the next question too
+@erp/api:test: 
+@erp/api:test:     thrown: "Exceeded timeout of 5000 ms for a test.
+@erp/api:test:     Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+@erp/api:test: 
+@erp/api:test:       at _getError (../../node_modules/.pnpm/jest-circus@30.5.2_supports-color@8.1.1/node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+@erp/api:test:           at Array.map (<anonymous>)
+@erp/api:test: 
+@erp/api:test:     Cause:
+@erp/api:test:         thrown: "Exceeded timeout of 5000 ms for a test.
+@erp/api:test:         Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+@erp/api:test: 
+@erp/api:test:           672 |     });
+@erp/api:test:           673 |
+@erp/api:test:         > 674 |     it('drops conversations after 90 days, on the next question too', async () => {
+@erp/api:test:               |     ^
+@erp/api:test:           675 |       llm.script(say('vieille'));
+@erp/api:test:           676 |       const old = doneOf(await chat(d, 'très vieille question')).conversationId;
+@erp/api:test:           677 |       llm.script(say('récente'));
+@erp/api:test: 
+@erp/api:test:           at test/assistant.int-spec.ts:674:5
+@erp/api:test:           at test/assistant.int-spec.ts:639:3
+@erp/api:test:           at Object.<anonymous> (test/assistant.int-spec.ts:111:1)
+@erp/api:test: 
+@erp/api:test: PASS integration test/kpi-stats.int-spec.ts (16.663 s)
+@erp/api:test: PASS integration test/tournees.int-spec.ts (13.594 s)
+@erp/api:test: PASS integration test/sales-force.int-spec.ts (10.84 s)
+@erp/api:test: PASS integration test/warehouses.int-spec.ts (13.605 s)
+@erp/api:test: PASS integration test/sales.int-spec.ts (7.168 s)
+@erp/api:test: PASS integration test/distribution.int-spec.ts (8.339 s)
+@erp/api:test: PASS integration test/users.int-spec.ts (13.27 s)
+@erp/api:test: PASS integration test/incentives.int-spec.ts (5.867 s)
+@erp/api:test: PASS integration test/reports.int-spec.ts
+@erp/api:test: PASS integration test/post-targets.int-spec.ts (8.025 s)
+@erp/api:test: PASS integration test/client-map.int-spec.ts
+@erp/api:test: PASS integration test/kpi-qa-rules.int-spec.ts (10.001 s)
+@erp/api:test: PASS integration test/post-stats-41b.int-spec.ts (6.54 s)
+@erp/api:test: PASS integration test/posts.int-spec.ts (7.702 s)
+@erp/api:test: PASS integration test/import-files.int-spec.ts (6.702 s)
+@erp/api:test: PASS integration test/posts-qa-41a.int-spec.ts (9.648 s)
+@erp/api:test: PASS integration test/app-40g.int-spec.ts (6.13 s)
+@erp/api:test: PASS integration test/expenses.int-spec.ts
+@erp/api:test: PASS integration test/locations.int-spec.ts
+@erp/api:test: PASS integration test/geo.int-spec.ts
+@erp/api:test: PASS integration test/multi-unit.int-spec.ts
+@erp/api:test: PASS integration test/sale-team-route.int-spec.ts (7.192 s)
+@erp/api:test: PASS integration test/admin.int-spec.ts
+@erp/api:test: PASS integration test/overview.int-spec.ts
+@erp/api:test: PASS integration test/wilaya-41c.int-spec.ts
+@erp/api:test: PASS integration test/kpi-qa-rights.int-spec.ts (27.143 s)
+@erp/api:test: PASS integration test/stock.int-spec.ts
+@erp/api:test: PASS integration test/depot-reach.int-spec.ts
+@erp/api:test: PASS integration test/catalog.int-spec.ts
+@erp/api:test: PASS integration test/imports.int-spec.ts (8.695 s)
+@erp/api:test: PASS integration test/payments.int-spec.ts
+@erp/api:test: PASS integration test/post-stats-41b-rank.int-spec.ts
+@erp/api:test: PASS integration test/printing.int-spec.ts (7.761 s)
+@erp/api:test: PASS integration test/caisses.int-spec.ts
+@erp/api:test: PASS integration test/post-stats-qa-41b.int-spec.ts
+@erp/api:test: PASS integration test/post-stats-41b-fix-history.int-spec.ts (5.605 s)
+@erp/api:test: PASS integration test/post-freeze.int-spec.ts (5.041 s)
+@erp/api:test: PASS integration test/supplier-accounts.int-spec.ts
+@erp/api:test: PASS integration test/clients.int-spec.ts
+@erp/api:test: PASS integration test/kpi-qa.int-spec.ts (19.314 s)
+@erp/api:test: PASS integration test/purchases.int-spec.ts
+@erp/api:test: PASS integration test/post-stats-41b-fix.int-spec.ts
+@erp/api:test: PASS integration test/targets-qa-41a.int-spec.ts
+@erp/api:test: PASS integration test/todo.int-spec.ts
+@erp/api:test: PASS integration test/credit.int-spec.ts (6.34 s)
+@erp/api:test: PASS integration test/me-day.int-spec.ts
+@erp/api:test: PASS integration test/targets-fixes-41a.int-spec.ts
+@erp/api:test: PASS integration test/purchase-costs.int-spec.ts
+@erp/api:test: PASS integration test/work-calendar.int-spec.ts
+@erp/api:test: PASS integration test/auth.int-spec.ts
+@erp/api:test: PASS integration test/wilaya-holders-qa-41c.int-spec.ts
+@erp/api:test: PASS integration test/billing.int-spec.ts (5.641 s)
+@erp/api:test: PASS integration test/prevente-route.int-spec.ts
+@erp/api:test: PASS integration test/posts-fixes-41a.int-spec.ts
+@erp/api:test: PASS integration test/app-qa-40g.int-spec.ts
+@erp/api:test: PASS integration test/delivery-geo.int-spec.ts
+@erp/api:test: PASS integration test/mobile-seats.int-spec.ts (8.53 s)
+@erp/api:test: PASS integration test/features.int-spec.ts
+@erp/api:test: PASS integration test/rls.int-spec.ts
+@erp/api:test: PASS integration test/prevente-calendar.int-spec.ts
+@erp/api:test: PASS unit src/assistant/llm/adapters.spec.ts
+@erp/api:test: PASS integration test/contract-migrations.int-spec.ts
+@erp/api:test: PASS integration test/freeze-fixes-41a.int-spec.ts
+@erp/api:test: PASS integration test/posts-findings-qa-41a.int-spec.ts
+@erp/api:test: PASS integration test/hostile-input.int-spec.ts
+@erp/api:test: PASS unit src/auth/route-access.spec.ts
+@erp/api:test: PASS unit src/imports/xlsx-guard.spec.ts
+@erp/api:test: PASS integration test/zone-vacancy-41c.int-spec.ts
+@erp/api:test: PASS integration test/idempotency.int-spec.ts
+@erp/api:test: PASS integration test/platform.int-spec.ts
+@erp/api:test: PASS integration test/tenant-isolation.int-spec.ts
+@erp/api:test: PASS integration test/zone-replay-qa-40g.int-spec.ts
+@erp/api:test: PASS unit src/assistant/help/help.spec.ts
+@erp/api:test: PASS integration test/reconcile.int-spec.ts
+@erp/api:test: PASS integration test/warehouse-backfill.int-spec.ts
+@erp/api:test: PASS unit src/sales-force/posts.spec.ts
+@erp/api:test: PASS unit src/imports/file-reader.spec.ts
+@erp/api:test: PASS unit src/common/log-privacy.spec.ts
+@erp/api:test: PASS unit src/printing/templates/payslip.spec.ts
+@erp/api:test: PASS unit src/common/run-exclusive.spec.ts
+@erp/api:test: [31m[Nest] 32928  - [39m09/12/2026, 5:11:52 am [31m  ERROR[39m [38;5;3m[JobLock] [39m[31munlock of job job:a failed: unlock boom[39m
+@erp/api:test: [32m[Nest] 32928  - [39m09/12/2026, 5:11:52 am [32m    LOG[39m [38;5;3m[JobLock] [39m[32mjob job:a skipped: running on another instance[39m
+@erp/api:test: PASS integration test/onboarding.int-spec.ts
+@erp/api:test: PASS unit src/sales-force/team-of.spec.ts
+@erp/api:test: PASS integration test/security.int-spec.ts
+@erp/api:test: PASS integration test/document-numbering.int-spec.ts
+@erp/api:test: PASS unit src/assistant/system-prompt.spec.ts
+@erp/api:test: PASS unit scripts/check-migrations.spec.ts
+@erp/api:test: PASS integration test/forwarded-for.int-spec.ts
+@erp/api:test: PASS unit src/auth/login-limiter.spec.ts
+@erp/api:test: PASS unit src/config/app-config.spec.ts
+@erp/api:test: PASS integration test/seed.int-spec.ts
+@erp/api:test: PASS unit src/common/all-exceptions.filter.spec.ts
+@erp/api:test: PASS unit src/config/env-drift.spec.ts
+@erp/api:test: PASS unit src/assistant/usage-math.spec.ts
+@erp/api:test: PASS integration test/zone-history-order-41c.int-spec.ts
+@erp/api:test: PASS integration test/log-privacy.int-spec.ts
+@erp/api:test: PASS unit src/assistant/eval/cases.spec.ts
+@erp/api:test: PASS integration test/wilaya-seller-qa-41c.int-spec.ts
+@erp/api:test: PASS unit src/hr/employee-audit.spec.ts
+@erp/api:test: PASS unit src/admin/totp.spec.ts
+@erp/api:test: PASS unit src/common/scheduled-jobs.spec.ts
+@erp/api:test: PASS integration test/post-stats-qa-41b-wilaya.int-spec.ts
+@erp/api:test: PASS unit src/common/crypto/secret-box.spec.ts
+@erp/api:test: PASS unit src/assistant/public-url.spec.ts
+@erp/api:test: PASS unit src/assistant/language.spec.ts
+@erp/api:test: PASS unit src/prisma/tenant-extension.spec.ts
+@erp/api:test: PASS unit src/printing/share-token.spec.ts
+@erp/api:test: PASS unit src/common/algiers.spec.ts
+@erp/api:test: [32m[Nest] 32949  - [39m09/12/2026, 5:12:13 am [32m    LOG[39m [38;5;3m[JobLock] [39m[32mjob job:test-1796789533397 skipped: running on another instance[39m
+@erp/api:test: PASS integration test/run-exclusive.int-spec.ts
+@erp/api:test: PASS unit src/common/well-formed-text.middleware.spec.ts
+@erp/api:test: PASS unit src/admin/admin-create.args.spec.ts
+@erp/api:test: PASS unit src/idempotency/idempotency.spec.ts
+@erp/api:test: PASS integration test/noindex.int-spec.ts
+@erp/api:test: PASS unit src/assistant/tools/assistant-tools.service.spec.ts
+@erp/api:test: PASS unit src/stock/stock-transfers.spec.ts
+@erp/api:test: PASS unit src/documents/document-numbering.spec.ts
+@erp/api:test: PASS unit src/locations/csv.spec.ts
+@erp/api:test: 
+@erp/api:test: Summary of all failing tests
+@erp/api:test: FAIL test/treasury.int-spec.ts (108.763 s)
+@erp/api:test:   ● treasury (phase 34) › opening balance › a movement backdated before it does not count
+@erp/api:test: 
+@erp/api:test:     thrown: "Exceeded timeout of 5000 ms for a test.
+@erp/api:test:     Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+@erp/api:test: 
+@erp/api:test:       at _getError (../../node_modules/.pnpm/jest-circus@30.5.2_supports-color@8.1.1/node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+@erp/api:test:           at Array.map (<anonymous>)
+@erp/api:test: 
+@erp/api:test:     Cause:
+@erp/api:test:         thrown: "Exceeded timeout of 5000 ms for a test.
+@erp/api:test:         Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+@erp/api:test: 
+@erp/api:test:           696 |     });
+@erp/api:test:           697 |
+@erp/api:test:         > 698 |     it('a movement backdated before it does not count', async () => {
+@erp/api:test:               |     ^
+@erp/api:test:           699 |       const main = await caisse(a);
+@erp/api:test:           700 |       const before = (await balance(a, main.id)).balance;
+@erp/api:test:           701 |       await expense(a, { amount: '77', date: dayBefore(20) });
+@erp/api:test: 
+@erp/api:test:           at test/treasury.int-spec.ts:698:5
+@erp/api:test:           at test/treasury.int-spec.ts:666:3
+@erp/api:test:           at Object.<anonymous> (test/treasury.int-spec.ts:60:1)
+@erp/api:test: 
+@erp/api:test: FAIL test/objectives-qa.int-spec.ts (121.831 s)
+@erp/api:test:   ● objectives QA (phase 40e) › October 2027: frozen team, reassign and a facture grouping BLs › counts BLs grouped on one facture of one seller once, with the same caisses and CA
+@erp/api:test: 
+@erp/api:test:     thrown: "Exceeded timeout of 5000 ms for a test.
+@erp/api:test:     Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+@erp/api:test: 
+@erp/api:test:       at _getError (../../node_modules/.pnpm/jest-circus@30.5.2_supports-color@8.1.1/node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+@erp/api:test:           at Array.map (<anonymous>)
+@erp/api:test: 
+@erp/api:test:     Cause:
+@erp/api:test:         thrown: "Exceeded timeout of 5000 ms for a test.
+@erp/api:test:         Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+@erp/api:test: 
+@erp/api:test:           511 |     });
+@erp/api:test:           512 |
+@erp/api:test:         > 513 |     it('counts BLs grouped on one facture of one seller once, with the same caisses and CA', async () => {
+@erp/api:test:               |     ^
+@erp/api:test:           514 |       const c = await client('QA facture');
+@erp/api:test:           515 |       const m0 = await objectives(d, `${P}&scope=member&id=${v2.id}`, TODAY);
+@erp/api:test:           516 |       const b1 = await sell('2027-10-11', v2.id, c.id, [[p1, carton, '1']]);
+@erp/api:test: 
+@erp/api:test:           at test/objectives-qa.int-spec.ts:513:5
+@erp/api:test:           at test/objectives-qa.int-spec.ts:467:3
+@erp/api:test:           at Object.<anonymous> (test/objectives-qa.int-spec.ts:64:1)
+@erp/api:test: 
+@erp/api:test: FAIL test/assistant.int-spec.ts (133.539 s)
+@erp/api:test:   ● assistant (phase 30) › conversations › drops conversations after 90 days, on the next question too
+@erp/api:test: 
+@erp/api:test:     thrown: "Exceeded timeout of 5000 ms for a test.
+@erp/api:test:     Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+@erp/api:test: 
+@erp/api:test:       at _getError (../../node_modules/.pnpm/jest-circus@30.5.2_supports-color@8.1.1/node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+@erp/api:test:           at Array.map (<anonymous>)
+@erp/api:test: 
+@erp/api:test:     Cause:
+@erp/api:test:         thrown: "Exceeded timeout of 5000 ms for a test.
+@erp/api:test:         Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+@erp/api:test: 
+@erp/api:test:           672 |     });
+@erp/api:test:           673 |
+@erp/api:test:         > 674 |     it('drops conversations after 90 days, on the next question too', async () => {
+@erp/api:test:               |     ^
+@erp/api:test:           675 |       llm.script(say('vieille'));
+@erp/api:test:           676 |       const old = doneOf(await chat(d, 'très vieille question')).conversationId;
+@erp/api:test:           677 |       llm.script(say('récente'));
+@erp/api:test: 
+@erp/api:test:           at test/assistant.int-spec.ts:674:5
+@erp/api:test:           at test/assistant.int-spec.ts:639:3
+@erp/api:test:           at Object.<anonymous> (test/assistant.int-spec.ts:111:1)
+@erp/api:test: 
+@erp/api:test: 
+@erp/api:test: Test Suites: 3 failed, 126 passed, 129 total
+@erp/api:test: Tests:       3 failed, 1706 passed, 1709 total
+@erp/api:test: Snapshots:   6 passed, 6 total
+@erp/api:test: Time:        935.978 s
+@erp/api:test: Ran all test suites in 2 projects.
+@erp/api:test: [ELIFECYCLE] Test failed. See above for more details.
+@erp/web:test: cache bypass, force executing 3ce859ae9c080041
+@erp/api#test:  ERROR  command (/Users/islamdebbi/coding/ERP saas/erp-test37/apps/api) /Users/islamdebbi/.local/bin/pnpm run test exited (1)
+
+ Tasks:    2 successful, 4 total
+Cached:    0 cached, 4 total
+  Time:    15m46.82s 
+Failed:    @erp/api#test
+
+ ERROR  run failed: command  exited (1)
+[ELIFECYCLE] Test failed. See above for more details.

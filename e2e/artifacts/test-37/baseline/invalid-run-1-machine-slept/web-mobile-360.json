@@ -1,0 +1,157 @@
+{
+  "config": {
+    "argv": [
+      "/Users/islamdebbi/.npm/_npx/52027bd8fc0022aa/node_modules/node/bin/node",
+      "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "web/playwright.config.ts",
+      "--project=mobile-360"
+    ],
+    "configFile": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/playwright.config.ts",
+    "rootDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/global-setup.ts",
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {},
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "desktop",
+        "name": "desktop",
+        "testDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "testIgnore": [],
+        "testMatch": [
+          "/(web|locations|zones|route-days|prevente|objectifs|objectifs-qa-41a|kpi|homes|stats-qa|posts-41b|posts-41c|wilaya-41c)\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "mobile",
+        "name": "mobile",
+        "testDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "testIgnore": [],
+        "testMatch": [
+          "/(mobile|locations|zones|route-days|prevente|objectifs|objectifs-qa-41a|kpi|homes|stats-qa|posts-41b|posts-41c|wilaya-41c)\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "mobile-360",
+        "name": "mobile-360",
+        "testDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "testIgnore": [],
+        "testMatch": [
+          "/(mobile|locations|zones|route-days|prevente|objectifs|objectifs-qa-41a|kpi|homes|stats-qa|posts-41b|posts-41c|wilaya-41c)\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "name": "mobile-360",
+        "testDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "snapshotDir": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 60000,
+        "use": {
+          "baseURL": "http://localhost:3005",
+          "actionTimeout": 20000,
+          "navigationTimeout": 30000,
+          "trace": "retain-on-failure",
+          "storageState": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/.auth/state.json",
+          "userAgent": "Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Mobile Safari/537.36",
+          "viewport": {
+            "width": 360,
+            "height": 640
+          },
+          "screen": {
+            "width": 360,
+            "height": 640
+          },
+          "deviceScaleFactor": 2.75,
+          "isMobile": true,
+          "hasTouch": true,
+          "defaultBrowserType": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "mobile-360"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "../artifacts/web.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [],
+  "errors": [
+    {
+      "message": "TypeError: fetch failed",
+      "stack": "TypeError: fetch failed\n    at request (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:51:15)\n    at register (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts:139:15)\n    at makeTenant (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:37:19)\n    at buildFixture (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/api/fixture.ts:63:19)\n    at globalSetup (/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/web/global-setup.ts:25:19)",
+      "cause": {
+        "message": "AggregateError: ",
+        "stack": "AggregateError: "
+      },
+      "location": {
+        "file": "/Users/islamdebbi/coding/ERP saas/erp-test37/e2e/lib/http.ts",
+        "column": 15,
+        "line": 51
+      },
+      "snippet": "\u001b[90m   at \u001b[39m../lib/http.ts:51\n\n  49 |   if (opts.cookie) headers['Cookie'] = opts.cookie;\n  50 |\n> 51 |   const res = await fetch(`${API}${path}`, {\n     |               ^\n  52 |     method: opts.method ?? 'GET',\n  53 |     headers,\n  54 |     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),"
+    }
+  ],
+  "stats": {
+    "startTime": "2026-12-09T07:48:04.783Z",
+    "duration": 45.209,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,16 @@
+GET /stats/distribution/overview?from=2026-02-31&to=2026-03-05
+  -> HTTP 200 {"from":"2026-02-31","to":"2026-03-05","compare":null,"groupBy":"day","notApplicable":{},"weightUnknownLines":0,"finance":true,"wilayaCodes":[5,28],"tiles":[{"measure":"caTtc","unit":"DA","value":"0.0
+GET /stats/distribution/overview?from=2026-02-01&to=2026-02-29
+  -> HTTP 200 {"from":"2026-02-01","to":"2026-02-29","compare":null,"groupBy":"day","notApplicable":{},"weightUnknownLines":0,"finance":true,"wilayaCodes":[5,28],"tiles":[{"measure":"caTtc","unit":"DA","value":"0.0
+GET /stats/distribution/by-vehicle?from=2026-04-01&to=2026-04-31
+  -> HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"1ae562f6-0190-4a2c-bbb3-2414f5e264e9"}
+GET /stats/distribution/overview?from=2026-13-01&to=2026-13-02
+  -> HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"2c070834-2d24-45b2-9c5d-dac3c9c115f1"}
+GET /stats/distribution/overview?from=2026-11-00&to=2026-11-10
+  -> HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"213bb0ab-19f1-4789-b08f-a74977c05505"}
+GET /stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=2026-02-31
+  -> HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"160608c8-a3a5-439d-8d9b-f7752ef040b5"}
+GET /stats/distribution/vehicle-day?vehicleId=096121e7-cff5-46a8-a61f-d9c63f0301f7&date=2026-13-40
+  -> HTTP 500 {"code":"INTERNAL_ERROR","message":"Internal server error","requestId":"932af934-93b1-4034-8af3-a8f571d49e12"}
+GET /stats/distribution/export.xlsx?view=overview&from=2026-02-31&to=2026-03-05
+  -> HTTP 200 PK........v@.]....Y...........[Content_Types].xml..Mn.0...=E.-J.]TUE........xB,....w.(.* .`.+.7.{...O..I..H;..Q6....)m......."..V.q.s.C...n<.y...-..?IIe..P.<Z.T.4..6,..r......,..hc.[.Q..X....e..A.....
