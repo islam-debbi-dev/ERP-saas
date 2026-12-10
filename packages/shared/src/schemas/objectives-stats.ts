@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { type TargetCarrierDto } from './targets-grid';
-import { wilayaCodesQuery } from './common';
-import { monthString } from './incentives';
+import { isoMonth, wilayaCodesQuery } from './common';
 import { type StatHolderDto } from './distribution-stats';
 
 /**
@@ -14,7 +13,7 @@ export const OBJECTIVE_SCOPES = ['company', 'area', 'team', 'member'] as const;
 export type ObjectiveScope = (typeof OBJECTIVE_SCOPES)[number];
 
 export const objectivesQuerySchema = z.object({
-  period: monthString,
+  period: isoMonth,
   /** Default: the caller's own natural scope. */
   scope: z.enum(OBJECTIVE_SCOPES).optional(),
   /** The member, or the lead (supervisor, chef de zone) of the team or area. */

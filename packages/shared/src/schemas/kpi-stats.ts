@@ -7,9 +7,8 @@ import {
   type StatUnit,
 } from '../distribution-stats';
 import { type Role } from '../enums';
-import { wilayaCodesQuery } from './common';
+import { isoMonth, wilayaCodesQuery } from './common';
 import type { StatHolderDto } from './distribution-stats';
-import { monthString } from './incentives';
 import {
   type ObjectiveItemRowDto,
   type ObjectivesCalendarDto,
@@ -37,7 +36,7 @@ export const kpiQuerySchema = objectivesQuerySchema;
 export type KpiQuery = z.infer<typeof kpiQuerySchema>;
 
 export const statsMonthQuerySchema = z.object({
-  period: monthString,
+  period: isoMonth,
   /** Phase 41b, as `GET /stats/objectives`: carriers first, or `person` rows. */
   by: z.enum(['carrier', 'person']).default('carrier'),
   wilayaCodes: wilayaCodesQuery,

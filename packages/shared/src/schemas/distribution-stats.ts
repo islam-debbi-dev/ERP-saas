@@ -438,7 +438,7 @@ export interface ClientSegmentDto {
 // ---------------------------------------------------------------- vehicle targets
 
 /** First day of a month: `YYYY-MM-01`. */
-export const monthStartString = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-01$/, 'invalid_month');
+export const monthStartString = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])-01$/, 'invalid_month');
 
 /** A target value: positive, at most 3 decimals, fits `Decimal(16,3)`. */
 const targetValue = z

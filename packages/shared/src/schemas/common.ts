@@ -37,6 +37,9 @@ export const isoDay = z.iso
   .date({ error: 'invalid_date' })
   .refine((v) => v >= '2000-01-01' && v <= '2099-12-31', 'invalid_date');
 
+/** A month `YYYY-MM` of the statistics, same years as `isoDay`: year 0 was a 500 too. */
+export const isoMonth = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/, 'invalid_month');
+
 /**
  * Both ends of a range are days. Zod still runs a refinement after a field failed, so every
  * refinement on a range asks this first: it must never throw.

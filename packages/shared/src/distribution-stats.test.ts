@@ -31,7 +31,9 @@ import {
   statsExportQuerySchema,
   statsTimelineQuerySchema,
   statsVehicleDayQuerySchema,
+  vehicleMonthsQuerySchema,
 } from './schemas/distribution-stats';
+import { kpiQuerySchema, statsMonthQuerySchema } from './schemas/kpi-stats';
 import { reportQuerySchema } from './schemas/reports';
 
 describe('measure registry', () => {
@@ -359,6 +361,26 @@ describe('calendar days in query schemas (REPORT-37, H1)', () => {
   it.each(['2024-02-29', '2026-04-30', '2026-12-31'])('accepts %s', (day) => {
     for (const [name, parse] of Object.entries(schemas)) {
       expect(parse(day).success, name).toBe(true);
+    }
+  });
+});
+
+describe('calendar months in query schemas (REPORT-37, H1)', () => {
+  const schemas = {
+    kpi: (m: string) => kpiQuerySchema.safeParse({ period: m }),
+    month: (m: string) => statsMonthQuerySchema.safeParse({ period: m }),
+    vehicleMonths: (m: string) => vehicleMonthsQuerySchema.safeParse({ to: `${m}-01` }),
+  };
+
+  it.each(['0000-01', '1999-12', '2100-01', '2026-13'])('refuses %s', (month) => {
+    for (const [name, parse] of Object.entries(schemas)) {
+      expect(parse(month).success, name).toBe(false);
+    }
+  });
+
+  it.each(['2000-01', '2099-12'])('accepts %s', (month) => {
+    for (const [name, parse] of Object.entries(schemas)) {
+      expect(parse(month).success, name).toBe(true);
     }
   });
 });

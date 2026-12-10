@@ -1270,8 +1270,9 @@ describe('statistiques distribution (phase 37)', () => {
         );
       }
       // These routes take a month (or the first day of one), never a day.
-      for (const month of ['2026-13', '2026-02-31']) {
+      for (const month of ['2026-13', '2026-02-31', '0000-01']) {
         await refused(`/stats/distribution/vehicles/${v1.id}/months?to=${month}`);
+        await refused(`/stats/distribution/vehicles/${v1.id}/months?to=${month}-01`);
         await refused(`/stats/kpi/caTtc?period=${month}`);
         await refused(`/stats/objectives?period=${month}`);
         await refused(`/stats/home?period=${month}`, supervisor);
