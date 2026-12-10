@@ -41,12 +41,14 @@ import {
 } from '@erp/shared';
 import { dairaByKey, findCommune } from '@erp/shared/communes';
 import ExcelJS from 'exceljs';
+import { DistributionStatsService } from '../src/distribution-stats/distribution-stats.service';
 import {
   DIMENSIONS,
   type EngineDimension,
   factCarries,
   MEASURE_SOURCES,
 } from '../src/distribution-stats/registry';
+import { StatsLimiter } from '../src/distribution-stats/stats-limiter';
 import { StatsQueryService } from '../src/distribution-stats/stats-query.service';
 import { tenantContext } from '../src/common/tenant-context';
 import {
@@ -1883,6 +1885,86 @@ describe('statistiques distribution (phase 37)', () => {
         ]),
       );
       expect(again.rows[0]!.warnings.map((w) => w.code)).toEqual(['no_changes']);
+    });
+  });
+
+  // 37-C1. Last: it sells, so the figures above would move.
+  describe('under load', () => {
+    let limiter: StatsLimiter;
+    let configured: { max: number; timeoutMs: number };
+    let running = 0;
+    let peak = 0;
+    let spy: jest.SpyInstance;
+
+    beforeAll(() => {
+      limiter = t.app.get(StatsLimiter);
+      configured = { max: limiter.maxConcurrent, timeoutMs: limiter.queueTimeoutMs };
+      const service = t.app.get(DistributionStatsService);
+      const real = service.overview.bind(service);
+      // Counts the requests inside the handler, and keeps each there long enough to overlap.
+      spy = jest.spyOn(service, 'overview').mockImplementation(async (query, user) => {
+        peak = Math.max(peak, ++running);
+        try {
+          await new Promise((r) => setTimeout(r, 100));
+          return await real(query, user);
+        } finally {
+          running--;
+        }
+      });
+    });
+    afterAll(() => {
+      spy.mockRestore();
+      limiter.maxConcurrent = configured.max;
+      limiter.queueTimeoutMs = configured.timeoutMs;
+    });
+    beforeEach(() => {
+      peak = 0;
+      limiter.maxConcurrent = 2;
+    });
+
+    const burst = () =>
+      Array.from({ length: 8 }, () => as(d).get(`/stats/distribution/overview?${range}`));
+
+    const sale = async () => {
+      const draft = await as(d)
+        .post('/sales', {
+          type: 'BL',
+          clientId: c3.id,
+          documentDate: today,
+          lines: [{ productId: pa.id, unitId: pa.piece, qty: '1', unitPriceHt: '100' }],
+        })
+        .expect(201);
+      await as(d)
+        .post(`/sales/${(draft.body as { id: string }).id}/validate`, {
+          paidAmount: '0',
+          paymentMode: 'ESPECES',
+          forceCredit: true,
+        })
+        .expect(200);
+    };
+
+    it('answers every request of a burst, two at a time, while a sale goes through', async () => {
+      const [responses] = await Promise.all([Promise.all(burst()), sale()]);
+      expect(responses.map((r) => r.status)).toEqual(Array<number>(8).fill(200));
+      expect(peak).toBe(2);
+      expect(limiter.waiting).toBe(0);
+    });
+
+    it('answers 503 STATS_BUSY with Retry-After to a request that waits too long', async () => {
+      limiter.queueTimeoutMs = 10;
+      const responses = await Promise.all(burst());
+      const refused = responses.filter((r) => r.status === 503);
+      expect(refused.length).toBeGreaterThan(0);
+      expect(responses.filter((r) => r.status === 200).length).toBeGreaterThan(0);
+      expect(refused.length + responses.filter((r) => r.status === 200).length).toBe(8);
+      for (const res of refused) {
+        expect(errorOf(res).code).toBe(ErrorCode.STATS_BUSY);
+        expect(res.headers['retry-after']).toBe('5');
+      }
+      // The slots and the queue are free again.
+      limiter.queueTimeoutMs = configured.timeoutMs;
+      await as(d).get(`/stats/distribution/overview?${range}`).expect(200);
+      expect(limiter.waiting).toBe(0);
     });
   });
 

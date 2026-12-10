@@ -16,7 +16,7 @@ OWNER_URL="postgresql://erp:erp@127.0.0.1:5442/erp_test37_perf?schema=public"
 case "${1:-}" in
   db)
     docker start t37-perf-db 2>/dev/null && exit 0
-    docker run -d --name t37-perf-db --cpus=4 --shm-size=256mb -p 127.0.0.1:5442:5432 \
+    docker run -d --name t37-perf-db --cpus=4 --shm-size="${PG_SHM_SIZE:-1gb}" -p 127.0.0.1:5442:5432 \
       -e POSTGRES_USER=erp -e POSTGRES_PASSWORD=erp -e POSTGRES_DB=erp_test37_perf \
       -e APP_DB_PASSWORD=erp_app \
       -v t37-perf-data:/var/lib/postgresql \
@@ -24,6 +24,8 @@ case "${1:-}" in
       postgres -c shared_preload_libraries=pg_stat_statements -c pg_stat_statements.track=top \
       -c log_min_duration_statement=500ms \
       -c shared_buffers=1GB -c effective_cache_size=3GB -c work_mem=8MB -c max_connections=100 \
+      -c max_parallel_workers_per_gather="${PG_MAX_PARALLEL_WORKERS_PER_GATHER:-1}" \
+      -c max_parallel_workers="${PG_MAX_PARALLEL_WORKERS:-4}" \
       -c wal_level=minimal -c max_wal_senders=0 -c max_wal_size=512MB
     ;;
   migrate)
