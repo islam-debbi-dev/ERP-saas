@@ -5,7 +5,7 @@
 | Target commit | `384a345` (`origin/main`, merge of PR #110) |
 | Branch | `test/phase-37-distribution-stats` |
 | Date | 9 to 10 December 2026 |
-| Prompt | Test 37 mission (phase 37 QA brief); same kind of task as [`docs/prompts/test-36-vehicle-first.md`](../docs/prompts/test-36-vehicle-first.md) |
+| Prompt | [`docs/prompts/test-37-distribution-stats.md`](../docs/prompts/test-37-distribution-stats.md) |
 | Spec | [`docs/prompts/phase-37-distribution-statistics.md`](../docs/prompts/phase-37-distribution-statistics.md); rules extracted in [`test-37/spec-rules.md`](test-37/spec-rules.md) |
 | Rule of the pass | Find and prove, never fix. Nothing under `apps/` or `packages/` was edited. Only anonymous `GET` requests went to `app.debvora.com` and `staging.debvora.com` ([proof](artifacts/test-37/prod-get-check.txt): six calls, six 401). |
 
@@ -240,7 +240,7 @@ One critical, four high, eight medium, nine low. Ids are final. Where two parts 
 - Request: 10 concurrent `GET /stats/distribution/overview` for one tenant over one year (200 320 BL), 5 rounds. Result: 5 answer 200, **45 of 50 answer 500** `INTERNAL_ERROR`. With 3 tenants at 10 calls each, 31 of 90 fail, and one `POST /sales` sent at the same time also answered 500.
 - Expected: a read answers 200 or waits; a stats read must never make a sale fail (AGENTS.md section 3, one business operation, all or nothing).
 - Actual cause: PostgreSQL error `53100 could not resize shared memory segment "/PostgreSQL.N" to 16777216 bytes: No space left on device`. The parallel hash joins of the stats queries take shared memory from `/dev/shm` and the 256 MB of `shm_size` (same value in `infra/deploy/compose.yml`) runs out when several run together. It is a shared-memory limit, not a full disk. 76 such lines in `api.log`. The real VPS was not checked, only its compose value was reproduced.
-- Rated critical by the owner's decision: the mission's list of criticals does not name this case, but a statistics read that makes a sale write fail is at least as serious as a wrong figure.
+- Rated critical by the test lead's judgment (the owner has not ruled on it): the mission's list of criticals does not name this case, but a statistics read that makes a sale write fail is at least as serious as a wrong figure. By the letter of the mission (a 500 on valid input) it would be high.
 - Proof: `artifacts/test-37/perf/concurrency.json` (scenarios 1 and 4, `statuses`, `probesDuring.errors`), `concurrency-run.log`, `api.log`.
 - Fix: cap parallelism for the app role (`ALTER ROLE erp_app SET max_parallel_workers_per_gather = 0` or 1) or raise `shm_size`; cap concurrent stats queries in the API with a queue; the query rewrites of 37-H2 lower the memory need. Lock it with a concurrency test (10 parallel one-year overviews plus a `POST /sales`, expect no 5xx) on a bulk fixture.
 
