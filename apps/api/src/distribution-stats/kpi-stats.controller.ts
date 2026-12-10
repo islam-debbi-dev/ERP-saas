@@ -1,4 +1,12 @@
-import { Controller, Get, Header, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  UseInterceptors,
+} from '@nestjs/common';
 import {
   Feature,
   type KpiMeasure,
@@ -16,6 +24,7 @@ import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, RequireFeature, Roles } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { KpiStatsService } from './kpi-stats.service';
+import { StatsQueueInterceptor } from './stats-limiter';
 
 /**
  * KPI pages, homes of the team leads and member page (phase 40f). Read only, in the module
@@ -27,6 +36,7 @@ export class KpiStatsController {
   constructor(private readonly kpi: KpiStatsService) {}
 
   @Get('kpi/:measure')
+  @UseInterceptors(StatsQueueInterceptor)
   page(
     @Param('measure', new ZodValidationPipe(kpiMeasureSchema)) measure: KpiMeasure,
     @Query(new ZodValidationPipe(kpiQuerySchema)) query: KpiQuery,
@@ -37,6 +47,7 @@ export class KpiStatsController {
 
   /** The map points may be a client's position: never kept by a cache. */
   @Get('home')
+  @UseInterceptors(StatsQueueInterceptor)
   @Roles(Role.SUPERVISOR, Role.AREA_MANAGER)
   @Header('Cache-Control', 'private, no-store')
   home(
@@ -47,6 +58,7 @@ export class KpiStatsController {
   }
 
   @Get('members/:userId')
+  @UseInterceptors(StatsQueueInterceptor)
   member(
     @Param('userId', ParseUUIDPipe) userId: string,
     @Query(new ZodValidationPipe(statsMonthQuerySchema)) query: StatsMonthQuery,

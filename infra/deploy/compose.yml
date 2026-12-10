@@ -46,6 +46,12 @@ services:
       - work_mem=${PG_WORK_MEM:-8MB}
       - -c
       - max_connections=${PG_MAX_CONNECTIONS:-100}
+      # Parallel hash joins take /dev/shm (shm_size below): one worker per gather keeps ten
+      # large statistics queries from filling it (docs/runbook.md). 4 vCPU on the VPS.
+      - -c
+      - max_parallel_workers_per_gather=${PG_MAX_PARALLEL_WORKERS_PER_GATHER:-1}
+      - -c
+      - max_parallel_workers=${PG_MAX_PARALLEL_WORKERS:-4}
     volumes:
       - db_data:/var/lib/postgresql
     healthcheck:
@@ -53,7 +59,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
-    shm_size: 256mb
+    # RAM only while used. Production and staging share one 8 GB VPS (staging: 512mb).
+    shm_size: ${PG_SHM_SIZE:-1gb}
     restart: unless-stopped
     logging: *logging
 
@@ -102,6 +109,9 @@ services:
       RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-30}
       # Questions per minute per user for the assistant.
       RATE_LIMIT_ASSISTANT_PER_MINUTE: ${RATE_LIMIT_ASSISTANT_PER_MINUTE:-10}
+      # Heavy statistics requests at once, and the longest wait before 503 STATS_BUSY.
+      STATS_MAX_CONCURRENT: ${STATS_MAX_CONCURRENT:-2}
+      STATS_QUEUE_TIMEOUT_MS: ${STATS_QUEUE_TIMEOUT_MS:-20000}
       # Encrypts the platform AI key stored in the database. Must be the value already used
       # in production: a new one makes the saved key unreadable.
       SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:?}

@@ -32,6 +32,10 @@ const envSchema = z.object({
     .int()
     .positive()
     .default(AI_QUESTIONS_PER_MINUTE),
+  /** Heavy statistics requests running at once in one API process; the others wait. */
+  STATS_MAX_CONCURRENT: z.coerce.number().int().positive().default(2),
+  /** A statistics request still waiting after this answers 503 STATS_BUSY. */
+  STATS_QUEUE_TIMEOUT_MS: z.coerce.number().int().positive().max(600_000).default(20_000),
   /**
    * Path the API is served under by the reverse proxy (`/api` in production, where Caddy
    * strips it). The refresh cookie's path must include it for the browser to send it.

@@ -311,6 +311,8 @@ export const ErrorCode = {
   CALENDAR_NO_WORKING_DAY: 'CALENDAR_NO_WORKING_DAY',
   /** The product's caisse unit is not one of its live units (phase 40e). */
   STATS_UNIT_NOT_ON_PRODUCT: 'STATS_UNIT_NOT_ON_PRODUCT',
+  /** Too many statistics requests at once: this one waited too long (503, retry later). */
+  STATS_BUSY: 'STATS_BUSY',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 

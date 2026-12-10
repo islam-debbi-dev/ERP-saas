@@ -11,6 +11,7 @@ import {
   Put,
   Query,
   StreamableFile,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   type CopyVehicleTargetsInput,
@@ -53,6 +54,7 @@ import { AppException } from '../common/app-exception';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { type XlsxTable } from '../reports/report-xlsx';
 import { DistributionStatsService } from './distribution-stats.service';
+import { StatsQueueInterceptor } from './stats-limiter';
 import {
   buildTableXlsx,
   byDimensionTable,
@@ -81,6 +83,7 @@ export class DistributionStatsController {
   constructor(private readonly stats: DistributionStatsService) {}
 
   @Get('overview')
+  @UseInterceptors(StatsQueueInterceptor)
   @Header('Cache-Control', CACHE)
   overview(
     @Query(new ZodValidationPipe(distributionStatsQuerySchema)) query: DistributionStatsQuery,
@@ -90,6 +93,7 @@ export class DistributionStatsController {
   }
 
   @Get('by-vehicle')
+  @UseInterceptors(StatsQueueInterceptor)
   @Header('Cache-Control', CACHE)
   byVehicle(
     @Query(new ZodValidationPipe(distributionStatsQuerySchema)) query: DistributionStatsQuery,
@@ -99,6 +103,7 @@ export class DistributionStatsController {
   }
 
   @Get('by-dimension')
+  @UseInterceptors(StatsQueueInterceptor)
   @Header('Cache-Control', CACHE)
   byDimension(
     @Query(new ZodValidationPipe(statsByDimensionQuerySchema)) query: StatsByDimensionQuery,
@@ -108,6 +113,7 @@ export class DistributionStatsController {
   }
 
   @Get('timeline')
+  @UseInterceptors(StatsQueueInterceptor)
   @Header('Cache-Control', CACHE)
   timeline(
     @Query(new ZodValidationPipe(statsTimelineQuerySchema)) query: StatsTimelineQuery,
@@ -117,6 +123,7 @@ export class DistributionStatsController {
   }
 
   @Get('visits')
+  @UseInterceptors(StatsQueueInterceptor)
   @Header('Cache-Control', CACHE)
   visits(
     @Query(new ZodValidationPipe(distributionStatsQuerySchema)) query: DistributionStatsQuery,
@@ -127,6 +134,7 @@ export class DistributionStatsController {
 
   /** The truck page's statistics tab (phase 41c): 12 months of one truck. */
   @Get('vehicles/:id/months')
+  @UseInterceptors(StatsQueueInterceptor)
   @Header('Cache-Control', CACHE)
   vehicleMonths(
     @Param('id', ParseUUIDPipe) id: string,
@@ -146,6 +154,7 @@ export class DistributionStatsController {
   }
 
   @Get('dispersion')
+  @UseInterceptors(StatsQueueInterceptor)
   @Header('Cache-Control', CACHE)
   dispersion(
     @Query(new ZodValidationPipe(distributionStatsQuerySchema)) query: DistributionStatsQuery,
@@ -155,6 +164,7 @@ export class DistributionStatsController {
   }
 
   @Get('lost-clients')
+  @UseInterceptors(StatsQueueInterceptor)
   @Header('Cache-Control', CACHE)
   lostClients(
     @Query(new ZodValidationPipe(distributionStatsQuerySchema)) query: DistributionStatsQuery,
@@ -172,6 +182,7 @@ export class DistributionStatsController {
 
   /** The rows of a view as one sheet: French headers, numbers as numbers. */
   @Get('export.xlsx')
+  @UseInterceptors(StatsQueueInterceptor)
   async export(
     @Query(new ZodValidationPipe(statsExportQuerySchema)) query: StatsExportQuery,
     @CurrentUser() user: CurrentUserInfo,

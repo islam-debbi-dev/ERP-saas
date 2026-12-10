@@ -28,17 +28,18 @@ The rule behind everything here: **losing a client's credit book is not acceptab
    - [Migrations on Neon (history, before phase 23)](#migrations-on-neon-history-before-phase-23)
    - [When to add PgBouncer](#when-to-add-pgbouncer)
    - [Reading a query plan](#reading-a-query-plan)
-10. [Slow queries](#slow-queries)
+10. [Postgres shared memory and the stats queue](#postgres-shared-memory-and-the-stats-queue)
+11. [Slow queries](#slow-queries)
     - [Memory per stack](#memory-per-stack)
-11. [Rotate secrets](#rotate-secrets)
-12. [Move from Neon to the VPS](#move-from-neon-to-the-vps)
+12. [Rotate secrets](#rotate-secrets)
+13. [Move from Neon to the VPS](#move-from-neon-to-the-vps)
     - [What the script does](#what-the-script-does)
     - [Two days before (D-2)](#two-days-before-d-2)
     - [The night (D-0)](#the-night-d-0)
     - [Rollback of the night](#rollback-of-the-night)
     - [After the cut-over](#after-the-cut-over)
     - [Cut-over night, commands only](#cut-over-night-commands-only)
-13. [Incidents](#incidents)
+14. [Incidents](#incidents)
 
 ## Layout
 
@@ -850,6 +851,32 @@ SELECT set_config('app.tenant_id', '<tenant uuid>', true);
 EXPLAIN (ANALYZE, BUFFERS) SELECT ...;
 ROLLBACK;
 ```
+
+## Postgres shared memory and the stats queue
+
+Large statistics queries use parallel hash joins, which take shared memory from `/dev/shm` in the db container. With 256 MB, ten one-year overviews at once filled it: the API answered 500 and a sale sent at the same time failed (test 37, 37-C1). Three limits prevent it.
+
+| Setting | Variable (env file of the stack) | Production | Staging |
+|---|---|---|---|
+| `/dev/shm` of the db container (`shm_size`) | `PG_SHM_SIZE` | 1gb | 512mb |
+| `max_parallel_workers_per_gather` | `PG_MAX_PARALLEL_WORKERS_PER_GATHER` | 1 | 1 |
+| `max_parallel_workers` | `PG_MAX_PARALLEL_WORKERS` | 4 | 2 |
+| Heavy statistics requests at once, per API process | `STATS_MAX_CONCURRENT` | 2 | 2 |
+| Longest wait in that queue, ms | `STATS_QUEUE_TIMEOUT_MS` | 20000 | 20000 |
+
+- `/dev/shm` takes RAM only while it is used, and only up to `shm_size`.
+- A request that waits longer than the timeout answers 503 `STATS_BUSY` with `Retry-After: 5`; the web retries it twice. The API logs `statistics request queued` (with `waitMs`) when a wait passes 2 s, and `STATS_BUSY` as a warning when it gives up.
+- The queue covers the heavy statistics routes only. `my-vehicle`, `vehicle-day`, truck targets and client segments never wait.
+- Changing `shm_size` or a `PG_*` value recreates the db container on the next deploy (a few seconds of downtime). The first deploy of these settings does that: approve the production deploy at a quiet hour.
+- Check after a deploy: `dc exec db df -h /dev/shm` and `dc exec db psql -U erp -d erp -c 'SHOW max_parallel_workers_per_gather'`.
+
+### The error `53100`
+
+```
+ERROR: could not resize shared memory segment "/PostgreSQL.123456" to 8388608 bytes: No space left on device
+```
+
+It is SQLSTATE `53100`: `/dev/shm` is full, not the disk. Find it with `dc logs --since 24h db | grep -E "shared memory segment|53100"`. If it happens, check the two values above, lower `STATS_MAX_CONCURRENT` to 1, or raise `PG_SHM_SIZE`.
 
 ## Slow queries
 

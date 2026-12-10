@@ -91,7 +91,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const requestId =
       (http.getRequest<Request & { id?: unknown }>().id as string | undefined) ?? undefined;
     const [status, body] = this.toResponse(exception);
-    if (status >= 500) {
+    if (body.code === ErrorCode.STATS_BUSY) {
+      // Expected under load, not a server error: no stack, nothing sent to Sentry.
+      res.setHeader('Retry-After', '5');
+      this.logger.warn('STATS_BUSY: the statistics queue is full');
+    } else if (status >= 500) {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
       Sentry.withScope((scope) => {
         if (requestId) scope.setTag('request_id', requestId);

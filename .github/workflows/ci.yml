@@ -26,6 +26,7 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+          --shm-size 256mb
     env:
       DATABASE_URL: postgresql://erp:erp@localhost:5433/erp_test?schema=public
       DATABASE_URL_TEST: postgresql://erp:erp@localhost:5433/erp_test?schema=public

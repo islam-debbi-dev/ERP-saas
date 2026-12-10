@@ -25,6 +25,13 @@ function composeApiEnvKeys(): string[] {
   return keys;
 }
 
+/** The `db:` service of the production compose file. */
+function composeDbService(): string {
+  const m = /^ {2}db:\n([\s\S]*?)^ {2}\S/m.exec(read('infra/deploy/compose.yml'));
+  if (!m?.[1]) throw new Error('db service not found in compose.yml');
+  return m[1];
+}
+
 /** Keys listed between the dev-only markers of the runbook. */
 function devOnlyKeys(): string[] {
   const md = read('docs/runbook.md');
@@ -46,6 +53,16 @@ describe('env drift', () => {
     for (const k of ['AI_PROVIDER', 'AI_MODEL', 'AI_API_KEY', 'AI_BASE_URL']) {
       expect(keys).not.toContain(k);
     }
+  });
+
+  // 37-C1: without these, ten large statistics queries at once fail with SQLSTATE 53100.
+  it('keeps the shared memory and the parallel cap of the production db', () => {
+    const db = composeDbService();
+    const shm = /^ {4}shm_size: (?:\$\{PG_SHM_SIZE:-)?(\d+)(mb|gb)/m.exec(db);
+    expect(shm).not.toBeNull();
+    expect(Number(shm![1]) * (shm![2] === 'gb' ? 1024 : 1)).toBeGreaterThanOrEqual(512);
+    expect(db).toMatch(/^ {6}- max_parallel_workers_per_gather=/m);
+    expect(db).toMatch(/^ {6}- max_parallel_workers=/m);
   });
 
   it('lists only real schema keys as dev only', () => {
