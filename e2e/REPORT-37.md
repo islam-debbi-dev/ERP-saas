@@ -5,7 +5,7 @@
 | Target commit | `384a345` (`origin/main`, merge of PR #110) |
 | Branch | `test/phase-37-distribution-stats` |
 | Date | 9 to 10 December 2026 |
-| Prompt | [`docs/prompts/test-37`](../docs/prompts/) task (mission in the test brief) |
+| Prompt | Test 37 mission (phase 37 QA brief); same kind of task as [`docs/prompts/test-36-vehicle-first.md`](../docs/prompts/test-36-vehicle-first.md) |
 | Spec | [`docs/prompts/phase-37-distribution-statistics.md`](../docs/prompts/phase-37-distribution-statistics.md); rules extracted in [`test-37/spec-rules.md`](test-37/spec-rules.md) |
 | Rule of the pass | Find and prove, never fix. Nothing under `apps/` or `packages/` was edited. Only anonymous `GET` requests went to `app.debvora.com` and `staging.debvora.com` ([proof](artifacts/test-37/prod-get-check.txt): six calls, six 401). |
 
@@ -87,7 +87,7 @@ Parts A and B were written to fill exactly those gaps.
 | Part | Checks | Pass | Fail | Informational | Findings |
 |---|---|---|---|---|---|
 | A | 261 | 242 | 14 | 5 | 6 (all fails belong to a finding; no figure differed from SQL) |
-| B | 224 | 198 | 18 | 0 | 4 (all fails belong to a finding) |
+| B | 224 | 204 | 20 | 0 | 4 (all fails belong to a finding) |
 | D | 58 | 58 | 0 | 0 | 4 |
 | C | pending | | | | |
 | E | pending | | | | |
@@ -122,7 +122,7 @@ Speed table (endpoint x 1 month / 1 year x p50 / p95, cold and warm): **Part C: 
 
 ## 6. Findings
 
-No critical finding. One high, five medium, six low. Ids are final for Parts A, B and D; C and E findings will be added with the next free number in each severity.
+No critical finding. One high, six medium, six low. Ids are final for Parts A, B and D; C and E findings will be added with the next free number in each severity.
 
 ### High
 
