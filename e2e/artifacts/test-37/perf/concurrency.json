@@ -1,0 +1,253 @@
+{
+  "idle": {
+    "postSales": {
+      "n": 20,
+      "p50": 19,
+      "p95": 27,
+      "max": 83
+    },
+    "postSalesValidate": {
+      "n": 20,
+      "p50": 41,
+      "p95": 53,
+      "max": 92
+    },
+    "getUnits": {
+      "n": 20,
+      "p50": 3,
+      "p95": 4,
+      "max": 4
+    },
+    "errors": []
+  },
+  "scenarios": [
+    {
+      "name": "10 concurrent overview, P1, 1 year",
+      "all": {
+        "n": 50,
+        "p50": 7319,
+        "p95": 14263,
+        "max": 18385
+      },
+      "perTenant": [
+        {
+          "tenant": "P1",
+          "n": 50,
+          "p50": 7319,
+          "p95": 14263,
+          "max": 18385
+        }
+      ],
+      "round": {
+        "n": 5,
+        "p50": 12116,
+        "p95": 18387,
+        "max": 18387
+      },
+      "statuses": {
+        "200": 5,
+        "500": 45
+      },
+      "probesDuring": {
+        "postSales": {
+          "n": 7,
+          "p50": 292,
+          "p95": 12060,
+          "max": 12060
+        },
+        "postSalesValidate": {
+          "n": 7,
+          "p50": 330,
+          "p95": 23426,
+          "max": 23426
+        },
+        "getUnits": {
+          "n": 7,
+          "p50": 15,
+          "p95": 2505,
+          "max": 2505
+        },
+        "errors": []
+      },
+      "loadAvg": 4.9
+    },
+    {
+      "name": "10 concurrent overview, P1, 1 month",
+      "all": {
+        "n": 50,
+        "p50": 2280,
+        "p95": 4168,
+        "max": 4278
+      },
+      "perTenant": [
+        {
+          "tenant": "P1",
+          "n": 50,
+          "p50": 2280,
+          "p95": 4168,
+          "max": 4278
+        }
+      ],
+      "round": {
+        "n": 5,
+        "p50": 2404,
+        "p95": 4280,
+        "max": 4280
+      },
+      "statuses": {
+        "200": 50
+      },
+      "probesDuring": {
+        "postSales": {
+          "n": 5,
+          "p50": 2270,
+          "p95": 4077,
+          "max": 4077
+        },
+        "postSalesValidate": {
+          "n": 5,
+          "p50": 40,
+          "p95": 142,
+          "max": 142
+        },
+        "getUnits": {
+          "n": 5,
+          "p50": 3,
+          "p95": 6,
+          "max": 6
+        },
+        "errors": []
+      },
+      "loadAvg": 4.9
+    },
+    {
+      "name": "3 tenants at once, 1 call each, 1 year",
+      "all": {
+        "n": 15,
+        "p50": 1367,
+        "p95": 3553,
+        "max": 3553
+      },
+      "perTenant": [
+        {
+          "tenant": "P1",
+          "n": 5,
+          "p50": 2883,
+          "p95": 3553,
+          "max": 3553
+        },
+        {
+          "tenant": "P2",
+          "n": 5,
+          "p50": 1332,
+          "p95": 1367,
+          "max": 1367
+        },
+        {
+          "tenant": "P3",
+          "n": 5,
+          "p50": 1323,
+          "p95": 1528,
+          "max": 1528
+        }
+      ],
+      "round": {
+        "n": 5,
+        "p50": 2883,
+        "p95": 3553,
+        "max": 3553
+      },
+      "statuses": {
+        "200": 15
+      },
+      "probesDuring": {
+        "postSales": {
+          "n": 51,
+          "p50": 43,
+          "p95": 196,
+          "max": 278
+        },
+        "postSalesValidate": {
+          "n": 51,
+          "p50": 81,
+          "p95": 363,
+          "max": 428
+        },
+        "getUnits": {
+          "n": 51,
+          "p50": 5,
+          "p95": 10,
+          "max": 59
+        },
+        "errors": []
+      },
+      "loadAvg": 4.3
+    },
+    {
+      "name": "3 tenants at once, 10 calls each, 1 year",
+      "all": {
+        "n": 90,
+        "p50": 19215,
+        "p95": 26202,
+        "max": 26376
+      },
+      "perTenant": [
+        {
+          "tenant": "P1",
+          "n": 30,
+          "p50": 9914,
+          "p95": 26229,
+          "max": 26376
+        },
+        {
+          "tenant": "P2",
+          "n": 30,
+          "p50": 19708,
+          "p95": 26195,
+          "max": 26221
+        },
+        {
+          "tenant": "P3",
+          "n": 30,
+          "p50": 20967,
+          "p95": 26202,
+          "max": 26217
+        }
+      ],
+      "round": {
+        "n": 3,
+        "p50": 21885,
+        "p95": 26378,
+        "max": 26378
+      },
+      "statuses": {
+        "200": 59,
+        "500": 31
+      },
+      "probesDuring": {
+        "postSales": {
+          "n": 4,
+          "p50": 2591,
+          "p95": 40932,
+          "max": 40932
+        },
+        "postSalesValidate": {
+          "n": 3,
+          "p50": 526,
+          "p95": 4695,
+          "max": 4695
+        },
+        "getUnits": {
+          "n": 4,
+          "p50": 15,
+          "p95": 8998,
+          "max": 8998
+        },
+        "errors": [
+          "create HTTP 500 {\"code\":\"INTERNAL_ERROR\",\"message\":\"Internal server error\",\"requestId\":\"93326602-2264-402f-8e4a-d9ef89e4235e\"}"
+        ]
+      },
+      "loadAvg": 7.6
+    }
+  ]
+}

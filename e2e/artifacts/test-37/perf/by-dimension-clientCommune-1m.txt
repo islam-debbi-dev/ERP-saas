@@ -1,0 +1,911 @@
+GET /stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=clientCommune (as owner, tenant P1)
+447 ms for the call with statement logging on; 13 statements, 936 ms of SQL in total;
+5 statements of 100 ms or more, slowest first.
+
+===== statement 1: 257.057 ms in the API call =====
+WITH "fact_planned" AS NOT MATERIALIZED (
+        
+      SELECT r.*,
+        CASE WHEN w.type = 'VEHICLE' THEN w.id END AS "vehicleId",
+        COALESCE(CASE WHEN w.type = 'VEHICLE' AND w."parentWarehouseId" IS NOT NULL
+      THEN w."parentWarehouseId" ELSE w.id END, $1::uuid) AS "depotId",
+        CASE WHEN w.type = 'VEHICLE' THEN w."vehicleTypeId" END AS "vehicleTypeId",
+        CASE WHEN w.type = 'VEHICLE' THEN vt.activity::text END AS activity,
+        CASE WHEN w.type = 'VEHICLE' THEN w."wilayaCode" END AS "vehicleWilaya"
+        , c."wilayaCode" AS "clientWilaya", c."communeCode" AS "clientCommune",
+                c."segmentId", c."sectorId"
+        
+        
+        
+        
+        
+      FROM (
+      SELECT * FROM (
+        SELECT DISTINCT ON (r."vehicleId", r.day, r."clientId")
+               (r.day::timestamp AT TIME ZONE 'Africa/Algiers') AS at,
+               r."vehicleId" AS wh, r."clientId", NULL::uuid AS "productId",
+               (vis."clientId" IS NOT NULL) AS visited, COALESCE(vis.success, FALSE) AS success,
+               COALESCE(r."sellerId", drv."userId") AS "sellerId", NULL::uuid AS "fSup",
+               NULL::uuid AS "fArea", FALSE AS frozen, NULL::uuid AS "fSupZone",
+               NULL::uuid AS "fAreaZone", r."routeId" AS "routeId"
+        FROM (
+    SELECT d.day, r.id AS "routeId", r."sellerId", r."vehicleId", p."clientId"
+    FROM (
+      SELECT g::date AS day,
+             ((g::date + 1)::timestamp AT TIME ZONE 'Africa/Algiers') AS day_end
+      FROM generate_series($2::date, $3::date, interval '1 day') g
+    ) d
+    JOIN routes r ON EXTRACT(DOW FROM d.day)::int = ANY(r.weekdays)
+      AND r."tenantId" = $4::uuid AND r.active
+      AND r."createdAt" < d.day_end AND (r."deletedAt" IS NULL OR r."deletedAt" >= d.day_end)
+    CROSS JOIN LATERAL (
+      SELECT rs."clientId" FROM route_stops rs
+      WHERE rs."routeId" = r.id AND rs."createdAt" < d.day_end
+        AND NOT EXISTS (
+          SELECT 1 FROM route_day_overrides x
+          WHERE x."tenantId" = r."tenantId" AND x."routeId" = r.id AND x.date = d.day
+            AND x."clientId" = rs."clientId" AND x.action = 'REMOVE')
+      UNION ALL
+      SELECT a."clientId" FROM route_day_overrides a
+      WHERE a."tenantId" = r."tenantId" AND a."routeId" = r.id AND a.date = d.day
+        AND a.action = 'ADD'
+    ) p
+    JOIN clients pc ON pc.id = p."clientId"
+      AND (pc."deletedAt" IS NULL OR pc."deletedAt" >= d.day_end)
+  ) r
+        LEFT JOIN (
+    SELECT MIN(v."startedAt") AS at, v."vehicleId" AS wh, v."clientId",
+           (v."startedAt" AT TIME ZONE 'Africa/Algiers')::date AS vday,
+           bool_or(v.outcome IN ('SALE', 'ORDER')) AS success,
+           (array_agg(v."sellerId" ORDER BY v."startedAt", v.id))[1] AS "sellerId",
+           (array_agg(v."supervisorId" ORDER BY v."startedAt", v.id))[1] AS "fSup",
+           (array_agg(v."areaManagerId" ORDER BY v."startedAt", v.id))[1] AS "fArea",
+           (array_agg(v."teamFrozenAt" IS NOT NULL ORDER BY v."startedAt", v.id))[1] AS frozen,
+           (array_agg(v."supervisorZoneId" ORDER BY v."startedAt", v.id))[1] AS "fSupZone",
+           (array_agg(v."areaZoneId" ORDER BY v."startedAt", v.id))[1] AS "fAreaZone",
+           (array_agg(v."routeId" ORDER BY v."startedAt", v.id))[1] AS "routeId"
+    FROM visits v
+    WHERE v."tenantId" = $5::uuid AND v."startedAt" >= $6 AND v."startedAt" < $7
+      AND NOT EXISTS (SELECT 1 FROM visits c WHERE c."correctsVisitId" = v.id)
+      
+    GROUP BY 2, 3, 4) vis
+          ON vis.wh = r."vehicleId" AND vis."clientId" = r."clientId" AND vis.vday = r.day
+        LEFT JOIN (
+      SELECT i."vehicleId", i."userId", i."fromAt",
+             LEAST(i."truckNext", i."userNext") AS "toAt"
+      FROM (
+        SELECT a."vehicleId", a."userId", a."fromAt",
+               LEAD(a."fromAt") OVER (PARTITION BY a."vehicleId"
+                 ORDER BY a."fromAt", a."createdAt", a.id) AS "truckNext",
+               CASE WHEN a."userId" IS NULL THEN NULL ELSE
+                 LEAD(a."fromAt") OVER (PARTITION BY a."userId"
+                   ORDER BY a."fromAt", a."createdAt", a.id) END AS "userNext"
+        FROM vehicle_assignments a
+        WHERE a."tenantId" = $8::uuid
+      ) i
+      WHERE i."userId" IS NOT NULL) drv ON drv."vehicleId" = r."vehicleId"
+          AND drv."fromAt" < ((r.day + 1)::timestamp AT TIME ZONE 'Africa/Algiers')
+          AND (drv."toAt" IS NULL OR drv."toAt" >= ((r.day + 1)::timestamp AT TIME ZONE 'Africa/Algiers'))
+        WHERE r."vehicleId" IS NOT NULL
+        ORDER BY r."vehicleId", r.day, r."clientId", r."routeId"
+      ) truck_stops
+      UNION ALL
+      SELECT * FROM (
+        SELECT DISTINCT ON (r."sellerId", r.day, r."clientId")
+               (r.day::timestamp AT TIME ZONE 'Africa/Algiers') AS at,
+               r."vehicleId" AS wh, r."clientId", NULL::uuid AS "productId",
+               (sv."clientId" IS NOT NULL) AS visited, COALESCE(sv.success, FALSE) AS success,
+               r."sellerId" AS "sellerId", NULL::uuid AS "fSup", NULL::uuid AS "fArea",
+               FALSE AS frozen, NULL::uuid AS "fSupZone", NULL::uuid AS "fAreaZone",
+               r."routeId" AS "routeId"
+        FROM (
+    SELECT d.day, r.id AS "routeId", r."sellerId", r."vehicleId", p."clientId"
+    FROM (
+      SELECT g::date AS day,
+             ((g::date + 1)::timestamp AT TIME ZONE 'Africa/Algiers') AS day_end
+      FROM generate_series($9::date, $10::date, interval '1 day') g
+    ) d
+    JOIN routes r ON EXTRACT(DOW FROM d.day)::int = ANY(r.weekdays)
+      AND r."tenantId" = $11::uuid AND r.active
+      AND r."createdAt" < d.day_end AND (r."deletedAt" IS NULL OR r."deletedAt" >= d.day_end)
+    CROSS JOIN LATERAL (
+      SELECT rs."clientId" FROM route_stops rs
+      WHERE rs."routeId" = r.id AND rs."createdAt" < d.day_end
+        AND NOT EXISTS (
+          SELECT 1 FROM route_day_overrides x
+          WHERE x."tenantId" = r."tenantId" AND x."routeId" = r.id AND x.date = d.day
+            AND x."clientId" = rs."clientId" AND x.action = 'REMOVE')
+      UNION ALL
+      SELECT a."clientId" FROM route_day_overrides a
+      WHERE a."tenantId" = r."tenantId" AND a."routeId" = r.id AND a.date = d.day
+        AND a.action = 'ADD'
+    ) p
+    JOIN clients pc ON pc.id = p."clientId"
+      AND (pc."deletedAt" IS NULL OR pc."deletedAt" >= d.day_end)
+  ) r
+        LEFT JOIN (
+          SELECT v."sellerId", v."clientId", (v."startedAt" AT TIME ZONE 'Africa/Algiers')::date AS vday,
+                 bool_or(v.outcome IN ('SALE', 'ORDER')) AS success
+          FROM visits v
+          WHERE v."tenantId" = $12::uuid
+            AND v."startedAt" >= $13 AND v."startedAt" < $14 AND NOT EXISTS (SELECT 1 FROM visits c WHERE c."correctsVisitId" = v.id)
+          GROUP BY 1, 2, 3
+        ) sv ON sv."sellerId" = r."sellerId" AND sv."clientId" = r."clientId" AND sv.vday = r.day
+        WHERE r."vehicleId" IS NULL AND r."sellerId" IS NOT NULL
+        ORDER BY r."sellerId", r.day, r."clientId", r."routeId"
+      ) seller_stops) r
+      LEFT JOIN warehouses w ON w.id = r.wh
+      LEFT JOIN vehicle_types vt ON vt.id = w."vehicleTypeId"
+      LEFT JOIN clients c ON c.id = r."clientId"
+      
+      
+      
+      
+      
+      ) 
+      SELECT $15::text AS fact, GROUPING(d0)::int AS g
+        , d0, jsonb_build_object($16::text, COALESCE(SUM(a.m0), 0)::text,$17::text, COALESCE(SUM(a.m1), 0)::text,$18::text, COALESCE(SUM(a.m2), 0)::text) AS v
+          FROM (
+            SELECT d0, 
+                   COUNT(*) AS m0,COUNT(*) FILTER (WHERE f.visited) AS m1,COUNT(*) FILTER (WHERE f.success) AS m2
+            FROM (SELECT f.*, f."clientCommune"::text AS d0
+                 FROM "fact_planned" f) f
+            GROUP BY d0
+          ) a
+          GROUP BY GROUPING SETS ((),(d0))
+----- parameters -----
+$1 = '782d474b-7dd1-4821-8aaf-ae7c3d73beeb', $2 = '2026-11-01', $3 = '2026-11-30', $4 = '245eabeb-8a4a-416c-841e-f38056f01a30', $5 = '245eabeb-8a4a-416c-841e-f38056f01a30', $6 = '2026-10-31 23:00:00+00', $7 = '2026-11-30 23:00:00+00', $8 = '245eabeb-8a4a-416c-841e-f38056f01a30', $9 = '2026-11-01', $10 = '2026-11-30', $11 = '245eabeb-8a4a-416c-841e-f38056f01a30', $12 = '245eabeb-8a4a-416c-841e-f38056f01a30', $13 = '2026-10-31 23:00:00+00', $14 = '2026-11-30 23:00:00+00', $15 = 'planned', $16 = 'visitsPlanned', $17 = 'plannedVisited', $18 = 'plannedSuccess'
+----- EXPLAIN (ANALYZE, BUFFERS) -----
+245eabeb-8a4a-416c-841e-f38056f01a30
+PREPARE
+GroupAggregate  (cost=75535.38..75543.68 rows=41 width=100) (actual time=207.007..209.952 rows=41.00 loops=1)
+  Group Key: ((c."communeCode")::text)
+  Group Key: ()
+  Buffers: shared hit=106231
+  ->  GroupAggregate  (cost=75535.38..75541.74 rows=40 width=56) (actual time=206.923..209.889 rows=40.00 loops=1)
+        Group Key: ((c."communeCode")::text)
+        Buffers: shared hit=106231
+        ->  Sort  (cost=75535.38..75536.53 rows=461 width=34) (actual time=206.848..207.944 rows=26000.00 loops=1)
+              Sort Key: ((c."communeCode")::text)
+              Sort Method: quicksort  Memory: 1378kB
+              Buffers: shared hit=106231
+              ->  Nested Loop Left Join  (cost=39715.75..75514.98 rows=461 width=34) (actual time=162.508..200.202 rows=26000.00 loops=1)
+                    Buffers: shared hit=106228
+                    ->  Append  (cost=39715.47..74566.31 rows=461 width=18) (actual time=162.486..170.505 rows=26000.00 loops=1)
+                          Buffers: shared hit=28228
+                          ->  Subquery Scan on truck_stops  (cost=39715.47..39724.57 rows=455 width=18) (actual time=162.485..169.096 rows=26000.00 loops=1)
+                                Buffers: shared hit=28227
+                                ->  Unique  (cost=39715.47..39720.02 rows=455 width=159) (actual time=162.484..166.993 rows=26000.00 loops=1)
+                                      Buffers: shared hit=28227
+                                      ->  Sort  (cost=39715.47..39716.60 rows=455 width=159) (actual time=162.484..163.658 rows=26000.00 loops=1)
+                                            Sort Key: r_1."vehicleId", ((g.g)::date), rs."clientId", r_1.id
+                                            Sort Method: quicksort  Memory: 2800kB
+                                            Buffers: shared hit=28227
+                                            ->  Hash Left Join  (cost=35252.98..39695.38 rows=455 width=159) (actual time=91.547..138.987 rows=26000.00 loops=1)
+                                                  Hash Cond: ((r_1."vehicleId" = vis.wh) AND (rs."clientId" = vis."clientId") AND ((g.g)::date = vis.vday))
+                                                  Buffers: shared hit=28221
+                                                  ->  Hash Join  (cost=441.50..4879.12 rows=455 width=56) (actual time=3.877..43.979 rows=26000.00 loops=1)
+                                                        Hash Cond: (rs."clientId" = pc.id)
+                                                        Join Filter: ((pc."deletedAt" IS NULL) OR (pc."deletedAt" >= ((((g.g)::date + 1))::timestamp without time zone AT TIME ZONE 'Africa/Algiers'::text)))
+                                                        Buffers: shared hit=15041
+                                                        ->  Nested Loop  (cost=7.33..4443.52 rows=546 width=56) (actual time=0.220..36.958 rows=26000.00 loops=1)
+                                                              Buffers: shared hit=14880
+                                                              ->  Hash Left Join  (cost=7.05..250.24 rows=78 width=56) (actual time=0.185..2.844 rows=1040.00 loops=1)
+                                                                    Hash Cond: (r_1."vehicleId" = i."vehicleId")
+                                                                    Join Filter: ((i."fromAt" < ((((g.g)::date + 1))::timestamp without time zone AT TIME ZONE 'Africa/Algiers'::text)) AND ((LEAST(i."truckNext", i."userNext") IS NULL) OR (LEAST(i."truckNext", i."userNext") >= ((((g.g)::date + 1))::timestamp without time zone AT TIME ZONE 'Africa/Algiers'::text))))
+                                                                    Buffers: shared hit=13
+                                                                    ->  Nested Loop  (cost=0.01..241.51 rows=78 width=56) (actual time=0.084..2.305 rows=1040.00 loops=1)
+                                                                          Join Filter: (((EXTRACT(dow FROM (g.g)::date))::integer = ANY (r_1.weekdays)) AND (r_1."createdAt" < ((((g.g)::date + 1))::timestamp without time zone AT TIME ZONE 'Africa/Algiers'::text)) AND ((r_1."deletedAt" IS NULL) OR (r_1."deletedAt" >= ((((g.g)::date + 1))::timestamp without time zone AT TIME ZONE 'Africa/Algiers'::text))))
+                                                                          Rows Removed by Join Filter: 6160
+                                                                          Buffers: shared hit=8
+                                                                          ->  Function Scan on generate_series g  (cost=0.01..0.31 rows=30 width=8) (actual time=0.009..0.014 rows=30.00 loops=1)
+                                                                          ->  Materialize  (cost=0.00..19.60 rows=160 width=87) (actual time=0.000..0.014 rows=240.00 loops=30)
+                                                                                Storage: Memory  Maximum Storage: 41kB
+                                                                                Buffers: shared hit=8
+                                                                                ->  Seq Scan on routes r_1  (cost=0.00..18.80 rows=160 width=87) (actual time=0.008..0.124 rows=240.00 loops=1)
+                                                                                      Filter: (active AND ("vehicleId" IS NOT NULL) AND ("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text)))
+                                                                                      Rows Removed by Filter: 120
+                                                                                      Buffers: shared hit=8
+                                                                    ->  Hash  (cost=6.70..6.70 rows=27 width=40) (actual time=0.090..0.092 rows=40.00 loops=1)
+                                                                          Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                                                                          Buffers: shared hit=5
+                                                                          ->  Subquery Scan on i  (cost=5.76..6.70 rows=27 width=40) (actual time=0.069..0.085 rows=40.00 loops=1)
+                                                                                Filter: (i."userId" IS NOT NULL)
+                                                                                Buffers: shared hit=5
+                                                                                ->  WindowAgg  (cost=5.76..6.43 rows=27 width=80) (actual time=0.069..0.081 rows=40.00 loops=1)
+                                                                                      Window: w2 AS (PARTITION BY a."vehicleId" ORDER BY a."fromAt", a."createdAt", a.id)
+                                                                                      Storage: Memory  Maximum Storage: 17kB
+                                                                                      Buffers: shared hit=5
+                                                                                      ->  Sort  (cost=5.76..5.83 rows=27 width=72) (actual time=0.066..0.068 rows=40.00 loops=1)
+                                                                                            Sort Key: a."vehicleId", a."fromAt", a."createdAt", a.id
+                                                                                            Sort Method: quicksort  Memory: 28kB
+                                                                                            Buffers: shared hit=5
+                                                                                            ->  WindowAgg  (cost=4.44..5.12 rows=27 width=72) (actual time=0.039..0.050 rows=40.00 loops=1)
+                                                                                                  Window: w1 AS (PARTITION BY a."userId" ORDER BY a."fromAt", a."createdAt", a.id)
+                                                                                                  Storage: Memory  Maximum Storage: 17kB
+                                                                                                  Buffers: shared hit=2
+                                                                                                  ->  Sort  (cost=4.44..4.51 rows=27 width=64) (actual time=0.034..0.036 rows=40.00 loops=1)
+                                                                                                        Sort Key: a."userId", a."fromAt", a."createdAt", a.id
+                                                                                                        Sort Method: quicksort  Memory: 28kB
+                                                                                                        Buffers: shared hit=2
+                                                                                                        ->  Seq Scan on vehicle_assignments a  (cost=0.00..3.80 rows=27 width=64) (actual time=0.006..0.025 rows=40.00 loops=1)
+                                                                                                              Filter: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text)))
+                                                                                                              Rows Removed by Filter: 20
+                                                                                                              Buffers: shared hit=2
+                                                              ->  Append  (cost=0.28..53.69 rows=7 width=16) (actual time=0.003..0.031 rows=25.00 loops=1040)
+                                                                    Buffers: shared hit=14867
+                                                                    ->  Nested Loop Anti Join  (cost=0.28..53.66 rows=6 width=16) (actual time=0.003..0.029 rows=25.00 loops=1040)
+                                                                          Join Filter: (x."clientId" = rs."clientId")
+                                                                          Buffers: shared hit=14867
+                                                                          ->  Index Scan using "route_stops_tenantId_routeId_position_idx" on route_stops rs  (cost=0.28..53.58 rows=6 width=16) (actual time=0.002..0.021 rows=25.00 loops=1040)
+                                                                                Index Cond: ("routeId" = r_1.id)
+                                                                                Filter: ((("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text)) AND ("createdAt" < ((((g.g)::date + 1))::timestamp without time zone AT TIME ZONE 'Africa/Algiers'::text)))
+                                                                                Index Searches: 6836
+                                                                                Buffers: shared hit=14867
+                                                                          ->  Seq Scan on route_day_overrides x  (cost=0.00..0.00 rows=1 width=16) (actual time=0.000..0.000 rows=0.00 loops=26000)
+                                                                                Filter: (("tenantId" = r_1."tenantId") AND ("routeId" = r_1.id) AND (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text)) AND (action = 'REMOVE'::"RouteDayAction") AND (date = (g.g)::date))
+                                                                    ->  Seq Scan on route_day_overrides a_1  (cost=0.00..0.00 rows=1 width=16) (actual time=0.000..0.000 rows=0.00 loops=1040)
+                                                                          Filter: (("tenantId" = r_1."tenantId") AND ("routeId" = r_1.id) AND (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text)) AND (action = 'ADD'::"RouteDayAction") AND (date = (g.g)::date))
+                                                        ->  Hash  (cost=359.08..359.08 rows=6007 width=24) (actual time=3.649..3.649 rows=6001.00 loops=1)
+                                                              Buckets: 8192  Batches: 1  Memory Usage: 346kB
+                                                              Buffers: shared hit=161
+                                                              ->  Seq Scan on clients pc  (cost=0.00..359.08 rows=6007 width=24) (actual time=0.006..2.958 rows=6001.00 loops=1)
+                                                                    Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                                                    Rows Removed by Filter: 1202
+                                                                    Buffers: shared hit=161
+                                                  ->  Hash  (cost=34489.28..34489.28 rows=18411 width=37) (actual time=87.640..87.865 rows=26000.00 loops=1)
+                                                        Buckets: 32768  Batches: 1  Memory Usage: 2085kB
+                                                        Buffers: shared hit=13180
+                                                        ->  Subquery Scan on vis  (cost=34029.01..34489.28 rows=18411 width=37) (actual time=80.517..84.958 rows=26000.00 loops=1)
+                                                              Buffers: shared hit=13180
+                                                              ->  HashAggregate  (cost=34029.01..34305.17 rows=18411 width=142) (actual time=80.516..83.238 rows=26000.00 loops=1)
+                                                                    Group Key: v."vehicleId", v."clientId", (((v."startedAt" AT TIME ZONE 'Africa/Algiers'::text))::date)
+                                                                    Batches: 1  Memory Usage: 2585kB
+                                                                    Buffers: shared hit=13180
+                                                                    ->  Gather  (cost=14680.04..33760.11 rows=21512 width=40) (actual time=65.025..75.577 rows=26000.00 loops=1)
+                                                                          Workers Planned: 2
+                                                                          Workers Launched: 2
+                                                                          Buffers: shared hit=13180
+                                                                          ->  Parallel Hash Right Anti Join  (cost=13680.04..30608.91 rows=8963 width=40) (actual time=62.939..65.848 rows=8666.67 loops=3)
+                                                                                Hash Cond: (c_1."correctsVisitId" = v.id)
+                                                                                Buffers: shared hit=13180
+                                                                                ->  Parallel Seq Scan on visits c_1  (cost=0.00..16540.75 rows=130781 width=16) (actual time=0.008..51.023 rows=104333.33 loops=3)
+                                                                                      Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                                                                      Rows Removed by Filter: 20867
+                                                                                      Buffers: shared hit=12237
+                                                                                ->  Parallel Hash  (cost=13568.01..13568.01 rows=8963 width=60) (actual time=6.021..6.021 rows=8666.67 loops=3)
+                                                                                      Buckets: 32768  Batches: 1  Memory Usage: 2752kB
+                                                                                      Buffers: shared hit=943
+                                                                                      ->  Parallel Bitmap Heap Scan on visits v  (cost=955.59..13568.01 rows=8963 width=60) (actual time=0.205..4.411 rows=8666.67 loops=3)
+                                                                                            Recheck Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("startedAt" >= '2026-10-31 23:00:00+00'::timestamp with time zone) AND ("startedAt" < '2026-11-30 23:00:00+00'::timestamp with time zone))
+                                                                                            Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                                                                            Heap Blocks: exact=348
+                                                                                            Buffers: shared hit=943
+                                                                                            Worker 0:  Heap Blocks: exact=248
+                                                                                            Worker 1:  Heap Blocks: exact=252
+                                                                                            ->  Bitmap Index Scan on "visits_tenantId_startedAt_idx"  (cost=0.00..950.21 rows=25743 width=0) (actual time=0.504..0.505 rows=26000.00 loops=1)
+                                                                                                  Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("startedAt" >= '2026-10-31 23:00:00+00'::timestamp with time zone) AND ("startedAt" < '2026-11-30 23:00:00+00'::timestamp with time zone))
+                                                                                                  Index Searches: 1
+                                                                                                  Buffers: shared hit=95
+                          ->  Subquery Scan on seller_stops  (cost=34839.31..34839.43 rows=6 width=18) (actual time=0.026..0.029 rows=0.00 loops=1)
+                                Buffers: shared hit=1
+                                ->  Unique  (cost=34839.31..34839.37 rows=6 width=159) (actual time=0.025..0.028 rows=0.00 loops=1)
+                                      Buffers: shared hit=1
+                                      ->  Sort  (cost=34839.31..34839.33 rows=6 width=159) (actual time=0.025..0.028 rows=0.00 loops=1)
+                                            Sort Key: r_2."sellerId", ((g_1.g)::date), rs_1."clientId", r_2.id
+                                            Sort Method: quicksort  Memory: 25kB
+                                            Buffers: shared hit=1
+                                            ->  Hash Right Join  (cost=34148.80..34839.24 rows=6 width=159) (actual time=0.017..0.020 rows=0.00 loops=1)
+                                                  Hash Cond: ((v_1."sellerId" = r_2."sellerId") AND (v_1."clientId" = rs_1."clientId") AND ((((v_1."startedAt" AT TIME ZONE 'Africa/Algiers'::text))::date) = (g_1.g)::date))
+                                                  Buffers: shared hit=1
+                                                  ->  HashAggregate  (cost=34029.01..34305.17 rows=18411 width=37) (never executed)
+                                                        Group Key: v_1."sellerId", v_1."clientId", (((v_1."startedAt" AT TIME ZONE 'Africa/Algiers'::text))::date)
+                                                        ->  Gather  (cost=14680.04..33760.11 rows=21512 width=40) (never executed)
+                                                              Workers Planned: 2
+                                                              Workers Launched: 0
+                                                              ->  Parallel Hash Right Anti Join  (cost=13680.04..30608.91 rows=8963 width=40) (never executed)
+                                                                    Hash Cond: (c_2."correctsVisitId" = v_1.id)
+                                                                    ->  Parallel Seq Scan on visits c_2  (cost=0.00..16540.75 rows=130781 width=16) (never executed)
+                                                                          Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                                                    ->  Parallel Hash  (cost=13568.01..13568.01 rows=8963 width=60) (never executed)
+                                                                          ->  Parallel Bitmap Heap Scan on visits v_1  (cost=955.59..13568.01 rows=8963 width=60) (never executed)
+                                                                                Recheck Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("startedAt" >= '2026-10-31 23:00:00+00'::timestamp with time zone) AND ("startedAt" < '2026-11-30 23:00:00+00'::timestamp with time zone))
+                                                                                Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                                                                ->  Bitmap Index Scan on "visits_tenantId_startedAt_idx"  (cost=0.00..950.21 rows=25743 width=0) (never executed)
+                                                                                      Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("startedAt" >= '2026-10-31 23:00:00+00'::timestamp with time zone) AND ("startedAt" < '2026-11-30 23:00:00+00'::timestamp with time zone))
+                                                                                      Index Searches: 0
+                                                  ->  Hash  (cost=119.69..119.69 rows=6 width=56) (actual time=0.007..0.008 rows=0.00 loops=1)
+                                                        Buckets: 1024  Batches: 1  Memory Usage: 8kB
+                                                        Buffers: shared hit=1
+                                                        ->  Nested Loop  (cost=0.72..119.69 rows=6 width=56) (actual time=0.007..0.008 rows=0.00 loops=1)
+                                                              Buffers: shared hit=1
+                                                              ->  Nested Loop  (cost=0.15..7.55 rows=1 width=56) (actual time=0.006..0.006 rows=0.00 loops=1)
+                                                                    Join Filter: (((EXTRACT(dow FROM (g_1.g)::date))::integer = ANY (r_2.weekdays)) AND (r_2."createdAt" < ((((g_1.g)::date + 1))::timestamp without time zone AT TIME ZONE 'Africa/Algiers'::text)) AND ((r_2."deletedAt" IS NULL) OR (r_2."deletedAt" >= ((((g_1.g)::date + 1))::timestamp without time zone AT TIME ZONE 'Africa/Algiers'::text))))
+                                                                    Buffers: shared hit=1
+                                                                    ->  Index Scan using "routes_tenantId_vehicleId_idx" on routes r_2  (cost=0.15..5.93 rows=1 width=87) (actual time=0.006..0.006 rows=0.00 loops=1)
+                                                                          Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("vehicleId" IS NULL))
+                                                                          Filter: (active AND ("sellerId" IS NOT NULL) AND (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text)))
+                                                                          Index Searches: 1
+                                                                          Buffers: shared hit=1
+                                                                    ->  Function Scan on generate_series g_1  (cost=0.01..0.31 rows=30 width=8) (never executed)
+                                                              ->  Nested Loop  (cost=0.56..112.07 rows=6 width=24) (never executed)
+                                                                    Join Filter: ((pc_1."deletedAt" IS NULL) OR (pc_1."deletedAt" >= ((((g_1.g)::date + 1))::timestamp without time zone AT TIME ZONE 'Africa/Algiers'::text)))
+                                                                    ->  Append  (cost=0.28..53.69 rows=7 width=16) (never executed)
+                                                                          ->  Nested Loop Anti Join  (cost=0.28..53.66 rows=6 width=16) (never executed)
+                                                                                Join Filter: (x_1."clientId" = rs_1."clientId")
+                                                                                ->  Index Scan using "route_stops_tenantId_routeId_position_idx" on route_stops rs_1  (cost=0.28..53.58 rows=6 width=16) (never executed)
+                                                                                      Index Cond: ("routeId" = r_2.id)
+                                                                                      Filter: ((("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text)) AND ("createdAt" < ((((g_1.g)::date + 1))::timestamp without time zone AT TIME ZONE 'Africa/Algiers'::text)))
+                                                                                      Index Searches: 0
+                                                                                ->  Seq Scan on route_day_overrides x_1  (cost=0.00..0.00 rows=1 width=16) (never executed)
+                                                                                      Filter: (("tenantId" = r_2."tenantId") AND ("routeId" = r_2.id) AND (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text)) AND (action = 'REMOVE'::"RouteDayAction") AND (date = (g_1.g)::date))
+                                                                          ->  Seq Scan on route_day_overrides a_2  (cost=0.00..0.00 rows=1 width=16) (never executed)
+                                                                                Filter: (("tenantId" = r_2."tenantId") AND ("routeId" = r_2.id) AND (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text)) AND (action = 'ADD'::"RouteDayAction") AND (date = (g_1.g)::date))
+                                                                    ->  Index Scan using clients_pkey on clients pc_1  (cost=0.28..8.32 rows=1 width=24) (never executed)
+                                                                          Index Cond: (id = rs_1."clientId")
+                                                                          Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                                                          Index Searches: 0
+                    ->  Index Scan using clients_pkey on clients c  (cost=0.28..2.05 rows=1 width=20) (actual time=0.001..0.001 rows=1.00 loops=26000)
+                          Index Cond: (id = truck_stops."clientId")
+                          Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                          Index Searches: 26000
+                          Buffers: shared hit=78000
+Planning:
+  Buffers: shared hit=1291
+Planning Time: 4.563 ms
+Execution Time: 210.534 ms
+DEALLOCATE
+
+
+===== statement 2: 176.435 ms in the API call =====
+WITH "fact_visits" AS NOT MATERIALIZED (
+        
+      SELECT r.*,
+        CASE WHEN w.type = 'VEHICLE' THEN w.id END AS "vehicleId",
+        COALESCE(CASE WHEN w.type = 'VEHICLE' AND w."parentWarehouseId" IS NOT NULL
+      THEN w."parentWarehouseId" ELSE w.id END, $1::uuid) AS "depotId",
+        CASE WHEN w.type = 'VEHICLE' THEN w."vehicleTypeId" END AS "vehicleTypeId",
+        CASE WHEN w.type = 'VEHICLE' THEN vt.activity::text END AS activity,
+        CASE WHEN w.type = 'VEHICLE' THEN w."wilayaCode" END AS "vehicleWilaya"
+        , c."wilayaCode" AS "clientWilaya", c."communeCode" AS "clientCommune",
+                c."segmentId", c."sectorId"
+        
+        
+        
+        
+        
+      FROM (
+      SELECT x.at, x.wh, x."clientId", NULL::uuid AS "productId", x.success,
+             x."sellerId", x."fSup", x."fArea", x.frozen, x."fSupZone", x."fAreaZone",
+             x."routeId"
+      FROM (
+    SELECT MIN(v."startedAt") AS at, v."vehicleId" AS wh, v."clientId",
+           (v."startedAt" AT TIME ZONE 'Africa/Algiers')::date AS vday,
+           bool_or(v.outcome IN ('SALE', 'ORDER')) AS success,
+           (array_agg(v."sellerId" ORDER BY v."startedAt", v.id))[1] AS "sellerId",
+           (array_agg(v."supervisorId" ORDER BY v."startedAt", v.id))[1] AS "fSup",
+           (array_agg(v."areaManagerId" ORDER BY v."startedAt", v.id))[1] AS "fArea",
+           (array_agg(v."teamFrozenAt" IS NOT NULL ORDER BY v."startedAt", v.id))[1] AS frozen,
+           (array_agg(v."supervisorZoneId" ORDER BY v."startedAt", v.id))[1] AS "fSupZone",
+           (array_agg(v."areaZoneId" ORDER BY v."startedAt", v.id))[1] AS "fAreaZone",
+           (array_agg(v."routeId" ORDER BY v."startedAt", v.id))[1] AS "routeId"
+    FROM visits v
+    WHERE v."tenantId" = $2::uuid AND v."startedAt" >= $3 AND v."startedAt" < $4
+      AND NOT EXISTS (SELECT 1 FROM visits c WHERE c."correctsVisitId" = v.id)
+      
+    GROUP BY 2, 3, 4) x) r
+      LEFT JOIN warehouses w ON w.id = r.wh
+      LEFT JOIN vehicle_types vt ON vt.id = w."vehicleTypeId"
+      LEFT JOIN clients c ON c.id = r."clientId"
+      
+      
+      
+      
+      
+      ) 
+      SELECT $5::text AS fact, GROUPING(d0)::int AS g
+        , d0, jsonb_build_object($6::text, COALESCE(SUM(a.m0), 0)::text,$7::text,
+                  COALESCE(bool_or(a.t0), FALSE)::text,$8::text, COALESCE(SUM(a.m1), 0)::text,$9::text,
+                  COALESCE(bool_or(a.t1), FALSE)::text) AS v
+          FROM (
+            SELECT d0, 
+                   COUNT(*) AS m0,COALESCE(bool_or(NOT f.frozen), FALSE) AS t0,COUNT(*) FILTER (WHERE f.success) AS m1,COALESCE(bool_or(NOT f.frozen), FALSE) AS t1
+            FROM (SELECT f.*, f."clientCommune"::text AS d0
+                 FROM "fact_visits" f) f
+            GROUP BY d0
+          ) a
+          GROUP BY GROUPING SETS ((),(d0))
+----- parameters -----
+$1 = '782d474b-7dd1-4821-8aaf-ae7c3d73beeb', $2 = '245eabeb-8a4a-416c-841e-f38056f01a30', $3 = '2026-10-31 23:00:00+00', $4 = '2026-11-30 23:00:00+00', $5 = 'visits', $6 = 'visitsDone', $7 = 'visitsDone~team', $8 = 'visitsSuccess', $9 = 'visitsSuccess~team'
+----- EXPLAIN (ANALYZE, BUFFERS) -----
+245eabeb-8a4a-416c-841e-f38056f01a30
+PREPARE
+GroupAggregate  (cost=36292.11..36294.15 rows=41 width=100) (actual time=106.839..108.153 rows=41.00 loops=1)
+  Group Key: ((c."communeCode")::text)
+  Group Key: ()
+  Buffers: shared hit=13390
+  ->  Sort  (cost=36292.11..36292.21 rows=40 width=50) (actual time=106.824..108.082 rows=40.00 loops=1)
+        Sort Key: ((c."communeCode")::text)
+        Sort Method: quicksort  Memory: 27kB
+        Buffers: shared hit=13390
+        ->  HashAggregate  (cost=36290.45..36291.05 rows=40 width=50) (actual time=106.794..108.054 rows=40.00 loops=1)
+              Group Key: (c."communeCode")::text
+              Batches: 1  Memory Usage: 32kB
+              Buffers: shared hit=13387
+              ->  Hash Left Join  (cost=32631.51..36106.34 rows=18411 width=34) (actual time=89.159..104.911 rows=26000.00 loops=1)
+                    Hash Cond: (v."clientId" = c.id)
+                    Buffers: shared hit=13387
+                    ->  GroupAggregate  (cost=32197.34..35347.64 rows=18411 width=142) (actual time=85.295..97.067 rows=26000.00 loops=1)
+                          Group Key: v."vehicleId", v."clientId", (((v."startedAt" AT TIME ZONE 'Africa/Algiers'::text))::date)
+                          Buffers: shared hit=13226
+                          ->  Gather Merge  (cost=32197.34..34702.77 rows=21512 width=72) (actual time=85.280..88.405 rows=26000.00 loops=1)
+                                Workers Planned: 2
+                                Workers Launched: 2
+                                Buffers: shared hit=13226
+                                ->  Sort  (cost=31197.32..31219.73 rows=8963 width=72) (actual time=69.650..70.154 rows=8666.67 loops=3)
+                                      Sort Key: v."vehicleId", v."clientId", (((v."startedAt" AT TIME ZONE 'Africa/Algiers'::text))::date), v."startedAt", v.id
+                                      Sort Method: quicksort  Memory: 25kB
+                                      Buffers: shared hit=13226
+                                      Worker 0:  Sort Method: quicksort  Memory: 25kB
+                                      Worker 1:  Sort Method: quicksort  Memory: 3003kB
+                                      ->  Parallel Hash Right Anti Join  (cost=13680.04..30608.91 rows=8963 width=72) (actual time=62.792..65.778 rows=8666.67 loops=3)
+                                            Hash Cond: (c_1."correctsVisitId" = v.id)
+                                            Buffers: shared hit=13180
+                                            ->  Parallel Seq Scan on visits c_1  (cost=0.00..16540.75 rows=130781 width=16) (actual time=0.007..50.565 rows=104333.33 loops=3)
+                                                  Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                                  Rows Removed by Filter: 20867
+                                                  Buffers: shared hit=12237
+                                            ->  Parallel Hash  (cost=13568.01..13568.01 rows=8963 width=68) (actual time=6.338..6.339 rows=8666.67 loops=3)
+                                                  Buckets: 32768  Batches: 1  Memory Usage: 2944kB
+                                                  Buffers: shared hit=943
+                                                  ->  Parallel Bitmap Heap Scan on visits v  (cost=955.59..13568.01 rows=8963 width=68) (actual time=0.210..4.457 rows=8666.67 loops=3)
+                                                        Recheck Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("startedAt" >= '2026-10-31 23:00:00+00'::timestamp with time zone) AND ("startedAt" < '2026-11-30 23:00:00+00'::timestamp with time zone))
+                                                        Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                                        Heap Blocks: exact=332
+                                                        Buffers: shared hit=943
+                                                        Worker 0:  Heap Blocks: exact=262
+                                                        Worker 1:  Heap Blocks: exact=254
+                                                        ->  Bitmap Index Scan on "visits_tenantId_startedAt_idx"  (cost=0.00..950.21 rows=25743 width=0) (actual time=0.510..0.510 rows=26000.00 loops=1)
+                                                              Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("startedAt" >= '2026-10-31 23:00:00+00'::timestamp with time zone) AND ("startedAt" < '2026-11-30 23:00:00+00'::timestamp with time zone))
+                                                              Index Searches: 1
+                                                              Buffers: shared hit=95
+                    ->  Hash  (cost=359.08..359.08 rows=6007 width=20) (actual time=3.842..3.842 rows=6001.00 loops=1)
+                          Buckets: 8192  Batches: 1  Memory Usage: 369kB
+                          Buffers: shared hit=161
+                          ->  Seq Scan on clients c  (cost=0.00..359.08 rows=6007 width=20) (actual time=0.020..3.121 rows=6001.00 loops=1)
+                                Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                Rows Removed by Filter: 1202
+                                Buffers: shared hit=161
+Planning:
+  Buffers: shared hit=859
+Planning Time: 2.203 ms
+Execution Time: 108.314 ms
+DEALLOCATE
+
+
+===== statement 3: 148.149 ms in the API call =====
+WITH "fact_saleDuplicateLines" AS NOT MATERIALIZED (
+        
+      SELECT r.*,
+        CASE WHEN w.type = 'VEHICLE' THEN w.id END AS "vehicleId",
+        COALESCE(CASE WHEN w.type = 'VEHICLE' AND w."parentWarehouseId" IS NOT NULL
+      THEN w."parentWarehouseId" ELSE w.id END, $1::uuid) AS "depotId",
+        CASE WHEN w.type = 'VEHICLE' THEN w."vehicleTypeId" END AS "vehicleTypeId",
+        CASE WHEN w.type = 'VEHICLE' THEN vt.activity::text END AS activity,
+        CASE WHEN w.type = 'VEHICLE' THEN w."wilayaCode" END AS "vehicleWilaya"
+        , c."wilayaCode" AS "clientWilaya", c."communeCode" AS "clientCommune",
+                c."segmentId", c."sectorId"
+        
+        
+        
+        
+        
+      FROM (
+      SELECT s."validatedAt" AS at, s."warehouseId" AS wh,
+             s."clientId", l."productId", COALESCE(s."sellerId", s."createdBy") AS "sellerId",
+    s."supervisorId" AS "fSup", s."areaManagerId" AS "fArea",
+    (s."teamFrozenAt" IS NOT NULL) AS frozen, s."supervisorZoneId" AS "fSupZone",
+    s."areaZoneId" AS "fAreaZone", s."routeId" AS "routeId"
+      FROM sale_lines l
+      JOIN sales s ON s.id = l."saleId"
+      WHERE l."tenantId" = $2::uuid AND s."tenantId" = $3::uuid
+    AND s.status = 'VALIDATED'
+    AND NOT EXISTS (SELECT 1 FROM sales g WHERE g."tenantId" = s."tenantId" AND g."invoiceId" = s.id)
+    
+    
+        AND s."validatedAt" >= $4 AND s."validatedAt" < $5
+        AND EXISTS (
+          SELECT 1 FROM sale_lines e
+          WHERE e."tenantId" = l."tenantId" AND e."saleId" = l."saleId"
+            AND e."productId" = l."productId" AND (e.position, e.id) < (l.position, l.id))) r
+      LEFT JOIN warehouses w ON w.id = r.wh
+      LEFT JOIN vehicle_types vt ON vt.id = w."vehicleTypeId"
+      LEFT JOIN clients c ON c.id = r."clientId"
+      
+      
+      
+      
+      
+      ) 
+      SELECT $6::text AS fact, GROUPING(d0)::int AS g
+        , d0, jsonb_build_object($7::text, COALESCE(SUM(a.m0), 0)::text) AS v
+          FROM (
+            SELECT d0, 
+                   -COUNT(*) AS m0
+            FROM (SELECT f.*, f."clientCommune"::text AS d0
+                 FROM "fact_saleDuplicateLines" f) f
+            GROUP BY d0
+          ) a
+          GROUP BY GROUPING SETS ((),(d0))
+----- parameters -----
+$1 = '782d474b-7dd1-4821-8aaf-ae7c3d73beeb', $2 = '245eabeb-8a4a-416c-841e-f38056f01a30', $3 = '245eabeb-8a4a-416c-841e-f38056f01a30', $4 = '2026-10-31 23:00:00+00', $5 = '2026-11-30 23:00:00+00', $6 = 'saleDuplicateLines', $7 = 'skuLines'
+----- EXPLAIN (ANALYZE, BUFFERS) -----
+245eabeb-8a4a-416c-841e-f38056f01a30
+PREPARE
+GroupAggregate  (cost=77091.80..77143.74 rows=41 width=100) (actual time=75.783..77.902 rows=1.00 loops=1)
+  Group Key: ((c."communeCode")::text)
+  Group Key: ()
+  Buffers: shared hit=414268
+  ->  Finalize GroupAggregate  (cost=77091.80..77142.62 rows=40 width=40) (actual time=75.768..77.885 rows=0.00 loops=1)
+        Group Key: ((c."communeCode")::text)
+        Buffers: shared hit=414268
+        ->  Gather Merge  (cost=77091.80..77141.44 rows=96 width=40) (actual time=75.767..77.884 rows=0.00 loops=1)
+              Workers Planned: 2
+              Workers Launched: 2
+              Buffers: shared hit=414268
+              ->  Partial GroupAggregate  (cost=76091.78..76130.33 rows=40 width=40) (actual time=73.407..73.409 rows=0.00 loops=3)
+                    Group Key: ((c."communeCode")::text)
+                    Buffers: shared hit=414268
+                    ->  Sort  (cost=76091.78..76104.43 rows=5061 width=32) (actual time=73.406..73.408 rows=0.00 loops=3)
+                          Sort Key: ((c."communeCode")::text)
+                          Sort Method: quicksort  Memory: 25kB
+                          Buffers: shared hit=414268
+                          Worker 0:  Sort Method: quicksort  Memory: 25kB
+                          Worker 1:  Sort Method: quicksort  Memory: 25kB
+                          ->  Hash Left Join  (cost=1302.59..75780.39 rows=5061 width=32) (actual time=73.384..73.386 rows=0.00 loops=3)
+                                Hash Cond: (s."clientId" = c.id)
+                                Buffers: shared hit=414252
+                                ->  Nested Loop Anti Join  (cost=868.42..75307.62 rows=5061 width=16) (actual time=73.383..73.384 rows=0.00 loops=3)
+                                      Buffers: shared hit=414252
+                                      ->  Nested Loop Semi Join  (cost=868.00..72654.45 rows=5061 width=48) (actual time=73.383..73.384 rows=0.00 loops=3)
+                                            Join Filter: (s.id = e."saleId")
+                                            Buffers: shared hit=414252
+                                            ->  Nested Loop  (cost=867.57..55193.94 rows=19949 width=114) (actual time=0.272..28.283 rows=27770.67 loops=3)
+                                                  Buffers: shared hit=69220
+                                                  ->  Parallel Bitmap Heap Scan on sales s  (cost=867.14..12456.46 rows=5669 width=48) (actual time=0.252..3.031 rows=5546.67 loops=3)
+                                                        Recheck Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("validatedAt" >= '2026-10-31 23:00:00+00'::timestamp with time zone) AND ("validatedAt" < '2026-11-30 23:00:00+00'::timestamp with time zone))
+                                                        Filter: ((("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text)) AND (status = 'VALIDATED'::"SaleStatus"))
+                                                        Heap Blocks: exact=256
+                                                        Buffers: shared hit=908
+                                                        Worker 0:  Heap Blocks: exact=249
+                                                        Worker 1:  Heap Blocks: exact=252
+                                                        ->  Bitmap Index Scan on "sales_tenantId_status_validatedAt_idx"  (cost=0.00..863.74 rows=16233 width=0) (actual time=0.564..0.564 rows=16640.00 loops=1)
+                                                              Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("validatedAt" >= '2026-10-31 23:00:00+00'::timestamp with time zone) AND ("validatedAt" < '2026-11-30 23:00:00+00'::timestamp with time zone))
+                                                              Index Searches: 2
+                                                              Buffers: shared hit=109
+                                                  ->  Index Scan using "sale_lines_tenantId_saleId_idx" on sale_lines l  (cost=0.43..7.49 rows=5 width=66) (actual time=0.002..0.004 rows=5.01 loops=16640)
+                                                        Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("saleId" = s.id))
+                                                        Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                                        Index Searches: 16640
+                                                        Buffers: shared hit=68312
+                                            ->  Index Scan using "sale_lines_tenantId_saleId_idx" on sale_lines e  (cost=0.43..0.86 rows=1 width=66) (actual time=0.001..0.001 rows=0.00 loops=83312)
+                                                  Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("saleId" = l."saleId"))
+                                                  Filter: ((l."productId" = "productId") AND (ROW("position", id) < ROW(l."position", l.id)) AND (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text)))
+                                                  Rows Removed by Filter: 6
+                                                  Index Searches: 83312
+                                                  Buffers: shared hit=345032
+                                      ->  Index Only Scan using "sales_tenantId_invoiceId_idx" on sales g  (cost=0.42..0.51 rows=1 width=32) (never executed)
+                                            Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("invoiceId" = s.id))
+                                            Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                            Heap Fetches: 0
+                                            Index Searches: 0
+                                ->  Hash  (cost=359.08..359.08 rows=6007 width=20) (never executed)
+                                      ->  Seq Scan on clients c  (cost=0.00..359.08 rows=6007 width=20) (never executed)
+                                            Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+Planning:
+  Buffers: shared hit=1086
+Planning Time: 2.779 ms
+Execution Time: 78.024 ms
+DEALLOCATE
+
+
+===== statement 4: 129.865 ms in the API call =====
+WITH "fact_saleLines" AS NOT MATERIALIZED (
+        
+      SELECT r.*,
+        CASE WHEN w.type = 'VEHICLE' THEN w.id END AS "vehicleId",
+        COALESCE(CASE WHEN w.type = 'VEHICLE' AND w."parentWarehouseId" IS NOT NULL
+      THEN w."parentWarehouseId" ELSE w.id END, $1::uuid) AS "depotId",
+        CASE WHEN w.type = 'VEHICLE' THEN w."vehicleTypeId" END AS "vehicleTypeId",
+        CASE WHEN w.type = 'VEHICLE' THEN vt.activity::text END AS activity,
+        CASE WHEN w.type = 'VEHICLE' THEN w."wilayaCode" END AS "vehicleWilaya"
+        , c."wilayaCode" AS "clientWilaya", c."communeCode" AS "clientCommune",
+                c."segmentId", c."sectorId"
+        
+        
+        
+        
+        
+      FROM (
+      SELECT s."validatedAt" AS at, s."warehouseId" AS wh, s."clientId",
+             l."productId", s.id AS "saleId", CASE WHEN s."assujettiTva" THEN ROUND(l."lineHt" * (1 + l."tvaRate" / 100), 2) ELSE l."lineHt" END AS ttc,
+             COALESCE(l."weightKg", ROUND(l."qtyBase" * p0."weightKg", 3)) AS kg,
+             (l."weightKg" IS NULL AND p0."weightKg" IS NOT NULL) AS est,
+             (l."weightKg" IS NULL AND p0."weightKg" IS NULL) AS unk,
+             COALESCE(l.caisses, ROUND(l."qtyBase" / su."factorToBase", 3)) AS cs,
+    (l.caisses IS NULL AND su.id IS NOT NULL) AS cest,
+    (l.caisses IS NULL AND su.id IS NULL) AS cunk, COALESCE(s."sellerId", s."createdBy") AS "sellerId",
+    s."supervisorId" AS "fSup", s."areaManagerId" AS "fArea",
+    (s."teamFrozenAt" IS NOT NULL) AS frozen, s."supervisorZoneId" AS "fSupZone",
+    s."areaZoneId" AS "fAreaZone", s."routeId" AS "routeId"
+      FROM sale_lines l
+      JOIN sales s ON s.id = l."saleId"
+      JOIN products p0 ON p0.id = l."productId"
+      LEFT JOIN product_units su ON su.id = p0."statsUnitId"
+      WHERE l."tenantId" = $2::uuid AND s."tenantId" = $3::uuid
+    AND s.status = 'VALIDATED'
+    AND NOT EXISTS (SELECT 1 FROM sales g WHERE g."tenantId" = s."tenantId" AND g."invoiceId" = s.id)
+    
+    
+        AND s."validatedAt" >= $4 AND s."validatedAt" < $5
+        ) r
+      LEFT JOIN warehouses w ON w.id = r.wh
+      LEFT JOIN vehicle_types vt ON vt.id = w."vehicleTypeId"
+      LEFT JOIN clients c ON c.id = r."clientId"
+      
+      
+      
+      
+      
+      ) 
+      SELECT $6::text AS fact, GROUPING(d0)::int AS g
+        , d0, jsonb_build_object($7::text, COALESCE(SUM(a.m0), 0)::text,$8::text, COALESCE(SUM(a.m1), 0)::text,$9::text,
+                  COALESCE(bool_or(a.e1), FALSE)::text,$10::text, COALESCE(SUM(a.m2), 0)::text) AS v
+          FROM (
+            SELECT d0, 
+                   COUNT(*) AS m0,COALESCE(SUM(f.kg), 0) AS m1,COALESCE(bool_or(f.est), FALSE) AS e1,COUNT(*) FILTER (WHERE f.unk) AS m2
+            FROM (SELECT f.*, f."clientCommune"::text AS d0
+                 FROM "fact_saleLines" f) f
+            GROUP BY d0
+          ) a
+          GROUP BY GROUPING SETS ((),(d0))
+----- parameters -----
+$1 = '782d474b-7dd1-4821-8aaf-ae7c3d73beeb', $2 = '245eabeb-8a4a-416c-841e-f38056f01a30', $3 = '245eabeb-8a4a-416c-841e-f38056f01a30', $4 = '2026-10-31 23:00:00+00', $5 = '2026-11-30 23:00:00+00', $6 = 'saleLines', $7 = 'skuLines', $8 = 'weightT', $9 = 'weightT~est', $10 = 'weightUnknownLines'
+----- EXPLAIN (ANALYZE, BUFFERS) -----
+245eabeb-8a4a-416c-841e-f38056f01a30
+PREPARE
+GroupAggregate  (cost=60153.00..60303.16 rows=41 width=100) (actual time=60.173..64.463 rows=41.00 loops=1)
+  Group Key: ((c."communeCode")::text)
+  Group Key: ()
+  Buffers: shared hit=119683
+  ->  Finalize GroupAggregate  (cost=60153.00..60301.02 rows=40 width=81) (actual time=60.035..64.382 rows=40.00 loops=1)
+        Group Key: ((c."communeCode")::text)
+        Buffers: shared hit=119683
+        ->  Gather Merge  (cost=60153.00..60298.88 rows=96 width=81) (actual time=59.882..64.332 rows=120.00 loops=1)
+              Workers Planned: 2
+              Workers Launched: 2
+              Buffers: shared hit=119683
+              ->  Partial GroupAggregate  (cost=59152.97..59287.77 rows=40 width=81) (actual time=53.184..57.340 rows=40.00 loops=3)
+                    Group Key: ((c."communeCode")::text)
+                    Buffers: shared hit=119683
+                    ->  Sort  (cost=59152.97..59169.74 rows=6705 width=48) (actual time=53.072..54.031 rows=27770.67 loops=3)
+                          Sort Key: ((c."communeCode")::text)
+                          Sort Method: quicksort  Memory: 1886kB
+                          Buffers: shared hit=119683
+                          Worker 0:  Sort Method: quicksort  Memory: 1826kB
+                          Worker 1:  Sort Method: quicksort  Memory: 1832kB
+                          ->  Hash Join  (cost=1327.57..58726.84 rows=6705 width=48) (actual time=4.423..45.877 rows=27770.67 loops=3)
+                                Hash Cond: (l."productId" = p0.id)
+                                Buffers: shared hit=119667
+                                ->  Nested Loop  (cost=1302.16..58614.92 rows=19949 width=30) (actual time=4.207..40.964 rows=27770.67 loops=3)
+                                      Buffers: shared hit=119583
+                                      ->  Hash Left Join  (cost=1301.73..15877.44 rows=5669 width=20) (actual time=4.192..13.435 rows=5546.67 loops=3)
+                                            Hash Cond: (s."clientId" = c.id)
+                                            Buffers: shared hit=51271
+                                            ->  Nested Loop Anti Join  (cost=867.56..15428.38 rows=5669 width=32) (actual time=0.236..8.441 rows=5546.67 loops=3)
+                                                  Buffers: shared hit=50788
+                                                  ->  Parallel Bitmap Heap Scan on sales s  (cost=867.14..12456.46 rows=5669 width=48) (actual time=0.225..3.098 rows=5546.67 loops=3)
+                                                        Recheck Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("validatedAt" >= '2026-10-31 23:00:00+00'::timestamp with time zone) AND ("validatedAt" < '2026-11-30 23:00:00+00'::timestamp with time zone))
+                                                        Filter: ((("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text)) AND (status = 'VALIDATED'::"SaleStatus"))
+                                                        Heap Blocks: exact=262
+                                                        Buffers: shared hit=866
+                                                        Worker 0:  Heap Blocks: exact=248
+                                                        Worker 1:  Heap Blocks: exact=247
+                                                        ->  Bitmap Index Scan on "sales_tenantId_status_validatedAt_idx"  (cost=0.00..863.74 rows=16233 width=0) (actual time=0.565..0.566 rows=16640.00 loops=1)
+                                                              Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("validatedAt" >= '2026-10-31 23:00:00+00'::timestamp with time zone) AND ("validatedAt" < '2026-11-30 23:00:00+00'::timestamp with time zone))
+                                                              Index Searches: 2
+                                                              Buffers: shared hit=109
+                                                  ->  Index Only Scan using "sales_tenantId_invoiceId_idx" on sales g  (cost=0.42..0.51 rows=1 width=32) (actual time=0.001..0.001 rows=0.00 loops=16640)
+                                                        Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("invoiceId" = s.id))
+                                                        Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                                        Heap Fetches: 0
+                                                        Index Searches: 16640
+                                                        Buffers: shared hit=49922
+                                            ->  Hash  (cost=359.08..359.08 rows=6007 width=20) (actual time=3.943..3.943 rows=6001.00 loops=3)
+                                                  Buckets: 8192  Batches: 1  Memory Usage: 369kB
+                                                  Buffers: shared hit=483
+                                                  ->  Seq Scan on clients c  (cost=0.00..359.08 rows=6007 width=20) (actual time=0.007..3.188 rows=6001.00 loops=3)
+                                                        Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                                        Rows Removed by Filter: 1202
+                                                        Buffers: shared hit=483
+                                      ->  Index Scan using "sale_lines_tenantId_saleId_idx" on sale_lines l  (cost=0.43..7.49 rows=5 width=42) (actual time=0.002..0.004 rows=5.01 loops=16640)
+                                            Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("saleId" = s.id))
+                                            Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                            Index Searches: 16640
+                                            Buffers: shared hit=68312
+                                ->  Hash  (cost=23.90..23.90 rows=121 width=22) (actual time=0.209..0.210 rows=120.00 loops=3)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 15kB
+                                      Buffers: shared hit=84
+                                      ->  Seq Scan on products p0  (cost=0.00..23.90 rows=121 width=22) (actual time=0.092..0.191 rows=120.00 loops=3)
+                                            Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                            Rows Removed by Filter: 240
+                                            Buffers: shared hit=84
+Planning:
+  Buffers: shared hit=1298
+Planning Time: 3.512 ms
+Execution Time: 64.651 ms
+DEALLOCATE
+
+
+===== statement 5: 115.885 ms in the API call =====
+WITH "fact_sales" AS NOT MATERIALIZED (
+        
+      SELECT r.*,
+        CASE WHEN w.type = 'VEHICLE' THEN w.id END AS "vehicleId",
+        COALESCE(CASE WHEN w.type = 'VEHICLE' AND w."parentWarehouseId" IS NOT NULL
+      THEN w."parentWarehouseId" ELSE w.id END, $1::uuid) AS "depotId",
+        CASE WHEN w.type = 'VEHICLE' THEN w."vehicleTypeId" END AS "vehicleTypeId",
+        CASE WHEN w.type = 'VEHICLE' THEN vt.activity::text END AS activity,
+        CASE WHEN w.type = 'VEHICLE' THEN w."wilayaCode" END AS "vehicleWilaya"
+        , c."wilayaCode" AS "clientWilaya", c."communeCode" AS "clientCommune",
+                c."segmentId", c."sectorId"
+        
+        
+        
+        
+        
+      FROM (
+      SELECT s."validatedAt" AS at, s."warehouseId" AS wh, s."clientId",
+             NULL::uuid AS "productId", s."totalTtc" AS ttc, COALESCE(s."sellerId", s."createdBy") AS "sellerId",
+    s."supervisorId" AS "fSup", s."areaManagerId" AS "fArea",
+    (s."teamFrozenAt" IS NOT NULL) AS frozen, s."supervisorZoneId" AS "fSupZone",
+    s."areaZoneId" AS "fAreaZone", s."routeId" AS "routeId"
+      FROM sales s
+      WHERE s."tenantId" = $2::uuid
+    AND s.status = 'VALIDATED'
+    AND NOT EXISTS (SELECT 1 FROM sales g WHERE g."tenantId" = s."tenantId" AND g."invoiceId" = s.id)
+    
+     AND s."validatedAt" >= $3 AND s."validatedAt" < $4
+        ) r
+      LEFT JOIN warehouses w ON w.id = r.wh
+      LEFT JOIN vehicle_types vt ON vt.id = w."vehicleTypeId"
+      LEFT JOIN clients c ON c.id = r."clientId"
+      
+      
+      
+      
+      
+      ) 
+      SELECT $5::text AS fact, GROUPING(d0)::int AS g
+        , d0, jsonb_build_object($6::text, COALESCE(SUM(a.m0), 0)::text,$7::text, COALESCE(SUM(a.m1), 0)::text) AS v
+          FROM (
+            SELECT d0, 
+                   COALESCE(SUM(f.ttc), 0) AS m0,COUNT(*) AS m1
+            FROM (SELECT f.*, f."clientCommune"::text AS d0
+                 FROM "fact_sales" f) f
+            GROUP BY d0
+          ) a
+          GROUP BY GROUPING SETS ((),(d0)) UNION ALL 
+      SELECT $8::text AS fact, GROUPING(d0)::int AS g
+        , d0, jsonb_build_object($9::text, (COUNT(DISTINCT f."clientId"))::text) AS v
+          FROM (SELECT f.*, f."clientCommune"::text AS d0
+                 FROM "fact_sales" f) f
+          GROUP BY GROUPING SETS ((),(d0))
+----- parameters -----
+$1 = '782d474b-7dd1-4821-8aaf-ae7c3d73beeb', $2 = '245eabeb-8a4a-416c-841e-f38056f01a30', $3 = '2026-10-31 23:00:00+00', $4 = '2026-11-30 23:00:00+00', $5 = 'sales', $6 = 'caTtc', $7 = 'nbBl', $8 = 'sales', $9 = 'activeClients'
+----- EXPLAIN (ANALYZE, BUFFERS) -----
+245eabeb-8a4a-416c-841e-f38056f01a30
+PREPARE
+Append  (cost=16950.09..35849.26 rows=82 width=100) (actual time=16.571..39.721 rows=82.00 loops=1)
+  Buffers: shared hit=102659
+  ->  GroupAggregate  (cost=16950.09..16964.46 rows=41 width=100) (actual time=16.570..16.779 rows=41.00 loops=1)
+        Group Key: ((c."communeCode")::text)
+        Group Key: ()
+        Buffers: shared hit=51329
+        ->  Finalize GroupAggregate  (cost=16950.09..16962.93 rows=40 width=72) (actual time=16.553..16.720 rows=40.00 loops=1)
+              Group Key: ((c."communeCode")::text)
+              Buffers: shared hit=51329
+              ->  Gather Merge  (cost=16950.09..16961.27 rows=96 width=72) (actual time=16.546..16.659 rows=120.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=51329
+                    ->  Sort  (cost=15950.07..15950.17 rows=40 width=72) (actual time=14.363..14.366 rows=40.00 loops=3)
+                          Sort Key: ((c."communeCode")::text)
+                          Sort Method: quicksort  Memory: 28kB
+                          Buffers: shared hit=51329
+                          Worker 0:  Sort Method: quicksort  Memory: 28kB
+                          Worker 1:  Sort Method: quicksort  Memory: 28kB
+                          ->  Partial HashAggregate  (cost=15948.30..15949.00 rows=40 width=72) (actual time=14.323..14.332 rows=40.00 loops=3)
+                                Group Key: (c."communeCode")::text
+                                Batches: 1  Memory Usage: 40kB
+                                Buffers: shared hit=51313
+                                Worker 0:  Batches: 1  Memory Usage: 40kB
+                                Worker 1:  Batches: 1  Memory Usage: 40kB
+                                ->  Hash Left Join  (cost=1301.73..15905.79 rows=5669 width=40) (actual time=4.258..13.355 rows=5546.67 loops=3)
+                                      Hash Cond: (s."clientId" = c.id)
+                                      Buffers: shared hit=51313
+                                      ->  Nested Loop Anti Join  (cost=867.56..15428.38 rows=5669 width=24) (actual time=0.281..8.356 rows=5546.67 loops=3)
+                                            Buffers: shared hit=50830
+                                            ->  Parallel Bitmap Heap Scan on sales s  (cost=867.14..12456.46 rows=5669 width=56) (actual time=0.271..3.106 rows=5546.67 loops=3)
+                                                  Recheck Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("validatedAt" >= '2026-10-31 23:00:00+00'::timestamp with time zone) AND ("validatedAt" < '2026-11-30 23:00:00+00'::timestamp with time zone))
+                                                  Filter: ((("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text)) AND (status = 'VALIDATED'::"SaleStatus"))
+                                                  Heap Blocks: exact=289
+                                                  Buffers: shared hit=908
+                                                  Worker 0:  Heap Blocks: exact=234
+                                                  Worker 1:  Heap Blocks: exact=234
+                                                  ->  Bitmap Index Scan on "sales_tenantId_status_validatedAt_idx"  (cost=0.00..863.74 rows=16233 width=0) (actual time=0.603..0.603 rows=16640.00 loops=1)
+                                                        Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("validatedAt" >= '2026-10-31 23:00:00+00'::timestamp with time zone) AND ("validatedAt" < '2026-11-30 23:00:00+00'::timestamp with time zone))
+                                                        Index Searches: 2
+                                                        Buffers: shared hit=109
+                                            ->  Index Only Scan using "sales_tenantId_invoiceId_idx" on sales g  (cost=0.42..0.51 rows=1 width=32) (actual time=0.001..0.001 rows=0.00 loops=16640)
+                                                  Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("invoiceId" = s.id))
+                                                  Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                                  Heap Fetches: 0
+                                                  Index Searches: 16640
+                                                  Buffers: shared hit=49922
+                                      ->  Hash  (cost=359.08..359.08 rows=6007 width=20) (actual time=3.965..3.965 rows=6001.00 loops=3)
+                                            Buckets: 8192  Batches: 1  Memory Usage: 369kB
+                                            Buffers: shared hit=483
+                                            ->  Seq Scan on clients c  (cost=0.00..359.08 rows=6007 width=20) (actual time=0.007..3.199 rows=6001.00 loops=3)
+                                                  Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                                  Rows Removed by Filter: 1202
+                                                  Buffers: shared hit=483
+  ->  GroupAggregate  (cost=17230.90..18884.39 rows=41 width=100) (actual time=16.988..22.933 rows=41.00 loops=1)
+        Group Key: ((c_1."communeCode")::text)
+        Group Key: ()
+        Buffers: shared hit=51330
+        ->  Gather Merge  (cost=17230.90..18815.54 rows=13606 width=48) (actual time=16.838..18.822 rows=16640.00 loops=1)
+              Workers Planned: 2
+              Workers Launched: 2
+              Buffers: shared hit=51327
+              ->  Sort  (cost=16230.87..16245.04 rows=5669 width=48) (actual time=14.601..14.809 rows=5546.67 loops=3)
+                    Sort Key: ((c_1."communeCode")::text)
+                    Sort Method: quicksort  Memory: 442kB
+                    Buffers: shared hit=51327
+                    Worker 0:  Sort Method: quicksort  Memory: 390kB
+                    Worker 1:  Sort Method: quicksort  Memory: 395kB
+                    ->  Hash Left Join  (cost=1301.73..15877.44 rows=5669 width=48) (actual time=4.232..13.055 rows=5546.67 loops=3)
+                          Hash Cond: (s_1."clientId" = c_1.id)
+                          Buffers: shared hit=51311
+                          ->  Nested Loop Anti Join  (cost=867.56..15428.38 rows=5669 width=32) (actual time=0.250..8.120 rows=5546.67 loops=3)
+                                Buffers: shared hit=50828
+                                ->  Parallel Bitmap Heap Scan on sales s_1  (cost=867.14..12456.46 rows=5669 width=64) (actual time=0.241..3.108 rows=5546.67 loops=3)
+                                      Recheck Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("validatedAt" >= '2026-10-31 23:00:00+00'::timestamp with time zone) AND ("validatedAt" < '2026-11-30 23:00:00+00'::timestamp with time zone))
+                                      Filter: ((("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text)) AND (status = 'VALIDATED'::"SaleStatus"))
+                                      Heap Blocks: exact=291
+                                      Buffers: shared hit=906
+                                      Worker 0:  Heap Blocks: exact=230
+                                      Worker 1:  Heap Blocks: exact=236
+                                      ->  Bitmap Index Scan on "sales_tenantId_status_validatedAt_idx"  (cost=0.00..863.74 rows=16233 width=0) (actual time=0.551..0.552 rows=16640.00 loops=1)
+                                            Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("validatedAt" >= '2026-10-31 23:00:00+00'::timestamp with time zone) AND ("validatedAt" < '2026-11-30 23:00:00+00'::timestamp with time zone))
+                                            Index Searches: 2
+                                            Buffers: shared hit=107
+                                ->  Index Only Scan using "sales_tenantId_invoiceId_idx" on sales g_1  (cost=0.42..0.51 rows=1 width=32) (actual time=0.001..0.001 rows=0.00 loops=16640)
+                                      Index Cond: (("tenantId" = '245eabeb-8a4a-416c-841e-f38056f01a30'::uuid) AND ("invoiceId" = s_1.id))
+                                      Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                      Heap Fetches: 0
+                                      Index Searches: 16640
+                                      Buffers: shared hit=49922
+                          ->  Hash  (cost=359.08..359.08 rows=6007 width=20) (actual time=3.966..3.967 rows=6001.00 loops=3)
+                                Buckets: 8192  Batches: 1  Memory Usage: 369kB
+                                Buffers: shared hit=483
+                                ->  Seq Scan on clients c_1  (cost=0.00..359.08 rows=6007 width=20) (actual time=0.006..3.186 rows=6001.00 loops=3)
+                                      Filter: (("tenantId" = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) OR (current_setting('app.rls_bypass'::text, true) = 'on'::text))
+                                      Rows Removed by Filter: 1202
+                                      Buffers: shared hit=483
+Planning:
+  Buffers: shared hit=922
+Planning Time: 2.862 ms
+Execution Time: 39.934 ms
+DEALLOCATE
+

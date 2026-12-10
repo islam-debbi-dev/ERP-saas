@@ -1,0 +1,1931 @@
+[
+  {
+    "name": "overview",
+    "period": "1m",
+    "file": "overview-1m.txt",
+    "ms": 244,
+    "statements": 12,
+    "sqlMs": 495,
+    "slowest": [
+      {
+        "ms": 149.151,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 141.193,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 104.362,
+        "fact": "sales"
+      }
+    ]
+  },
+  {
+    "name": "overview-compare-previous",
+    "period": "1m",
+    "file": "overview-compare-previous-1m.txt",
+    "ms": 406,
+    "statements": 21,
+    "sqlMs": 1557,
+    "slowest": [
+      {
+        "ms": 366.223,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 346.283,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 208.624,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 172.027,
+        "fact": "sales"
+      }
+    ]
+  },
+  {
+    "name": "by-vehicle",
+    "period": "1m",
+    "file": "by-vehicle-1m.txt",
+    "ms": 455,
+    "statements": 21,
+    "sqlMs": 889,
+    "slowest": [
+      {
+        "ms": 230.784,
+        "fact": "planned"
+      },
+      {
+        "ms": 169.553,
+        "fact": "visits"
+      },
+      {
+        "ms": 132.084,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 113.563,
+        "fact": "loads"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-vehicleType",
+    "period": "1m",
+    "file": "by-dimension-vehicleType-1m.txt",
+    "ms": 398,
+    "statements": 15,
+    "sqlMs": 856,
+    "slowest": [
+      {
+        "ms": 205.157,
+        "fact": "planned"
+      },
+      {
+        "ms": 151.126,
+        "fact": "visits"
+      },
+      {
+        "ms": 142.21,
+        "fact": "saleDuplicateLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-activity",
+    "period": "1m",
+    "file": "by-dimension-activity-1m.txt",
+    "ms": 419,
+    "statements": 14,
+    "sqlMs": 913,
+    "slowest": [
+      {
+        "ms": 246.808,
+        "fact": "planned"
+      },
+      {
+        "ms": 189.099,
+        "fact": "visits"
+      },
+      {
+        "ms": 133.81,
+        "fact": "saleDuplicateLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-depot",
+    "period": "1m",
+    "file": "by-dimension-depot-1m.txt",
+    "ms": 403,
+    "statements": 15,
+    "sqlMs": 882,
+    "slowest": [
+      {
+        "ms": 247.829,
+        "fact": "planned"
+      },
+      {
+        "ms": 147.376,
+        "fact": "visits"
+      },
+      {
+        "ms": 107.247,
+        "fact": "saleDuplicateLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-vehicleWilaya",
+    "period": "1m",
+    "file": "by-dimension-vehicleWilaya-1m.txt",
+    "ms": 393,
+    "statements": 14,
+    "sqlMs": 821,
+    "slowest": [
+      {
+        "ms": 212.606,
+        "fact": "planned"
+      },
+      {
+        "ms": 152.878,
+        "fact": "visits"
+      },
+      {
+        "ms": 138.534,
+        "fact": "saleDuplicateLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-clientWilaya",
+    "period": "1m",
+    "file": "by-dimension-clientWilaya-1m.txt",
+    "ms": 404,
+    "statements": 13,
+    "sqlMs": 767,
+    "slowest": [
+      {
+        "ms": 225.868,
+        "fact": "planned"
+      },
+      {
+        "ms": 144.269,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 136.176,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-clientDaira",
+    "period": "1m",
+    "file": "by-dimension-clientDaira-1m.txt",
+    "ms": 462,
+    "statements": 13,
+    "sqlMs": 874,
+    "slowest": [
+      {
+        "ms": 260.163,
+        "fact": "planned"
+      },
+      {
+        "ms": 180.979,
+        "fact": "visits"
+      },
+      {
+        "ms": 145.955,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 125.887,
+        "fact": "saleLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-clientCommune",
+    "period": "1m",
+    "file": "by-dimension-clientCommune-1m.txt",
+    "ms": 447,
+    "statements": 13,
+    "sqlMs": 936,
+    "slowest": [
+      {
+        "ms": 257.057,
+        "fact": "planned"
+      },
+      {
+        "ms": 176.435,
+        "fact": "visits"
+      },
+      {
+        "ms": 148.149,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 129.865,
+        "fact": "saleLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-segment",
+    "period": "1m",
+    "file": "by-dimension-segment-1m.txt",
+    "ms": 411,
+    "statements": 13,
+    "sqlMs": 753,
+    "slowest": [
+      {
+        "ms": 219.974,
+        "fact": "planned"
+      },
+      {
+        "ms": 152.127,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 138.859,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-sector",
+    "period": "1m",
+    "file": "by-dimension-sector-1m.txt",
+    "ms": 410,
+    "statements": 13,
+    "sqlMs": 824,
+    "slowest": [
+      {
+        "ms": 265.785,
+        "fact": "planned"
+      },
+      {
+        "ms": 184.671,
+        "fact": "visits"
+      },
+      {
+        "ms": 111.552,
+        "fact": "saleDuplicateLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-member",
+    "period": "1m",
+    "file": "by-dimension-member-1m.txt",
+    "ms": 367,
+    "statements": 8,
+    "sqlMs": 772,
+    "slowest": [
+      {
+        "ms": 264.836,
+        "fact": "planned"
+      },
+      {
+        "ms": 203.67,
+        "fact": "visits"
+      },
+      {
+        "ms": 156.313,
+        "fact": "saleDuplicateLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-supervisor",
+    "period": "1m",
+    "file": "by-dimension-supervisor-1m.txt",
+    "ms": 335,
+    "statements": 8,
+    "sqlMs": 698,
+    "slowest": [
+      {
+        "ms": 226.565,
+        "fact": "planned"
+      },
+      {
+        "ms": 169.9,
+        "fact": "visits"
+      },
+      {
+        "ms": 125.546,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 113.408,
+        "fact": "saleLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-areaManager",
+    "period": "1m",
+    "file": "by-dimension-areaManager-1m.txt",
+    "ms": 345,
+    "statements": 8,
+    "sqlMs": 694,
+    "slowest": [
+      {
+        "ms": 232.684,
+        "fact": "planned"
+      },
+      {
+        "ms": 164.015,
+        "fact": "visits"
+      },
+      {
+        "ms": 124.405,
+        "fact": "saleDuplicateLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-supervisorPost",
+    "period": "1m",
+    "file": "by-dimension-supervisorPost-1m.txt",
+    "ms": 345,
+    "statements": 11,
+    "sqlMs": 681,
+    "slowest": [
+      {
+        "ms": 224.332,
+        "fact": "planned"
+      },
+      {
+        "ms": 168.203,
+        "fact": "visits"
+      },
+      {
+        "ms": 127.849,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 107.192,
+        "fact": "saleLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-areaPost",
+    "period": "1m",
+    "file": "by-dimension-areaPost-1m.txt",
+    "ms": 328,
+    "statements": 11,
+    "sqlMs": 659,
+    "slowest": [
+      {
+        "ms": 204.459,
+        "fact": "planned"
+      },
+      {
+        "ms": 155.861,
+        "fact": "visits"
+      },
+      {
+        "ms": 118.585,
+        "fact": "saleDuplicateLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-zone",
+    "period": "1m",
+    "file": "by-dimension-zone-1m.txt",
+    "ms": 411,
+    "statements": 14,
+    "sqlMs": 741,
+    "slowest": [
+      {
+        "ms": 229.813,
+        "fact": "planned"
+      },
+      {
+        "ms": 148.966,
+        "fact": "visits"
+      },
+      {
+        "ms": 133.052,
+        "fact": "saleDuplicateLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-route",
+    "period": "1m",
+    "file": "by-dimension-route-1m.txt",
+    "ms": 380,
+    "statements": 9,
+    "sqlMs": 791,
+    "slowest": [
+      {
+        "ms": 268.804,
+        "fact": "planned"
+      },
+      {
+        "ms": 209.347,
+        "fact": "visits"
+      },
+      {
+        "ms": 169.314,
+        "fact": "saleDuplicateLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-canal",
+    "period": "1m",
+    "file": "by-dimension-canal-1m.txt",
+    "ms": 394,
+    "statements": 9,
+    "sqlMs": 764,
+    "slowest": [
+      {
+        "ms": 229.824,
+        "fact": "planned"
+      },
+      {
+        "ms": 158.459,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 151.396,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-brand",
+    "period": "1m",
+    "file": "by-dimension-brand-1m.txt",
+    "ms": 400,
+    "statements": 9,
+    "sqlMs": 839,
+    "slowest": [
+      {
+        "ms": 378.822,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 227.002,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 131.606,
+        "fact": "saleLineRounding"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-category",
+    "period": "1m",
+    "file": "by-dimension-category-1m.txt",
+    "ms": 380,
+    "statements": 9,
+    "sqlMs": 827,
+    "slowest": [
+      {
+        "ms": 356.599,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 224.086,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 142.359,
+        "fact": "saleLineRounding"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-subCategory",
+    "period": "1m",
+    "file": "by-dimension-subCategory-1m.txt",
+    "ms": 375,
+    "statements": 9,
+    "sqlMs": 761,
+    "slowest": [
+      {
+        "ms": 349.107,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 202.312,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 103.133,
+        "fact": "saleLineRounding"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-product",
+    "period": "1m",
+    "file": "by-dimension-product-1m.txt",
+    "ms": 372,
+    "statements": 10,
+    "sqlMs": 743,
+    "slowest": [
+      {
+        "ms": 340.707,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 196.824,
+        "fact": "saleDuplicateLines"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-client",
+    "period": "1m",
+    "file": "by-dimension-client-1m.txt",
+    "ms": 705,
+    "statements": 16,
+    "sqlMs": 1093,
+    "slowest": [
+      {
+        "ms": 223.419,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 222.216,
+        "fact": "planned"
+      },
+      {
+        "ms": 216.625,
+        "fact": "sales"
+      },
+      {
+        "ms": 208.083,
+        "fact": "saleDuplicateLines"
+      }
+    ]
+  },
+  {
+    "name": "visits",
+    "period": "1m",
+    "file": "visits-1m.txt",
+    "ms": 229,
+    "statements": 11,
+    "sqlMs": 377,
+    "slowest": [
+      {
+        "ms": 204.714,
+        "fact": "planned"
+      },
+      {
+        "ms": 126.727,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "export-overview",
+    "period": "1m",
+    "file": "export-overview-1m.txt",
+    "ms": 236,
+    "statements": 15,
+    "sqlMs": 514,
+    "slowest": [
+      {
+        "ms": 156.073,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 149.384,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 148.198,
+        "fact": "sales"
+      }
+    ]
+  },
+  {
+    "name": "export-by-vehicle",
+    "period": "1m",
+    "file": "export-by-vehicle-1m.txt",
+    "ms": 459,
+    "statements": 24,
+    "sqlMs": 934,
+    "slowest": [
+      {
+        "ms": 229.264,
+        "fact": "planned"
+      },
+      {
+        "ms": 180.303,
+        "fact": "visits"
+      },
+      {
+        "ms": 153.789,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 102.619,
+        "fact": "loads"
+      }
+    ]
+  },
+  {
+    "name": "export-by-dimension-product",
+    "period": "1m",
+    "file": "export-by-dimension-product-1m.txt",
+    "ms": 405,
+    "statements": 10,
+    "sqlMs": 751,
+    "slowest": [
+      {
+        "ms": 360.835,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 227.529,
+        "fact": "saleDuplicateLines"
+      }
+    ]
+  },
+  {
+    "name": "export-by-dimension-client",
+    "period": "1m",
+    "file": "export-by-dimension-client-1m.txt",
+    "ms": 712,
+    "statements": 16,
+    "sqlMs": 1052,
+    "slowest": [
+      {
+        "ms": 260.354,
+        "fact": "planned"
+      },
+      {
+        "ms": 193.022,
+        "fact": "visits"
+      },
+      {
+        "ms": 175.284,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 162.133,
+        "fact": "saleDuplicateLines"
+      }
+    ]
+  },
+  {
+    "name": "export-visits",
+    "period": "1m",
+    "file": "export-visits-1m.txt",
+    "ms": 252,
+    "statements": 11,
+    "sqlMs": 408,
+    "slowest": [
+      {
+        "ms": 210.968,
+        "fact": "planned"
+      },
+      {
+        "ms": 159.897,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "overview",
+    "period": "1y",
+    "file": "overview-1y.txt",
+    "ms": 2435,
+    "statements": 15,
+    "sqlMs": 5891,
+    "slowest": [
+      {
+        "ms": 2330.422,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1801.062,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1026.995,
+        "fact": "sales"
+      },
+      {
+        "ms": 260.627,
+        "fact": "deliveries"
+      }
+    ]
+  },
+  {
+    "name": "overview-compare-previous",
+    "period": "1y",
+    "file": "overview-compare-previous-1y.txt",
+    "ms": 2505,
+    "statements": 24,
+    "sqlMs": 6090,
+    "slowest": [
+      {
+        "ms": 2411.792,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1828.301,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1060.293,
+        "fact": "sales"
+      },
+      {
+        "ms": 227.162,
+        "fact": "payments"
+      }
+    ]
+  },
+  {
+    "name": "by-vehicle",
+    "period": "1y",
+    "file": "by-vehicle-1y.txt",
+    "ms": 3979,
+    "statements": 23,
+    "sqlMs": 8698,
+    "slowest": [
+      {
+        "ms": 2244.319,
+        "fact": "planned"
+      },
+      {
+        "ms": 2126.984,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1617.128,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 982.933,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-vehicleType",
+    "period": "1y",
+    "file": "by-dimension-vehicleType-1y.txt",
+    "ms": 3746,
+    "statements": 18,
+    "sqlMs": 8167,
+    "slowest": [
+      {
+        "ms": 2245.162,
+        "fact": "planned"
+      },
+      {
+        "ms": 1998.179,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1452.229,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1013.463,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-activity",
+    "period": "1y",
+    "file": "by-dimension-activity-1y.txt",
+    "ms": 3722,
+    "statements": 17,
+    "sqlMs": 8198,
+    "slowest": [
+      {
+        "ms": 2211.162,
+        "fact": "planned"
+      },
+      {
+        "ms": 2011.37,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1503.22,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 997.614,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-depot",
+    "period": "1y",
+    "file": "by-dimension-depot-1y.txt",
+    "ms": 3778,
+    "statements": 18,
+    "sqlMs": 8375,
+    "slowest": [
+      {
+        "ms": 2194.462,
+        "fact": "planned"
+      },
+      {
+        "ms": 2047.978,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1585.113,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 955.659,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-vehicleWilaya",
+    "period": "1y",
+    "file": "by-dimension-vehicleWilaya-1y.txt",
+    "ms": 3813,
+    "statements": 17,
+    "sqlMs": 8567,
+    "slowest": [
+      {
+        "ms": 2237.777,
+        "fact": "planned"
+      },
+      {
+        "ms": 2144.145,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1550.252,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1029.989,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-clientWilaya",
+    "period": "1y",
+    "file": "by-dimension-clientWilaya-1y.txt",
+    "ms": 3490,
+    "statements": 15,
+    "sqlMs": 7840,
+    "slowest": [
+      {
+        "ms": 2339.064,
+        "fact": "planned"
+      },
+      {
+        "ms": 1946.978,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1422.67,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 975.208,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-clientDaira",
+    "period": "1y",
+    "file": "by-dimension-clientDaira-1y.txt",
+    "ms": 3832,
+    "statements": 15,
+    "sqlMs": 8507,
+    "slowest": [
+      {
+        "ms": 2334.672,
+        "fact": "planned"
+      },
+      {
+        "ms": 2181.042,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1426.009,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1127.151,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-clientCommune",
+    "period": "1y",
+    "file": "by-dimension-clientCommune-1y.txt",
+    "ms": 3732,
+    "statements": 15,
+    "sqlMs": 8245,
+    "slowest": [
+      {
+        "ms": 2440.562,
+        "fact": "planned"
+      },
+      {
+        "ms": 2060.413,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1454.704,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1079.173,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-segment",
+    "period": "1y",
+    "file": "by-dimension-segment-1y.txt",
+    "ms": 3986,
+    "statements": 16,
+    "sqlMs": 9139,
+    "slowest": [
+      {
+        "ms": 2665.772,
+        "fact": "planned"
+      },
+      {
+        "ms": 2303.52,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1687.407,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1111.817,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-sector",
+    "period": "1y",
+    "file": "by-dimension-sector-1y.txt",
+    "ms": 3859,
+    "statements": 17,
+    "sqlMs": 8734,
+    "slowest": [
+      {
+        "ms": 2546.688,
+        "fact": "planned"
+      },
+      {
+        "ms": 2197.25,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1649.865,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1070.305,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-member",
+    "period": "1y",
+    "file": "by-dimension-member-1y.txt",
+    "ms": 3831,
+    "statements": 13,
+    "sqlMs": 8601,
+    "slowest": [
+      {
+        "ms": 2879.075,
+        "fact": "planned"
+      },
+      {
+        "ms": 2142.067,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1710.097,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1022.945,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-supervisor",
+    "period": "1y",
+    "file": "by-dimension-supervisor-1y.txt",
+    "ms": 4451,
+    "statements": 12,
+    "sqlMs": 11048,
+    "slowest": [
+      {
+        "ms": 3349.694,
+        "fact": "planned"
+      },
+      {
+        "ms": 3075.873,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 2213.051,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1260.04,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-areaManager",
+    "period": "1y",
+    "file": "by-dimension-areaManager-1y.txt",
+    "ms": 4592,
+    "statements": 12,
+    "sqlMs": 11380,
+    "slowest": [
+      {
+        "ms": 3469.862,
+        "fact": "planned"
+      },
+      {
+        "ms": 3105.2,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 2421.641,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1244.649,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-supervisorPost",
+    "period": "1y",
+    "file": "by-dimension-supervisorPost-1y.txt",
+    "ms": 3509,
+    "statements": 17,
+    "sqlMs": 8316,
+    "slowest": [
+      {
+        "ms": 2754.409,
+        "fact": "planned"
+      },
+      {
+        "ms": 2182.699,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1574.693,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1057.216,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-areaPost",
+    "period": "1y",
+    "file": "by-dimension-areaPost-1y.txt",
+    "ms": 3583,
+    "statements": 17,
+    "sqlMs": 8446,
+    "slowest": [
+      {
+        "ms": 2756.187,
+        "fact": "planned"
+      },
+      {
+        "ms": 2193.561,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1628.021,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1059.329,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-zone",
+    "period": "1y",
+    "file": "by-dimension-zone-1y.txt",
+    "ms": 4136,
+    "statements": 18,
+    "sqlMs": 9611,
+    "slowest": [
+      {
+        "ms": 2792.47,
+        "fact": "planned"
+      },
+      {
+        "ms": 2573.844,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1597.849,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1342.379,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-route",
+    "period": "1y",
+    "file": "by-dimension-route-1y.txt",
+    "ms": 3788,
+    "statements": 12,
+    "sqlMs": 8715,
+    "slowest": [
+      {
+        "ms": 2830.765,
+        "fact": "planned"
+      },
+      {
+        "ms": 2239.299,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1608.146,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1091.867,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-canal",
+    "period": "1y",
+    "file": "by-dimension-canal-1y.txt",
+    "ms": 3880,
+    "statements": 12,
+    "sqlMs": 9026,
+    "slowest": [
+      {
+        "ms": 2988.838,
+        "fact": "planned"
+      },
+      {
+        "ms": 2224.856,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1912.827,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1017.452,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-brand",
+    "period": "1y",
+    "file": "by-dimension-brand-1y.txt",
+    "ms": 4544,
+    "statements": 11,
+    "sqlMs": 9690,
+    "slowest": [
+      {
+        "ms": 4505.061,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 2609.125,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 2290.807,
+        "fact": "saleLineRounding"
+      },
+      {
+        "ms": 202.362,
+        "fact": "deliveries"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-category",
+    "period": "1y",
+    "file": "by-dimension-category-1y.txt",
+    "ms": 4668,
+    "statements": 11,
+    "sqlMs": 9843,
+    "slowest": [
+      {
+        "ms": 4628.307,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 2555.605,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 2358.119,
+        "fact": "saleLineRounding"
+      },
+      {
+        "ms": 193.47,
+        "fact": "deliveries"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-subCategory",
+    "period": "1y",
+    "file": "by-dimension-subCategory-1y.txt",
+    "ms": 4659,
+    "statements": 11,
+    "sqlMs": 9835,
+    "slowest": [
+      {
+        "ms": 4624.816,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 2565.668,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 2393.86,
+        "fact": "saleLineRounding"
+      },
+      {
+        "ms": 188.285,
+        "fact": "deliveries"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-product",
+    "period": "1y",
+    "file": "by-dimension-product-1y.txt",
+    "ms": 4709,
+    "statements": 11,
+    "sqlMs": 9778,
+    "slowest": [
+      {
+        "ms": 4645.311,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 2523.621,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 2361.86,
+        "fact": "saleLineRounding"
+      },
+      {
+        "ms": 172.075,
+        "fact": "deliveries"
+      }
+    ]
+  },
+  {
+    "name": "by-dimension-client",
+    "period": "1y",
+    "file": "by-dimension-client-1y.txt",
+    "ms": 4964,
+    "statements": 16,
+    "sqlMs": 10668,
+    "slowest": [
+      {
+        "ms": 2928.21,
+        "fact": "planned"
+      },
+      {
+        "ms": 2675.857,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1803.541,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1445.943,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "timeline-caTtc",
+    "period": "1y",
+    "file": "timeline-caTtc-1y.txt",
+    "ms": 430,
+    "statements": 5,
+    "sqlMs": 454,
+    "slowest": [
+      {
+        "ms": 404.91,
+        "fact": "sales"
+      }
+    ]
+  },
+  {
+    "name": "timeline-weightT",
+    "period": "1y",
+    "file": "timeline-weightT-1y.txt",
+    "ms": 1750,
+    "statements": 5,
+    "sqlMs": 1751,
+    "slowest": [
+      {
+        "ms": 1719.994,
+        "fact": "saleLines"
+      }
+    ]
+  },
+  {
+    "name": "timeline-visitRate",
+    "period": "1y",
+    "file": "timeline-visitRate-1y.txt",
+    "ms": 2160,
+    "statements": 4,
+    "sqlMs": 2128,
+    "slowest": [
+      {
+        "ms": 2128.036,
+        "fact": "planned"
+      }
+    ]
+  },
+  {
+    "name": "timeline-caTtc-by-vehicle",
+    "period": "1y",
+    "file": "timeline-caTtc-by-vehicle-1y.txt",
+    "ms": 698,
+    "statements": 6,
+    "sqlMs": 668,
+    "slowest": [
+      {
+        "ms": 600.167,
+        "fact": "sales"
+      }
+    ]
+  },
+  {
+    "name": "timeline-caTtc-compare-previous",
+    "period": "1y",
+    "file": "timeline-caTtc-compare-previous-1y.txt",
+    "ms": 450,
+    "statements": 7,
+    "sqlMs": 475,
+    "slowest": [
+      {
+        "ms": 425.051,
+        "fact": "sales"
+      }
+    ]
+  },
+  {
+    "name": "visits",
+    "period": "1y",
+    "file": "visits-1y.txt",
+    "ms": 2431,
+    "statements": 13,
+    "sqlMs": 4369,
+    "slowest": [
+      {
+        "ms": 2376.615,
+        "fact": "planned"
+      },
+      {
+        "ms": 1160.235,
+        "fact": "visits"
+      },
+      {
+        "ms": 454.008,
+        "fact": "noSale"
+      },
+      {
+        "ms": 378.218,
+        "fact": "noSale"
+      }
+    ]
+  },
+  {
+    "name": "dispersion",
+    "period": "1y",
+    "file": "dispersion-1y.txt",
+    "ms": 730,
+    "statements": 8,
+    "sqlMs": 681,
+    "slowest": [
+      {
+        "ms": 609.506,
+        "fact": "sales"
+      }
+    ]
+  },
+  {
+    "name": "lost-clients",
+    "period": "1y",
+    "file": "lost-clients-1y.txt",
+    "ms": 304,
+    "statements": 7,
+    "sqlMs": 314,
+    "slowest": [
+      {
+        "ms": 250.619,
+        "fact": "sales"
+      }
+    ]
+  },
+  {
+    "name": "export-overview",
+    "period": "1y",
+    "file": "export-overview-1y.txt",
+    "ms": 3069,
+    "statements": 15,
+    "sqlMs": 7293,
+    "slowest": [
+      {
+        "ms": 2985.883,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 2322.044,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1152.804,
+        "fact": "sales"
+      },
+      {
+        "ms": 335.475,
+        "fact": "deliveries"
+      }
+    ]
+  },
+  {
+    "name": "export-by-vehicle",
+    "period": "1y",
+    "file": "export-by-vehicle-1y.txt",
+    "ms": 4319,
+    "statements": 23,
+    "sqlMs": 9683,
+    "slowest": [
+      {
+        "ms": 2457.398,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 2434.878,
+        "fact": "planned"
+      },
+      {
+        "ms": 1776.82,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1166.644,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "export-by-dimension-product",
+    "period": "1y",
+    "file": "export-by-dimension-product-1y.txt",
+    "ms": 4742,
+    "statements": 10,
+    "sqlMs": 9949,
+    "slowest": [
+      {
+        "ms": 4679.069,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 2613.786,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 2386.506,
+        "fact": "saleLineRounding"
+      },
+      {
+        "ms": 190.289,
+        "fact": "deliveries"
+      }
+    ]
+  },
+  {
+    "name": "export-by-dimension-client",
+    "period": "1y",
+    "file": "export-by-dimension-client-1y.txt",
+    "ms": 4809,
+    "statements": 16,
+    "sqlMs": 10131,
+    "slowest": [
+      {
+        "ms": 2735.643,
+        "fact": "planned"
+      },
+      {
+        "ms": 2525.991,
+        "fact": "saleDuplicateLines"
+      },
+      {
+        "ms": 1829.686,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1281.234,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "export-timeline",
+    "period": "1y",
+    "file": "export-timeline-1y.txt",
+    "ms": 433,
+    "statements": 5,
+    "sqlMs": 455,
+    "slowest": [
+      {
+        "ms": 400.206,
+        "fact": "sales"
+      }
+    ]
+  },
+  {
+    "name": "export-visits",
+    "period": "1y",
+    "file": "export-visits-1y.txt",
+    "ms": 2475,
+    "statements": 11,
+    "sqlMs": 4323,
+    "slowest": [
+      {
+        "ms": 2379.495,
+        "fact": "planned"
+      },
+      {
+        "ms": 1126.174,
+        "fact": "visits"
+      },
+      {
+        "ms": 419.146,
+        "fact": "noSale"
+      },
+      {
+        "ms": 397.553,
+        "fact": "noSale"
+      }
+    ]
+  },
+  {
+    "name": "export-dispersion",
+    "period": "1y",
+    "file": "export-dispersion-1y.txt",
+    "ms": 844,
+    "statements": 8,
+    "sqlMs": 739,
+    "slowest": [
+      {
+        "ms": 654.071,
+        "fact": "sales"
+      }
+    ]
+  },
+  {
+    "name": "vehicle-months",
+    "period": "fixed",
+    "file": "vehicle-months-fixed.txt",
+    "ms": 107,
+    "statements": 13,
+    "sqlMs": 150,
+    "slowest": []
+  },
+  {
+    "name": "kpi-caTtc",
+    "period": "fixed",
+    "file": "kpi-caTtc-fixed.txt",
+    "ms": 1938,
+    "statements": 94,
+    "sqlMs": 10612,
+    "slowest": [
+      {
+        "ms": 1195.74,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1164.584,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1037.061,
+        "fact": "workActivity"
+      },
+      {
+        "ms": 618.282,
+        "fact": "saleLineRounding"
+      }
+    ]
+  },
+  {
+    "name": "kpi-caisses",
+    "period": "fixed",
+    "file": "kpi-caisses-fixed.txt",
+    "ms": 2075,
+    "statements": 96,
+    "sqlMs": 12858,
+    "slowest": [
+      {
+        "ms": 1298.178,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1211.962,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1104.813,
+        "fact": "saleLineRounding"
+      },
+      {
+        "ms": 1002.018,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "kpi-nbBl",
+    "period": "fixed",
+    "file": "kpi-nbBl-fixed.txt",
+    "ms": 1905,
+    "statements": 93,
+    "sqlMs": 10415,
+    "slowest": [
+      {
+        "ms": 1234.319,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 953.861,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 943.944,
+        "fact": "saleLineRounding"
+      },
+      {
+        "ms": 885.829,
+        "fact": "saleLines"
+      }
+    ]
+  },
+  {
+    "name": "kpi-visitsDone",
+    "period": "fixed",
+    "file": "kpi-visitsDone-fixed.txt",
+    "ms": 1737,
+    "statements": 86,
+    "sqlMs": 9796,
+    "slowest": [
+      {
+        "ms": 1012.698,
+        "fact": "workActivity"
+      },
+      {
+        "ms": 981.549,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 928.271,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 858.494,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "kpi-activeClients",
+    "period": "fixed",
+    "file": "kpi-activeClients-fixed.txt",
+    "ms": 1997,
+    "statements": 94,
+    "sqlMs": 11857,
+    "slowest": [
+      {
+        "ms": 1185.024,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1108.726,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 997.724,
+        "fact": "sales"
+      },
+      {
+        "ms": 997.043,
+        "fact": "saleLines"
+      }
+    ]
+  },
+  {
+    "name": "objectives-company",
+    "period": "fixed",
+    "file": "objectives-company-fixed.txt",
+    "ms": 3965,
+    "statements": 92,
+    "sqlMs": 14848,
+    "slowest": [
+      {
+        "ms": 1745.224,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1228.009,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1223.185,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1185.338,
+        "fact": "saleLines"
+      }
+    ]
+  },
+  {
+    "name": "objectives-company-by-person",
+    "period": "fixed",
+    "file": "objectives-company-by-person-fixed.txt",
+    "ms": 3556,
+    "statements": 73,
+    "sqlMs": 12283,
+    "slowest": [
+      {
+        "ms": 1733.558,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1405.587,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 1057.084,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 942.966,
+        "fact": "saleLineRounding"
+      }
+    ]
+  },
+  {
+    "name": "objectives-team",
+    "period": "fixed",
+    "file": "objectives-team-fixed.txt",
+    "ms": 1324,
+    "statements": 99,
+    "sqlMs": 5620,
+    "slowest": [
+      {
+        "ms": 455.073,
+        "fact": "saleLines"
+      },
+      {
+        "ms": 357.816,
+        "fact": "saleLineRounding"
+      },
+      {
+        "ms": 349.002,
+        "fact": "saleLineRounding"
+      },
+      {
+        "ms": 335.924,
+        "fact": "saleLines"
+      }
+    ]
+  },
+  {
+    "name": "member",
+    "period": "fixed",
+    "file": "member-fixed.txt",
+    "ms": 593,
+    "statements": 72,
+    "sqlMs": 2865,
+    "slowest": [
+      {
+        "ms": 441.614,
+        "fact": "saleLineRounding"
+      },
+      {
+        "ms": 423.733,
+        "fact": "saleLineRounding"
+      },
+      {
+        "ms": 421.187,
+        "fact": "visits"
+      },
+      {
+        "ms": 322.581,
+        "fact": "visits"
+      }
+    ]
+  },
+  {
+    "name": "home-supervisor",
+    "period": "fixed",
+    "file": "home-supervisor-fixed.txt",
+    "ms": 748,
+    "statements": 85,
+    "sqlMs": 2841,
+    "slowest": [
+      {
+        "ms": 344.49,
+        "fact": "visits"
+      },
+      {
+        "ms": 290.066,
+        "fact": "visits"
+      },
+      {
+        "ms": 245.353,
+        "fact": "planned"
+      },
+      {
+        "ms": 219.858,
+        "fact": "saleLines"
+      }
+    ]
+  },
+  {
+    "name": "home-area-manager",
+    "period": "fixed",
+    "file": "home-area-manager-fixed.txt",
+    "ms": 1048,
+    "statements": 85,
+    "sqlMs": 4379,
+    "slowest": [
+      {
+        "ms": 529.327,
+        "fact": "visits"
+      },
+      {
+        "ms": 441.98,
+        "fact": "workActivity"
+      },
+      {
+        "ms": 394.953,
+        "fact": "planned"
+      },
+      {
+        "ms": 352.123,
+        "fact": "saleLines"
+      }
+    ]
+  }
+]
