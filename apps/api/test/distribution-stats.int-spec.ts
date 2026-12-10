@@ -1354,7 +1354,7 @@ describe('statistiques distribution (phase 37)', () => {
             SELECT s.id FROM sales s
             LEFT JOIN warehouses w ON w.id = s."warehouseId"
             WHERE s."tenantId" = ${d.tenantId}::uuid AND s.status = 'VALIDATED'
-              AND (s."validatedAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Africa/Algiers')::date
+              AND (s."validatedAt" AT TIME ZONE 'Africa/Algiers')::date
                 = ${today}::date
               AND NOT EXISTS (SELECT 1 FROM sales g
                 WHERE g."tenantId" = s."tenantId" AND g."invoiceId" = s.id)
