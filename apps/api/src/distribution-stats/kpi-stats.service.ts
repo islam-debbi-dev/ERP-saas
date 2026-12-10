@@ -69,7 +69,14 @@ import {
   ObjectivesStatsService,
 } from './objectives-stats.service';
 import { type EngineDimension } from './registry';
-import { dimensionLink, kpiLink, measureLink, memberLink, salesLink } from './stats-links';
+import {
+  dimensionLink,
+  kpiLink,
+  measureLink,
+  memberLink,
+  salesLink,
+  sameFigures,
+} from './stats-links';
 import { statLabels } from './stats-labels';
 import { activeFilters, StatsQueryService, type StatsRow } from './stats-query.service';
 
@@ -366,9 +373,7 @@ export class KpiStatsService {
         });
     const ofMember = new Map(listed?.sets[1]!.map((r) => [r.keys[0] ?? null, r.cells]) ?? []);
     const same = (a: readonly StatCell[], b: readonly StatCell[] | undefined) =>
-      everything ||
-      (b !== undefined &&
-        (['caTtc', 'nbBl'] as const).every((m) => money(val(a, m)).eq(money(val(b, m)))));
+      everything || sameFigures(a, b);
     return {
       scope: (measure: KpiMeasure, cells: readonly StatCell[]): string | null => {
         // No list of the visits of one team or member yet.

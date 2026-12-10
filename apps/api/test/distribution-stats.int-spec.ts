@@ -1325,6 +1325,163 @@ describe('statistiques distribution (phase 37)', () => {
       expect(plain.summary).toBeUndefined();
     });
 
+    /**
+     * 37-M1: a restricted caller gets a link only when `/sales` shows the documents of the
+     * figure. Every link that is there is followed, and its documents are compared with the
+     * sales counted, read straight from the database.
+     */
+    describe('for each caller', () => {
+      let batnaManager: Member;
+
+      beforeAll(async () => {
+        batnaManager = await member(d, 'MANAGER', { depots: false });
+        await grant(batnaManager, [batna.id]);
+      });
+
+      const grant = (who: Member, operate: string[]) =>
+        as(d)
+          .put(`/users/${who.id}/access`, {
+            access: operate.map((warehouseId) => ({ warehouseId, level: 'OPERATE' })),
+          })
+          .expect(200);
+
+      /** Today's counted sales of a truck or of dépôts (a BL without a dépôt: the principal). */
+      const counted = (on: { truck?: string; depots?: string[] | null }) =>
+        asTenant(d.tenantId, async () => {
+          const rows = await t.prisma.db.$queryRaw<{ id: string }[]>`
+            SELECT s.id FROM sales s
+            LEFT JOIN warehouses w ON w.id = s."warehouseId"
+            WHERE s."tenantId" = ${d.tenantId}::uuid AND s.status = 'VALIDATED'
+              AND (s."validatedAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Africa/Algiers')::date
+                = ${today}::date
+              AND NOT EXISTS (SELECT 1 FROM sales g
+                WHERE g."tenantId" = s."tenantId" AND g."invoiceId" = s.id)
+              AND (${on.truck ?? null}::uuid IS NULL OR s."warehouseId" = ${on.truck ?? null}::uuid)
+              AND (${on.depots ?? null}::uuid[] IS NULL
+                OR COALESCE(w."parentWarehouseId", w.id, ${main.id}::uuid)
+                  = ANY(${on.depots ?? null}::uuid[]))`;
+          return rows.map((r) => r.id).sort();
+        });
+
+      const follow = async (
+        who: Who,
+        link: string,
+        figure: StatCell[],
+        on: { truck?: string; depots?: string[] | null },
+      ) => {
+        expect(link.startsWith('/ventes?')).toBe(true);
+        const page = (
+          await as(who)
+            .get(`${link.replace('/ventes', '/sales')}&summary=true&limit=100`)
+            .expect(200)
+        ).body as SalePage;
+        expect(String(page.summary!.count)).toBe(value(figure, 'nbBl'));
+        expect(page.summary!.netTtc).toBe(value(figure, 'caTtc'));
+        expect(page.items.map((s) => s.id).sort()).toEqual(await counted(on));
+      };
+
+      /**
+       * Every link of the three views, followed. Returns what has one: `overview`, the
+       * trucks and the dépôts. `depots`: the dépôts whose figures the caller sees.
+       */
+      const linked = async (who: Who, depots: string[] | null) => {
+        const overview = await stats<StatsOverviewDto>(who, 'overview');
+        const sales = overview.tiles.filter((tile) => tile.link?.startsWith('/ventes'));
+        for (const tile of sales) await follow(who, tile.link!, overview.tiles, { depots });
+        const byVehicle = await stats<StatsByVehicleDto>(who, 'by-vehicle');
+        const trucks: string[] = [];
+        for (const row of byVehicle.rows) {
+          if (!row.link) continue;
+          await follow(who, row.link, row.cells, { truck: row.vehicle!.id });
+          trucks.push(row.vehicle!.id);
+        }
+        const byDepot = await stats<StatsByDimensionDto>(
+          who,
+          'by-dimension',
+          `${range}&dimension=depot`,
+        );
+        const dep: string[] = [];
+        for (const row of byDepot.rows) {
+          if (!row.link) continue;
+          await follow(who, row.link, row.cells, { depots: [row.key!] });
+          dep.push(row.key!);
+        }
+        const members = await stats<StatsByDimensionDto>(
+          who,
+          'by-dimension',
+          `${range}&dimension=member`,
+        );
+        expect(members.rows.length).toBeGreaterThan(0);
+        expect(members.rows.every((r) => r.link === null)).toBe(true);
+        return {
+          overview: sales.length,
+          otherTiles: overview.tiles.filter((x) => x.link && !x.link.startsWith('/ventes')).length,
+          trucks: trucks.sort(),
+          depots: dep.sort(),
+          rows: byVehicle.rows,
+        };
+      };
+
+      it('keeps every link of the owner, and each one is exact', async () => {
+        const got = await linked(d, null);
+        expect(got.overview).toBeGreaterThan(0);
+        expect(got.otherTiles).toBeGreaterThan(0);
+        expect(got.trucks).toEqual(
+          got.rows.flatMap((r) => (r.vehicle ? [r.vehicle.id] : [])).sort(),
+        );
+        expect(got.trucks).toEqual(expect.arrayContaining([v1.id, v2.id, v4.id]));
+        expect(got.depots).toEqual([main.id, batna.id, msila.id].sort());
+      });
+
+      it('keeps the links of a manager who works in the dépôt', async () => {
+        const got = await linked(batnaManager, [batna.id]);
+        expect(got.overview).toBeGreaterThan(0);
+        // Versements and orders: their lists have their own scope.
+        expect(got.otherTiles).toBe(0);
+        expect(got.trucks).toEqual([v3.id, v4.id].sort());
+        expect(got.depots).toEqual([batna.id]);
+        // A client filter the row link does not carry: a narrower figure has no link.
+        const filtered = await stats<StatsByVehicleDto>(
+          batnaManager,
+          'by-vehicle',
+          `${range}&clientIds=${c1.id}`,
+        );
+        expect(filtered.rows.every((r) => value(r.cells, 'nbBl') === '0')).toBe(true);
+        const none = await stats<StatsByVehicleDto>(
+          batnaManager,
+          'by-vehicle',
+          `${range}&clientIds=${c2.id}&brandIds=${brand2.id}`,
+        );
+        expect(none.rows.find((r) => r.vehicle?.id === v4.id)?.link ?? null).toBeNull();
+      });
+
+      it('gives a dépôt viewer no link where the list would show less', async () => {
+        const got = await linked(batnaViewer, [batna.id]);
+        expect(got.overview).toBe(0);
+        expect(got.otherTiles).toBe(0);
+        // V3 sold nothing: its empty list is the figure. V4 sold, and he cannot list it.
+        expect(got.trucks).toEqual([v3.id]);
+        expect(got.depots).toEqual([]);
+      });
+
+      it('gives a supervisor no link where the list would show less', async () => {
+        const got = await linked(supervisor, []);
+        expect(got).toMatchObject({ overview: 0, otherTiles: 0, trucks: [], depots: [] });
+        expect(value(got.rows.find((r) => r.vehicle?.id === v1.id)!.cells, 'nbBl')).toBe('2');
+      });
+
+      it("keeps a supervisor's link on the truck whose sales are all his team's", async () => {
+        await grant(supervisor, [msila.id]);
+        try {
+          const got = await linked(supervisor, [msila.id]);
+          // V2's sales are not his team's, so neither is the dépôt's list.
+          expect(got).toMatchObject({ overview: 0, trucks: [v1.id], depots: [] });
+        } finally {
+          await grant(supervisor, []);
+        }
+      });
+    });
+
     it('lists the versements of a truck as the statistics count them', async () => {
       const list = (
         await as(d)
