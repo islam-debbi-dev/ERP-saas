@@ -5,6 +5,8 @@
 
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+// Strict on purpose. The request schemas (`isoDay` in `schemas/common.ts`) guarantee a real
+// day before any helper runs, so this error is a programming mistake, not bad input.
 function parse(day: string): Date {
   const m = ISO_DAY.exec(day);
   if (!m) throw new Error(`invalid day ${day}`);

@@ -30,7 +30,9 @@ import {
   putVehicleTargetsSchema,
   statsExportQuerySchema,
   statsTimelineQuerySchema,
+  statsVehicleDayQuerySchema,
 } from './schemas/distribution-stats';
+import { reportQuerySchema } from './schemas/reports';
 
 describe('measure registry', () => {
   it('derives every ratio from two sum or distinct measures that exist', () => {
@@ -322,6 +324,42 @@ describe('query schemas', () => {
     expect(bad({ period: '2026-11-01', targets: [row, row] })).toBe(false);
     expect(bad({ period: '2026-11-01', targets: [{ ...row, targetValue: '0' }] })).toBe(false);
     expect(bad({ period: '2026-11-01', targets: [{ ...row, targetValue: null }] })).toBe(true);
+  });
+});
+
+describe('calendar days in query schemas (REPORT-37, H1)', () => {
+  const vehicleId = '11111111-1111-4111-8111-111111111111';
+  const schemas = {
+    stats: (day: string) => distributionStatsQuerySchema.safeParse({ from: day, to: day }),
+    vehicleDay: (day: string) => statsVehicleDayQuerySchema.safeParse({ vehicleId, date: day }),
+    reports: (day: string) => reportQuerySchema.safeParse({ from: day, to: day }),
+    export: (day: string) =>
+      statsExportQuerySchema.safeParse({ view: 'overview', from: day, to: day }),
+  };
+
+  it.each([
+    '',
+    '-2026-01-01',
+    '99999-01-01',
+    '0000-01-01',
+    '2026-13-01',
+    '2026-11-00',
+    '2026-04-31',
+    '2026-02-31',
+    '2026-02-29',
+    '2026-11-01T00:00:00Z',
+    'yesterday',
+    '2026-1-01',
+  ])('refuses %j without throwing', (day) => {
+    for (const [name, parse] of Object.entries(schemas)) {
+      expect(parse(day).success, name).toBe(false);
+    }
+  });
+
+  it.each(['2024-02-29', '2026-04-30', '2026-12-31'])('accepts %s', (day) => {
+    for (const [name, parse] of Object.entries(schemas)) {
+      expect(parse(day).success, name).toBe(true);
+    }
   });
 });
 

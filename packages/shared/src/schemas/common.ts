@@ -29,6 +29,21 @@ export const decimalQuery = z
   .regex(/^-?(?:\d{1,20}(?:\.\d{0,20})?|\.\d{1,20})(?:[eE][-+]?\d{1,3})?$/, 'invalid_number')
   .transform(Number);
 
+/**
+ * A real calendar day, `YYYY-MM-DD`, from 2000 to 2099. A looser check lets `2026-13-01` or
+ * year 0 reach `periods.ts` and Postgres, which both throw: a 500 (REPORT-37, H1).
+ */
+export const isoDay = z.iso
+  .date({ error: 'invalid_date' })
+  .refine((v) => v >= '2000-01-01' && v <= '2099-12-31', 'invalid_date');
+
+/**
+ * Both ends of a range are days. Zod still runs a refinement after a field failed, so every
+ * refinement on a range asks this first: it must never throw.
+ */
+export const areDays = (from: unknown, to: unknown): boolean =>
+  isoDay.safeParse(from).success && isoDay.safeParse(to).success;
+
 /** A currency code of `CURRENCIES` (phase 22). */
 export const currencyCode = z.enum(CURRENCIES);
 
