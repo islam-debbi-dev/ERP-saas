@@ -74,6 +74,15 @@ export class WorkCalendarService {
     };
   }
 
+  /**
+   * `rules()` read once per request: for the read-only pages that need the calendar several
+   * times (the statistics ask for it in each run that counts work days). Not for a request that
+   * changes the calendar.
+   */
+  rulesOnce(): Promise<CompanyCalendar> {
+    return tenantContext.once('work-calendar-rules', () => this.rules());
+  }
+
   private today(): string {
     return algiersDay(this.clock.now());
   }

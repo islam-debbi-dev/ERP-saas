@@ -407,7 +407,7 @@ export class StatsQueryService {
 
   /** The days of the range the company works: its weekly off days and holidays excluded. */
   private async workDays(range: DayRange): Promise<string[]> {
-    const rules = await this.calendar.rules();
+    const rules = await this.calendar.rulesOnce();
     const days: string[] = [];
     for (let day = range.from; day <= range.to; day = addDays(day, 1)) {
       if (isCompanyWorkingDay(day, rules)) days.push(day);

@@ -535,6 +535,16 @@ export class ScopeService {
   /** The user and everyone under him, any depth (live or not: history stays visible). */
   async teamIds(userId: string, db: Db = this.prisma.db): Promise<string[]> {
     const tenantId = tenantContext.requireTenantId();
+    // Read once per request and user on the shared client (a page asks for the same team in the
+    // scope, the lists and the homes); a read inside a caller's transaction is never kept.
+    if (db !== this.prisma.db) return this.readTeam(db, tenantId, userId);
+    const team = await tenantContext.once(`team:${userId}`, () =>
+      this.readTeam(db, tenantId, userId),
+    );
+    return [...team];
+  }
+
+  private async readTeam(db: Db, tenantId: string, userId: string): Promise<string[]> {
     const rows = await db.$queryRaw<{ id: string }[]>`
       WITH RECURSIVE team AS (
         SELECT id FROM users WHERE id = ${userId}::uuid AND "tenantId" = ${tenantId}::uuid
