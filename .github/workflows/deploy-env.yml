@@ -10,10 +10,18 @@ on:
         description: Repository variable holding the public host name of this environment.
         required: true
         type: string
+      sha:
+        description: The commit to deploy. Its images (tagged with it) must already be in GHCR.
+        required: true
+        type: string
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # One deploy at a time on the server: staging and production share /srv/erp/deploy.
+    concurrency:
+      group: deploy-server
+      cancel-in-progress: false
     environment:
       name: ${{ inputs.environment }}
       url: https://${{ vars[inputs.host_var] }}
@@ -23,8 +31,13 @@ jobs:
     env:
       HOST: ${{ vars[inputs.host_var] }}
       SSH_HOST: ${{ vars.DEPLOY_SSH_HOST }}
+      SHA: ${{ inputs.sha }}
     steps:
+      # The deploy files (compose.yml, scripts) of the commit being deployed, not of the
+      # branch the run started from.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
       - name: SSH key
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -67,18 +80,18 @@ jobs:
         run: |
           printf '%s\n' "$GHCR_TOKEN" | ssh "deploy@$SSH_HOST" \
             "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
-          ssh "deploy@$SSH_HOST" "/srv/erp/deploy/scripts/deploy.sh '$ENV_NAME' '$GITHUB_SHA'"
+          ssh "deploy@$SSH_HOST" "/srv/erp/deploy/scripts/deploy.sh '$ENV_NAME' '$SHA'"
       - name: Smoke test
         run: |
           for i in $(seq 1 30); do
             body=$(curl -fsS "https://$HOST/api/health" || true)
             echo "$body"
-            if echo "$body" | jq -e --arg v "$GITHUB_SHA" '.status == "ok" and .db == "up" and .version == $v' >/dev/null; then
+            if echo "$body" | jq -e --arg v "$SHA" '.status == "ok" and .db == "up" and .version == $v' >/dev/null; then
               exit 0
             fi
             sleep 5
           done
-          echo "::error::https://$HOST/api/health is not serving $GITHUB_SHA"
+          echo "::error::https://$HOST/api/health is not serving $SHA"
           exit 1
       - name: Web answers
         run: curl -fsS -o /dev/null -w '%{http_code}\n' "https://$HOST/login"
