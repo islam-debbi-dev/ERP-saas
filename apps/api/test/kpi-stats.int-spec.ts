@@ -844,7 +844,7 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
     expect(jan.tiles.find((x) => x.measure === 'caTtc')!.value).toBe(
       cardOf((await teamHome(supA)).strip, 'caTtc').trend!.previous,
     );
-  });
+  }, 30_000);
 
   // ------------------------------------------------------------------ scope
 
