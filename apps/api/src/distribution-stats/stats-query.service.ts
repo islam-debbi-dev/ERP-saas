@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   addDays,
   algiersDay,
   type DayRange,
   isCompanyWorkingDay,
   deriveRatio,
+  ErrorCode,
   kgToTonnes,
   money,
   STAT_FILTER_KEYS,
@@ -18,7 +19,9 @@ import {
   StatUnit,
   toMoneyString,
 } from '@erp/shared';
+import { AppException } from '../common/app-exception';
 import { algiersRange } from '../common/algiers';
+import { APP_CONFIG, type AppConfig } from '../config/app-config';
 import { businessUnit } from '../common/business-unit-sql';
 import { tenantContext } from '../common/tenant-context';
 import { WorkCalendarService } from '../tenants/work-calendar.service';
@@ -204,6 +207,25 @@ export function pickSource(
   );
 }
 
+/**
+ * Whether Postgres cancelled the statement on `statement_timeout` (SQLSTATE 57014). Prisma
+ * wraps the driver error, so the code is looked for in the message, `cause` and `meta`.
+ */
+export function isStatementTimeout(err: unknown, depth = 0): boolean {
+  if (typeof err !== 'object' || err === null || depth > 5) return false;
+  const e = err as {
+    code?: unknown;
+    originalCode?: unknown;
+    message?: unknown;
+    meta?: unknown;
+    cause?: unknown;
+  };
+  if (e.code === '57014' || e.originalCode === '57014') return true;
+  // Prisma 7 raw queries: P2010 with an empty meta, the SQLSTATE only in the message.
+  if (typeof e.message === 'string' && e.message.includes('Code: `57014`')) return true;
+  return isStatementTimeout(e.meta, depth + 1) || isStatementTimeout(e.cause, depth + 1);
+}
+
 /** Prints an aggregate in the measure's unit. */
 function format(measure: StatMeasure, raw: string): string {
   switch (STAT_MEASURES[measure].unit) {
@@ -234,7 +256,40 @@ export class StatsQueryService {
     private readonly vehicles: VehiclesService,
     private readonly clock: ClockService,
     private readonly calendar: WorkCalendarService,
-  ) {}
+    @Inject(APP_CONFIG) config: Pick<AppConfig, 'STATS_STATEMENT_TIMEOUT_MS'>,
+  ) {
+    this.statementTimeoutMs = config.STATS_STATEMENT_TIMEOUT_MS;
+  }
+
+  private readonly logger = new Logger(StatsQueryService.name);
+  /** Public so a test can lower it; read at every statement. */
+  statementTimeoutMs: number;
+
+  /**
+   * One fact statement under `statement_timeout`. `set_config(..., true)` is SET LOCAL: it
+   * lives in this short transaction only, so the pooled connection goes back to the next
+   * request (a sale) with the default. A cancelled statement (SQLSTATE 57014) answers 503
+   * STATS_BUSY, never 500.
+   */
+  private async timed(sql: Prisma.Sql): Promise<RawRow[]> {
+    try {
+      // Interactive form: the batch form has Prisma's own 5 s transaction timeout, which
+      // would turn a legitimate 5 to 15 s statement into a 500. Ours is the Postgres one.
+      return await this.prisma.db.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT set_config('statement_timeout', ${String(this.statementTimeoutMs)}, true)`;
+          return tx.$queryRaw<RawRow[]>(sql);
+        },
+        { timeout: this.statementTimeoutMs + 10_000, maxWait: 30_000 },
+      );
+    } catch (err) {
+      if (isStatementTimeout(err)) {
+        this.logger.warn(`statistics statement timed out after ${this.statementTimeoutMs} ms`);
+        throw new AppException(ErrorCode.STATS_BUSY, 'Statistics are busy, retry in a few seconds');
+      }
+      throw err;
+    }
+  }
 
   /**
    * Whether the measure can follow these dimensions and filters at all. Used by the
@@ -411,7 +466,7 @@ export class StatsQueryService {
     const rows: RawRow[] = [];
     const worker = async (): Promise<void> => {
       for (let sql = pending.shift(); sql; sql = pending.shift()) {
-        rows.push(...(await this.prisma.db.$queryRaw<RawRow[]>(sql)));
+        rows.push(...(await this.timed(sql)));
       }
     };
     await Promise.all(Array.from({ length: FACTS_AT_ONCE }, worker));

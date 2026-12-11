@@ -884,9 +884,11 @@ Large statistics queries use parallel hash joins, which take shared memory from 
 | `max_parallel_workers` | `PG_MAX_PARALLEL_WORKERS` | 4 | 2 |
 | Heavy statistics requests at once, per API process | `STATS_MAX_CONCURRENT` | 2 | 2 |
 | Longest wait in that queue, ms | `STATS_QUEUE_TIMEOUT_MS` | 20000 | 20000 |
+| Longest one statistics statement in Postgres, ms | `STATS_STATEMENT_TIMEOUT_MS` | 15000 | 15000 |
 
 - `/dev/shm` takes RAM only while it is used, and only up to `shm_size`.
 - A request that waits longer than the timeout answers 503 `STATS_BUSY` with `Retry-After: 5`; the web retries it twice. The API logs `statistics request queued` (with `waitMs`) when a wait passes 2 s, and `STATS_BUSY` as a warning when it gives up.
+- A statistics fact statement that runs longer than `STATS_STATEMENT_TIMEOUT_MS` is cancelled by Postgres (`SET LOCAL statement_timeout`, per statement, gone at commit) and answers 503 `STATS_BUSY` like a full queue; the API logs `statistics statement timed out`. The setting never reaches sales.
 - The queue covers the heavy statistics routes only. `my-vehicle`, `vehicle-day`, truck targets and client segments never wait.
 - Changing `shm_size` or a `PG_*` value recreates the db container on the next deploy (a few seconds of downtime). The first deploy of these settings does that: run the production deploy at a quiet hour.
 - Check after a deploy: `dc exec db df -h /dev/shm` and `dc exec db psql -U erp -d erp -c 'SHOW max_parallel_workers_per_gather'`.

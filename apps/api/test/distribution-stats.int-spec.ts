@@ -41,6 +41,7 @@ import {
 } from '@erp/shared';
 import { dairaByKey, findCommune } from '@erp/shared/communes';
 import ExcelJS from 'exceljs';
+import { Prisma } from '../src/generated/prisma/client';
 import { DistributionStatsService } from '../src/distribution-stats/distribution-stats.service';
 import {
   DIMENSIONS,
@@ -1950,6 +1951,22 @@ describe('statistiques distribution (phase 37)', () => {
       expect(limiter.waiting).toBe(0);
     });
 
+    it('keeps POST /sales and validate under 500 ms (p95) during the burst (37-H4)', async () => {
+      const times: number[] = [];
+      const timedSale = async () => {
+        for (let i = 0; i < 10; i++) {
+          const t0 = performance.now();
+          await sale();
+          times.push(performance.now() - t0);
+        }
+      };
+      const [responses] = await Promise.all([Promise.all(burst()), timedSale()]);
+      expect(responses.map((r) => r.status)).toEqual(Array<number>(8).fill(200));
+      times.sort((a, b) => a - b);
+      // A sale here is a draft plus its validation: two requests under the 500 ms target.
+      expect(times[Math.ceil(times.length * 0.95) - 1]!).toBeLessThan(500);
+    });
+
     it('answers 503 STATS_BUSY with Retry-After to a request that waits too long', async () => {
       limiter.queueTimeoutMs = 10;
       const responses = await Promise.all(burst());
@@ -1965,6 +1982,72 @@ describe('statistiques distribution (phase 37)', () => {
       limiter.queueTimeoutMs = configured.timeoutMs;
       await as(d).get(`/stats/distribution/overview?${range}`).expect(200);
       expect(limiter.waiting).toBe(0);
+    });
+  });
+
+  // 37-H4: a runaway stats statement is cancelled by Postgres, answers 503, and leaks nothing.
+  describe('statement timeout', () => {
+    const service = () => t.app.get(StatsQueryService);
+    const showTimeout = async () =>
+      (
+        await tenantContext.run(
+          { tenantId: d.tenantId },
+          () => t.prisma.db.$queryRaw<{ statement_timeout: string }[]>`SHOW statement_timeout`,
+        )
+      )[0]!.statement_timeout;
+
+    it('answers 503 STATS_BUSY when a fact statement exceeds the timeout, and leaks nothing', async () => {
+      const normal = await showTimeout();
+      const q = service();
+      const before = q.statementTimeoutMs;
+      q.statementTimeoutMs = 50;
+      const spy = jest
+        .spyOn(q, 'statements')
+        .mockReturnValue([Prisma.sql`SELECT pg_sleep(2)::text AS slow`]);
+      try {
+        const res = await as(d).get(`/stats/distribution/overview?${range}`);
+        expect(res.status).toBe(503);
+        expect(errorOf(res).code).toBe(ErrorCode.STATS_BUSY);
+        expect(res.headers['retry-after']).toBe('5');
+      } finally {
+        spy.mockRestore();
+        q.statementTimeoutMs = before;
+      }
+      // Every pooled connection is back on the default, a sale and a stats call work.
+      const shown = await Promise.all(Array.from({ length: 12 }, showTimeout));
+      expect(new Set(shown)).toEqual(new Set([normal]));
+      await as(d).get(`/stats/distribution/overview?${range}`).expect(200);
+    });
+
+    it('lets a fact statement run past 5 s (Prisma own transaction timeout) when the timeout allows', async () => {
+      const rows = await tenantContext.run({ tenantId: d.tenantId }, () =>
+        service()['timed'](Prisma.sql`SELECT pg_sleep(5.3)::text AS slept`),
+      );
+      expect(rows).toHaveLength(1);
+    }, 20_000);
+
+    it('still applies the tenant (RLS) inside the per-statement transaction', async () => {
+      const rows = await tenantContext.run({ tenantId: d.tenantId }, () =>
+        service()['timed'](
+          Prisma.sql`SELECT current_setting('app.tenant_id') AS tenant,
+                            current_setting('statement_timeout') AS timeout,
+                            count(*)::text AS n,
+                            count(*) FILTER (WHERE "tenantId"::text <> current_setting('app.tenant_id'))::text AS foreign
+                     FROM sales`,
+        ),
+      );
+      const row = rows[0] as unknown as Record<string, string>;
+      expect(row.tenant).toBe(d.tenantId);
+      expect(row.timeout).toBe(`${service().statementTimeoutMs / 1000}s`);
+      expect(Number(row.n)).toBeGreaterThan(0);
+      expect(row.foreign).toBe('0');
+      // Another tenant sees none of d's rows through the same path.
+      const others = await tenantContext.run({ tenantId: other.tenantId }, () =>
+        service()['timed'](
+          Prisma.sql`SELECT count(*) FILTER (WHERE "tenantId"::text = ${d.tenantId})::text AS mine FROM sales`,
+        ),
+      );
+      expect((others[0] as unknown as Record<string, string>).mine).toBe('0');
     });
   });
 

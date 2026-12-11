@@ -1,0 +1,2757 @@
+{
+  "meta": {
+    "runs": 10,
+    "warmCallsUnrecorded": 1,
+    "appRole": "erp_app",
+    "excludedStatements": {
+      "rls-set_config": "SELECT set_config($2, $1, $3)",
+      "transaction": "BEGIN"
+    },
+    "loadAvgBefore": 4.8,
+    "loadAvgAfter": 4.6,
+    "date": "2026-12-11T20:29:00.699Z"
+  },
+  "results": [
+    {
+      "name": "overview",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 10587,
+      "p50": 827,
+      "p95": 1049,
+      "runs": [
+        619,
+        622,
+        751,
+        728,
+        827,
+        869,
+        917,
+        932,
+        968,
+        1049
+      ],
+      "statementsPerCall": 15,
+      "excludedCallsPerCall": {
+        "rls-set_config": 10.36,
+        "transaction": 20
+      },
+      "loadAvg": 6.4
+    },
+    {
+      "name": "overview-compare-previous",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/overview?from=2026-11-01&to=2026-11-30&compare=previous",
+      "status": 200,
+      "bytes": 10712,
+      "p50": 1875,
+      "p95": 2001,
+      "runs": [
+        1830,
+        1917,
+        1950,
+        2001,
+        1969,
+        1878,
+        1875,
+        1771,
+        1860,
+        1840
+      ],
+      "statementsPerCall": 24,
+      "excludedCallsPerCall": {
+        "rls-set_config": 19.27,
+        "transaction": 38
+      },
+      "loadAvg": 8
+    },
+    {
+      "name": "by-vehicle",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-vehicle?from=2026-11-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 127288,
+      "p50": 1291,
+      "p95": 1341,
+      "runs": [
+        1341,
+        1300,
+        1323,
+        1282,
+        1292,
+        1287,
+        1299,
+        1273,
+        1282,
+        1291
+      ],
+      "statementsPerCall": 24,
+      "excludedCallsPerCall": {
+        "rls-set_config": 14,
+        "transaction": 28
+      },
+      "loadAvg": 7.5
+    },
+    {
+      "name": "by-dimension-vehicleType",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=vehicleType",
+      "status": 200,
+      "bytes": 8878,
+      "p50": 1261,
+      "p95": 1719,
+      "runs": [
+        1257,
+        1261,
+        1248,
+        1260,
+        1245,
+        1482,
+        1368,
+        1546,
+        1719,
+        1315
+      ],
+      "statementsPerCall": 18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 14,
+        "transaction": 28
+      },
+      "loadAvg": 6.9
+    },
+    {
+      "name": "by-dimension-activity",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=activity",
+      "status": 200,
+      "bytes": 8671,
+      "p50": 1272,
+      "p95": 1414,
+      "runs": [
+        1320,
+        1414,
+        1309,
+        1272,
+        1335,
+        1250,
+        1272,
+        1279,
+        1243,
+        1240
+      ],
+      "statementsPerCall": 17.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 14,
+        "transaction": 28
+      },
+      "loadAvg": 6.8
+    },
+    {
+      "name": "by-dimension-depot",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=depot",
+      "status": 200,
+      "bytes": 8905,
+      "p50": 1244,
+      "p95": 1287,
+      "runs": [
+        1254,
+        1242,
+        1230,
+        1287,
+        1247,
+        1257,
+        1232,
+        1258,
+        1244,
+        1229
+      ],
+      "statementsPerCall": 18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 14,
+        "transaction": 28
+      },
+      "loadAvg": 6
+    },
+    {
+      "name": "by-dimension-vehicleWilaya",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=vehicleWilaya",
+      "status": 200,
+      "bytes": 10786,
+      "p50": 1222,
+      "p95": 1235,
+      "runs": [
+        1232,
+        1235,
+        1233,
+        1217,
+        1206,
+        1233,
+        1221,
+        1215,
+        1235,
+        1222
+      ],
+      "statementsPerCall": 17,
+      "excludedCallsPerCall": {
+        "rls-set_config": 14,
+        "transaction": 28
+      },
+      "loadAvg": 6.1
+    },
+    {
+      "name": "by-dimension-clientWilaya",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=clientWilaya",
+      "status": 200,
+      "bytes": 8488,
+      "p50": 1190,
+      "p95": 1203,
+      "runs": [
+        1191,
+        1175,
+        1195,
+        1190,
+        1197,
+        1186,
+        1203,
+        1192,
+        1187,
+        1185
+      ],
+      "statementsPerCall": 15,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 5.5
+    },
+    {
+      "name": "by-dimension-clientDaira",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=clientDaira",
+      "status": 200,
+      "bytes": 56052,
+      "p50": 1203,
+      "p95": 1226,
+      "runs": [
+        1200,
+        1209,
+        1208,
+        1203,
+        1226,
+        1181,
+        1214,
+        1204,
+        1190,
+        1183
+      ],
+      "statementsPerCall": 15.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 5.8
+    },
+    {
+      "name": "by-dimension-clientCommune",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=clientCommune",
+      "status": 200,
+      "bytes": 68907,
+      "p50": 1179,
+      "p95": 1213,
+      "runs": [
+        1177,
+        1194,
+        1169,
+        1171,
+        1179,
+        1199,
+        1187,
+        1188,
+        1177,
+        1213
+      ],
+      "statementsPerCall": 15,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 5.8
+    },
+    {
+      "name": "by-dimension-segment",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=segment",
+      "status": 200,
+      "bytes": 13978,
+      "p50": 1182,
+      "p95": 1935,
+      "runs": [
+        1166,
+        1188,
+        1181,
+        1182,
+        1177,
+        1174,
+        1916,
+        1935,
+        1251,
+        1215
+      ],
+      "statementsPerCall": 16,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 5.9
+    },
+    {
+      "name": "by-dimension-sector",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=sector",
+      "status": 200,
+      "bytes": 15381,
+      "p50": 1287,
+      "p95": 1618,
+      "runs": [
+        1182,
+        1329,
+        1618,
+        1498,
+        1354,
+        1321,
+        1287,
+        1216,
+        1197,
+        1178
+      ],
+      "statementsPerCall": 16,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 6.2
+    },
+    {
+      "name": "by-dimension-member",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=member",
+      "status": 200,
+      "bytes": 43714,
+      "p50": 1059,
+      "p95": 1064,
+      "runs": [
+        1064,
+        1062,
+        1024,
+        1059,
+        1036,
+        1060,
+        1037,
+        1062,
+        1054,
+        1064
+      ],
+      "statementsPerCall": 11,
+      "excludedCallsPerCall": {
+        "rls-set_config": 7,
+        "transaction": 14
+      },
+      "loadAvg": 6.4
+    },
+    {
+      "name": "by-dimension-supervisor",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=supervisor",
+      "status": 200,
+      "bytes": 5469,
+      "p50": 1079,
+      "p95": 1115,
+      "runs": [
+        1115,
+        1109,
+        1093,
+        1088,
+        1079,
+        1068,
+        1070,
+        1089,
+        1073,
+        1077
+      ],
+      "statementsPerCall": 11.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 7,
+        "transaction": 14
+      },
+      "loadAvg": 6.1
+    },
+    {
+      "name": "by-dimension-areaManager",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=areaManager",
+      "status": 200,
+      "bytes": 3336,
+      "p50": 1073,
+      "p95": 1181,
+      "runs": [
+        1070,
+        1082,
+        1073,
+        1077,
+        1076,
+        1181,
+        1094,
+        1055,
+        1064,
+        1059
+      ],
+      "statementsPerCall": 11,
+      "excludedCallsPerCall": {
+        "rls-set_config": 7,
+        "transaction": 14
+      },
+      "loadAvg": 6.3
+    },
+    {
+      "name": "by-dimension-supervisorPost",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=supervisorPost",
+      "status": 200,
+      "bytes": 7371,
+      "p50": 1031,
+      "p95": 1065,
+      "runs": [
+        1018,
+        1057,
+        1031,
+        1008,
+        1057,
+        1047,
+        1061,
+        1013,
+        1007,
+        1065
+      ],
+      "statementsPerCall": 14,
+      "excludedCallsPerCall": {
+        "rls-set_config": 7,
+        "transaction": 14
+      },
+      "loadAvg": 5.9
+    },
+    {
+      "name": "by-dimension-areaPost",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=areaPost",
+      "status": 200,
+      "bytes": 4823,
+      "p50": 1021,
+      "p95": 1034,
+      "runs": [
+        1019,
+        1021,
+        1034,
+        1030,
+        1022,
+        1016,
+        1033,
+        1033,
+        999,
+        1019
+      ],
+      "statementsPerCall": 14,
+      "excludedCallsPerCall": {
+        "rls-set_config": 7,
+        "transaction": 14
+      },
+      "loadAvg": 6.3
+    },
+    {
+      "name": "by-dimension-zone",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=zone",
+      "status": 200,
+      "bytes": 8357,
+      "p50": 1148,
+      "p95": 1166,
+      "runs": [
+        1144,
+        1148,
+        1157,
+        1146,
+        1159,
+        1145,
+        1153,
+        1139,
+        1166,
+        1152
+      ],
+      "statementsPerCall": 17,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 5.9
+    },
+    {
+      "name": "by-dimension-route",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=route",
+      "status": 200,
+      "bytes": 54820,
+      "p50": 1061,
+      "p95": 1105,
+      "runs": [
+        1050,
+        1062,
+        1046,
+        1078,
+        1071,
+        1048,
+        1061,
+        1056,
+        1087,
+        1105
+      ],
+      "statementsPerCall": 11.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 7,
+        "transaction": 14
+      },
+      "loadAvg": 5.8
+    },
+    {
+      "name": "by-dimension-canal",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=canal",
+      "status": 200,
+      "bytes": 8548,
+      "p50": 1094,
+      "p95": 1106,
+      "runs": [
+        1086,
+        1094,
+        1106,
+        1098,
+        1084,
+        1093,
+        1102,
+        1095,
+        1097,
+        1092
+      ],
+      "statementsPerCall": 11,
+      "excludedCallsPerCall": {
+        "rls-set_config": 7,
+        "transaction": 14
+      },
+      "loadAvg": 5.5
+    },
+    {
+      "name": "by-dimension-brand",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=brand",
+      "status": 200,
+      "bytes": 5537,
+      "p50": 1705,
+      "p95": 1746,
+      "runs": [
+        1705,
+        1698,
+        1718,
+        1746,
+        1739,
+        1698,
+        1709,
+        1707,
+        1705,
+        1702
+      ],
+      "statementsPerCall": 10,
+      "excludedCallsPerCall": {
+        "rls-set_config": 6,
+        "transaction": 12
+      },
+      "loadAvg": 4.8
+    },
+    {
+      "name": "by-dimension-category",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=category",
+      "status": 200,
+      "bytes": 3135,
+      "p50": 1701,
+      "p95": 1736,
+      "runs": [
+        1686,
+        1701,
+        1707,
+        1708,
+        1712,
+        1694,
+        1695,
+        1721,
+        1688,
+        1736
+      ],
+      "statementsPerCall": 10.09,
+      "excludedCallsPerCall": {
+        "rls-set_config": 6,
+        "transaction": 12
+      },
+      "loadAvg": 4.7
+    },
+    {
+      "name": "by-dimension-subCategory",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=subCategory",
+      "status": 200,
+      "bytes": 7811,
+      "p50": 1701,
+      "p95": 2003,
+      "runs": [
+        1708,
+        1709,
+        1699,
+        1694,
+        1714,
+        1707,
+        1692,
+        1701,
+        1683,
+        2003
+      ],
+      "statementsPerCall": 10.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 6,
+        "transaction": 12
+      },
+      "loadAvg": 5
+    },
+    {
+      "name": "by-dimension-product",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=product",
+      "status": 200,
+      "bytes": 40978,
+      "p50": 1739,
+      "p95": 1849,
+      "runs": [
+        1849,
+        1744,
+        1744,
+        1771,
+        1721,
+        1713,
+        1751,
+        1739,
+        1702,
+        1693
+      ],
+      "statementsPerCall": 10,
+      "excludedCallsPerCall": {
+        "rls-set_config": 6,
+        "transaction": 12
+      },
+      "loadAvg": 5.8
+    },
+    {
+      "name": "by-dimension-client",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2026-11-01&to=2026-11-30&dimension=client",
+      "status": 200,
+      "bytes": 90241,
+      "p50": 1414,
+      "p95": 1481,
+      "runs": [
+        1481,
+        1438,
+        1436,
+        1415,
+        1398,
+        1405,
+        1414,
+        1419,
+        1395,
+        1387
+      ],
+      "statementsPerCall": 16,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 5.4
+    },
+    {
+      "name": "timeline-caTtc",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc",
+      "status": 200,
+      "bytes": 3728,
+      "p50": 40,
+      "p95": 45,
+      "runs": [
+        45,
+        42,
+        42,
+        39,
+        38,
+        39,
+        40,
+        40,
+        40,
+        38
+      ],
+      "statementsPerCall": 5,
+      "excludedCallsPerCall": {
+        "rls-set_config": 2,
+        "transaction": 4
+      },
+      "loadAvg": 5.4
+    },
+    {
+      "name": "timeline-weightT",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=weightT",
+      "status": 200,
+      "bytes": 3707,
+      "p50": 458,
+      "p95": 473,
+      "runs": [
+        452,
+        473,
+        458,
+        470,
+        455,
+        463,
+        452,
+        456,
+        461,
+        468
+      ],
+      "statementsPerCall": 5,
+      "excludedCallsPerCall": {
+        "rls-set_config": 2,
+        "transaction": 4
+      },
+      "loadAvg": 5.2
+    },
+    {
+      "name": "timeline-visitRate",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=visitRate",
+      "status": 200,
+      "bytes": 3553,
+      "p50": 243,
+      "p95": 262,
+      "runs": [
+        262,
+        244,
+        245,
+        243,
+        241,
+        243,
+        241,
+        245,
+        243,
+        243
+      ],
+      "statementsPerCall": 4.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 1,
+        "transaction": 2
+      },
+      "loadAvg": 5.1
+    },
+    {
+      "name": "timeline-caTtc-by-vehicle",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&splitBy=vehicle",
+      "status": 200,
+      "bytes": 7196,
+      "p50": 47,
+      "p95": 51,
+      "runs": [
+        45,
+        47,
+        46,
+        46,
+        46,
+        50,
+        50,
+        50,
+        51,
+        50
+      ],
+      "statementsPerCall": 6,
+      "excludedCallsPerCall": {
+        "rls-set_config": 2,
+        "transaction": 4
+      },
+      "loadAvg": 5.1
+    },
+    {
+      "name": "timeline-caTtc-compare-previous",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2026-11-01&to=2026-11-30&measure=caTtc&compare=previous",
+      "status": 200,
+      "bytes": 4023,
+      "p50": 55,
+      "p95": 58,
+      "runs": [
+        40,
+        51,
+        53,
+        55,
+        56,
+        56,
+        55,
+        56,
+        58,
+        55
+      ],
+      "statementsPerCall": 7,
+      "excludedCallsPerCall": {
+        "rls-set_config": 4.09,
+        "transaction": 8
+      },
+      "loadAvg": 5.1
+    },
+    {
+      "name": "visits",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/visits?from=2026-11-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 45504,
+      "p50": 350,
+      "p95": 383,
+      "runs": [
+        383,
+        370,
+        358,
+        361,
+        333,
+        358,
+        328,
+        350,
+        333,
+        325
+      ],
+      "statementsPerCall": 11,
+      "excludedCallsPerCall": {
+        "rls-set_config": 4.09,
+        "transaction": 8
+      },
+      "loadAvg": 5
+    },
+    {
+      "name": "dispersion",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/dispersion?from=2026-11-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 52003,
+      "p50": 61,
+      "p95": 82,
+      "runs": [
+        82,
+        70,
+        61,
+        66,
+        68,
+        69,
+        57,
+        58,
+        57,
+        51
+      ],
+      "statementsPerCall": 8,
+      "excludedCallsPerCall": {
+        "rls-set_config": 2,
+        "transaction": 4
+      },
+      "loadAvg": 5
+    },
+    {
+      "name": "lost-clients",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/lost-clients?from=2026-11-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 148,
+      "p50": 100,
+      "p95": 104,
+      "runs": [
+        88,
+        92,
+        95,
+        97,
+        104,
+        100,
+        100,
+        102,
+        102,
+        103
+      ],
+      "statementsPerCall": 7,
+      "excludedCallsPerCall": {
+        "rls-set_config": 4,
+        "transaction": 8
+      },
+      "loadAvg": 5
+    },
+    {
+      "name": "export-overview",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30&view=overview",
+      "status": 200,
+      "bytes": 7136,
+      "p50": 826,
+      "p95": 866,
+      "runs": [
+        866,
+        826,
+        842,
+        824,
+        834,
+        828,
+        826,
+        819,
+        823,
+        816
+      ],
+      "statementsPerCall": 15,
+      "excludedCallsPerCall": {
+        "rls-set_config": 10,
+        "transaction": 20
+      },
+      "loadAvg": 5
+    },
+    {
+      "name": "export-by-vehicle",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30&view=by-vehicle",
+      "status": 200,
+      "bytes": 15780,
+      "p50": 1140,
+      "p95": 1183,
+      "runs": [
+        1138,
+        1174,
+        1163,
+        1161,
+        1149,
+        1125,
+        1122,
+        1183,
+        1112,
+        1140
+      ],
+      "statementsPerCall": 24,
+      "excludedCallsPerCall": {
+        "rls-set_config": 14,
+        "transaction": 28
+      },
+      "loadAvg": 5.1
+    },
+    {
+      "name": "export-by-dimension-product",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30&view=by-dimension&dimension=product",
+      "status": 200,
+      "bytes": 10291,
+      "p50": 1650,
+      "p95": 1665,
+      "runs": [
+        1635,
+        1650,
+        1646,
+        1657,
+        1659,
+        1641,
+        1652,
+        1665,
+        1665,
+        1637
+      ],
+      "statementsPerCall": 10,
+      "excludedCallsPerCall": {
+        "rls-set_config": 6,
+        "transaction": 12
+      },
+      "loadAvg": 4.6
+    },
+    {
+      "name": "export-by-dimension-client",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30&view=by-dimension&dimension=client",
+      "status": 200,
+      "bytes": 12901,
+      "p50": 1384,
+      "p95": 1411,
+      "runs": [
+        1411,
+        1389,
+        1395,
+        1391,
+        1393,
+        1359,
+        1384,
+        1372,
+        1363,
+        1368
+      ],
+      "statementsPerCall": 16.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 5.1
+    },
+    {
+      "name": "export-timeline",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30&view=timeline&measure=caTtc",
+      "status": 200,
+      "bytes": 7257,
+      "p50": 42,
+      "p95": 45,
+      "runs": [
+        45,
+        42,
+        42,
+        42,
+        42,
+        42,
+        44,
+        43,
+        43,
+        43
+      ],
+      "statementsPerCall": 5,
+      "excludedCallsPerCall": {
+        "rls-set_config": 2,
+        "transaction": 4
+      },
+      "loadAvg": 5.1
+    },
+    {
+      "name": "export-visits",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30&view=visits",
+      "status": 200,
+      "bytes": 8431,
+      "p50": 332,
+      "p95": 350,
+      "runs": [
+        340,
+        338,
+        326,
+        334,
+        341,
+        329,
+        332,
+        350,
+        321,
+        326
+      ],
+      "statementsPerCall": 11,
+      "excludedCallsPerCall": {
+        "rls-set_config": 4.18,
+        "transaction": 8
+      },
+      "loadAvg": 5
+    },
+    {
+      "name": "export-dispersion",
+      "period": "1m",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2026-11-01&to=2026-11-30&view=dispersion",
+      "status": 200,
+      "bytes": 17548,
+      "p50": 64,
+      "p95": 78,
+      "runs": [
+        78,
+        64,
+        65,
+        66,
+        64,
+        62,
+        61,
+        60,
+        60,
+        64
+      ],
+      "statementsPerCall": 8,
+      "excludedCallsPerCall": {
+        "rls-set_config": 2,
+        "transaction": 4
+      },
+      "loadAvg": 5
+    },
+    {
+      "name": "overview",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/overview?from=2025-12-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 94928,
+      "p50": 3233,
+      "p95": 3379,
+      "runs": [
+        3379,
+        3262,
+        3280,
+        3195,
+        3262,
+        3254,
+        3233,
+        3213,
+        3158,
+        3133
+      ],
+      "statementsPerCall": 15,
+      "excludedCallsPerCall": {
+        "rls-set_config": 10,
+        "transaction": 20
+      },
+      "loadAvg": 4.6
+    },
+    {
+      "name": "overview-compare-previous",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/overview?from=2025-12-01&to=2026-11-30&compare=previous",
+      "status": 200,
+      "bytes": 94999,
+      "p50": 3233,
+      "p95": 3289,
+      "runs": [
+        3233,
+        3235,
+        3261,
+        3274,
+        3272,
+        3289,
+        3197,
+        3149,
+        3187,
+        3195
+      ],
+      "statementsPerCall": 24.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 19.27,
+        "transaction": 38
+      },
+      "loadAvg": 4.7
+    },
+    {
+      "name": "by-vehicle",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-vehicle?from=2025-12-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 111905,
+      "p50": 4746,
+      "p95": 4848,
+      "runs": [
+        4802,
+        4837,
+        4759,
+        4687,
+        4746,
+        4672,
+        4806,
+        4743,
+        4740,
+        4848
+      ],
+      "statementsPerCall": 23.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 14,
+        "transaction": 28
+      },
+      "loadAvg": 5.4
+    },
+    {
+      "name": "by-dimension-vehicleType",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=vehicleType",
+      "status": 200,
+      "bytes": 8968,
+      "p50": 4758,
+      "p95": 5305,
+      "runs": [
+        4645,
+        4629,
+        4758,
+        4830,
+        4934,
+        4701,
+        4691,
+        4769,
+        4881,
+        5305
+      ],
+      "statementsPerCall": 18.09,
+      "excludedCallsPerCall": {
+        "rls-set_config": 14,
+        "transaction": 28
+      },
+      "loadAvg": 5.5
+    },
+    {
+      "name": "by-dimension-activity",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=activity",
+      "status": 200,
+      "bytes": 8761,
+      "p50": 4718,
+      "p95": 4935,
+      "runs": [
+        4700,
+        4667,
+        4653,
+        4799,
+        4854,
+        4671,
+        4718,
+        4764,
+        4788,
+        4935
+      ],
+      "statementsPerCall": 17.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 14,
+        "transaction": 28
+      },
+      "loadAvg": 5.2
+    },
+    {
+      "name": "by-dimension-depot",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=depot",
+      "status": 200,
+      "bytes": 8995,
+      "p50": 4709,
+      "p95": 4777,
+      "runs": [
+        4777,
+        4765,
+        4709,
+        4681,
+        4748,
+        4702,
+        4732,
+        4660,
+        4776,
+        4618
+      ],
+      "statementsPerCall": 18.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 14,
+        "transaction": 28
+      },
+      "loadAvg": 4.6
+    },
+    {
+      "name": "by-dimension-vehicleWilaya",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=vehicleWilaya",
+      "status": 200,
+      "bytes": 10879,
+      "p50": 4598,
+      "p95": 4711,
+      "runs": [
+        4692,
+        4697,
+        4642,
+        4600,
+        4598,
+        4554,
+        4494,
+        4594,
+        4711,
+        4577
+      ],
+      "statementsPerCall": 17.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 14,
+        "transaction": 28
+      },
+      "loadAvg": 4.7
+    },
+    {
+      "name": "by-dimension-clientWilaya",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=clientWilaya",
+      "status": 200,
+      "bytes": 8555,
+      "p50": 4405,
+      "p95": 4569,
+      "runs": [
+        4400,
+        4345,
+        4327,
+        4569,
+        4437,
+        4379,
+        4428,
+        4489,
+        4473,
+        4405
+      ],
+      "statementsPerCall": 15.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 4.7
+    },
+    {
+      "name": "by-dimension-clientDaira",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=clientDaira",
+      "status": 200,
+      "bytes": 56525,
+      "p50": 4750,
+      "p95": 5047,
+      "runs": [
+        4608,
+        4609,
+        4750,
+        4570,
+        4778,
+        4886,
+        5047,
+        4796,
+        4818,
+        4726
+      ],
+      "statementsPerCall": 15.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 4.3
+    },
+    {
+      "name": "by-dimension-clientCommune",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=clientCommune",
+      "status": 200,
+      "bytes": 69496,
+      "p50": 4542,
+      "p95": 4643,
+      "runs": [
+        4539,
+        4613,
+        4597,
+        4564,
+        4542,
+        4497,
+        4480,
+        4628,
+        4540,
+        4643
+      ],
+      "statementsPerCall": 15.09,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 4.7
+    },
+    {
+      "name": "by-dimension-segment",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=segment",
+      "status": 200,
+      "bytes": 14085,
+      "p50": 4502,
+      "p95": 4583,
+      "runs": [
+        4502,
+        4459,
+        4431,
+        4538,
+        4571,
+        4583,
+        4515,
+        4570,
+        4407,
+        4441
+      ],
+      "statementsPerCall": 16.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 5
+    },
+    {
+      "name": "by-dimension-sector",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=sector",
+      "status": 200,
+      "bytes": 15503,
+      "p50": 4506,
+      "p95": 4797,
+      "runs": [
+        4492,
+        4614,
+        4797,
+        4525,
+        4448,
+        4447,
+        4454,
+        4506,
+        4589,
+        4568
+      ],
+      "statementsPerCall": 16.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 4.8
+    },
+    {
+      "name": "by-dimension-member",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=member",
+      "status": 200,
+      "bytes": 44002,
+      "p50": 4164,
+      "p95": 4264,
+      "runs": [
+        4164,
+        4111,
+        4124,
+        4207,
+        4217,
+        4264,
+        4248,
+        4077,
+        4152,
+        4239
+      ],
+      "statementsPerCall": 11.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 7,
+        "transaction": 14
+      },
+      "loadAvg": 4.7
+    },
+    {
+      "name": "by-dimension-supervisor",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=supervisor",
+      "status": 200,
+      "bytes": 5505,
+      "p50": 5113,
+      "p95": 5440,
+      "runs": [
+        5022,
+        5123,
+        4972,
+        5068,
+        5151,
+        5010,
+        5113,
+        5440,
+        5429,
+        5429
+      ],
+      "statementsPerCall": 11.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 7,
+        "transaction": 14
+      },
+      "loadAvg": 5
+    },
+    {
+      "name": "by-dimension-areaManager",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=areaManager",
+      "status": 200,
+      "bytes": 3362,
+      "p50": 5121,
+      "p95": 5399,
+      "runs": [
+        5121,
+        5135,
+        5399,
+        5041,
+        5071,
+        5244,
+        5187,
+        5093,
+        5232,
+        5094
+      ],
+      "statementsPerCall": 11,
+      "excludedCallsPerCall": {
+        "rls-set_config": 7,
+        "transaction": 14
+      },
+      "loadAvg": 5.2
+    },
+    {
+      "name": "by-dimension-supervisorPost",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=supervisorPost",
+      "status": 200,
+      "bytes": 7404,
+      "p50": 4202,
+      "p95": 4321,
+      "runs": [
+        4120,
+        4242,
+        4234,
+        4146,
+        4183,
+        4321,
+        4162,
+        4202,
+        4225,
+        4232
+      ],
+      "statementsPerCall": 14.27,
+      "excludedCallsPerCall": {
+        "rls-set_config": 7,
+        "transaction": 14
+      },
+      "loadAvg": 5.2
+    },
+    {
+      "name": "by-dimension-areaPost",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=areaPost",
+      "status": 200,
+      "bytes": 4848,
+      "p50": 4169,
+      "p95": 4318,
+      "runs": [
+        4269,
+        4310,
+        4159,
+        4135,
+        4169,
+        4248,
+        4318,
+        4128,
+        4166,
+        4191
+      ],
+      "statementsPerCall": 14.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 7,
+        "transaction": 14
+      },
+      "loadAvg": 5.7
+    },
+    {
+      "name": "by-dimension-zone",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=zone",
+      "status": 200,
+      "bytes": 8424,
+      "p50": 4688,
+      "p95": 4852,
+      "runs": [
+        4616,
+        4703,
+        4688,
+        4717,
+        4725,
+        4617,
+        4457,
+        4691,
+        4852,
+        4654
+      ],
+      "statementsPerCall": 17.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 5
+    },
+    {
+      "name": "by-dimension-route",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=route",
+      "status": 200,
+      "bytes": 55193,
+      "p50": 4424,
+      "p95": 4563,
+      "runs": [
+        4488,
+        4321,
+        4335,
+        4563,
+        4461,
+        4424,
+        4479,
+        4480,
+        4349,
+        4366
+      ],
+      "statementsPerCall": 11.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 7,
+        "transaction": 14
+      },
+      "loadAvg": 4.3
+    },
+    {
+      "name": "by-dimension-canal",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=canal",
+      "status": 200,
+      "bytes": 8605,
+      "p50": 4444,
+      "p95": 4550,
+      "runs": [
+        4550,
+        4444,
+        4445,
+        4449,
+        4338,
+        4316,
+        4412,
+        4515,
+        4483,
+        4421
+      ],
+      "statementsPerCall": 11,
+      "excludedCallsPerCall": {
+        "rls-set_config": 7,
+        "transaction": 14
+      },
+      "loadAvg": 5.3
+    },
+    {
+      "name": "by-dimension-brand",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=brand",
+      "status": 200,
+      "bytes": 5563,
+      "p50": 4984,
+      "p95": 5259,
+      "runs": [
+        4933,
+        4984,
+        5017,
+        5081,
+        5259,
+        4940,
+        4834,
+        4982,
+        4991,
+        5124
+      ],
+      "statementsPerCall": 10.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 6,
+        "transaction": 12
+      },
+      "loadAvg": 5.6
+    },
+    {
+      "name": "by-dimension-category",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=category",
+      "status": 200,
+      "bytes": 3155,
+      "p50": 5270,
+      "p95": 5903,
+      "runs": [
+        5148,
+        5083,
+        5363,
+        5270,
+        5326,
+        5194,
+        5145,
+        5903,
+        5364,
+        5442
+      ],
+      "statementsPerCall": 10.27,
+      "excludedCallsPerCall": {
+        "rls-set_config": 6,
+        "transaction": 12
+      },
+      "loadAvg": 4.7
+    },
+    {
+      "name": "by-dimension-subCategory",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=subCategory",
+      "status": 200,
+      "bytes": 7849,
+      "p50": 5247,
+      "p95": 5425,
+      "runs": [
+        5339,
+        5247,
+        5258,
+        5369,
+        5346,
+        5425,
+        5142,
+        5066,
+        5072,
+        5096
+      ],
+      "statementsPerCall": 10.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 6,
+        "transaction": 12
+      },
+      "loadAvg": 5.9
+    },
+    {
+      "name": "by-dimension-product",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=product",
+      "status": 200,
+      "bytes": 41189,
+      "p50": 5122,
+      "p95": 5328,
+      "runs": [
+        5289,
+        5122,
+        4967,
+        5021,
+        5164,
+        5328,
+        5283,
+        4915,
+        5139,
+        5038
+      ],
+      "statementsPerCall": 10.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 6,
+        "transaction": 12
+      },
+      "loadAvg": 5.3
+    },
+    {
+      "name": "by-dimension-client",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/by-dimension?from=2025-12-01&to=2026-11-30&dimension=client",
+      "status": 200,
+      "bytes": 90870,
+      "p50": 5206,
+      "p95": 6854,
+      "runs": [
+        5206,
+        5029,
+        5065,
+        5747,
+        6854,
+        6270,
+        6326,
+        5663,
+        5095,
+        4944
+      ],
+      "statementsPerCall": 16.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 5.8
+    },
+    {
+      "name": "timeline-caTtc",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2025-12-01&to=2026-11-30&measure=caTtc",
+      "status": 200,
+      "bytes": 43164,
+      "p50": 488,
+      "p95": 497,
+      "runs": [
+        488,
+        497,
+        485,
+        491,
+        480,
+        482,
+        492,
+        497,
+        493,
+        484
+      ],
+      "statementsPerCall": 5,
+      "excludedCallsPerCall": {
+        "rls-set_config": 2,
+        "transaction": 4
+      },
+      "loadAvg": 5.5
+    },
+    {
+      "name": "timeline-weightT",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2025-12-01&to=2026-11-30&measure=weightT",
+      "status": 200,
+      "bytes": 42841,
+      "p50": 1719,
+      "p95": 1794,
+      "runs": [
+        1794,
+        1765,
+        1793,
+        1729,
+        1719,
+        1756,
+        1700,
+        1700,
+        1718,
+        1683
+      ],
+      "statementsPerCall": 5,
+      "excludedCallsPerCall": {
+        "rls-set_config": 2,
+        "transaction": 4
+      },
+      "loadAvg": 4.8
+    },
+    {
+      "name": "timeline-visitRate",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2025-12-01&to=2026-11-30&measure=visitRate",
+      "status": 200,
+      "bytes": 40929,
+      "p50": 2048,
+      "p95": 2129,
+      "runs": [
+        2090,
+        2080,
+        2083,
+        2101,
+        2034,
+        2005,
+        2048,
+        2129,
+        2016,
+        1994
+      ],
+      "statementsPerCall": 4.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 1.09,
+        "transaction": 2
+      },
+      "loadAvg": 4.1
+    },
+    {
+      "name": "timeline-caTtc-by-vehicle",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2025-12-01&to=2026-11-30&measure=caTtc&splitBy=vehicle",
+      "status": 200,
+      "bytes": 77258,
+      "p50": 607,
+      "p95": 630,
+      "runs": [
+        616,
+        623,
+        612,
+        630,
+        607,
+        608,
+        601,
+        597,
+        595,
+        599
+      ],
+      "statementsPerCall": 6,
+      "excludedCallsPerCall": {
+        "rls-set_config": 2.09,
+        "transaction": 4
+      },
+      "loadAvg": 4
+    },
+    {
+      "name": "timeline-caTtc-compare-previous",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/timeline?from=2025-12-01&to=2026-11-30&measure=caTtc&compare=previous",
+      "status": 200,
+      "bytes": 43929,
+      "p50": 454,
+      "p95": 464,
+      "runs": [
+        454,
+        451,
+        454,
+        455,
+        463,
+        464,
+        454,
+        448,
+        447,
+        450
+      ],
+      "statementsPerCall": 7,
+      "excludedCallsPerCall": {
+        "rls-set_config": 4.18,
+        "transaction": 8
+      },
+      "loadAvg": 3.9
+    },
+    {
+      "name": "visits",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/visits?from=2025-12-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 45756,
+      "p50": 2305,
+      "p95": 2368,
+      "runs": [
+        2368,
+        2345,
+        2336,
+        2349,
+        2322,
+        2305,
+        2274,
+        2293,
+        2282,
+        2277
+      ],
+      "statementsPerCall": 11,
+      "excludedCallsPerCall": {
+        "rls-set_config": 4.09,
+        "transaction": 8
+      },
+      "loadAvg": 4.3
+    },
+    {
+      "name": "dispersion",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/dispersion?from=2025-12-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 475816,
+      "p50": 679,
+      "p95": 705,
+      "runs": [
+        701,
+        682,
+        701,
+        705,
+        679,
+        678,
+        677,
+        677,
+        676,
+        702
+      ],
+      "statementsPerCall": 8,
+      "excludedCallsPerCall": {
+        "rls-set_config": 2,
+        "transaction": 4
+      },
+      "loadAvg": 4.4
+    },
+    {
+      "name": "lost-clients",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/lost-clients?from=2025-12-01&to=2026-11-30",
+      "status": 200,
+      "bytes": 145,
+      "p50": 242,
+      "p95": 254,
+      "runs": [
+        254,
+        251,
+        243,
+        243,
+        242,
+        242,
+        240,
+        242,
+        242,
+        242
+      ],
+      "statementsPerCall": 7.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 4,
+        "transaction": 8
+      },
+      "loadAvg": 4.2
+    },
+    {
+      "name": "export-overview",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2025-12-01&to=2026-11-30&view=overview",
+      "status": 200,
+      "bytes": 7144,
+      "p50": 2665,
+      "p95": 3646,
+      "runs": [
+        2823,
+        2830,
+        2865,
+        2767,
+        3646,
+        2480,
+        2536,
+        2583,
+        2665,
+        2624
+      ],
+      "statementsPerCall": 15.09,
+      "excludedCallsPerCall": {
+        "rls-set_config": 10,
+        "transaction": 20
+      },
+      "loadAvg": 9
+    },
+    {
+      "name": "export-by-vehicle",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2025-12-01&to=2026-11-30&view=by-vehicle",
+      "status": 200,
+      "bytes": 16150,
+      "p50": 3911,
+      "p95": 4064,
+      "runs": [
+        4010,
+        3977,
+        3911,
+        4064,
+        3924,
+        3907,
+        3904,
+        3870,
+        3914,
+        3875
+      ],
+      "statementsPerCall": 23.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 14,
+        "transaction": 28
+      },
+      "loadAvg": 6.9
+    },
+    {
+      "name": "export-by-dimension-product",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2025-12-01&to=2026-11-30&view=by-dimension&dimension=product",
+      "status": 200,
+      "bytes": 10362,
+      "p50": 4212,
+      "p95": 4409,
+      "runs": [
+        4297,
+        4153,
+        4172,
+        4375,
+        4217,
+        4197,
+        4212,
+        4409,
+        4227,
+        4134
+      ],
+      "statementsPerCall": 10,
+      "excludedCallsPerCall": {
+        "rls-set_config": 6,
+        "transaction": 12
+      },
+      "loadAvg": 5.6
+    },
+    {
+      "name": "export-by-dimension-client",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2025-12-01&to=2026-11-30&view=by-dimension&dimension=client",
+      "status": 200,
+      "bytes": 13512,
+      "p50": 4213,
+      "p95": 4328,
+      "runs": [
+        4328,
+        4320,
+        4164,
+        4191,
+        4309,
+        4152,
+        4111,
+        4213,
+        4268,
+        4246
+      ],
+      "statementsPerCall": 16.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 12,
+        "transaction": 24
+      },
+      "loadAvg": 5.3
+    },
+    {
+      "name": "export-timeline",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2025-12-01&to=2026-11-30&view=timeline&measure=caTtc",
+      "status": 200,
+      "bytes": 14310,
+      "p50": 437,
+      "p95": 444,
+      "runs": [
+        444,
+        439,
+        438,
+        437,
+        437,
+        436,
+        437,
+        439,
+        438,
+        436
+      ],
+      "statementsPerCall": 5,
+      "excludedCallsPerCall": {
+        "rls-set_config": 2,
+        "transaction": 4
+      },
+      "loadAvg": 5
+    },
+    {
+      "name": "export-visits",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2025-12-01&to=2026-11-30&view=visits",
+      "status": 200,
+      "bytes": 8469,
+      "p50": 2236,
+      "p95": 2290,
+      "runs": [
+        2225,
+        2290,
+        2274,
+        2244,
+        2254,
+        2213,
+        2229,
+        2236,
+        2237,
+        2206
+      ],
+      "statementsPerCall": 11.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 4.18,
+        "transaction": 8
+      },
+      "loadAvg": 4.5
+    },
+    {
+      "name": "export-dispersion",
+      "period": "1y",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?from=2025-12-01&to=2026-11-30&view=dispersion",
+      "status": 200,
+      "bytes": 122041,
+      "p50": 724,
+      "p95": 747,
+      "runs": [
+        735,
+        747,
+        724,
+        718,
+        722,
+        725,
+        719,
+        724,
+        727,
+        729
+      ],
+      "statementsPerCall": 8,
+      "excludedCallsPerCall": {
+        "rls-set_config": 2,
+        "transaction": 4
+      },
+      "loadAvg": 4.2
+    },
+    {
+      "name": "vehicle-day",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/distribution/vehicle-day?vehicleId=90a31a13-10ab-423c-87d9-d63b1525cc8a&date=2026-11-30",
+      "status": 200,
+      "bytes": 7776,
+      "p50": 23,
+      "p95": 25,
+      "runs": [
+        24,
+        23,
+        25,
+        23,
+        22,
+        24,
+        22,
+        22,
+        23,
+        21
+      ],
+      "statementsPerCall": 23,
+      "excludedCallsPerCall": {
+        "rls-set_config": 10.55,
+        "transaction": 20
+      },
+      "loadAvg": 4.2
+    },
+    {
+      "name": "export-vehicle-day",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/distribution/export.xlsx?view=vehicle-day&vehicleId=90a31a13-10ab-423c-87d9-d63b1525cc8a&date=2026-11-30",
+      "status": 200,
+      "bytes": 8468,
+      "p50": 29,
+      "p95": 31,
+      "runs": [
+        28,
+        29,
+        31,
+        31,
+        28,
+        29,
+        30,
+        27,
+        30,
+        28
+      ],
+      "statementsPerCall": 23,
+      "excludedCallsPerCall": {
+        "rls-set_config": 10,
+        "transaction": 20
+      },
+      "loadAvg": 4.2
+    },
+    {
+      "name": "vehicle-months",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/distribution/vehicles/90a31a13-10ab-423c-87d9-d63b1525cc8a/months?to=2026-11-01",
+      "status": 200,
+      "bytes": 4756,
+      "p50": 75,
+      "p95": 80,
+      "runs": [
+        79,
+        74,
+        78,
+        74,
+        74,
+        80,
+        76,
+        74,
+        75,
+        75
+      ],
+      "statementsPerCall": 13,
+      "excludedCallsPerCall": {
+        "rls-set_config": 5,
+        "transaction": 10
+      },
+      "loadAvg": 4.2
+    },
+    {
+      "name": "my-vehicle",
+      "period": "fixed",
+      "who": "seller",
+      "path": "/stats/distribution/my-vehicle",
+      "status": 200,
+      "bytes": 696,
+      "p50": 12,
+      "p95": 13,
+      "runs": [
+        12,
+        13,
+        13,
+        12,
+        11,
+        11,
+        11,
+        12,
+        13,
+        11
+      ],
+      "statementsPerCall": 12.09,
+      "excludedCallsPerCall": {
+        "rls-set_config": 5,
+        "transaction": 10
+      },
+      "loadAvg": 4.2
+    },
+    {
+      "name": "kpi-caTtc",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/kpi/caTtc?period=2026-11",
+      "status": 200,
+      "bytes": 53469,
+      "p50": 3367,
+      "p95": 3532,
+      "runs": [
+        3473,
+        3396,
+        3351,
+        3392,
+        3367,
+        3532,
+        3333,
+        3331,
+        3349,
+        3460
+      ],
+      "statementsPerCall": 94,
+      "excludedCallsPerCall": {
+        "rls-set_config": 42,
+        "transaction": 84
+      },
+      "loadAvg": 4.8
+    },
+    {
+      "name": "kpi-caisses",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/kpi/caisses?period=2026-11",
+      "status": 200,
+      "bytes": 52796,
+      "p50": 3893,
+      "p95": 4168,
+      "runs": [
+        3922,
+        4168,
+        4143,
+        3869,
+        3893,
+        3888,
+        4003,
+        3899,
+        3839,
+        3862
+      ],
+      "statementsPerCall": 96.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 44,
+        "transaction": 88
+      },
+      "loadAvg": 5
+    },
+    {
+      "name": "kpi-nbBl",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/kpi/nbBl?period=2026-11",
+      "status": 200,
+      "bytes": 51493,
+      "p50": 3308,
+      "p95": 3395,
+      "runs": [
+        3313,
+        3307,
+        3334,
+        3308,
+        3395,
+        3304,
+        3302,
+        3254,
+        3327,
+        3324
+      ],
+      "statementsPerCall": 93.27,
+      "excludedCallsPerCall": {
+        "rls-set_config": 41,
+        "transaction": 82
+      },
+      "loadAvg": 5.2
+    },
+    {
+      "name": "kpi-visitsDone",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/kpi/visitsDone?period=2026-11",
+      "status": 200,
+      "bytes": 26218,
+      "p50": 2782,
+      "p95": 2907,
+      "runs": [
+        2713,
+        2907,
+        2782,
+        2704,
+        2816,
+        2763,
+        2826,
+        2674,
+        2804,
+        2788
+      ],
+      "statementsPerCall": 86,
+      "excludedCallsPerCall": {
+        "rls-set_config": 36,
+        "transaction": 72
+      },
+      "loadAvg": 6.1
+    },
+    {
+      "name": "kpi-activeClients",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/kpi/activeClients?period=2026-11",
+      "status": 200,
+      "bytes": 51132,
+      "p50": 3355,
+      "p95": 3432,
+      "runs": [
+        3395,
+        3432,
+        3345,
+        3354,
+        3355,
+        3407,
+        3339,
+        3312,
+        3373,
+        3409
+      ],
+      "statementsPerCall": 94.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 42,
+        "transaction": 84
+      },
+      "loadAvg": 5.9
+    },
+    {
+      "name": "objectives-company",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/objectives?period=2026-11",
+      "status": 200,
+      "bytes": 268964,
+      "p50": 6825,
+      "p95": 6985,
+      "runs": [
+        6985,
+        6888,
+        6790,
+        6825,
+        6817,
+        6880,
+        6866,
+        6731,
+        6886,
+        6723
+      ],
+      "statementsPerCall": 92.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 53,
+        "transaction": 106
+      },
+      "loadAvg": 4.4
+    },
+    {
+      "name": "objectives-company-by-person",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/objectives?period=2026-11&by=person",
+      "status": 200,
+      "bytes": 202945,
+      "p50": 6585,
+      "p95": 6750,
+      "runs": [
+        6575,
+        6685,
+        6720,
+        6750,
+        6631,
+        6569,
+        6534,
+        6585,
+        6618,
+        6558
+      ],
+      "statementsPerCall": 73.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 45,
+        "transaction": 90
+      },
+      "loadAvg": 4.4
+    },
+    {
+      "name": "objectives-team",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/objectives?period=2026-11&scope=team&id=3d3804b8-8c04-47a8-9b98-a98f3a12a70d",
+      "status": 200,
+      "bytes": 215763,
+      "p50": 1772,
+      "p95": 1822,
+      "runs": [
+        1769,
+        1751,
+        1802,
+        1775,
+        1817,
+        1784,
+        1769,
+        1822,
+        1770,
+        1772
+      ],
+      "statementsPerCall": 99.18,
+      "excludedCallsPerCall": {
+        "rls-set_config": 61,
+        "transaction": 122
+      },
+      "loadAvg": 3.9
+    },
+    {
+      "name": "member",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/stats/members/545768c7-6022-427d-ba45-f7e9c83bac89?period=2026-11",
+      "status": 200,
+      "bytes": 74139,
+      "p50": 802,
+      "p95": 839,
+      "runs": [
+        802,
+        829,
+        830,
+        788,
+        839,
+        819,
+        792,
+        827,
+        798,
+        791
+      ],
+      "statementsPerCall": 72,
+      "excludedCallsPerCall": {
+        "rls-set_config": 42,
+        "transaction": 84
+      },
+      "loadAvg": 4.6
+    },
+    {
+      "name": "home-supervisor",
+      "period": "fixed",
+      "who": "supervisor",
+      "path": "/stats/home?period=2026-11",
+      "status": 200,
+      "bytes": 9691,
+      "p50": 1087,
+      "p95": 1143,
+      "runs": [
+        1143,
+        1080,
+        1094,
+        1087,
+        1079,
+        1105,
+        1098,
+        1095,
+        1072,
+        1062
+      ],
+      "statementsPerCall": 85.09,
+      "excludedCallsPerCall": {
+        "rls-set_config": 34,
+        "transaction": 68
+      },
+      "loadAvg": 4.5
+    },
+    {
+      "name": "home-area-manager",
+      "period": "fixed",
+      "who": "area",
+      "path": "/stats/home?period=2026-11",
+      "status": 200,
+      "bytes": 19948,
+      "p50": 1338,
+      "p95": 1369,
+      "runs": [
+        1353,
+        1323,
+        1333,
+        1355,
+        1340,
+        1338,
+        1367,
+        1329,
+        1325,
+        1369
+      ],
+      "statementsPerCall": 85.09,
+      "excludedCallsPerCall": {
+        "rls-set_config": 38,
+        "transaction": 76
+      },
+      "loadAvg": 4.6
+    },
+    {
+      "name": "dashboard-supervisor-post-tops",
+      "period": "fixed",
+      "who": "supervisor",
+      "path": "/dashboard?date=2026-11-30",
+      "status": 200,
+      "bytes": 6929,
+      "p50": 51,
+      "p95": 53,
+      "runs": [
+        53,
+        53,
+        52,
+        51,
+        51,
+        50,
+        50,
+        53,
+        52,
+        50
+      ],
+      "statementsPerCall": 24,
+      "excludedCallsPerCall": {
+        "rls-set_config": 2,
+        "transaction": 4
+      },
+      "loadAvg": 4.6
+    },
+    {
+      "name": "dashboard-area-post-tops",
+      "period": "fixed",
+      "who": "area",
+      "path": "/dashboard?date=2026-11-30",
+      "status": 200,
+      "bytes": 7545,
+      "p50": 65,
+      "p95": 71,
+      "runs": [
+        66,
+        64,
+        64,
+        67,
+        64,
+        71,
+        65,
+        64,
+        65,
+        69
+      ],
+      "statementsPerCall": 34,
+      "excludedCallsPerCall": {
+        "rls-set_config": 2,
+        "transaction": 4
+      },
+      "loadAvg": 4.6
+    },
+    {
+      "name": "vehicle-targets",
+      "period": "fixed",
+      "who": "owner",
+      "path": "/vehicle-targets?period=2026-11-01",
+      "status": 200,
+      "bytes": 19515,
+      "p50": 5,
+      "p95": 5,
+      "runs": [
+        5,
+        5,
+        5,
+        5,
+        4,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "statementsPerCall": 4,
+      "excludedCallsPerCall": {},
+      "loadAvg": 4.6
+    }
+  ]
+}

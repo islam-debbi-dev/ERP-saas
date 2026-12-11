@@ -112,6 +112,7 @@ services:
       # Heavy statistics requests at once, and the longest wait before 503 STATS_BUSY.
       STATS_MAX_CONCURRENT: ${STATS_MAX_CONCURRENT:-2}
       STATS_QUEUE_TIMEOUT_MS: ${STATS_QUEUE_TIMEOUT_MS:-20000}
+      STATS_STATEMENT_TIMEOUT_MS: ${STATS_STATEMENT_TIMEOUT_MS:-15000}
       # Encrypts the platform AI key stored in the database. Must be the value already used
       # in production: a new one makes the saved key unreadable.
       SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:?}
