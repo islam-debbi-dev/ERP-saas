@@ -938,6 +938,57 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
     expect([await queries(lead), await queries(chef2)]).toEqual(two);
   }, 60_000);
 
+  it('sends a bounded number of statements per call on a month with several people and weeks', async () => {
+    // Statements the API sends for one request (the RLS set_config plumbing and the
+    // transaction commands are not queries). A page asks the same fact once, so the count is
+    // the facts of the few runs it needs plus its lookups, not a loop over people or periods.
+    const statements = async (who: Member | RegisteredTenant, url: string) => {
+      await read(who, url); // fills the module cache and opens the connections
+      const spy = jest.spyOn(pg.Client.prototype, 'query');
+      try {
+        await read(who, url);
+        return spy.mock.calls.filter(([q]) => {
+          const text = typeof q === 'string' ? q : (q as unknown as { text: string }).text;
+          return !/set_config|^\s*(BEGIN|COMMIT|ROLLBACK)/i.test(text);
+        }).length;
+      } finally {
+        spy.mockRestore();
+      }
+    };
+    const counts = {
+      kpi: await statements(d, `/stats/kpi/caTtc?${P}&by=person`),
+      kpiCaisses: await statements(d, `/stats/kpi/caisses?${P}&by=person`),
+      objectivesCompany: await statements(d, `/stats/objectives?${P}&by=person`),
+      objectivesTeam: await statements(supA, `/stats/objectives?${P}&by=person`),
+      member: await statements(supA, `/stats/members/${v1.id}?${P}`),
+      homeSupervisor: await statements(supA, `/stats/home?${P}&by=person`),
+      homeAreaManager: await statements(chef, `/stats/home?${P}&by=person`),
+      // A month already over: the month and its "1st to yesterday" are one span, read once.
+      pastObjectives: await statements(d, `/stats/objectives?period=2027-01&by=person`),
+      pastKpi: await statements(d, `/stats/kpi/caTtc?period=2027-01&by=person`),
+      pastHome: await statements(supA, `/stats/home?period=2027-01&by=person`),
+    };
+    // Ceilings = what the page sends now plus 2. Before the grouped reads the same calls sent
+    // 54 to 80 here (the calendar read in each run, the same team read again, the month and its
+    // "1st to yesterday" run twice). The target of 10 is not reachable without sending several
+    // facts in one statement (the engine sends one per fact): see the PR notes.
+    const ceiling: Record<keyof typeof counts, number> = {
+      kpi: 50,
+      kpiCaisses: 52,
+      objectivesCompany: 58,
+      objectivesTeam: 67,
+      member: 72,
+      homeSupervisor: 61,
+      homeAreaManager: 47,
+      pastObjectives: 47,
+      pastKpi: 43,
+      pastHome: 41,
+    };
+    for (const [name, n] of Object.entries(counts)) {
+      expect({ name, ok: n <= ceiling[name as keyof typeof counts] }).toEqual({ name, ok: true });
+    }
+  }, 60_000);
+
   // ------------------------------------------------------------------ a moved member (June 2027)
 
   it('keeps the sales of a moved member on his old team; his page has his whole month', async () => {
