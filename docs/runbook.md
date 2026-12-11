@@ -126,8 +126,8 @@ Not passed to the production api (dev only, or already set by the image):
    - Secrets:
      - `DEPLOY_SSH_KEY`: the private key
      - `DEPLOY_KNOWN_HOSTS`: the output of `ssh-keyscan <VPS IP>`
-   - Environments: create `staging`, and `production` **with yourself as required reviewer**. That required review is the manual approval before production.
-8. **First deploy**: merge to main (or run the *Deploy* workflow by hand).
+   - Environments: create `staging` and `production`. Required reviewers are not available for a private repository on this GitHub plan, so `deploy.yml` never deploys production from a push: production is a manual run (see [Deploy](#deploy)).
+8. **First deploy**: merge to main, which deploys staging, then run *Deploy* by hand with target `production`.
    - On the first start, the database creates `erp_app` with `APP_DB_PASSWORD`, then the migrations run.
    - There's no seed in production images. Create the first company through the web app's registration page, on staging and on production.
 9. **Uptime monitor**: HTTP(S) checks on `https://app.<domain>/api/health` and `https://staging.<domain>/api/health`.
@@ -149,7 +149,9 @@ Not done now. The DNS records `app` and `staging` start as "DNS only" (grey clou
 
 ## Deploy
 
-This is automatic: a merge to `main` runs `.github/workflows/deploy.yml`.
+Staging is automatic, production is a manual run. Both go through `.github/workflows/deploy.yml`.
+
+A merge to `main` (a push) deploys **staging only**:
 
 1. **CI** runs lint, typecheck, tests (as `erp_app`, under RLS), the build, `pnpm audit`, the destructive-migration check and the backup/restore drill test.
 2. **images** builds api, web and postgres and pushes them to GHCR, tagged with the git sha.
@@ -161,7 +163,26 @@ This is automatic: a merge to `main` runs `.github/workflows/deploy.yml`.
    - wait until healthy
 
    Then a smoke test checks that `https://staging.<domain>/api/health` reports `"version": "<sha>"`.
-4. **production** waits for your approval in GitHub (*Review deployments*), then does the same thing.
+4. Production is not touched.
+
+**Production** deploys only when you run it by hand, and only a commit that staging already deployed green:
+
+1. Wait until the `main` run of the commit is green on staging (Actions, *Deploy*, the run of your merge, job `staging / deploy` green).
+2. On GitHub, open **Actions**, then **Deploy** in the list on the left.
+3. Click **Run workflow** (top right of the runs list).
+4. Leave **Use workflow from** on `main`.
+5. Set **target** to `production`.
+6. Leave **sha** empty to deploy the head of `main`, or paste the sha of an older `main` commit to deploy that one.
+7. Click the green **Run workflow** button.
+
+The run has two jobs:
+
+1. **production-check** resolves the commit and refuses it when it is not on `main` or when staging has no successful deploy of it. The record it reads is the GitHub deployment that each `staging / deploy` job leaves for its commit. Nothing is built: production gets the images staging ran, tagged with that sha.
+2. **production / deploy** copies `infra/deploy` of that commit to the server, runs `deploy.sh production <sha>` and checks health (`version` must be the sha), `/login` and the refresh origin (WEB_ORIGIN), the same checks as staging.
+
+A manual run with target `staging` (the default) does what a push does, for the head of the branch chosen. The `sha` input is for production only; with target `staging` the run fails.
+
+Staging and production deploy jobs never run at the same time (one lock, `deploy-server`): a production run started while staging deploys waits a minute or two.
 
 By hand, on the server as `deploy`:
 
@@ -867,7 +888,7 @@ Large statistics queries use parallel hash joins, which take shared memory from 
 - `/dev/shm` takes RAM only while it is used, and only up to `shm_size`.
 - A request that waits longer than the timeout answers 503 `STATS_BUSY` with `Retry-After: 5`; the web retries it twice. The API logs `statistics request queued` (with `waitMs`) when a wait passes 2 s, and `STATS_BUSY` as a warning when it gives up.
 - The queue covers the heavy statistics routes only. `my-vehicle`, `vehicle-day`, truck targets and client segments never wait.
-- Changing `shm_size` or a `PG_*` value recreates the db container on the next deploy (a few seconds of downtime). The first deploy of these settings does that: approve the production deploy at a quiet hour.
+- Changing `shm_size` or a `PG_*` value recreates the db container on the next deploy (a few seconds of downtime). The first deploy of these settings does that: run the production deploy at a quiet hour.
 - Check after a deploy: `dc exec db df -h /dev/shm` and `dc exec db psql -U erp -d erp -c 'SHOW max_parallel_workers_per_gather'`.
 
 ### The error `53100`
@@ -990,7 +1011,7 @@ Postgres version: Neon runs 18 (the owner checked `SELECT version()` on 2026-12-
 ### Two days before (D-2)
 
 1. **DNS TTL.** In Cloudflare, DNS, open the record `app.debvora.com` and set the TTL to 300 seconds (5 minutes). The record stays "DNS only" (grey cloud). While the site still points at Vercel, do not change the target yet.
-2. **First deploy green.** Run the *Deploy* workflow (see [Deploy](#deploy)) and approve production. Check `https://staging.debvora.com/api/health` in a browser. `app.debvora.com` still points at Vercel, so check the production stack from the VPS, through Caddy's network:
+2. **First deploy green.** Run the *Deploy* workflow for staging, then again with target `production` (see [Deploy](#deploy)). Check `https://staging.debvora.com/api/health` in a browser. `app.debvora.com` still points at Vercel, so check the production stack from the VPS, through Caddy's network:
    ```bash
    docker compose -f /srv/erp/deploy/caddy/compose.yml --env-file /srv/erp/deploy/caddy/.env exec caddy wget -qO- http://erp-production-api:3001/health
    ```

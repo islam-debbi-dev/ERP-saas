@@ -1,6 +1,6 @@
 name: CI
 
-# Pull requests; on main it runs as the first job of deploy.yml.
+# Pull requests; on a push to main (or a manual staging run) it runs as the first job of deploy.yml.
 on:
   pull_request:
   workflow_call:

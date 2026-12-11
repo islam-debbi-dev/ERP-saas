@@ -1,20 +1,54 @@
 name: Deploy
 
-# main → CI → images → staging (migrate, deploy, smoke test) → manual approval →
-# production. The deploy jobs run once the server exists: set the repository
-# variable DEPLOY_ENABLED=true and the secrets listed in docs/runbook.md.
+# Production never deploys on its own:
+# 1. Push to main: CI, images, staging. Production is not touched.
+# 2. Manual run (Actions > Deploy > Run workflow, branch main):
+#    - target staging: the same as a push, for the head of the branch.
+#    - target production: deploys the images of one commit (the head of main, or the
+#      sha given) that staging already deployed green. No CI and no build: it reuses
+#      the images staging ran. It refuses a commit that is not on main or that has no
+#      successful staging deployment.
+# GitHub environments can't have required reviewers on this plan (private repo), so this
+# manual run is the approval. The deploy jobs run once the server exists: set the
+# repository variable DEPLOY_ENABLED=true and the secrets listed in docs/runbook.md.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      target:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+        default: staging
+      sha:
+        description: Production only. Full or short commit sha on main; empty means the head of main.
+        type: string
+        required: false
+        default: ''
 
+# One queue per target: a production run never waits behind a 30 minute push pipeline.
+# The deploy job itself takes one lock for the server (deploy-env.yml), so staging and
+# production never write /srv/erp/deploy at the same time.
 concurrency:
-  group: deploy-${{ github.ref }}
+  group: deploy-${{ inputs.target || 'staging' }}
   cancel-in-progress: false
 
 jobs:
+  # ---------------------------------------------------------------- staging path
+  # Push to main, or a manual run with target staging.
   ci:
+    if: inputs.target != 'production' && inputs.sha == ''
     uses: ./.github/workflows/ci.yml
+
+  # A manual staging run deploys the head of its branch: a sha there is a mistake.
+  staging-sha:
+    if: inputs.target == 'staging' && inputs.sha != ''
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::the sha input only applies to target production; staging deploys the head of the branch you run on"
+          exit 1
 
   images:
     needs: ci
@@ -86,15 +120,68 @@ jobs:
     with:
       environment: staging
       host_var: STAGING_HOST
+      sha: ${{ github.sha }}
     secrets: inherit
 
+  # ---------------------------------------------------------------- production path
+  # A manual run with target production, and nothing else.
+  production-check:
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'production'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - id: check
+        name: The commit is on main and staging deployed it green
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          if [ -n "$INPUT_SHA" ]; then
+            sha=$(git rev-parse --verify --quiet "${INPUT_SHA}^{commit}") || {
+              echo "::error::$INPUT_SHA is not a commit of this repository"; exit 1; }
+          else
+            if [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo "::error::run production from the main branch, or give a sha on main"; exit 1
+            fi
+            sha=$(git rev-parse origin/main)
+          fi
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::$sha is not on main"; exit 1
+          fi
+          # Each staging deploy job leaves a GitHub deployment for its commit, marked
+          # "success" when every step passed (deploy, health, web, refresh origin). A newer
+          # staging deploy turns it "inactive", so look for "success" anywhere in its history.
+          # No pipe into grep -q here: under pipefail an early grep exit can fail the test.
+          ids=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=staging&sha=$sha&per_page=100" --jq '.[].id')
+          green=no
+          for id in $ids; do
+            states=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses?per_page=100" --jq '.[].state')
+            if [[ $'\n'"$states"$'\n' == *$'\n'success$'\n'* ]]; then
+              green=yes
+              break
+            fi
+          done
+          if [ "$green" != yes ]; then
+            echo "::error::staging has no successful deploy of $sha: deploy it to staging first (merge, or run target staging) and wait for it to pass"
+            exit 1
+          fi
+          echo "Production gets $sha: staging deployed it green."
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
   production:
-    needs: staging
+    needs: production-check
     if: vars.DEPLOY_ENABLED == 'true'
     uses: ./.github/workflows/deploy-env.yml
     with:
-      # The "production" GitHub environment has required reviewers: the run waits
-      # here for a manual approval.
       environment: production
       host_var: PRODUCTION_HOST
+      sha: ${{ needs.production-check.outputs.sha }}
     secrets: inherit
