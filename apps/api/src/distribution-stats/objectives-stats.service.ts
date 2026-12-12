@@ -57,10 +57,10 @@ import { WorkCalendarService } from '../tenants/work-calendar.service';
 import { tenantContext } from '../common/tenant-context';
 import { carrierKey, carriersOf, targetSubjectKey } from '../incentives/target-carriers';
 import { type EngineDimension } from './registry';
+import { RunBatch } from './stats-run-batch';
 import { postFacts, postHistoryOf, truckFacts } from './stats-holders';
 import { type LeadReach } from '../sales-force/lead-reach';
 import {
-  components,
   type EngineFilters,
   type StatsReach,
   StatsQueryService,
@@ -241,28 +241,6 @@ export interface TargetBook {
  * `/stats/distribution` is equal); this service adds the work calendar, the targets and the
  * pure maths of `@erp/shared`. Reads only.
  */
-/**
- * The answer of a run for fewer measures than it was made for: the same rows, the cells of
- * `wanted` only, in that order (a measure the run held, so its figure is the engine's own).
- */
-function pickMeasures(
-  res: StatsRunResult,
-  held: readonly StatMeasure[],
-  wanted: readonly StatMeasure[],
-): StatsRunResult {
-  const at = wanted.map((m) => held.indexOf(m));
-  const keep = new Set(wanted.flatMap(components));
-  return {
-    sets: res.sets.map((rows) =>
-      rows.map((r) => ({ keys: r.keys, cells: at.map((i) => r.cells[i]!) })),
-    ),
-    blank: at.map((i) => res.blank[i]!),
-    notApplicable: Object.fromEntries(
-      Object.entries(res.notApplicable).filter(([m]) => keep.has(m as StatMeasure)),
-    ),
-  };
-}
-
 @Injectable()
 export class ObjectivesStatsService {
   constructor(
@@ -371,43 +349,25 @@ export class ObjectivesStatsService {
             : {};
     const filters: EngineFilters = { ...scoped, ...wilayas };
     const everywhere: StatsReach = { warehouseIds: null, defaultWarehouseId: null };
-    // One engine run per question of the request: a run asked again with the same range, sets,
-    // filters and reach, for measures an earlier run already read, is that run's answer (the
-    // month and its "1st to yesterday" are one span once the month is over; the cards of a page
-    // ask for measures the core run holds). Cells are picked by measure, so a figure is the
-    // one the engine gave.
-    const runs = new Map<
-      string,
-      { measures: readonly StatMeasure[]; result: Promise<StatsRunResult> }[]
-    >();
+    // The engine runs of the request go through one batch: runs asked together with the same
+    // range, filters and reach are sent as one (when no figure can change), and a run asked
+    // again for what an earlier one holds is answered from it (see `RunBatch`).
+    const batch = new RunBatch((input) => this.engine.run(input));
     const run: ObjectivesContext['run'] = (
       measures,
       sets,
       span = range,
       only = filters,
       reach = everywhere,
-    ) => {
-      const key = JSON.stringify([
-        span,
-        sets,
-        only === filters ? 0 : only,
-        reach === everywhere ? 0 : reach,
-      ]);
-      const seen = runs.get(key) ?? [];
-      const hit = seen.find((r) => measures.every((m) => r.measures.includes(m)));
-      if (hit) return hit.result.then((res) => pickMeasures(res, hit.measures, measures));
-      const result = this.engine.run({
+    ) =>
+      batch.run({
         range: span,
         measures,
         sets,
         // The wilayas asked for narrow every run, also the ones with their own filter.
         filters: only === filters ? only : { ...only, ...wilayas },
         reach,
-        finance: false,
       });
-      runs.set(key, [...seen, { measures, result }]);
-      return result;
-    };
 
     const yesterday = addDays(today, -1);
     const elapsedSpan: DayRange | null =

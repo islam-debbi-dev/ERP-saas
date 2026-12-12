@@ -474,11 +474,11 @@ export class ScopeService {
    * in no post: the person rule gives them to him, as before.
    */
   async heldPosts(userIds: readonly string[], db: Db = this.prisma.db): Promise<HeldPostAt[]> {
-    const at = this.clock.now();
-    const cache = tenantContext.once(
-      `held:${at.getTime()}`,
-      () => new Map<string, Promise<HeldPostAt[]>>(),
-    );
+    // One instant for the request: a clock read per call would be a new key every time.
+    const { at, cache } = tenantContext.once('held', () => ({
+      at: this.clock.now(),
+      cache: new Map<string, Promise<HeldPostAt[]>>(),
+    }));
     const ids = [...new Set(userIds)];
     const missing = ids.filter((id) => !cache.has(id));
     if (missing.length > 0) {

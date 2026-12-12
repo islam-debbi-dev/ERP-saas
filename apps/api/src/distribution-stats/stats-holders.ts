@@ -2,6 +2,7 @@ import { type StatHolderDto, postLabels } from '@erp/shared';
 import { tenantContext } from '../common/tenant-context';
 import { type LeadReach } from '../sales-force/lead-reach';
 import { type PrismaService } from '../prisma/prisma.service';
+import { requestLoader } from './request-loader';
 
 /**
  * Who held a post or drove a truck during a period (phase 41b), from the append-only
@@ -44,8 +45,23 @@ function merge(rows: SpanRow[]): Map<string, HolderSpan[]> {
   return out;
 }
 
-/** The holders of the posts `zoneIds` over [start, end). */
-export async function zoneHolders(
+/**
+ * The holders of the posts `zoneIds` over [start, end): the ids asked together in a request
+ * are one statement (`requestLoader`), a post read once is not read again.
+ */
+export function zoneHolders(
+  db: Db,
+  zoneIds: string[],
+  start: Date,
+  end: Date,
+): Promise<Map<string, HolderSpan[]>> {
+  if (zoneIds.length === 0) return Promise.resolve(new Map<string, HolderSpan[]>());
+  return requestLoader(`zoneHolders:${start.getTime()}:${end.getTime()}`, (ids) =>
+    readZoneHolders(db, ids, start, end),
+  )(zoneIds);
+}
+
+async function readZoneHolders(
   db: Db,
   zoneIds: string[],
   start: Date,
@@ -70,8 +86,20 @@ export async function zoneHolders(
   return merge(rows);
 }
 
-/** The drivers of the trucks `vehicleIds` over [start, end). */
-export async function vehicleHolders(
+/** The drivers of the trucks `vehicleIds` over [start, end), batched like `zoneHolders`. */
+export function vehicleHolders(
+  db: Db,
+  vehicleIds: string[],
+  start: Date,
+  end: Date,
+): Promise<Map<string, HolderSpan[]>> {
+  if (vehicleIds.length === 0) return Promise.resolve(new Map<string, HolderSpan[]>());
+  return requestLoader(`vehicleHolders:${start.getTime()}:${end.getTime()}`, (ids) =>
+    readVehicleHolders(db, ids, start, end),
+  )(vehicleIds);
+}
+
+async function readVehicleHolders(
   db: Db,
   vehicleIds: string[],
   start: Date,
@@ -152,19 +180,22 @@ export async function postFacts(
   const out = new Map<string, PostFacts>();
   if (zoneIds.length === 0) return out;
   const [zones, spans] = await Promise.all([
-    db.fieldZone.findMany({
-      where: { id: { in: zoneIds } },
-      select: {
-        id: true,
-        name: true,
-        kind: true,
-        parentZoneId: true,
-        responsible: { select: { fullName: true } },
-      },
-    }),
+    requestLoader('postZones', async (ids) => {
+      const rows = await db.fieldZone.findMany({
+        where: { id: { in: ids } },
+        select: {
+          id: true,
+          name: true,
+          kind: true,
+          parentZoneId: true,
+          responsible: { select: { fullName: true } },
+        },
+      });
+      return new Map(rows.map((z) => [z.id, z] as const));
+    })(zoneIds),
     zoneHolders(db, zoneIds, start, end),
   ]);
-  for (const z of zones) {
+  for (const z of zones.values()) {
     const labels = postLabels(z.kind, z.name);
     out.set(z.id, {
       label: labels.fr,
@@ -198,13 +229,16 @@ export async function truckFacts(
   const out = new Map<string, TruckFacts>();
   if (vehicleIds.length === 0) return out;
   const [trucks, spans] = await Promise.all([
-    db.warehouse.findMany({
-      where: { id: { in: vehicleIds } },
-      select: { id: true, code: true, name: true, assignedUser: { select: { fullName: true } } },
-    }),
+    requestLoader('trucks', async (ids) => {
+      const rows = await db.warehouse.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, code: true, name: true, assignedUser: { select: { fullName: true } } },
+      });
+      return new Map(rows.map((v) => [v.id, v] as const));
+    })(vehicleIds),
     vehicleHolders(db, vehicleIds, start, end),
   ]);
-  for (const v of trucks) {
+  for (const v of trucks.values()) {
     out.set(v.id, {
       label: v.code ?? v.name,
       holder: currentHolder(spans.get(v.id), v.assignedUser?.fullName ?? null),
