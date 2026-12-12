@@ -24,22 +24,23 @@ The rule behind everything here: **losing a client's credit book is not acceptab
 8. [Ledger reconcile](#ledger-reconcile)
    - [One-off commands in the stack](#one-off-commands-in-the-stack)
    - [Backfills](#supplier-ledger-backfill-once-after-the-phase-21-deploy): supplier ledger, treasury, warehouse, units, contract migrations 15 and 24, vehicle, commune, visit teams, posts
-9. [Database roles](#database-roles)
+9. [SVP test data on staging](#svp-test-data-on-staging)
+10. [Database roles](#database-roles)
    - [Migrations on Neon (history, before phase 23)](#migrations-on-neon-history-before-phase-23)
    - [When to add PgBouncer](#when-to-add-pgbouncer)
    - [Reading a query plan](#reading-a-query-plan)
-10. [Postgres shared memory and the stats queue](#postgres-shared-memory-and-the-stats-queue)
-11. [Slow queries](#slow-queries)
+11. [Postgres shared memory and the stats queue](#postgres-shared-memory-and-the-stats-queue)
+12. [Slow queries](#slow-queries)
     - [Memory per stack](#memory-per-stack)
-12. [Rotate secrets](#rotate-secrets)
-13. [Move from Neon to the VPS](#move-from-neon-to-the-vps)
+13. [Rotate secrets](#rotate-secrets)
+14. [Move from Neon to the VPS](#move-from-neon-to-the-vps)
     - [What the script does](#what-the-script-does)
     - [Two days before (D-2)](#two-days-before-d-2)
     - [The night (D-0)](#the-night-d-0)
     - [Rollback of the night](#rollback-of-the-night)
     - [After the cut-over](#after-the-cut-over)
     - [Cut-over night, commands only](#cut-over-night-commands-only)
-14. [Incidents](#incidents)
+15. [Incidents](#incidents)
 
 ## Layout
 
@@ -815,6 +816,158 @@ Otherwise choose one:
   ```
 
   Two carrier rows of one cell that land on the same person: the oldest is moved, the other is only in `sales_targets_41a_rollback`. Compare that table with what was moved before you drop it.
+
+## SVP test data on staging
+
+Loads the SVP test figures (README "Local test data (SVP)") into an existing company of **staging**, from your laptop. Never run it against production: the scripts refuse it.
+
+What it does to that company: it adds products, clients, trucks, posts and users whose names start with `SVP`, a dépôt and a caisse of their own, and the 2019 activity. It switches on the modules SVP needs, raises the number of price levels to 4 if lower, and prints each setting it changed. Its own products, stock, clients, caisses and users are not touched, and the run checks that at the end.
+
+Before you start:
+
+- The repo checkout on the laptop is the commit staging runs (`/health` shows it), with `pnpm install` and `pnpm build` done, Node 22, and the workbook at `../data/SVP Octobre 2019.xlsx`.
+- The company's plan allows 15 more users. The seed stops and writes nothing otherwise. For demo-volume (Pro, 5 users), the owner must raise the plan (super-admin screen) before the staging run.
+- The company has no sale dated 2019 and has used Trésorerie at least once.
+- Plan an hour in a quiet moment: the API of the private process uses the server's memory too.
+
+### 1. Back up the staging database
+
+On the server, as `deploy`:
+
+```bash
+STAMP=$(date +%Y%m%d-%H%M%S); mkdir -p ~/backups/$STAMP
+docker exec erp-staging-db-1 pg_dump -U erp -d erp -Fc > ~/backups/$STAMP/erp.dump
+ls -lh ~/backups/$STAMP/erp.dump
+docker exec -i erp-staging-db-1 pg_restore -l < ~/backups/$STAMP/erp.dump | grep -c 'TABLE DATA'
+echo "$STAMP"
+```
+
+On the laptop, copy it off the server and check the copy (the local `db` container reads it):
+
+```bash
+STAMP=...   # the value printed above
+mkdir -p ~/backups/erp-staging/$STAMP
+scp deploy@<server>:backups/$STAMP/erp.dump ~/backups/erp-staging/$STAMP/
+ls -lh ~/backups/erp-staging/$STAMP/erp.dump
+docker exec -i erp-saas-db-1 pg_restore -l < ~/backups/erp-staging/$STAMP/erp.dump | grep -c 'TABLE DATA'
+```
+
+No dump that opens, no seed.
+
+### 2. Start the private API (fake clock)
+
+The statistics date a sale by its validation, so the seed needs an API whose clock it can set. That is a **second** API process, started for the seed only and removed after. The staging API that is running is never restarted and never gets the clock. The seed folder is not in the image, so the one file the process needs is copied and mounted.
+
+On the laptop, in the repo:
+
+```bash
+ssh deploy@<server> 'mkdir -p -m 700 /srv/erp/svp-seed'
+scp apps/api/prisma/seed-svp/fake-clock.cjs deploy@<server>:/srv/erp/svp-seed/
+```
+
+On the server:
+
+```bash
+cd /srv/erp/svp-seed
+# The same image and settings as the running API. The file holds secrets: removed in step 6.
+(umask 077; docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' erp-staging-api-1 | grep . > api.env)
+grep '^APP_ENV=' api.env      # must print APP_ENV=staging; stop otherwise
+docker run -d --name erp-staging-svp-seed \
+  --network erp-staging_default \
+  -p 127.0.0.1:3901:3001 \
+  --env-file api.env \
+  -e SVP_FAKE_CLOCK=1 \
+  -e RATE_LIMIT_PER_MINUTE=1000000 -e RATE_LIMIT_AUTH_PER_MINUTE=100000 \
+  -e ACCESS_TOKEN_TTL_SECONDS=43200 -e LOG_LEVEL=warn -e SENTRY_DSN= \
+  -v /srv/erp/svp-seed/fake-clock.cjs:/svp/fake-clock.cjs:ro \
+  "$(docker inspect -f '{{.Config.Image}}' erp-staging-api-1)" \
+  node -r /svp/fake-clock.cjs dist/main.js
+curl -s http://127.0.0.1:3901/health        # status ok, same version as staging
+docker logs erp-staging-svp-seed | grep 'fake clock'
+docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' erp-staging-db-1
+```
+
+Keep the address the last line prints. The port is bound to `127.0.0.1` of the server only, and the container is on the stack's private network, not on `erp-edge`: Caddy cannot route to it.
+
+### 3. Open the tunnel and set the variables
+
+On the laptop, in its own terminal, left open (`<db address>` from step 2):
+
+```bash
+ssh -N -L 15432:<db address>:5432 -L 3901:127.0.0.1:3901 deploy@<server>
+```
+
+In the terminal that runs the seed. The database password is read from the server into the shell, never pasted or saved:
+
+```bash
+PGPW=$(ssh deploy@<server> "grep '^POSTGRES_PASSWORD=' /srv/erp/staging.env | cut -d= -f2-")
+export DATABASE_URL="postgresql://erp:$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$PGPW")@127.0.0.1:15432/erp?schema=public"
+export DATABASE_URL_MIGRATE="$DATABASE_URL"; unset PGPW
+export SVP_TARGET=staging
+export API_URL=http://127.0.0.1:3901
+export SVP_TENANT_OWNER_EMAIL=<the company owner's email>
+read -rs 'SEED_OWNER_PASSWORD?Password for the new SVP users: '; export SEED_OWNER_PASSWORD; echo
+read -rs "SVP_OWNER_PASSWORD?The owner's own password: "; export SVP_OWNER_PASSWORD; echo
+```
+
+(`read -rs 'NAME?prompt'` is zsh; in bash use `read -rsp 'prompt' NAME`.) `SEED_OWNER_PASSWORD` must not be the demo password. The owner's password is only used to log in: the seed never changes it.
+
+### 4. Run
+
+Each command prints `Target: STAGING ...` and the number of companies in the database, then waits for you to type `staging`.
+
+```bash
+pnpm --filter @erp/api db:seed:svp            # master data: prints the company and its counts
+pnpm --filter @erp/api db:seed:svp:activity   # stock, loads, BL, visits: longer than 20 minutes
+API_URL=https://staging.debvora.com/api pnpm --filter @erp/api db:seed:svp:checks
+```
+
+- Check the company name the first command prints before going on.
+- Every command can be run again after a dropped connection: nothing is created twice.
+- The first two print `Old data unchanged`. If they report a change, stop and compare with the backup.
+- The checks read through the public API and write `../seed-svp/out/REPORT-SVP-existing.md`. The two `/me/objectives` figures of October need the clock: run the checks with `API_URL=http://127.0.0.1:3901` to include them.
+
+### 5. Reconcile
+
+On the server, with `dc` of [Running compose by hand](#running-compose-by-hand) (`erp_env staging`):
+
+```bash
+dc exec api node dist/reconcile/reconcile.cli.js
+```
+
+It must end with no difference. See [Ledger reconcile](#ledger-reconcile).
+
+### 6. Stop the private API
+
+On the server, **even if a step failed**:
+
+```bash
+docker rm -f erp-staging-svp-seed
+rm /srv/erp/svp-seed/api.env /srv/erp/svp-seed/fake-clock.cjs && rmdir /srv/erp/svp-seed
+docker ps --filter name=svp-seed     # empty
+```
+
+On the laptop: close the tunnel, then `unset DATABASE_URL DATABASE_URL_MIGRATE SEED_OWNER_PASSWORD SVP_OWNER_PASSWORD`.
+
+### Undo
+
+The ledgers are append-only, so there is no delete script: restore the dump of step 1. **Everything written to staging after that dump is lost**, in every company. The dump is restored next to the database, then the two are swapped by name, so the seeded one is kept until you drop it.
+
+On the server, with `erp_env staging`:
+
+```bash
+STAMP=...   # the dump of step 1
+dc stop api web backup
+docker exec erp-staging-db-1 createdb -U erp erp_restore
+docker exec -i erp-staging-db-1 pg_restore -U erp -d erp_restore --exit-on-error < ~/backups/$STAMP/erp.dump
+docker exec erp-staging-db-1 psql -U erp -d postgres -v ON_ERROR_STOP=1 \
+  -c 'ALTER DATABASE erp RENAME TO erp_with_svp' -c 'ALTER DATABASE erp_restore RENAME TO erp'
+dc up -d
+dc exec api node dist/reconcile/reconcile.cli.js
+dc exec backup backup-loop.sh --now
+```
+
+Check the app, then drop `erp_with_svp` when you no longer need it.
 
 ## Database roles
 

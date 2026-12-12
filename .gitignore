@@ -27,3 +27,7 @@ apps/api/src/generated/
 
 # Report of db:backfill-communes (client names)
 communes-backfill-*.csv
+
+# Distributor workbooks used by the local SVP seed (real names): never committed
+**/svp/**/*.xlsx
+**/seed-svp/**/*.xlsx
