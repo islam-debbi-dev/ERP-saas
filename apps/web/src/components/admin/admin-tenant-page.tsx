@@ -14,6 +14,7 @@ import {
   SUBSCRIPTION_PAYMENT_METHODS,
   type SubscriptionPaymentMethod,
   toMoneyString,
+  round2,
 } from '@erp/shared';
 import { PaymentsList, UsageMeters } from '@/components/billing/subscription-page';
 import { SubscriptionStatusBadge } from '@/components/billing/subscription-status-badge';
@@ -141,15 +142,13 @@ function Detail({ d }: { d: AdminTenantDetail }) {
           <CardHeader className="gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle role="heading" aria-level={2} className="text-lg">
-                {d.plan.name} · {tf(`edition${d.edition.edition}`)}
+                {tf(`edition${d.edition.edition}`)}
               </CardTitle>
               <SubscriptionStatusBadge status={d.status} isFree={d.isFree} />
             </div>
             <p className="text-sm">
-              <Amount
-                value={toMoneyString(money(d.plan.monthlyPrice).plus(d.edition.monthlySupplement))}
-              />{' '}
-              <span className="text-muted-foreground">{tb('perMonth')}</span>
+              <Amount value={d.yearlyPrice} />{' '}
+              <span className="text-muted-foreground">{tb('perYear')}</span>
             </p>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
@@ -225,14 +224,13 @@ function Detail({ d }: { d: AdminTenantDetail }) {
   );
 }
 
-/** Plan, edition, free (pilot) and extra trial days: each saved on its own, each audited. */
+/** Edition, free (pilot) and extra trial days: each saved on its own, each audited. */
 function ManageCard({ d }: { d: AdminTenantDetail }) {
   const t = useTranslations('admin');
   const tf = useTranslations('features');
   const errorMessage = useErrorMessage();
   const update = useUpdateSubscription(d.id);
   const aiKey = useAllowTenantAiKey(d.id);
-  const [planId, setPlanId] = useState(d.plan.id);
   const [edition, setEdition] = useState<Edition>(d.edition.edition);
   const [days, setDays] = useState('7');
   const save = (body: Parameters<typeof update.mutate>[0], after?: () => void) =>
@@ -257,31 +255,6 @@ function ManageCard({ d }: { d: AdminTenantDetail }) {
           className="grid content-start gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            if (planId !== d.plan.id) save({ planId });
-          }}
-        >
-          <Label htmlFor="admin-plan">{t('plan')}</Label>
-          <NativeSelect id="admin-plan" value={planId} onChange={(e) => setPlanId(e.target.value)}>
-            {d.plans.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </NativeSelect>
-          <Button
-            type="submit"
-            variant="outline"
-            className="min-h-11"
-            disabled={planId === d.plan.id || update.isPending}
-          >
-            {t('changePlan')}
-          </Button>
-        </form>
-
-        <form
-          className="grid content-start gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
             if (edition !== d.edition.edition) save({ edition });
           }}
         >
@@ -294,9 +267,6 @@ function ManageCard({ d }: { d: AdminTenantDetail }) {
             {d.editions.map((e) => (
               <option key={e.edition} value={e.edition}>
                 {tf(`edition${e.edition}`)}
-                {money(e.monthlySupplement).gt(0)
-                  ? ` (${t('supplement', { amount: `${e.monthlySupplement} DA` })})`
-                  : ''}
               </option>
             ))}
           </NativeSelect>
@@ -479,14 +449,13 @@ function PaymentDialog({
   const errorMessage = useErrorMessage();
   const key = useIdempotencyKey(open);
   const record = useRecordPayment(d.id);
-  const [months, setMonths] = useState(1);
+  const [months, setMonths] = useState(12);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<SubscriptionPaymentMethod>('BARIDIMOB');
   const [reference, setReference] = useState('');
-  // Until the admin types an amount, it is (plan price + edition supplement) × months.
-  const suggested = toMoneyString(
-    money(d.plan.monthlyPrice).plus(d.edition.monthlySupplement).mul(months),
-  );
+  // Until the admin types an amount, it is the company's yearly price for these months.
+  const price = money(d.yearlyPrice);
+  const suggested = price.gt(0) ? toMoneyString(round2(price.times(months).dividedBy(12))) : '';
   const value = amount.trim() === '' ? suggested : amount;
   const parsed = parseDA(value);
   const valid = parsed !== null && parsed.gt(0) && parsed.decimalPlaces() <= 2;

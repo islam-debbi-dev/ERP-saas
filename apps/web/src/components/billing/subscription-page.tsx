@@ -1,17 +1,11 @@
 'use client';
 
-import { Check, CircleAlert, MessageCircle, ReceiptText } from 'lucide-react';
+import { Check, MessageCircle, ReceiptText } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import {
-  money,
-  type SubscriptionPaymentInfo,
-  type SubscriptionSummary,
-  toMoneyString,
-} from '@erp/shared';
+import { money, type SubscriptionPaymentInfo, type SubscriptionSummary } from '@erp/shared';
 import { Amount } from '@/components/shared/amount';
 import { EmptyState } from '@/components/shared/empty-state';
 import { PageHeader } from '@/components/shared/page-header';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -81,21 +75,14 @@ function Content({ s }: { s: SubscriptionSummary }) {
           <CardHeader className="gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle role="heading" aria-level={2} className="text-lg">
-                {s.plan.name}
+                {tf(`edition${s.edition.edition}`)}
               </CardTitle>
               <SubscriptionStatusBadge status={s.status} isFree={s.isFree} />
             </div>
-            <p className="text-sm text-muted-foreground">
-              {tf('yourEdition', { edition: tf(`edition${s.edition.edition}`) })}
-            </p>
-            {s.isFree ? null : (
+            {s.isFree || money(s.yearlyPrice).isZero() ? null : (
               <p className="text-2xl font-semibold">
-                <Amount
-                  value={toMoneyString(
-                    money(s.plan.monthlyPrice).plus(s.edition.monthlySupplement),
-                  )}
-                />{' '}
-                <span className="text-sm font-normal text-muted-foreground">{t('perMonth')}</span>
+                <Amount value={s.yearlyPrice} />{' '}
+                <span className="text-sm font-normal text-muted-foreground">{t('perYear')}</span>
               </p>
             )}
           </CardHeader>
@@ -140,13 +127,6 @@ function Content({ s }: { s: SubscriptionSummary }) {
         ) : null}
       </Card>
 
-      {s.docsOverLimit ? (
-        <Alert>
-          <CircleAlert aria-hidden />
-          <AlertDescription>{t('docsOver')}</AlertDescription>
-        </Alert>
-      ) : null}
-
       {s.isFree ? null : (
         <Card>
           <CardHeader className="gap-1.5">
@@ -178,18 +158,17 @@ function Content({ s }: { s: SubscriptionSummary }) {
   );
 }
 
-/** Users, products and documents against the plan's limits. */
-export function UsageMeters({ s }: { s: Pick<SubscriptionSummary, 'usage' | 'plan'> }) {
+/** Trucks, dépôts and user seats against what was bought; products and documents are free. */
+export function UsageMeters({ s }: { s: Pick<SubscriptionSummary, 'usage' | 'quantities'> }) {
   const t = useTranslations('billing');
+  const { vehicles, warehouses, seats } = s.quantities;
   return (
     <div className="space-y-4">
-      <Meter label={t('usageUsers')} used={s.usage.users} limit={s.plan.maxUsers} />
-      <Meter label={t('usageProducts')} used={s.usage.products} limit={s.plan.maxProducts} />
-      <Meter
-        label={t('usageDocuments')}
-        used={s.usage.documentsThisMonth}
-        limit={s.plan.maxDocumentsPerMonth}
-      />
+      <Meter label={t('usageVehicles')} used={vehicles.used} limit={vehicles.limit} />
+      <Meter label={t('usageWarehouses')} used={warehouses.used} limit={warehouses.limit} />
+      <Meter label={t('usageSeats')} used={seats.used} limit={seats.limit} />
+      <Meter label={t('usageProducts')} used={s.usage.products} limit={null} />
+      <Meter label={t('usageDocuments')} used={s.usage.documentsThisMonth} limit={null} />
     </div>
   );
 }

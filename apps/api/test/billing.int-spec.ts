@@ -63,18 +63,10 @@ describe('subscriptions: trial, grace, suspension and plan limits', () => {
   const summary = async (who: RegisteredTenant) =>
     (await as(who).get('/tenant/subscription').expect(200)).body as SubscriptionSummary;
 
-  /** A plan only this test uses, so the shared plans keep their real limits. */
-  const tinyPlan = async (limits: { users: number; products: number; docs: number }) => {
-    const code = `T${randomUUID().slice(0, 8)}`;
-    await tamper(t)`
-      INSERT INTO plans (id, code, name, "monthlyPrice", "maxUsers", "maxProducts", "maxDocumentsPerMonth", active, "updatedAt")
-      VALUES (gen_random_uuid(), ${code}, 'Tiny', 1000, ${limits.users}, ${limits.products}, ${limits.docs}, false, now())`;
-    return code;
-  };
-  const putOnPlan = (who: RegisteredTenant, code: string) =>
+  /** What the admin API (task of its own) will set: the bought quantities. */
+  const buy = (who: RegisteredTenant, seats: number) =>
     tamper(t)`
-      UPDATE subscriptions SET "planId" = (SELECT id FROM plans WHERE code = ${code})
-      WHERE "tenantId" = ${who.tenantId}::uuid`;
+      UPDATE subscriptions SET "officeUsers" = ${seats} WHERE "tenantId" = ${who.tenantId}::uuid`;
 
   beforeAll(async () => {
     t = await createTestApp([], { clock });
@@ -121,16 +113,17 @@ describe('subscriptions: trial, grace, suspension and plan limits', () => {
       ).sale.id;
     });
 
-    it('a new company starts a 30-day trial on the Pro plan', async () => {
+    it('a new company starts a free 30-day trial', async () => {
       const s = await summary(a);
       expect(s).toMatchObject({
         status: 'TRIAL',
         storedStatus: 'TRIAL',
         isFree: false,
         daysLeft: 30,
-        plan: { code: 'PRO', monthlyPrice: '4500.00', maxUsers: 5 },
+        yearlyPrice: '0.00',
+        priceBreakdown: null,
+        quantities: { seats: { used: 1, limit: 1 }, warehouses: { used: 1, limit: 2 } },
         usage: { users: 1, products: 1, documentsThisMonth: 1 },
-        docsOverLimit: false,
         payments: [],
       });
     });
@@ -218,79 +211,52 @@ describe('subscriptions: trial, grace, suspension and plan limits', () => {
     });
   });
 
-  describe('plan limits', () => {
-    it('refuses a user over the limit; a deactivated user frees the slot', async () => {
+  describe('offer limits', () => {
+    const invite = (who: RegisteredTenant) =>
+      as(who).post('/users/invite', {
+        fullName: 'Vendeur',
+        email: `seller-${randomUUID().slice(0, 8)}@test.dz`,
+        role: 'SELLER',
+        mode: 'LINK',
+      });
+
+    it('refuses a user over the seats bought; a deactivated user frees the seat', async () => {
       const a = await registerTenant(t, 'Limites users', { trial: true });
-      await putOnPlan(a, await tinyPlan({ users: 2, products: 100, docs: 100 }));
-      const invite = () =>
-        as(a).post('/users/invite', {
-          fullName: 'Vendeur',
-          email: `seller-${randomUUID().slice(0, 8)}@test.dz`,
-          role: 'SELLER',
-          mode: 'LINK',
-        });
-      const second = (await invite().expect(201)).body as InviteResultDto;
-      const over = await invite().expect(409);
+      await buy(a, 2);
+      const second = (await invite(a).expect(201)).body as InviteResultDto;
+      const over = await invite(a).expect(409);
       expect(over.body).toMatchObject({
         code: ErrorCode.PLAN_LIMIT_REACHED,
-        details: { resource: 'users', limit: 2, current: 2 },
+        details: { resource: 'seats', limit: 2, current: 2 },
       });
 
       await as(a).post(`/users/${second.user.id}/deactivate`).expect(200);
-      await invite().expect(201);
+      await invite(a).expect(201);
       // Reactivating would make three: refused too.
       const react = await as(a).post(`/users/${second.user.id}/reactivate`).expect(409);
       expect(react.body).toMatchObject({ code: ErrorCode.PLAN_LIMIT_REACHED });
     });
 
-    it('two concurrent invites cannot both take the last slot', async () => {
+    it('two concurrent invites cannot both take the last seat', async () => {
       const a = await registerTenant(t, 'Limites concurrence', { trial: true });
-      await putOnPlan(a, await tinyPlan({ users: 2, products: 100, docs: 100 }));
-      const results = await Promise.all(
-        [1, 2].map((i) =>
-          as(a).post('/users/invite', {
-            fullName: `Vendeur ${i}`,
-            email: `race-${i}-${randomUUID().slice(0, 8)}@test.dz`,
-            role: 'SELLER',
-            mode: 'LINK',
-          }),
-        ),
-      );
+      await buy(a, 2);
+      const results = await Promise.all([invite(a), invite(a)]);
       expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
     });
 
-    it('refuses a product over the limit', async () => {
-      const a = await registerTenant(t, 'Limites produits', { trial: true });
-      await putOnPlan(a, await tinyPlan({ users: 5, products: 1, docs: 100 }));
-      const cat = await catalogOf(t, a);
-      await createProduct(t, a, cat);
-      const res = await as(a).post('/products', {
-        reference: `OVER-${Date.now()}`,
-        designation: 'De trop',
-        baseUnitId: cat.units['PIECE']!.id,
-        tvaRate: '19',
-        units: [
-          {
-            unitId: cat.units['PIECE']!.id,
-            factorToBase: '1',
-            barcode: null,
-            isDefaultSale: true,
-            isDefaultPurchase: true,
-          },
-        ],
-      });
-      expect(res.status).toBe(409);
-      expect(res.body).toMatchObject({
-        code: ErrorCode.PLAN_LIMIT_REACHED,
-        details: { resource: 'products', limit: 1 },
-      });
-    });
-
-    it('documents over the monthly count only warn: sales are never blocked', async () => {
-      const a = await registerTenant(t, 'Limites documents', { trial: true });
-      await putOnPlan(a, await tinyPlan({ users: 5, products: 100, docs: 1 }));
+    it('products and documents have no limit: they are only counted', async () => {
+      const a = await registerTenant(t, 'Sans limite', { trial: true });
+      // A plan of the old offer that allowed one product changes nothing any more.
+      const code = `T${randomUUID().slice(0, 8)}`;
+      await tamper(t)`
+        INSERT INTO plans (id, code, name, "monthlyPrice", "maxProducts", "maxDocumentsPerMonth", active, "updatedAt")
+        VALUES (gen_random_uuid(), ${code}, 'Tiny', 1000, 1, 1, false, now())`;
+      await tamper(t)`
+        UPDATE subscriptions SET "planId" = (SELECT id FROM plans WHERE code = ${code})
+        WHERE "tenantId" = ${a.tenantId}::uuid`;
       const cat = await catalogOf(t, a);
       const p = await createProduct(t, a, cat);
+      await createProduct(t, a, cat);
       await as(a)
         .post('/stock/opening', {
           lines: [{ productId: p.id, unitId: p.baseUnitId, qty: '10', unitCost: '50' }],
@@ -298,20 +264,16 @@ describe('subscriptions: trial, grace, suspension and plan limits', () => {
         .expect(201);
       const client = (await as(a).post('/clients', { code: 'D1', name: 'Docs' }).expect(201))
         .body as ClientDto;
-      const sale = () =>
-        as(a)
+      for (let i = 0; i < 2; i++) {
+        await as(a)
           .post('/sales/quick', {
             documentDate: TODAY,
             clientId: client.id,
             lines: [{ productId: p.id, unitId: p.baseUnitId, qty: '1', unitPriceHt: '100' }],
           })
           .expect(201);
-      await sale();
-      expect((await summary(a)).docsOverLimit).toBe(false);
-      await sale();
-      const s = await summary(a);
-      expect(s.usage.documentsThisMonth).toBe(2);
-      expect(s.docsOverLimit).toBe(true);
+      }
+      expect((await summary(a)).usage).toMatchObject({ products: 2, documentsThisMonth: 2 });
     });
   });
 

@@ -5,33 +5,54 @@ import type {
   SubscriptionStatus,
 } from '../subscription';
 
-/** A plan as shown to tenants and to the super-admin. Limits are null when unlimited. */
-export interface PlanInfo {
-  id: string;
-  code: string;
-  name: string;
-  /** DZD per month, `"4500.00"`. */
-  monthlyPrice: string;
-  maxUsers: number | null;
-  maxProducts: number | null;
-  maxDocumentsPerMonth: number | null;
-  /** Sellers on the mobile app (phase 19). */
-  maxMobileSellers: number | null;
-}
-
-/** An edition and what it adds to the plan's monthly price. */
+/** An edition and the modules it includes. */
 export interface EditionInfo {
   edition: Edition;
-  /** DZD per month on top of the plan, `"0.00"`. */
-  monthlySupplement: string;
   features: Feature[];
 }
 
+/** What a `PLAN_LIMIT_REACHED` refusal is about (`details.resource`). */
+export type PlanLimitResource = 'vehicles' | 'warehouses' | 'seats';
+
 export interface PlanUsage {
+  /** Every account not deactivated, office and field. */
   users: number;
+  /** Trucks and dépôts / magasins, active and not deleted. */
+  vehicles: number;
+  warehouses: number;
+  /** Accounts by OFFICE_ROLES / FIELD_ROLES, not deactivated. */
+  officeUsers: number;
+  fieldUsers: number;
+  /** Shown, not limited. */
   products: number;
-  /** Sales (BL + factures) created this calendar month, Algiers time. */
+  /** Sales (BL + factures) created this calendar month, Algiers time. Not limited. */
   documentsThisMonth: number;
+}
+
+export interface QuantityUsage {
+  used: number;
+  /** What the company bought. A free company is not held to it. */
+  limit: number;
+}
+
+/** What the company bought, against what it uses. */
+export interface OfferQuantities {
+  vehicles: QuantityUsage;
+  warehouses: QuantityUsage;
+  /**
+   * Office seats: `used` = office accounts plus field accounts beyond `freeField`
+   * (`seatsUsed`); `limit` = the office users bought.
+   */
+  seats: QuantityUsage & { office: number; field: number; freeField: number };
+}
+
+/** The yearly price line by line, `"40000.00"`. */
+export interface PriceBreakdownInfo {
+  base: string;
+  vehicles: string;
+  officeUsers: string;
+  warehouses: string;
+  total: string;
 }
 
 export interface SubscriptionPaymentInfo {
@@ -46,13 +67,22 @@ export interface SubscriptionPaymentInfo {
 }
 
 export interface SubscriptionSummary {
-  plan: PlanInfo;
   edition: EditionInfo;
   /** Super-admin overrides on top of the edition. */
   featureGrants: Feature[];
   featureRevokes: Feature[];
   /** Edition + grants − revokes. */
   features: Feature[];
+  quantities: OfferQuantities;
+  /** DZD per year, frozen when the quantities were set; `"0.00"` until then (trial). */
+  yearlyPrice: string;
+  /**
+   * The lines from today's grid, with `total` = `yearlyPrice`. Null for a negotiated price
+   * and while no price is set. After a grid change the lines may not add up to `total`.
+   */
+  priceBreakdown: PriceBreakdownInfo | null;
+  priceIsCustom: boolean;
+  monthlyEquivalent: string;
   /** Derived from the dates: TRIAL, ACTIVE, PAST_DUE or SUSPENDED. */
   status: SubscriptionStatus;
   storedStatus: StoredSubscriptionStatus;
@@ -64,8 +94,6 @@ export interface SubscriptionSummary {
   /** Days left in the period (TRIAL / ACTIVE) or in the grace (PAST_DUE). */
   daysLeft: number;
   usage: PlanUsage;
-  /** Soft limit: documents over the plan's monthly count only warn. */
-  docsOverLimit: boolean;
   payments: SubscriptionPaymentInfo[];
 }
 

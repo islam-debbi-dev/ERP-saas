@@ -127,7 +127,6 @@ export class AssistantService {
   private async assertPlanQuota(user: CurrentUserInfo, config: ResolvedAiConfig): Promise<void> {
     if (config.scope !== 'PLATFORM' || isSingle(this.appConfig)) return;
     const limit = await this.billing.aiQuestionsPerMonth(user.tenantId);
-    if (limit === null) return;
     const { start, end, resetDate } = algiersMonth(this.clock.now());
     const asked = await this.prisma.db.assistantMessage.count({
       where: { role: 'USER', configScope: 'PLATFORM', createdAt: { gte: start, lt: end } },

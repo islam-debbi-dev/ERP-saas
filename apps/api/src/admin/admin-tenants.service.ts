@@ -64,7 +64,15 @@ export class AdminTenantsService {
         status: effectiveSubscriptionStatus(sub, now),
         isFree: sub.isFree,
         currentPeriodEnd: sub.currentPeriodEnd.toISOString(),
-        usage: { users: u.users, products: u.products, documentsThisMonth: u.documentsThisMonth },
+        usage: {
+          users: u.users,
+          vehicles: u.vehicles,
+          warehouses: u.warehouses,
+          officeUsers: u.officeUsers,
+          fieldUsers: u.fieldUsers,
+          products: u.products,
+          documentsThisMonth: u.documentsThisMonth,
+        },
         createdAt: u.createdAt.toISOString(),
         lastActivityAt: u.lastActivityAt?.toISOString() ?? null,
       });
@@ -79,12 +87,10 @@ export class AdminTenantsService {
   async detail(tenantId: string): Promise<AdminTenantDetail> {
     const tenant = await this.prisma.db.tenant.findUnique({ where: { id: tenantId } });
     if (!tenant) throw new AppException(ErrorCode.NOT_FOUND, 'Tenant not found');
-    const [summary, owner, activity, plans, editions] = await Promise.all([
+    const [summary, owner, activity] = await Promise.all([
       this.billing.summary(tenantId),
       this.owner(tenantId),
       this.prisma.db.session.aggregate({ where: { tenantId }, _max: { lastUsedAt: true } }),
-      this.billing.plans(),
-      this.billing.editions(),
     ]);
     return {
       ...summary,
@@ -96,8 +102,7 @@ export class AdminTenantsService {
       owner: owner && { fullName: owner.fullName, email: owner.email, phone: owner.phone },
       createdAt: tenant.createdAt.toISOString(),
       lastActivityAt: activity._max.lastUsedAt?.toISOString() ?? null,
-      plans,
-      editions,
+      editions: this.billing.editions(),
     };
   }
 

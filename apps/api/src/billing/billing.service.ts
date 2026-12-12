@@ -1,10 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import {
   algiersDay,
+  computeYearlyPrice,
+  DEFAULT_PACKAGE_GRID,
+  DEPOT_WAREHOUSE_TYPES,
   type Edition,
   EDITION_FEATURES,
+  EDITIONS,
   type EditionInfo,
   effectiveFeatures,
+  effectiveLimits,
+  FIELD_ROLES,
   FEATURES,
   type Feature,
   daysUntil,
@@ -12,40 +18,110 @@ import {
   ErrorCode,
   extendPeriod,
   graceEndsAt,
+  money,
+  monthlyEquivalent,
   monthToDate,
-  type PlanInfo,
+  OFFICE_ROLES,
+  PACKAGE_PLAN_CODE,
+  PACKAGE_TRIAL,
+  type PackageGrid,
+  type PackageQuantities,
+  type PlanLimitResource,
   type PlanUsage,
   type RecordSubscriptionPaymentInput,
+  type Role,
+  seatsUsed,
   type StoredSubscriptionStatus,
   type SubscriptionPaymentInfo,
   SubscriptionStatus,
   type SubscriptionSummary,
+  toMoneyString,
   TRIAL_DAYS,
   type UpdateSubscriptionInput,
+  validatePackageQuantities,
+  VEHICLE_WAREHOUSE_TYPES,
 } from '@erp/shared';
 import { algiersMidnight } from '../common/algiers';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { ClockService } from '../clock/clock.service';
-import type { EditionPrice, Plan, SubscriptionPayment } from '../generated/prisma/client';
+import {
+  type PackagePrice,
+  type Plan,
+  Prisma,
+  type SubscriptionPayment,
+} from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
-import { TRIAL_PLAN_CODE } from './plans';
 
 const DAY_MS = 24 * 3600 * 1000;
 
-/** What the plan limits apply to. Documents per month is a soft limit (warning only). */
-export type LimitedResource = 'users' | 'products';
-
-export interface LoadedSubscription {
+export interface LoadedSubscription extends PackageQuantities {
   plan: Plan;
   edition: Edition;
   status: StoredSubscriptionStatus;
   isFree: boolean;
   trialEndsAt: Date | null;
   currentPeriodEnd: Date;
+  /** Frozen when the quantities were set; a grid change never moves it. */
+  yearlyPrice: Prisma.Decimal;
+  priceIsCustom: boolean;
+  /** The super-admin's private note: never in a tenant DTO. */
+  adminNote: string | null;
+  /** The edition's price grid as it is now (limits; the price above is frozen). */
+  grid: PackageGrid;
 }
 
-type Db = Pick<Tx, 'subscription' | 'plan' | 'tenant' | '$queryRaw'>;
+type Db = Pick<Tx, 'subscription' | 'plan' | 'tenant' | 'packagePrice' | '$queryRaw'>;
+
+/** What the offer limits, as it stands in the company. */
+type OfferCounts = Pick<
+  PlanUsage,
+  'users' | 'vehicles' | 'warehouses' | 'officeUsers' | 'fieldUsers'
+>;
+
+function toGrid(row: PackagePrice): PackageGrid {
+  return {
+    baseYearlyPrice: row.baseYearlyPrice.toFixed(2),
+    includedWarehouses: row.includedWarehouses,
+    includedOfficeUsers: row.includedOfficeUsers,
+    includedVehicles: row.includedVehicles,
+    vehicleYearlyPrice: row.vehicleYearlyPrice.toFixed(2),
+    extraOfficeUserYearlyPrice: row.extraOfficeUserYearlyPrice.toFixed(2),
+    extraWarehouseYearlyPrice: row.extraWarehouseYearlyPrice.toFixed(2),
+    fieldUsersPerVehicle: row.fieldUsersPerVehicle,
+    aiQuestionsPerMonth: row.aiQuestionsPerMonth,
+  };
+}
+
+/**
+ * The one place that counts what the offer limits (packages/shared has the rule: which
+ * types and roles). Trucks and dépôts: active and not deleted. Accounts: not deleted
+ * (deactivating sets deletedAt). Raw SQL, so the tenant is explicit.
+ */
+function offerColumns(tenantId: Prisma.Sql): Prisma.Sql {
+  const warehouses = (types: readonly string[]) => Prisma.sql`
+    (SELECT count(*) FROM warehouses w WHERE w."tenantId" = ${tenantId}
+      AND w.type::text = ANY(${[...types]}) AND w.active AND w."deletedAt" IS NULL)`;
+  const users = (roles: readonly string[]) => Prisma.sql`
+    (SELECT count(*) FROM users u WHERE u."tenantId" = ${tenantId}
+      AND u.role::text = ANY(${[...roles]}) AND u."deletedAt" IS NULL)`;
+  return Prisma.sql`
+    (SELECT count(*) FROM users u WHERE u."tenantId" = ${tenantId} AND u."deletedAt" IS NULL) AS users,
+    ${warehouses(VEHICLE_WAREHOUSE_TYPES)} AS vehicles,
+    ${warehouses(DEPOT_WAREHOUSE_TYPES)} AS warehouses,
+    ${users(OFFICE_ROLES)} AS "officeUsers",
+    ${users(FIELD_ROLES)} AS "fieldUsers"`;
+}
+
+type CountRow = Record<keyof OfferCounts, bigint>;
+
+const toCounts = (row: CountRow | undefined): OfferCounts => ({
+  users: Number(row?.users ?? 0),
+  vehicles: Number(row?.vehicles ?? 0),
+  warehouses: Number(row?.warehouses ?? 0),
+  officeUsers: Number(row?.officeUsers ?? 0),
+  fieldUsers: Number(row?.fieldUsers ?? 0),
+});
 
 /** Only known module names: a stored list may hold a feature removed from the code. */
 function knownFeatures(list: readonly string[]): Feature[] {
@@ -60,6 +136,11 @@ function snapshot(
   return {
     plan: sub.plan.code,
     edition: sub.edition,
+    vehicles: sub.vehicles,
+    officeUsers: sub.officeUsers,
+    warehouses: sub.warehouses,
+    yearlyPrice: sub.yearlyPrice.toFixed(2),
+    priceIsCustom: sub.priceIsCustom,
     featureGrants: tenant.featureGrants,
     featureRevokes: tenant.featureRevokes,
     status: sub.status,
@@ -73,31 +154,9 @@ export interface SubscriptionChange {
   after: ReturnType<typeof snapshot>;
 }
 
-export function toPlanInfo(plan: Plan): PlanInfo {
-  return {
-    id: plan.id,
-    code: plan.code,
-    name: plan.name,
-    monthlyPrice: plan.monthlyPrice.toFixed(2),
-    maxUsers: plan.maxUsers,
-    maxProducts: plan.maxProducts,
-    maxDocumentsPerMonth: plan.maxDocumentsPerMonth,
-    maxMobileSellers: plan.maxMobileSellers,
-  };
-}
-
-export function toEditionInfo(
-  row: Pick<EditionPrice, 'edition' | 'monthlySupplement'>,
-): EditionInfo {
-  return {
-    edition: row.edition,
-    monthlySupplement: row.monthlySupplement.toFixed(2),
-    features: [...EDITION_FEATURES[row.edition]],
-  };
-}
-
 /**
- * Plans, trial and the subscription status of a tenant (phase 13). The status is derived
+ * The offer (bought quantities and yearly price, phase 38), trial and the subscription
+ * status of a tenant (phase 13). The status is derived
  * from the dates at each call (packages/shared/subscription.ts): nothing has to run on a
  * schedule for a trial to expire.
  */
@@ -113,11 +172,11 @@ export class BillingService {
   }
 
   /**
-   * A 30-day trial on the trial plan and the edition picked from the company's activity,
-   * inside the registration transaction.
+   * A 30-day free trial (PACKAGE_TRIAL) on the edition picked from the company's
+   * activity, inside the registration transaction.
    */
   async createTrial(tx: Tx, tenantId: string, edition: Edition): Promise<void> {
-    const plan = await tx.plan.findUniqueOrThrow({ where: { code: TRIAL_PLAN_CODE } });
+    const plan = await tx.plan.findUniqueOrThrow({ where: { code: PACKAGE_PLAN_CODE } });
     const end = new Date(this.now().getTime() + TRIAL_DAYS * DAY_MS);
     await tx.subscription.create({
       data: {
@@ -127,30 +186,44 @@ export class BillingService {
         status: 'TRIAL',
         trialEndsAt: end,
         currentPeriodEnd: end,
+        ...PACKAGE_TRIAL,
+        yearlyPrice: '0',
       },
     });
   }
 
   /**
-   * The tenant's subscription. A tenant registered by the previous release during a
-   * deploy has none yet: it is read as a trial counted from the tenant's creation.
+   * The tenant's subscription with its edition's price grid. A tenant registered by the
+   * previous release during a deploy has none yet: it is read as a trial counted from the
+   * tenant's creation.
    */
   async load(db: Db, tenantId: string): Promise<LoadedSubscription> {
     const sub = await db.subscription.findUnique({ where: { tenantId }, include: { plan: true } });
-    if (sub) return sub;
+    if (sub) return { ...sub, grid: await this.gridOf(db, sub.edition) };
     const tenant = await db.tenant.findUniqueOrThrow({
       where: { id: tenantId },
       select: { createdAt: true },
     });
     const end = new Date(tenant.createdAt.getTime() + TRIAL_DAYS * DAY_MS);
     return {
-      plan: await db.plan.findUniqueOrThrow({ where: { code: TRIAL_PLAN_CODE } }),
+      plan: await db.plan.findUniqueOrThrow({ where: { code: PACKAGE_PLAN_CODE } }),
       edition: 'ESSENTIEL',
       status: 'TRIAL',
       isFree: false,
       trialEndsAt: end,
       currentPeriodEnd: end,
+      ...PACKAGE_TRIAL,
+      yearlyPrice: new Prisma.Decimal(0),
+      priceIsCustom: false,
+      adminNote: null,
+      grid: await this.gridOf(db, 'ESSENTIEL'),
     };
+  }
+
+  /** No row: an edition added in code before its grid. */
+  private async gridOf(db: Db, edition: Edition): Promise<PackageGrid> {
+    const row = await db.packagePrice.findUnique({ where: { edition } });
+    return row ? toGrid(row) : DEFAULT_PACKAGE_GRID;
   }
 
   async statusOf(tenantId: string): Promise<SubscriptionStatus> {
@@ -171,63 +244,69 @@ export class BillingService {
   }
 
   /**
-   * Refuses to go over the plan's user or product limit. Locks the tenant's subscription
-   * row first, so two concurrent creations cannot both take the last slot. `count` is
-   * the caller's own count (the module that owns the table).
+   * Refuses one more truck or dépôt than the company bought (creation or reactivation).
+   * Locks first, so two concurrent creations cannot both take the last slot.
    */
-  async assertCanAdd(
-    tx: Tx,
-    resource: LimitedResource,
-    adding: number,
-    count: () => Promise<number>,
-  ): Promise<void> {
-    if (adding <= 0) return;
+  async assertCanAdd(tx: Tx, resource: 'vehicles' | 'warehouses'): Promise<void> {
     const tenantId = tenantContext.requireTenantId();
-    await tx.$queryRaw`SELECT id FROM subscriptions WHERE "tenantId" = ${tenantId}::uuid FOR UPDATE`;
-    const sub = await this.load(tx, tenantId);
+    const sub = await this.lockOffer(tx, tenantId);
     if (sub.isFree) return;
-    const limit = resource === 'users' ? sub.plan.maxUsers : sub.plan.maxProducts;
-    if (limit === null) return;
-    const current = await count();
-    if (current + adding > limit) {
-      throw new AppException(
-        ErrorCode.PLAN_LIMIT_REACHED,
-        `Your plan allows ${limit} ${resource}`,
-        {
-          resource,
-          limit,
-          current,
-          plan: sub.plan.name,
-        },
-      );
-    }
+    const limit = effectiveLimits(sub, sub.grid)[resource];
+    const current = (await this.offerCounts(tx, tenantId))[resource];
+    if (current + 1 > limit) throw this.limitReached(resource, limit, current);
   }
 
   /**
-   * Refuses a phone login that would take one seat too many of the plan's
-   * maxMobileSellers (phase 39 A1). Same lock as assertCanAdd, so two phones logging in
-   * at once cannot both take the last seat. `countOthers` is the auth module's count of
-   * the OTHER users holding a live native session (the same user on a second phone does
-   * not take a second seat). Login runs outside a tenant context: tenantId is explicit.
+   * The one user limit (`seatsUsed`): office accounts, plus field accounts beyond what the
+   * trucks allow. `from` is the role the account counts as now (null: a new or deactivated
+   * account), `to` the role it will have. A change that takes no new seat always passes,
+   * also in a company already over its quantity.
    */
-  async assertMobileSeat(
-    tx: Tx,
-    tenantId: string,
-    countOthers: () => Promise<number>,
-  ): Promise<void> {
-    await tx.$queryRaw`SELECT id FROM subscriptions WHERE "tenantId" = ${tenantId}::uuid FOR UPDATE`;
-    const sub = await this.load(tx, tenantId);
+  async assertCanSeat(tx: Tx, from: Role | null, to: Role): Promise<void> {
+    const tenantId = tenantContext.requireTenantId();
+    const sub = await this.lockOffer(tx, tenantId);
     if (sub.isFree) return;
-    const limit = sub.plan.maxMobileSellers;
-    if (limit === null) return;
-    const current = await countOthers();
-    if (current >= limit) {
-      throw new AppException(
-        ErrorCode.MOBILE_SELLER_LIMIT,
-        `Your plan allows ${limit} phones for the field team`,
-        { limit, current, plan: sub.plan.name },
-      );
+    const counts = await this.offerCounts(tx, tenantId);
+    const usage = { office: counts.officeUsers, field: counts.fieldUsers };
+    const current = seatsUsed(usage, sub, sub.grid);
+    for (const [role, delta] of [
+      [from, -1],
+      [to, 1],
+    ] as const) {
+      if (role && OFFICE_ROLES.includes(role)) usage.office += delta;
+      if (role && FIELD_ROLES.includes(role)) usage.field += delta;
     }
+    const next = seatsUsed(usage, sub, sub.grid);
+    const limit = effectiveLimits(sub, sub.grid).seats;
+    if (next > current && next > limit) throw this.limitReached('seats', limit, current);
+  }
+
+  private limitReached(resource: PlanLimitResource, limit: number, current: number): AppException {
+    return new AppException(
+      ErrorCode.PLAN_LIMIT_REACHED,
+      `Your offer allows ${limit} ${resource}`,
+      { resource, limit, current },
+    );
+  }
+
+  /**
+   * The tenant row, then the subscription: the order the users module takes them in, so a
+   * truck and an account created at once cannot deadlock.
+   */
+  private async lockOffer(tx: Tx, tenantId: string): Promise<LoadedSubscription> {
+    await this.lockTenant(tx, tenantId);
+    await tx.$queryRaw`SELECT id FROM subscriptions WHERE "tenantId" = ${tenantId}::uuid FOR UPDATE`;
+    return this.load(tx, tenantId);
+  }
+
+  private async lockTenant(tx: Tx, tenantId: string): Promise<void> {
+    await tx.$queryRaw`SELECT id FROM tenants WHERE id = ${tenantId}::uuid FOR NO KEY UPDATE`;
+  }
+
+  private async offerCounts(db: Pick<Tx, '$queryRaw'>, tenantId: string): Promise<OfferCounts> {
+    const [row] = await db.$queryRaw<CountRow[]>`
+      SELECT ${offerColumns(Prisma.sql`${tenantId}::uuid`)}`;
+    return toCounts(row);
   }
 
   /**
@@ -237,14 +316,13 @@ export class BillingService {
   async usage(tenantId: string): Promise<PlanUsage> {
     const monthStart = algiersMidnight(monthToDate(algiersDay(this.now())).from);
     const [row] = await this.prisma.db.$queryRaw<
-      { users: bigint; products: bigint; documents: bigint }[]
+      (CountRow & { products: bigint; documents: bigint })[]
     >`
-      SELECT
-        (SELECT count(*) FROM users WHERE "tenantId" = ${tenantId}::uuid AND "deletedAt" IS NULL) AS users,
+      SELECT ${offerColumns(Prisma.sql`${tenantId}::uuid`)},
         (SELECT count(*) FROM products WHERE "tenantId" = ${tenantId}::uuid AND "deletedAt" IS NULL) AS products,
         (SELECT count(*) FROM sales WHERE "tenantId" = ${tenantId}::uuid AND "createdAt" >= ${monthStart}) AS documents`;
     return {
-      users: Number(row?.users ?? 0),
+      ...toCounts(row),
       products: Number(row?.products ?? 0),
       documentsThisMonth: Number(row?.documents ?? 0),
     };
@@ -256,18 +334,16 @@ export class BillingService {
   > {
     const monthStart = algiersMidnight(monthToDate(algiersDay(this.now())).from);
     const rows = await this.prisma.db.$queryRaw<
-      {
+      (CountRow & {
         id: string;
         name: string;
         createdAt: Date;
-        users: bigint;
         products: bigint;
         documents: bigint;
         lastActivityAt: Date | null;
-      }[]
+      })[]
     >`
-      SELECT t.id, t.name, t."createdAt",
-        (SELECT count(*) FROM users u WHERE u."tenantId" = t.id AND u."deletedAt" IS NULL) AS users,
+      SELECT t.id, t.name, t."createdAt", ${offerColumns(Prisma.sql`t.id`)},
         (SELECT count(*) FROM products p WHERE p."tenantId" = t.id AND p."deletedAt" IS NULL) AS products,
         (SELECT count(*) FROM sales s WHERE s."tenantId" = t.id AND s."createdAt" >= ${monthStart}) AS documents,
         (SELECT max(se."lastUsedAt") FROM sessions se WHERE se."tenantId" = t.id) AS "lastActivityAt"
@@ -276,9 +352,9 @@ export class BillingService {
       rows.map((r) => [
         r.id,
         {
+          ...toCounts(r),
           name: r.name,
           createdAt: r.createdAt,
-          users: Number(r.users),
           products: Number(r.products),
           documentsThisMonth: Number(r.documents),
           lastActivityAt: r.lastActivityAt,
@@ -287,22 +363,18 @@ export class BillingService {
     );
   }
 
-  /** Status, plan, usage and payments. Used by the tenant and by the super-admin. */
-  /** Assistant questions per month of the company's plan (phase 30). null = unlimited. */
-  async aiQuestionsPerMonth(tenantId: string): Promise<number | null> {
-    const sub = await this.prisma.db.subscription.findUnique({
-      where: { tenantId },
-      select: { plan: { select: { aiQuestionsPerMonth: true } } },
-    });
-    return sub?.plan.aiQuestionsPerMonth ?? null;
+  /** Assistant questions per month (phase 30), from the edition's grid. */
+  async aiQuestionsPerMonth(tenantId: string): Promise<number> {
+    return (await this.load(this.prisma.db, tenantId)).grid.aiQuestionsPerMonth;
   }
 
+  /** Status, offer, usage and payments. Used by the tenant and by the super-admin. */
   async summary(tenantId: string): Promise<SubscriptionSummary> {
     const now = this.now();
     const sub = await this.load(this.prisma.db, tenantId);
     const status = effectiveSubscriptionStatus(sub, now);
     const grace = graceEndsAt(sub.currentPeriodEnd);
-    const [usage, payments, tenant, editionPrice] = await Promise.all([
+    const [usage, payments, tenant] = await Promise.all([
       this.usage(tenantId),
       this.prisma.db.subscriptionPayment.findMany({
         where: { tenantId },
@@ -313,22 +385,42 @@ export class BillingService {
         where: { id: tenantId },
         select: { featureGrants: true, featureRevokes: true },
       }),
-      this.prisma.db.editionPrice.findUnique({ where: { edition: sub.edition } }),
     ]);
-    const maxDocs = sub.plan.maxDocumentsPerMonth;
+    const limits = effectiveLimits(sub, sub.grid);
+    const office = usage.officeUsers;
+    const field = usage.fieldUsers;
+    const yearlyPrice = toMoneyString(money(sub.yearlyPrice.toFixed(2)));
+    const lines = computeYearlyPrice(sub.grid, sub);
     return {
-      plan: toPlanInfo(sub.plan),
-      // No price row: the edition was added in code before its row (supplement 0).
-      edition: editionPrice
-        ? toEditionInfo(editionPrice)
-        : {
-            edition: sub.edition,
-            monthlySupplement: '0.00',
-            features: [...EDITION_FEATURES[sub.edition]],
-          },
+      edition: { edition: sub.edition, features: [...EDITION_FEATURES[sub.edition]] },
       featureGrants: knownFeatures(tenant.featureGrants),
       featureRevokes: knownFeatures(tenant.featureRevokes),
       features: effectiveFeatures(sub.edition, tenant.featureGrants, tenant.featureRevokes),
+      quantities: {
+        vehicles: { used: usage.vehicles, limit: limits.vehicles },
+        warehouses: { used: usage.warehouses, limit: limits.warehouses },
+        seats: {
+          used: seatsUsed({ office, field }, sub, sub.grid),
+          limit: limits.seats,
+          office,
+          field,
+          freeField: limits.fieldUsers,
+        },
+      },
+      yearlyPrice,
+      // A negotiated price has no lines, and neither has a price not set yet (trial).
+      priceBreakdown:
+        sub.priceIsCustom || sub.yearlyPrice.isZero()
+          ? null
+          : {
+              base: toMoneyString(lines.base),
+              vehicles: toMoneyString(lines.vehicles),
+              officeUsers: toMoneyString(lines.officeUsers),
+              warehouses: toMoneyString(lines.warehouses),
+              total: yearlyPrice,
+            },
+      priceIsCustom: sub.priceIsCustom,
+      monthlyEquivalent: toMoneyString(monthlyEquivalent(yearlyPrice)),
       status,
       storedStatus: sub.status,
       isFree: sub.isFree,
@@ -339,7 +431,6 @@ export class BillingService {
         now,
       ),
       usage,
-      docsOverLimit: !sub.isFree && maxDocs !== null && usage.documentsThisMonth > maxDocs,
       payments: payments.map((p): SubscriptionPaymentInfo => ({
         id: p.id,
         amount: p.amount.toFixed(2),
@@ -358,6 +449,7 @@ export class BillingService {
    * Every change of a subscription goes through here, inside the caller's transaction.
    */
   private async lockForUpdate(tx: Tx, tenantId: string): Promise<LoadedSubscription> {
+    await this.lockTenant(tx, tenantId);
     const virtual = await this.load(tx, tenantId);
     await tx.subscription.upsert({
       where: { tenantId },
@@ -370,10 +462,13 @@ export class BillingService {
         isFree: virtual.isFree,
         trialEndsAt: virtual.trialEndsAt,
         currentPeriodEnd: virtual.currentPeriodEnd,
+        warehouses: virtual.warehouses,
+        officeUsers: virtual.officeUsers,
+        vehicles: virtual.vehicles,
+        yearlyPrice: virtual.yearlyPrice,
       },
     });
-    await tx.$queryRaw`SELECT id FROM subscriptions WHERE "tenantId" = ${tenantId}::uuid FOR UPDATE`;
-    return this.load(tx, tenantId);
+    return this.lockOffer(tx, tenantId);
   }
 
   /**
@@ -393,7 +488,7 @@ export class BillingService {
     const period = extendPeriod(before.currentPeriodEnd, input.months, this.now());
     await tx.subscription.update({
       where: { tenantId },
-      data: { status: 'ACTIVE', currentPeriodEnd: period.to },
+      data: { status: 'ACTIVE', currentPeriodEnd: period.to, ...this.raisedToIncluded(before) },
     });
     const payment = await tx.subscriptionPayment.create({
       data: {
@@ -414,7 +509,26 @@ export class BillingService {
   }
 
   /**
-   * Change plan or edition, grant or revoke modules, switch free (pilot) on or off, or
+   * A paid subscription holds at least what the base includes (a trial may hold less).
+   * The price follows, unless it was negotiated. Nothing to change: empty.
+   */
+  private raisedToIncluded(sub: LoadedSubscription) {
+    if (!validatePackageQuantities(sub.grid, sub, { trial: false })) return {};
+    const quantities = {
+      warehouses: Math.max(sub.warehouses, sub.grid.includedWarehouses),
+      officeUsers: Math.max(sub.officeUsers, sub.grid.includedOfficeUsers),
+      vehicles: Math.max(sub.vehicles, sub.grid.includedVehicles),
+    };
+    return {
+      ...quantities,
+      ...(sub.priceIsCustom
+        ? {}
+        : { yearlyPrice: toMoneyString(computeYearlyPrice(sub.grid, quantities).total) }),
+    };
+  }
+
+  /**
+   * Change the edition, grant or revoke modules, switch free (pilot) on or off, or
    * give more trial days. The caller clears the features cache after commit.
    */
   async update(
@@ -424,18 +538,15 @@ export class BillingService {
   ): Promise<SubscriptionChange> {
     const before = await this.lockForUpdate(tx, tenantId);
     const modulesBefore = await this.modulesOf(tx, tenantId);
+    // Every subscription the super-admin edits is on the one offer.
+    const offer = await tx.plan.findUniqueOrThrow({ where: { code: PACKAGE_PLAN_CODE } });
     const data: {
-      planId?: string;
+      planId: string;
       edition?: Edition;
       isFree?: boolean;
       trialEndsAt?: Date;
       currentPeriodEnd?: Date;
-    } = {};
-    if (input.planId !== undefined) {
-      const plan = await tx.plan.findUnique({ where: { id: input.planId } });
-      if (!plan || !plan.active) throw new AppException(ErrorCode.NOT_FOUND, 'Plan not found');
-      data.planId = plan.id;
-    }
+    } = { planId: offer.id };
     if (input.edition !== undefined) data.edition = input.edition;
     if (input.isFree !== undefined) data.isFree = input.isFree;
     if (input.extendTrialDays !== undefined) {
@@ -475,18 +586,8 @@ export class BillingService {
     });
   }
 
-  /** Every edition with its supplement, in menu order. */
-  async editions(): Promise<EditionInfo[]> {
-    const rows = await this.prisma.db.editionPrice.findMany({ orderBy: { sortOrder: 'asc' } });
-    return rows.map(toEditionInfo);
-  }
-
-  /** Active plans, cheapest first. */
-  async plans(): Promise<PlanInfo[]> {
-    const plans = await this.prisma.db.plan.findMany({
-      where: { active: true },
-      orderBy: { sortOrder: 'asc' },
-    });
-    return plans.map(toPlanInfo);
+  /** Every edition with its modules, in menu order. */
+  editions(): EditionInfo[] {
+    return EDITIONS.map((edition) => ({ edition, features: [...EDITION_FEATURES[edition]] }));
   }
 }

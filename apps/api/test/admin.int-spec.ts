@@ -20,6 +20,7 @@ import {
   FakeClock,
   registerTenant,
   type RegisteredTenant,
+  tamper,
   type TestApp,
 } from './helpers';
 
@@ -301,7 +302,7 @@ describe('super-admin: 2FA login, tenants, payments, read-only impersonation', (
       const all = (await as(admin.accessToken).get('/admin/tenants').expect(200))
         .body as AdminTenantRow[];
       expect(all.find((r) => r.id === a.tenantId)).toMatchObject({
-        planName: 'Pro',
+        planName: 'Offre unique',
         status: 'TRIAL',
         isFree: false,
         usage: { users: 1, products: 0, documentsThisMonth: 0 },
@@ -319,7 +320,12 @@ describe('super-admin: 2FA login, tenants, payments, read-only impersonation', (
       const detail = (await as(admin.accessToken).get(`/admin/tenants/${a.tenantId}`).expect(200))
         .body as AdminTenantDetail;
       expect(detail.owner?.email).toBe(a.email);
-      expect(detail.plans.map((p) => p.code)).toEqual(['STARTER', 'PRO', 'BUSINESS']);
+      expect(detail.editions.map((e) => e.edition)).toEqual([
+        'ESSENTIEL',
+        'IMPORT',
+        'DISTRIBUTION',
+        'ENTREPRISE',
+      ]);
     });
 
     it('records a payment once: period extended from the trial end, ACTIVE, audited twice', async () => {
@@ -411,6 +417,55 @@ describe('super-admin: 2FA login, tenants, payments, read-only impersonation', (
       expect(rows).toBe(1);
     });
 
+    it('a first payment raises the quantities to what the base includes', async () => {
+      const c = await registerTenant(t, 'Premier paiement', { trial: true });
+      const row = () =>
+        system(() =>
+          t.prisma.db.subscription.findUniqueOrThrow({ where: { tenantId: c.tenantId } }),
+        );
+      expect(await row()).toMatchObject({ officeUsers: 1, warehouses: 2, vehicles: 0 });
+      const pay = () =>
+        as(admin.accessToken)
+          .post(`/admin/tenants/${c.tenantId}/payments`, {
+            amount: '60000',
+            method: 'VIREMENT',
+            months: 12,
+          })
+          .expect(201);
+      const paid = (await pay()).body as SubscriptionSummary;
+      // 3 office users (included), the 2 dépôts of the trial: 40 000 + 20 000.
+      expect(paid.quantities.seats.limit).toBe(3);
+      expect(paid.quantities.warehouses.limit).toBe(2);
+      expect(paid.yearlyPrice).toBe('60000.00');
+      const audit = await system(() =>
+        t.prisma.db.platformAuditLog.findFirstOrThrow({
+          where: { tenantId: c.tenantId, action: 'SUBSCRIPTION_PAYMENT_RECORDED' },
+        }),
+      );
+      expect(audit.detail).toMatchObject({
+        before: { officeUsers: 1, yearlyPrice: '0.00' },
+        after: { officeUsers: 3, yearlyPrice: '60000.00' },
+      });
+    });
+
+    it('a payment keeps a negotiated price while raising the quantities', async () => {
+      const c = await registerTenant(t, 'Prix négocié', { trial: true });
+      await tamper(t)`
+        UPDATE subscriptions SET "yearlyPrice" = 99000, "priceIsCustom" = true
+        WHERE "tenantId" = ${c.tenantId}::uuid`;
+      const paid = (
+        await as(admin.accessToken)
+          .post(`/admin/tenants/${c.tenantId}/payments`, {
+            amount: '99000',
+            method: 'VIREMENT',
+            months: 12,
+          })
+          .expect(201)
+      ).body as SubscriptionSummary;
+      expect(paid.quantities.seats.limit).toBe(3);
+      expect(paid).toMatchObject({ yearlyPrice: '99000.00', priceIsCustom: true });
+    });
+
     it('a late payment starts from today, and lifts a suspension', async () => {
       const c = await registerTenant(t, 'Retard', { trial: true });
       clock.advanceDays(50);
@@ -435,25 +490,23 @@ describe('super-admin: 2FA login, tenants, payments, read-only impersonation', (
       await as(c.auth.accessToken).post('/clients', { code: 'X', name: 'X' }).expect(201);
     });
 
-    it('changes plan, sets free, extends a trial only', async () => {
+    it('changes edition, sets free, extends a trial only', async () => {
       const c = await registerTenant(t, 'Réglages', { trial: true });
       const url = `/admin/tenants/${c.tenantId}/subscription`;
-      const detail = (await as(admin.accessToken).get(`/admin/tenants/${c.tenantId}`).expect(200))
-        .body as AdminTenantDetail;
-      const starter = detail.plans.find((p) => p.code === 'STARTER')!;
 
       const extended = (await as(admin.accessToken).patch(url, { extendTrialDays: 10 }).expect(200))
         .body as SubscriptionSummary;
       expect(extended.daysLeft).toBe(40);
-      const changed = (await as(admin.accessToken).patch(url, { planId: starter.id }).expect(200))
+      const changed = (await as(admin.accessToken).patch(url, { edition: 'IMPORT' }).expect(200))
         .body as SubscriptionSummary;
-      expect(changed.plan.code).toBe('STARTER');
+      expect(changed.edition.edition).toBe('IMPORT');
       const free = (await as(admin.accessToken).patch(url, { isFree: true }).expect(200))
         .body as SubscriptionSummary;
       expect(free.isFree).toBe(true);
 
       await as(admin.accessToken).patch(url, {}).expect(400);
-      await as(admin.accessToken).patch(url, { planId: randomUUID() }).expect(404);
+      // Plans are retired: a plan id is no longer a change.
+      await as(admin.accessToken).patch(url, { planId: randomUUID() }).expect(400);
       await as(admin.accessToken)
         .post(`/admin/tenants/${c.tenantId}/payments`, {
           amount: '2500',

@@ -8,7 +8,7 @@ import {
   SubscriptionStatus as Status,
 } from '../subscription';
 import { emailField } from './auth';
-import type { EditionInfo, PlanInfo, PlanUsage, SubscriptionSummary } from './billing';
+import type { EditionInfo, PlanUsage, SubscriptionSummary } from './billing';
 import { amountString, normalizeDecimal } from './common';
 
 /** Super-admin login: password and the 6-digit code of the authenticator app (TOTP). */
@@ -65,7 +65,6 @@ export interface AdminTenantDetail extends SubscriptionSummary {
   owner: { fullName: string; email: string | null; phone: string | null } | null;
   createdAt: string;
   lastActivityAt: string | null;
-  plans: PlanInfo[];
   editions: EditionInfo[];
 }
 
@@ -98,7 +97,6 @@ const featureList = z
  */
 export const updateSubscriptionSchema = z
   .object({
-    planId: z.uuid().optional(),
     edition: z.enum(EDITIONS as [Edition, ...Edition[]]).optional(),
     featureGrants: featureList.optional(),
     featureRevokes: featureList.optional(),
