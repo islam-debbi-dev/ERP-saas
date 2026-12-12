@@ -1,79 +1,95 @@
-Read AGENTS.md, docs/architecture.md (Tenancy, Super-admin) and docs/ui.md before doing anything. Then read `packages/shared/src/features.ts` (editions, `effectiveFeatures`), `packages/shared/src/subscription.ts`, `packages/shared/src/schemas/admin.ts` and `billing.ts`, `apps/api/src/billing/` (`plans.ts`, `billing.service.ts`: `statusOf`, `assertWritable`, `assertCanAdd`), `apps/api/src/auth/feature.guard.ts`, `apps/api/src/admin/` (all files: TOTP login, `AdminTenantsService`, `PlatformAuditService`, impersonation), `apps/api/prisma/schema.prisma` (`Plan`, `EditionPrice`, `Subscription`, `SubscriptionPayment`, `PlatformAdmin`, `PlatformAuditLog`, `Tenant.featureGrants` / `featureRevokes`), and the web admin under `apps/web/src/app/(admin)/admin/` (`societes`, `societes/[id]`). Use the `/graphify` graph first.
+Read AGENTS.md, docs/architecture.md (Tenancy, Super-admin) and docs/ui.md before doing anything. Then read `packages/shared/src/features.ts` (editions, `effectiveFeatures`), `packages/shared/src/subscription.ts`, `packages/shared/src/schemas/admin.ts`, `billing.ts` and `auth.ts` (`MOBILE_SEAT_ROLES`), `apps/api/src/billing/` (`plans.ts`, `billing.service.ts`: `createTrial`, `load`, `assertCanAdd`, `assertMobileSeat`, `usage`, `usageOfAll`), every caller of `assertCanAdd` / `assertMobileSeat`, the warehouses service (create / reactivate of MAIN, SECONDARY and VEHICLE), `apps/api/src/admin/` (TOTP login, `AdminTenantsService`, `PlatformAuditService`, subscription PATCH, payments), `apps/api/prisma/schema.prisma` (`Plan`, `EditionPrice`, `Subscription`, `SubscriptionPayment`, `Warehouse`, `Role`, `PlatformAuditLog`, `Tenant.featureGrants` / `featureRevokes`), the web admin under `apps/web/src/app/(admin)/admin/` and the tenant page `apps/web/src/app/(app)/parametres/abonnement/`. Use the `/graphify` graph first.
 
-## Task: Phase 38 — Offres sur mesure et contrôle super-admin
+## Task: Phase 38 — Une seule offre, prix par camions, utilisateurs et dépôts
 
-Branch: `phase-38-platform-packages`. Independent of phases 36–37 (it only needs their feature flag to exist when it is merged after them; if 37 is not merged yet, the new `DISTRIBUTION_STATS` flag simply is not in the list). Phases 19, 23, 27, 28, 29 and 32 are not built: do not build any part of them. Production is Vercel + Neon: no timers, no background jobs.
+Branch: `phase-38-single-package`. Needs phase 36 (trucks = `Warehouse.type = VEHICLE`). Phases 19, 27, 28, 29 and 32 are not built: do not build any part of them. Production runs on the VPS: `deploy.sh` applies migrations; production deploys are manual after staging. There are no real paying clients yet (prod holds test companies only).
 
 ### Why
-Today a company's offer = one **plan** (Starter / Pro / Business: price + limits, defined in code) × one **edition** (Essentiel / Import / Distribution / Entreprise: modules) + per-company feature grants / revokes. That is enough for small grossistes, not for the big distributor who negotiates: "12 users, 25 trucks, statistics and GPS but no paie, 18 000 DA / month". The super-admin (the platform owner) must be able to build **a package per client**, reuse it for the next client of the same kind, see what each company uses, and talk to every company (maintenance, news), without touching code or the database by hand. Big clients also judge the vendor on control and transparency: every admin change is visible and audited.
+Today a company's offer = one **plan** (Starter / Pro / Business: monthly price + limits, in `plans.ts`) × one **edition** (Essentiel / Import / Distribution / Entreprise: modules + monthly supplement). Algerian distributors compare us with competitors who charge **per year**: one price for the magasin / administration (40–50 000 DA) plus one price **per van** (18–20 000 DA), and they count office accounts (manager, superviseur…) but never the vendeurs and livreurs. We replace the plans with **one package**, priced by what the company really uses:
+
+| Item | Default price (DA / year) | Included in the base |
+|---|---|---|
+| Base (all modules of the edition) | 40 000 | 1 dépôt / magasin + 3 office users (owner and superviseur included) |
+| Each truck (its vendeur / livreur included) | 18 000 | 0 trucks |
+| Each extra office user | 5 000 | |
+| Each extra dépôt / magasin | 20 000 | |
+
+**Editions stay.** They decide the modules (Essentiel for grossistes, Import for importers, Distribution, Entreprise), because the platform owner will later sell to other kinds of clients such as importers. Each edition has its own price grid (same shape as the table above), editable by the super-admin. Only the plans go.
 
 ### Rules
-- **Platform data vs tenant data**: package templates and announcements are platform tables (no `tenantId`, like `plans`), written only by the super-admin API behind TOTP login. A tenant never reads another tenant's offer.
-- **Nothing silent**: every admin change (template create / edit, apply to a company, price, limits, features, announcement) writes `PlatformAuditLog` with before / after in the same transaction.
-- **A package is copied, not linked live**: applying a template copies its values onto the company's subscription (snapshot, like frozen document lines). Editing a template later never changes existing clients; the company page shows "différent du modèle X" and a "Réappliquer le modèle" action with a diff preview.
-- **Taking a feature away never deletes data.** A revoked module is hidden and its routes refuse (existing guard); its data stays and comes back when re-granted. The admin sees, before saving, what the company will lose access to and how many rows it has there (e.g. "HR: 14 employés, 3 bulletins") and must confirm.
-- **Lowering a limit below current usage** is allowed (negotiation happens) but never removes anything: the company just cannot add more (existing `PLAN_LIMIT_REACHED` behaviour), and the admin sees a warning with current usage first.
-- **Money**: prices are `Decimal(14,2)` through `packages/shared/money`; the effective monthly price is computed in one shared function and shown everywhere the same way.
+- **Platform data vs tenant data**: the price grid is a platform table (no `tenantId`, like `plans` and `edition_prices`), written only by the super-admin API behind TOTP login. A tenant never reads another tenant's offer.
+- **Nothing silent**: every admin change (price grid, a company's quantities, price, edition, modules, note) writes `PlatformAuditLog` with before / after in the same transaction.
+- **A company's price is frozen** (like a sale line): the yearly price is computed from the grid when the super-admin sets the company's quantities, and stored on the subscription. Editing the grid later never changes an existing company's price; the company page shows "tarif actuel : X DA" next to it and a "Recalculer avec le tarif actuel" action with a before / after preview.
+- **Custom price**: the super-admin can type a negotiated yearly price instead (e.g. launch offer 99 000 DA the first year if paid upfront); it is flagged as custom and shown as such everywhere. The private admin note says why (contract, what was promised).
+- **Limits block adding, never remove.** Bought quantities are limits. Reaching one refuses the next creation with `PLAN_LIMIT_REACHED` and a message "contactez-nous pour agrandir votre offre"; nothing is billed automatically. Lowering a quantity below current usage is allowed but keeps every row readable and usable; the admin sees the usage warning first.
+- **Taking a module away never deletes data** (existing feature guard): the admin sees, before saving, what the company loses and how many rows it has there (e.g. "DRH : 14 employés, 3 bulletins") and confirms.
+- **Money**: `Decimal(14,2)` through `packages/shared/money`; the yearly price is computed in one shared function and shown the same way everywhere. MRR = yearly / 12, computed with decimal.js, rounded once for display.
+
+### What is counted (shared constants, one place)
+- **Trucks**: warehouses with `type = VEHICLE`, active and not deleted.
+- **Dépôts / magasins**: warehouses with `type IN (MAIN, SECONDARY)`, active and not deleted.
+- **Office users** (`OFFICE_ROLES` in `packages/shared`): `OWNER, MANAGER, STOREKEEPER, SUPERVISOR, AREA_MANAGER`, not deleted.
+- **Field users** (`FIELD_ROLES`): `SELLER, LIVREUR, PREVENDEUR`. Not priced, but capped at `fieldUsersPerVehicle × trucks bought` (default 2 per truck: a vendeur and a livreur) so a company cannot run 30 sellers on 1 truck. The cap is checked on user create and on role change.
+- Products and documents per month: **no limit** any more. AI assistant: `aiQuestionsPerMonth` from the grid (default 1 000).
+- `assertMobileSeat` (phone seats of `maxMobileSellers`) is retired: phone access stays behind the `MOBILE_APP` module, and the number of field and office accounts is already limited at creation. Keep the error code in `errors.ts` (old clients), stop throwing it.
 
 ### Effective offer (shared, pure, unit-tested)
 `packages/shared/src/offer.ts`:
-- `effectiveLimits(plan, overrides)`: each limit = the override when set (a number, or `null` meaning unlimited explicitly), else the plan's. Limits: `maxUsers`, `maxProducts`, `maxDocumentsPerMonth` (soft), `maxMobileSellers`, `aiQuestionsPerMonth`, and two new ones `maxWarehouses` (MAIN + SECONDARY) and `maxVehicles` (VEHICLE). The overrides object is validated by a zod schema with exactly these keys.
-- `effectiveMonthlyPrice(plan, editionSupplement, customMonthlyPrice)`: the custom price when set, else plan + edition supplement (today's rule).
+- `PackageGrid` type: `baseYearlyPrice, includedWarehouses, includedOfficeUsers, includedVehicles, vehicleYearlyPrice, extraOfficeUserYearlyPrice, extraWarehouseYearlyPrice, fieldUsersPerVehicle, aiQuestionsPerMonth`.
+- `PackageQuantities`: `{ warehouses, officeUsers, vehicles }` (what the company bought, each ≥ the included amount of the base).
+- `computeYearlyPrice(grid, qty)` → `{ base, vehicles, officeUsers, warehouses, total }` (each line = extra count × unit price; the breakdown is shown to the admin and the tenant).
+- `effectiveLimits(qty, grid)` → `{ warehouses, officeUsers, vehicles, fieldUsers: vehicles × fieldUsersPerVehicle, aiQuestionsPerMonth }`.
+- `monthlyEquivalent(yearly)` for MRR.
 - `effectiveFeatures` stays as it is (edition + grants − revokes).
+- `PACKAGE_TRIAL` constant (code, not DB): a new company's 30-day trial = **1 dépôt + 1 magasin (2 warehouses), 1 office user (the owner), 0 trucks**, price 0. The super-admin can raise any of them on a trial company (e.g. add 2 trucks so a distributor can test the field app).
 
-### Schema (one migration, additive only)
-- `package_templates` (platform): `id, code VarChar(30) unique, name VarChar(80), description VarChar(500)?, planId, edition Edition, featureGrants String[], featureRevokes String[], limitOverrides Json default '{}', customMonthlyPrice Decimal(14,2)?, active, createdAt, updatedAt`.
-- `subscriptions`: `packageTemplateId Uuid?` (where it came from), `customMonthlyPrice Decimal(14,2)?`, `limitOverrides Json default '{}'`, `adminNote VarChar(1000)?` (private note: contract, contact, what was promised).
-- `platform_announcements` (platform): `id, level (INFO | WARNING | MAINTENANCE), title / body in ar, fr, en, startsAt, endsAt, audience (ALL | EDITIONS | TENANTS), editions Edition[], tenantIds Uuid[], createdBy, createdAt, cancelledAt?`. Append-style: an announcement is cancelled, not deleted.
-- `Plan` gains `maxWarehouses Int?` and `maxVehicles Int?` (null = unlimited, so current plans keep their behaviour); set real values in `plans.ts` only if the platform owner gives them (default null, write it under Decisions).
-- After merge: `pnpm --filter @erp/api db:deploy` on Neon (PR "How to test" and summary).
+### Schema (one migration, expand only)
+- New platform table `package_prices`: one row per `Edition` (primary key `edition`), the `PackageGrid` columns (`Decimal(14,2)` for prices, `Int` for counts), `updatedAt`. The migration inserts the four rows with the default table above for every edition; the seed upserts them (idempotent), like `edition_prices` today.
+- `subscriptions` gains: `vehicles Int NOT NULL DEFAULT 0`, `officeUsers Int NOT NULL DEFAULT 3`, `warehouses Int NOT NULL DEFAULT 1`, `yearlyPrice Decimal(14,2) NOT NULL DEFAULT 0`, `priceIsCustom Boolean NOT NULL DEFAULT false`, `adminNote VarChar(1000)?` (private, never in a tenant DTO).
+- Data step in the same migration: for every existing subscription set the quantities to **max(current usage, included)** (so no company is blocked the day of the deploy) and `yearlyPrice` from the grid of its edition; free companies keep `isFree` and are skipped by limits as today.
+- **Plans are retired in code, kept in the DB** (expand / contract, AGENTS.md §7): `Subscription.planId` and `SubscriptionPayment.planId` stay NOT NULL. Insert one hidden plan `code = 'PACKAGE'` (all limits null, price 0, `active = false`); new trials and every subscription the admin edits point to it. No code reads `plan.monthlyPrice` or `plan.max*` any more. `edition_prices` is no longer read either. Write a contract SQL in `apps/api/prisma/contract/phase-38/` (drop `edition_prices`, the old plan rows' use, `Plan.max*` columns) that is **not** shipped in this phase.
+- `SubscriptionPayment` is unchanged; the admin records a yearly payment as `months = 12` (default the form to 12 and the amount to the company's `yearlyPrice`).
 
 ### API
 - Super-admin (`@AdminController`, existing guard + TOTP session):
-  - `GET/POST/PATCH /admin/package-templates`, archive (`active = false`).
-  - `POST /admin/tenants/:id/apply-package` `{ templateId }` → returns the new `SubscriptionSummary`; `GET /admin/tenants/:id/apply-package/preview?templateId=` → the diff (features gained / lost with row counts, limits before / after with current usage, price before / after).
-  - `PATCH /admin/tenants/:id/subscription` (existing) gains `customMonthlyPrice` (or `null` to clear), `limitOverrides`, `adminNote`; same diff preview endpoint for a manual change (`POST /admin/tenants/:id/subscription/preview`).
-  - `GET /admin/tenants/:id/usage`: users (active / limit), dépôts, trucks, products, mobile sellers, documents this month, AI questions this month, last activity (last login, last validated document), and per feature module a row count (cheap `count`s, run in parallel, under 500 ms).
-  - `GET /admin/features`: the catalogue: every `Feature` with its label, description, editions that include it, and how many companies have it on (effective).
-  - `GET /admin/overview`: companies by status / edition, MRR (Σ effective monthly price of ACTIVE, non-free companies), trials ending in 7 days, companies over a soft limit, companies inactive for 14 days. Computed on the fly (few hundred tenants), no cache table.
-  - `GET/POST /admin/announcements`, `POST /admin/announcements/:id/cancel`.
+  - `GET /admin/package-prices`, `PATCH /admin/package-prices/:edition` (audited). The response says how many companies are on an older price for that edition.
+  - `PATCH /admin/tenants/:id/subscription` (existing) gains `vehicles`, `officeUsers`, `warehouses`, `customYearlyPrice` (a price, or `null` = computed from the grid), `adminNote`, and keeps `edition`, `status`, `isFree`, grants / revokes. `POST /admin/tenants/:id/subscription/preview` returns the diff before saving: price before / after with breakdown, quantities vs current usage (warn when below), modules gained / lost with row counts.
+  - `POST /admin/tenants/:id/subscription/reprice` (recompute from the current grid, audited, with the same preview).
+  - `GET /admin/tenants/:id/usage`: trucks, dépôts, office users, field users (each with its limit), products, documents this month, AI questions this month, last login, last validated document, and per module a row count (cheap `count`s in parallel, under 500 ms).
+  - `GET /admin/overview`: companies by status and edition, **MRR and ARR** (Σ `yearlyPrice` of ACTIVE non-free companies), total trucks sold, trials ending in 7 days, companies at a limit, companies inactive for 14 days. Computed on the fly, no cache table.
+  - `GET /admin/features`: the module catalogue with the editions that include each one and how many companies have it on.
 - Tenant side:
-  - `BillingService.assertCanAdd` uses `effectiveLimits` (not `plan.max*` directly) and gains `warehouses` and `vehicles` resources; the warehouses service calls it on create (lock the subscription row as today). Existing tests for users / products must stay green.
-  - `GET /me/announcements`: active announcements for the user's company (by time, audience), max 3; the web shows them as a dismissible banner (dismissal stored per user in `localStorage` only; MAINTENANCE cannot be dismissed while active).
-  - The tenant's own "Abonnement" settings page shows the effective offer: modules, limits with usage bars, monthly price, and, when a package was applied, its name. Never the admin note.
-- Error codes in `packages/shared/errors.ts` for any new refusal (e.g. `PACKAGE_TEMPLATE_INACTIVE`, `LIMIT_OVERRIDES_INVALID`).
+  - `BillingService.assertCanAdd` gains resources `vehicles`, `warehouses`, `officeUsers`, `fieldUsers` and reads `effectiveLimits` (never `plan.*`). Callers: warehouses create / reactivate (by type), users create / role change / restore. Same subscription row lock as today, so two concurrent creations cannot both take the last slot. The `products` limit check goes (no limit).
+  - `createTrial` uses the `PACKAGE` plan and `PACKAGE_TRIAL`. Registration still maps activity → edition.
+  - `GET /billing/subscription` (the tenant summary) returns edition, modules, quantities with usage, the yearly price with its breakdown (or "prix négocié" when custom), period end. Never the admin note.
+- Error codes in `packages/shared/errors.ts` for any new refusal (e.g. `PACKAGE_QUANTITY_INVALID`); reuse `PLAN_LIMIT_REACHED` for limits with `details.resource` in `vehicles | warehouses | officeUsers | fieldUsers`.
 
-### Web (super-admin)
-Follow [`docs/ui.md`](../ui.md) (the admin is used from a phone too): 360 px, `ResponsiveDialog`, card lists below `md`. Load the UI skills before building, audit at the end.
-- **Tableau de bord plateforme** (`/admin`): the overview figures as cards, each a link to the filtered companies list.
-- **Offres / modèles** (`/admin/offres`): list + editor (plan, edition, a module grid with three states per feature: *selon l'édition* / *activé* / *désactivé*, limits with "selon le plan" or a number or "illimité", optional custom price, live "prix effectif" from the shared function). "Dupliquer" to start a new template from an existing one.
-- **Fiche société** (`/admin/societes/[id]`), new sections:
-  - *Offre*: current plan, edition, template (with "différent du modèle" badge), effective price, "Appliquer un modèle…" → diff preview → confirm.
-  - *Modules*: the same three-state grid, effective result shown next to each, diff preview with the row counts before saving.
-  - *Limites*: each limit with current usage bar and override field.
-  - *Utilisation*: the usage panel and last activity.
-  - *Note interne*: the admin note (private).
-  - *Historique*: the platform audit rows for this company (cursor pagination).
-- **Modules** (`/admin/modules`): the feature catalogue with counts, a link to the companies that have each one.
-- **Annonces** (`/admin/annonces`): create (three languages, level, dates, audience), list, cancel; preview of the banner in `ar` and `fr`.
-- Admin UI strings in the three messages files like the rest of the admin.
+### Web
+Follow [`docs/ui.md`](../ui.md) (the admin is used from a phone too): 360 px, `ResponsiveDialog`, card lists below `md`. Load the UI skills before building, audit at the end. All strings in `ar`, `fr`, `en`.
+- **Tableau de bord plateforme** (`/admin`): the overview figures as cards (MRR, ARR, trucks sold, trials ending, at limit, inactive), each a link to the filtered companies list.
+- **Tarifs** (`/admin/tarifs`): one card per edition with its grid, edit in a dialog, a live example ("1 dépôt, 3 utilisateurs, 4 camions = 112 000 DA / an") from the shared function.
+- **Fiche société** (`/admin/societes/[id]`), new or changed sections:
+  - *Offre*: edition, quantities (trucks, office users, dépôts) with steppers, the price breakdown, "prix négocié" toggle with an amount, "tarif actuel différent" badge + "Recalculer", diff preview → confirm.
+  - *Modules*: three states per module (*selon l'édition* / *activé* / *désactivé*), effective result shown, lost-data counts before saving.
+  - *Utilisation*: usage bars against limits and last activity.
+  - *Note interne* (private) and *Historique* (platform audit rows for this company, cursor pagination).
+- The companies list replaces the plan column with "camions / utilisateurs / prix annuel".
+- **Tenant "Abonnement"** (`/parametres/abonnement`): modules of the edition, the three quantities with usage bars, field users vs their cap, the yearly price and breakdown, and "Pour ajouter un camion ou un utilisateur, contactez-nous". The limit-reached error in the truck / user / dépôt forms shows the same message.
 
 ### Tests
-- Unit (shared): `effectiveLimits` (override number, override explicit null = unlimited, no override = plan), `effectiveMonthlyPrice` (custom vs plan + supplement, decimals), limit-overrides zod schema (unknown key refused, negative refused), announcement audience matcher (time window, edition, tenant list).
+- Unit (shared): `computeYearlyPrice` (base only; 4 trucks → 40 000 + 72 000 = 112 000; extra users and dépôts; decimals in a grid price), `effectiveLimits` (field users = trucks × 2), `monthlyEquivalent` rounding, quantity schema (below included refused, negative refused), role lists cover every `Role` exactly once (office or field).
 - Integration (API, real DB):
-  - apply a template: subscription gets the snapshot, audit row has before / after, editing the template afterwards changes nothing on the company, re-apply works and is audited;
-  - preview diff lists lost features with row counts and limits below usage;
-  - limit override: a company with `maxVehicles = 2` override cannot create a 3rd truck (`PLAN_LIMIT_REACHED`), two concurrent creations cannot both take the last slot (subscription row lock), lowering below usage keeps everything readable;
-  - custom price shows in the tenant's subscription summary and in MRR; free companies are excluded from MRR;
-  - revoking a feature hides its routes (feature guard) and keeps its rows; re-granting brings them back unchanged;
-  - announcements: audience by edition / tenant, time window, cancelled ones never returned, a tenant never sees another tenant-targeted announcement;
-  - only an authenticated super-admin (TOTP session) reaches `/admin/*`; a tenant OWNER token is refused; the admin note never appears in any tenant DTO;
-  - tenant isolation: usage endpoint counts only the target company's rows.
-- Playwright mobile: `/admin/offres` editor, fiche société sections, annonces form at 360 and 393 px (`fr` and `ar`), no horizontal overflow; the tenant banner at 360 px in `ar`.
-- Playwright (`web.spec.ts`): admin creates a template → applies it to the demo company → logs in as the company: modules and limits match; admin posts a MAINTENANCE announcement → the company sees the banner.
+  - migration data step: an existing company above the included amounts keeps working (quantities = usage);
+  - limits: with 2 trucks bought the 3rd truck is refused, 2 concurrent creations cannot both take the last slot; a 4th office user refused at 3; field users capped at trucks × 2 on create and on role change; a SELLER does not consume an office slot; lowering a quantity below usage keeps every row readable and editable;
+  - price: set quantities → frozen `yearlyPrice`; editing the grid does not change it; reprice changes it and is audited; custom price shows in the tenant summary and in MRR; free companies excluded from MRR;
+  - trial: a new registration gets the `PACKAGE` plan, 2 warehouses, 1 office user, 0 trucks;
+  - modules: revoking hides routes (feature guard) and keeps rows; re-granting brings them back;
+  - only a TOTP super-admin reaches `/admin/*`; a tenant OWNER token is refused; the admin note never appears in a tenant DTO; the usage endpoint counts only the target company's rows.
+- Playwright mobile: `/admin/tarifs`, fiche société *Offre* / *Modules*, tenant `/parametres/abonnement` at 360 and 393 px (`ar` and `fr`), no horizontal overflow.
+- Playwright (`web.spec.ts`): admin sets 1 truck on the demo company → company creates a truck OK, a second one shows the "contactez-nous" message.
 
 ### Not in this phase
-Online payment of subscriptions (CIB / Edahabia / BaridiMob gateway), automatic invoices to tenants, several super-admin accounts with roles (support vs owner), a public pricing page generated from templates, per-tenant data export / deletion on demand (GDPR-style; worth its own phase for big-client trust), status page and SLA reporting. List them under "Parked ideas".
+Announcements / maintenance banner, package templates, online payment (CIB / Edahabia / BaridiMob), automatic invoices to tenants, several super-admin roles, a public pricing page, per-tenant data export / deletion, status page. List them under "Parked ideas".
 
 ### Definition of done
-AGENTS.md §10. Summary ends with What / How to test manually (including `db:deploy` on Neon) / Decisions / Next phase.
+AGENTS.md §10. Summary ends with What / How to test manually (staging first: check every test company still works after the data step, then manual production deploy) / Decisions / Next phase.
