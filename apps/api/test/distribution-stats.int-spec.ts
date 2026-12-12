@@ -1926,7 +1926,9 @@ describe('statistiques distribution (phase 37)', () => {
     const burst = () =>
       Array.from({ length: 8 }, () => as(d).get(`/stats/distribution/overview?${range}`));
 
-    const sale = async () => {
+    /** A BL draft then its validation; `timed` gets each request's own duration. */
+    const sale = async (timed?: (create: number, validate: number) => void) => {
+      const t0 = performance.now();
       const draft = await as(d)
         .post('/sales', {
           type: 'BL',
@@ -1935,6 +1937,7 @@ describe('statistiques distribution (phase 37)', () => {
           lines: [{ productId: pa.id, unitId: pa.piece, qty: '1', unitPriceHt: '100' }],
         })
         .expect(201);
+      const t1 = performance.now();
       await as(d)
         .post(`/sales/${(draft.body as { id: string }).id}/validate`, {
           paidAmount: '0',
@@ -1942,6 +1945,7 @@ describe('statistiques distribution (phase 37)', () => {
           forceCredit: true,
         })
         .expect(200);
+      timed?.(t1 - t0, performance.now() - t1);
     };
 
     it('answers every request of a burst, two at a time, while a sale goes through', async () => {
@@ -1952,20 +1956,41 @@ describe('statistiques distribution (phase 37)', () => {
     });
 
     it('keeps POST /sales and validate under 500 ms (p95) during the burst (37-H4)', async () => {
-      const times: number[] = [];
-      const timedSale = async () => {
-        for (let i = 0; i < 10; i++) {
-          const t0 = performance.now();
-          await sale();
-          times.push(performance.now() - t0);
+      // The 37-H4 target is per request: POST /sales p95 and POST /sales/:id/validate p95, each
+      // under 500 ms. 20 samples, so the p95 is not just the single slowest run.
+      const creates: number[] = [];
+      const validates: number[] = [];
+      let selling = true;
+      const timedSales = async () => {
+        try {
+          for (let i = 0; i < 20; i++) {
+            await sale((create, validate) => {
+              creates.push(create);
+              validates.push(validate);
+            });
+          }
+        } finally {
+          // Always stop the bursts, also when a sale fails: a loop left running would load the
+          // next tests of this block.
+          selling = false;
         }
       };
-      const [responses] = await Promise.all([Promise.all(burst()), timedSale()]);
-      expect(responses.map((r) => r.status)).toEqual(Array<number>(8).fill(200));
-      times.sort((a, b) => a - b);
-      // A sale here is a draft plus its validation: two requests under the 500 ms target.
-      expect(times[Math.ceil(times.length * 0.95) - 1]!).toBeLessThan(500);
-    });
+      // Bursts again and again until the last sale is done, so every sale runs under load.
+      const bursts = async () => {
+        const statuses: number[] = [];
+        do statuses.push(...(await Promise.all(burst())).map((r) => r.status));
+        while (selling);
+        return statuses;
+      };
+      const [statuses] = await Promise.all([bursts(), timedSales()]);
+      expect(statuses.length).toBeGreaterThanOrEqual(8);
+      expect(new Set(statuses)).toEqual(new Set([200]));
+      const p95 = (times: number[]) =>
+        [...times].sort((a, b) => a - b)[Math.ceil(times.length * 0.95) - 1]!;
+      expect(p95(creates)).toBeLessThan(500);
+      expect(p95(validates)).toBeLessThan(500);
+      // 20 sales under constant load take longer than Jest's 5 s default on the CI runner.
+    }, 60_000);
 
     it('answers 503 STATS_BUSY with Retry-After to a request that waits too long', async () => {
       limiter.queueTimeoutMs = 10;
