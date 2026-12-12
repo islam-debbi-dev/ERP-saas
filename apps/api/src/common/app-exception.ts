@@ -16,6 +16,7 @@ const STATUS_BY_CODE: Record<ErrorCode, HttpStatus> = {
   [ErrorCode.IMPORT_HAS_ERRORS]: HttpStatus.UNPROCESSABLE_ENTITY,
   [ErrorCode.IMPORT_NOT_PENDING]: HttpStatus.CONFLICT,
   [ErrorCode.PLAN_LIMIT_REACHED]: HttpStatus.CONFLICT,
+  [ErrorCode.PACKAGE_QUANTITY_INVALID]: HttpStatus.BAD_REQUEST,
   [ErrorCode.FEATURE_NOT_IN_PLAN]: HttpStatus.FORBIDDEN,
   [ErrorCode.MOBILE_SELLER_LIMIT]: HttpStatus.CONFLICT,
   [ErrorCode.SUBSCRIPTION_SUSPENDED]: HttpStatus.FORBIDDEN,

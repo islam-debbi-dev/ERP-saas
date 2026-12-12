@@ -9,7 +9,7 @@ import {
   Feature,
   haversineM,
   type LatLng,
-  OFFICE_ROLES,
+  PLANNER_ROLES,
   isFieldSeller,
 } from '@erp/shared';
 import { FeatureGate } from '@/components/shared/feature-gate';
@@ -45,7 +45,7 @@ import { ClientsMap, MapLegend } from './clients-map-lazy';
 import { NearbySheet } from './nearby-sheet';
 import { type BubbleClient, PointBubble } from './point-bubble';
 
-const PLANNERS = new Set<string>(OFFICE_ROLES);
+const PLANNERS = new Set<string>(PLANNER_ROLES);
 
 interface FilterState {
   search: string;

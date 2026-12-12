@@ -529,6 +529,7 @@
     "SUBSCRIPTION_SUSPENDED": "Abonnement suspendu : vous pouvez consulter et exporter vos données, mais plus les modifier. Renouvelez pour continuer.",
     "IMPERSONATION_READ_ONLY": "Vue support en lecture seule : aucune modification possible.",
     "PLAN_LIMIT_REACHED": "Limite de votre formule atteinte. Passez à la formule supérieure pour en ajouter.",
+    "PACKAGE_QUANTITY_INVALID": "Cette quantité est inférieure à ce que comprend l’offre.",
     "ADMIN_TOTP_INVALID": "Code incorrect ou expiré. Saisissez le code affiché maintenant.",
     "FEATURE_NOT_IN_PLAN": "Ce module n’est pas inclus dans votre édition. Contactez-nous pour l’ajouter.",
     "MOBILE_SELLER_LIMIT": "Le nombre de téléphones de votre formule est atteint. Fermez la session d’un autre téléphone dans « Sessions » ou passez à la formule supérieure.",

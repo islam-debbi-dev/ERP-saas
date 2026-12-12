@@ -529,6 +529,7 @@
     "SUBSCRIPTION_SUSPENDED": "Subscription suspended: you can view and export your data but not change it. Renew to continue.",
     "IMPERSONATION_READ_ONLY": "Read-only support view: nothing can be changed.",
     "PLAN_LIMIT_REACHED": "Your plan’s limit is reached. Move to a bigger plan to add more.",
+    "PACKAGE_QUANTITY_INVALID": "This quantity is below what the package includes.",
     "ADMIN_TOTP_INVALID": "Wrong or expired code. Enter the code shown now.",
     "FEATURE_NOT_IN_PLAN": "This module is not in your edition. Contact us to add it.",
     "MOBILE_SELLER_LIMIT": "Your plan’s number of phones is reached. Close another phone’s session in “Sessions” or move to a bigger plan.",

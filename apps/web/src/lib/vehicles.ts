@@ -15,7 +15,7 @@ import {
   type WarehouseDto,
   WarehouseType,
   type WorkerVehiclePage,
-  OFFICE_ROLES,
+  PLANNER_ROLES,
 } from '@erp/shared';
 import { api } from './api-client';
 import { useAuth, useFeature } from './auth';
@@ -99,7 +99,7 @@ export function useVehicles(wilayaCodes: readonly number[] = []): {
 export function useDriverOptions(): { id: string; fullName: string }[] {
   const role = useAuth().state.user?.role;
   const tournees = useFeature(Feature.TOURNEES);
-  const planner = !!role && OFFICE_ROLES.includes(role);
+  const planner = !!role && PLANNER_ROLES.includes(role);
   const sellers = useSellers();
   const deliverers = useDeliverers(tournees && planner);
   const byId = new Map<string, { id: string; fullName: string }>();

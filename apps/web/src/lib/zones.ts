@@ -8,7 +8,7 @@ import {
   type Role,
   type SellerZoneAssignmentDto,
   type SellerZoneAssignmentPage,
-  OFFICE_ROLES,
+  PLANNER_ROLES,
   type UpdateZoneInput,
   type ZoneDto,
   type ZoneHolderChangeDto,
@@ -28,7 +28,7 @@ export const zoneKeys = {
 
 /** Who reads zones, assigns sellers and fixes clients without commune: office and leads. */
 export const leadsOrOffice = (role: Role | undefined): boolean =>
-  !!role && OFFICE_ROLES.includes(role);
+  !!role && PLANNER_ROLES.includes(role);
 
 /** Zones; `wilayaCodes` (phase 41c): the zones that cover one of these wilayas. */
 export function useZones(enabled = true, wilayaCodes: readonly number[] = []) {

@@ -8,7 +8,7 @@ import {
   type CreateBrandInput,
   type CreateSectorInput,
   Feature,
-  OFFICE_ROLES,
+  PLANNER_ROLES,
   type PaymentDto,
   type ReassignCollectorInput,
   type ReassignSellerInput,
@@ -49,7 +49,7 @@ export function useSectors() {
 /** Office roles pick the seller of a sale; a seller always sells in his own name. */
 export function useIsOffice(): boolean {
   const { state } = useAuth();
-  return !!state.user && OFFICE_ROLES.includes(state.user.role);
+  return !!state.user && PLANNER_ROLES.includes(state.user.role);
 }
 
 /**

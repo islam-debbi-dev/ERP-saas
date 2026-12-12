@@ -3,7 +3,7 @@ import {
   DOC_TYPES,
   DRIVING_ROLES,
   FIELD_SELLER_ROLES,
-  OFFICE_ROLES,
+  PLANNER_ROLES,
   ORDERING_ROLES,
   ROLES,
   SELLING_ROLES,
@@ -31,7 +31,7 @@ describe('enums', () => {
     expect([...SELLING_ROLES]).toEqual([...office, 'SUPERVISOR', 'SELLER', 'AREA_MANAGER']);
     expect([...ORDERING_ROLES]).toEqual([...SELLING_ROLES, 'PREVENDEUR']);
     expect([...DRIVING_ROLES]).toEqual([...SELLING_ROLES, 'LIVREUR']);
-    expect([...OFFICE_ROLES]).toEqual([...office, 'SUPERVISOR', 'AREA_MANAGER']);
+    expect([...PLANNER_ROLES]).toEqual([...office, 'SUPERVISOR', 'AREA_MANAGER']);
     expect([...TEAM_LEAD_ROLES]).toEqual(['SUPERVISOR', 'AREA_MANAGER']);
     expect([...FIELD_SELLER_ROLES]).toEqual(['SELLER', 'PREVENDEUR']);
     expect([...MOBILE_SEAT_ROLES].sort()).toEqual([
