@@ -559,9 +559,12 @@ export class StatsQueryService {
           ),
         )})`
       : Prisma.empty;
+    // The groups are on the keys' own types; the strings come out here, on the few groups.
+    // `d0` after GROUP BY still means the grouped column, not this output name.
+    const shown = dims.map((d, i) => Prisma.sql`${DIMENSIONS[d].text(names[i]!)} AS ${names[i]!}`);
     const head = (fact: FactKey) => Prisma.sql`
       SELECT ${fact}::text AS fact, ${grouping} AS g
-        ${names.length ? Prisma.sql`, ${Prisma.join(names)}` : Prisma.empty}`;
+        ${names.length ? Prisma.sql`, ${Prisma.join(shown)}` : Prisma.empty}`;
 
     const out: Prisma.Sql[] = [];
     for (const [fact, measures] of byFact) {

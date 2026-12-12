@@ -181,7 +181,14 @@ async function fetchFigure(
   e: Endpoint,
   token: string,
 ): Promise<{ status: number; value: unknown }> {
-  const res = await fetch(`${API}${e.path}`, { headers: { Authorization: `Bearer ${token}` } });
+  // A loaded machine can answer 503 STATS_BUSY (queue or statement timeout): that is not a
+  // figure, so wait as the web does (Retry-After 5 s) and ask again, up to 5 times.
+  let res = await fetch(`${API}${e.path}`, { headers: { Authorization: `Bearer ${token}` } });
+  for (let i = 0; res.status === 503 && i < 5; i++) {
+    await res.arrayBuffer();
+    await new Promise((r) => setTimeout(r, 5000));
+    res = await fetch(`${API}${e.path}`, { headers: { Authorization: `Bearer ${token}` } });
+  }
   const buf = Buffer.from(await res.arrayBuffer());
   if (res.status !== 200) return { status: res.status, value: buf.toString('utf8').slice(0, 300) };
   if (isXlsx(e)) return { status: 200, value: { xlsxSha256: xlsxHash(buf) } };
@@ -202,7 +209,9 @@ async function figures(out: string): Promise<void> {
     const a = await fetchFigure(e, auth[e.who]);
     const b = await fetchFigure(e, auth[e.who]);
     if (JSON.stringify(a) !== JSON.stringify(b))
-      throw new Error(`${key(e)}: two identical calls differ; add the field to VOLATILE`);
+      throw new Error(
+        `${key(e)}: two identical calls differ (HTTP ${a.status} then ${b.status}); add the field to VOLATILE`,
+      );
     dump[key(e)] = a;
     console.log(`${key(e)}: HTTP ${a.status}`);
   }
