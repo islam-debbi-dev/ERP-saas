@@ -4,23 +4,39 @@
  * are not written here (the activity seed sends them through the API). Idempotent: fixed ids,
  * existing rows are never overwritten, a second run prints "0 created".
  *
+ * With `SVP_TENANT_OWNER_EMAIL` it writes into that company instead (existing.ts): "SVP "
+ * names, its own dépôt and caisse, no company data changed, needed modules switched on.
+ *
  *   pnpm --filter @erp/api db:seed:svp [--real-names]
  *
- * Env: DATABASE_URL (local only, see target-guard.ts), SVP_XLSX, SVP_OUT, SEED_OWNER_PASSWORD.
+ * Env: DATABASE_URL (see target-guard.ts), SVP_TARGET, SVP_XLSX, SVP_OUT, SEED_OWNER_PASSWORD.
  */
 import 'dotenv/config';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { DEFAULT_EXPENSE_CATEGORIES, scopeKey, wilayaName } from '@erp/shared';
 import { communeByCode, communesOf } from '@erp/shared/communes';
 import * as argon2 from 'argon2';
 import { EDITION_PRICE_DEFAULTS, PLAN_DEFAULTS } from '../../src/billing/plans';
 import { createDefaultUnits } from '../../src/catalog/catalog-defaults';
-import { PrismaClient, type Prisma } from '../../src/generated/prisma/client';
+import type { Prisma, PrismaClient } from '../../src/generated/prisma/client';
+import {
+  assertNoOther2019Sale,
+  assertOldUnchanged,
+  type Change,
+  changeSettings,
+  confirmTarget,
+  existingOwner,
+  openDb,
+  type Owner,
+  printSnapshot,
+  snapshot,
+  type SvpRows,
+} from './existing';
 import {
   ASSIGN_AT,
   CALENDAR_FROM,
+  named,
   SVP_OWNER_EMAIL,
   SVP_TENANT_ID,
   SVP_TENANT_NAME,
@@ -31,7 +47,7 @@ import {
   BRANDS,
   buildPlan,
   CATEGORY_FAMILIES,
-  CHEF_ID,
+  chefId,
   formatOf,
   type Plan,
   PRICE_LEVELS,
@@ -52,9 +68,12 @@ const DEFAULT_XLSX = resolve(API_DIR, '../../../data/SVP Octobre 2019.xlsx');
 const DEFAULT_OUT = resolve(API_DIR, '../../../seed-svp/out');
 const SOURCE = 'seed-svp';
 const AREA_WILAYAS = [28, 68];
-const OWNER_ID = svpId('user', 'owner');
-const MAIN_WAREHOUSE_ID = svpId('warehouse', 'main');
-const CAISSE_UNIT_ID = svpId('unit', 'caisse');
+interface Company {
+  tenantId: string;
+  ownerId: string;
+  /** Set when SVP goes into a company that was already there. */
+  existing: boolean;
+}
 
 type Tx = Prisma.TransactionClient;
 
@@ -88,7 +107,6 @@ function seeder(counts: Count[]) {
 
 const post = (key: PostKey): string => svpId('post', key);
 const categoryId = (name: string): string => svpId('category', name);
-const levelId = (position: number): string => svpId('price-level', String(position));
 const segmentId = (canal: string): string => svpId('segment', canal);
 const sectorId = (name: string): string => svpId('sector', name);
 
@@ -118,16 +136,18 @@ function postCommunes(plan: Plan): Record<'ville' | 'sud', number[]> {
   return { ville: [...ville].sort((a, b) => a - b), sud };
 }
 
-async function seedTenant(
+type Add = ReturnType<typeof seeder>;
+
+/** The new local tenant: company, subscription, units, price levels, dépôt and owner. */
+async function newTenant(
   tx: Tx,
-  data: SvpData,
-  plan: Plan,
-  hashes: Map<string, string>,
+  { tenantId, ownerId }: Company,
+  add: Add,
   counts: Count[],
+  ownerHash: string,
 ): Promise<void> {
-  const add = seeder(counts);
-  const tenantId = SVP_TENANT_ID;
-  const at = { tenantId, createdAt: ASSIGN_AT };
+  const CAISSE_UNIT_ID = svpId('unit', 'caisse');
+  const levelId = (position: number): string => svpId('price-level', String(position));
 
   // Global rows, as seed.ts: created if missing, never overwritten.
   for (const p of PLAN_DEFAULTS) {
@@ -175,16 +195,6 @@ async function seedTenant(
   await createDefaultUnits(tx, tenantId);
   const defaults = (await tx.unit.count({ where: defaultUnits })) - unitsBefore;
   counts.push({ label: 'default units', created: defaults, existing: unitsBefore });
-  const units: Prisma.UnitCreateManyInput[] = [
-    {
-      id: CAISSE_UNIT_ID,
-      tenantId,
-      code: 'CUSTOM-SVPCAISSE',
-      name: 'Caisse',
-      allowsDecimal: false,
-    },
-  ];
-  await add('unit Caisse', tx.unit, units);
   const levels: Prisma.PriceLevelCreateManyInput[] = PRICE_LEVELS.map((l) => ({
     id: levelId(l.position),
     tenantId,
@@ -195,8 +205,9 @@ async function seedTenant(
 
   const depots: Prisma.WarehouseCreateManyInput[] = [
     {
-      ...at,
-      id: MAIN_WAREHOUSE_ID,
+      tenantId,
+      createdAt: ASSIGN_AT,
+      id: svpId('warehouse', 'main'),
       name: 'Dépôt principal',
       type: 'MAIN',
       isDefault: true,
@@ -207,23 +218,190 @@ async function seedTenant(
     data: DEFAULT_EXPENSE_CATEGORIES.map((c) => ({ tenantId, ...c })),
     skipDuplicates: true,
   });
-
-  const users: Prisma.UserCreateManyInput[] = [
+  const owner: Prisma.UserCreateManyInput[] = [
     {
-      ...at,
-      id: OWNER_ID,
+      tenantId,
+      createdAt: ASSIGN_AT,
+      id: ownerId,
       email: SVP_OWNER_EMAIL,
-      passwordHash: hashes.get(OWNER_ID)!,
+      passwordHash: ownerHash,
       fullName: 'Propriétaire SVP',
       role: 'OWNER',
     },
-    ...plan.users.map((u) => ({
-      ...at,
-      ...u,
-      passwordHash: hashes.get(u.id)!,
-      createdBy: OWNER_ID,
-    })),
   ];
+  await add('owner', tx.user, owner);
+}
+
+/**
+ * In an existing company: a dépôt and a caisse for SVP alone, so its stock and its cash
+ * sales never touch the company's own.
+ */
+async function ownDepot(tx: Tx, { tenantId, ownerId }: Company, add: Add): Promise<void> {
+  const depotId = svpId('warehouse', 'main');
+  const depots: Prisma.WarehouseCreateManyInput[] = [
+    {
+      tenantId,
+      createdAt: ASSIGN_AT,
+      id: depotId,
+      name: named('Dépôt'),
+      type: 'SECONDARY',
+    },
+  ];
+  await add('SVP dépôt', tx.warehouse, depots);
+  const caisses: Prisma.CashAccountCreateManyInput[] = [
+    {
+      tenantId,
+      id: svpId('cash-account'),
+      name: named('Caisse'),
+      type: 'CAISSE',
+      warehouseId: depotId,
+      // The default of this dépôt only: the company's defaults stay as they are.
+      isDefault: true,
+      createdBy: ownerId,
+    },
+  ];
+  await add('SVP caisse', tx.cashAccount, caisses);
+  await tx.cashAccountBalance.createMany({
+    data: [{ tenantId, cashAccountId: svpId('cash-account') }],
+    skipDuplicates: true,
+  });
+}
+
+/** What stops a run into an existing company. Reads only: nothing is written before it. */
+async function preflight(
+  prisma: PrismaClient,
+  { tenantId }: Company,
+  plan: Plan,
+  rows: SvpRows,
+): Promise<void> {
+  const sub = await prisma.subscription.findUniqueOrThrow({
+    where: { tenantId },
+    include: { plan: true },
+  });
+  if (!sub.isFree) {
+    if (sub.currentPeriodEnd < new Date()) {
+      throw new Error("Refused: the company's subscription period is over, the API would refuse");
+    }
+    const limit = async (
+      what: string,
+      max: number | null,
+      all: () => Promise<number>,
+      mine: () => Promise<number>,
+      needed: number,
+    ) => {
+      if (max === null) return;
+      const current = await all();
+      const adding = needed - (await mine());
+      if (adding > 0 && current + adding > max) {
+        throw new Error(
+          `Refused: plan "${sub.plan.name}" allows ${max} ${what}: ${current} exist and SVP ` +
+            `needs ${adding} more. Change the company's plan (super-admin), then run again. ` +
+            'Nothing was written.',
+        );
+      }
+    };
+    const live = { tenantId, deletedAt: null };
+    await limit(
+      'users',
+      sub.plan.maxUsers,
+      () => prisma.user.count({ where: live }),
+      () => prisma.user.count({ where: { ...live, id: { in: rows.userIds } } }),
+      rows.userIds.length,
+    );
+    await limit(
+      'products',
+      sub.plan.maxProducts,
+      () => prisma.product.count({ where: live }),
+      () => prisma.product.count({ where: { ...live, id: { in: rows.productIds } } }),
+      rows.productIds.length,
+    );
+  }
+  const accounts = await prisma.cashAccount.count({
+    where: { tenantId, id: { not: rows.cashAccountId } },
+  });
+  if (accounts === 0) {
+    // With only the SVP caisse, the company would never get its default accounts.
+    throw new Error('Refused: the company has no cash account yet; open Trésorerie once first');
+  }
+  await assertNoOther2019Sale(prisma, tenantId, rows);
+
+  const ours = {
+    brand: BRANDS.map((n) => svpId('brand', n)),
+    category: [
+      ...CATEGORY_FAMILIES.map(categoryId),
+      ...plan.products.map((p) => categoryId(p.category)),
+    ],
+    sector: plan.sectors.map((s) => sectorId(s.sector)),
+    fieldZone: (['area', 'ville', 'sud'] as const).map(post),
+  };
+  const svpName = { tenantId, name: { startsWith: 'SVP ' } };
+  const foreign = {
+    brand: await prisma.brand.count({ where: { ...svpName, id: { notIn: ours.brand } } }),
+    category: await prisma.category.count({ where: { ...svpName, id: { notIn: ours.category } } }),
+    sector: await prisma.sector.count({ where: { ...svpName, id: { notIn: ours.sector } } }),
+    post: await prisma.fieldZone.count({ where: { ...svpName, id: { notIn: ours.fieldZone } } }),
+  };
+  const taken = Object.entries(foreign).filter(([, n]) => n > 0);
+  if (taken.length > 0) {
+    throw new Error(
+      `Refused: "SVP " names that are not the seed's: ${taken.map(([k]) => k).join(', ')}`,
+    );
+  }
+
+  // First run only: later the 2019 objectives are SVP's own.
+  if ((await prisma.product.count({ where: { id: { in: rows.productIds } } })) === 0) {
+    const periodStart = { gte: new Date('2019-01-01'), lte: new Date('2019-12-31') };
+    const targets =
+      (await prisma.salesTarget.count({ where: { tenantId, periodStart } })) +
+      (await prisma.vehicleTarget.count({ where: { tenantId, periodStart } }));
+    if (targets > 0) throw new Error('Refused: the company already has 2019 objectives');
+  }
+}
+
+async function seedTenant(
+  tx: Tx,
+  data: SvpData,
+  plan: Plan,
+  hashes: Map<string, string>,
+  counts: Count[],
+  company: Company,
+): Promise<void> {
+  const add = seeder(counts);
+  const { tenantId, ownerId: OWNER_ID, existing } = company;
+  const MAIN_WAREHOUSE_ID = svpId('warehouse', 'main');
+  const CAISSE_UNIT_ID = svpId('unit', 'caisse');
+  const at = { tenantId, createdAt: ASSIGN_AT };
+
+  if (existing) await ownDepot(tx, company, add);
+  else await newTenant(tx, company, add, counts, hashes.get(OWNER_ID)!);
+
+  const units: Prisma.UnitCreateManyInput[] = [
+    {
+      id: CAISSE_UNIT_ID,
+      tenantId,
+      code: 'CUSTOM-SVPCAISSE',
+      name: named('Caisse'),
+      allowsDecimal: false,
+    },
+  ];
+  await add('unit Caisse', tx.unit, units);
+  const levelRows = await tx.priceLevel.findMany({
+    where: { tenantId },
+    select: { id: true, position: true },
+  });
+  const levelId = (position: number): string => {
+    const level = levelRows.find((l) => l.position === position);
+    if (!level) throw new Error(`The company has no price level ${position}`);
+    return level.id;
+  };
+
+  const users: Prisma.UserCreateManyInput[] = plan.users.map((u) => ({
+    ...at,
+    ...u,
+    fullName: named(u.fullName),
+    passwordHash: hashes.get(u.id)!,
+    createdBy: OWNER_ID,
+  }));
   await add('users', tx.user, users);
   const access: Prisma.UserWarehouseAccessCreateManyInput[] = plan.users.map((u) => ({
     id: svpId('access', u.id),
@@ -238,26 +416,26 @@ async function seedTenant(
   const brands: Prisma.BrandCreateManyInput[] = BRANDS.map((name) => ({
     id: svpId('brand', name),
     tenantId,
-    name,
+    name: named(name),
   }));
   await add('brands', tx.brand, brands);
   const families: Prisma.CategoryCreateManyInput[] = CATEGORY_FAMILIES.map((name) => ({
     id: categoryId(name),
     tenantId,
-    name,
+    name: named(name),
   }));
   await add('families', tx.category, families);
   const formatKeys = [...new Set(plan.products.map((p) => p.formatKey))];
   const formats: Prisma.CategoryCreateManyInput[] = formatKeys.map((key) => {
     const { family, name } = formatOf(key);
-    return { id: categoryId(name), tenantId, name, parentId: categoryId(family) };
+    return { id: categoryId(name), tenantId, name: named(name), parentId: categoryId(family) };
   });
   await add('format categories', tx.category, formats);
   const products: Prisma.ProductCreateManyInput[] = plan.products.map((p) => ({
     id: p.id,
     tenantId,
-    reference: p.reference,
-    designation: p.designation,
+    reference: existing ? `SVP-${p.reference}` : p.reference,
+    designation: named(p.designation),
     categoryId: categoryId(p.category),
     brandId: svpId('brand', p.brand),
     baseUnitId: CAISSE_UNIT_ID,
@@ -299,7 +477,7 @@ async function seedTenant(
     return {
       ...at,
       id: sectorId(s.sector),
-      name: s.sector,
+      name: named(s.sector),
       wilaya: p.wilaya,
       communes: [p.commune],
       wilayaCode: p.wilayaCode,
@@ -310,24 +488,24 @@ async function seedTenant(
   const segments: Prisma.ClientSegmentCreateManyInput[] = SEGMENTS.map((s) => ({
     ...at,
     id: segmentId(s.code),
-    code: s.code,
-    name: s.name,
+    code: existing ? `SVP-${s.code}` : s.code,
+    name: named(s.name),
   }));
   await add('segments', tx.clientSegment, segments);
   const vehicleTypes: Prisma.VehicleTypeCreateManyInput[] = SEGMENTS.map((s) => ({
     ...at,
     id: svpId('vehicle-type', s.code),
-    code: s.code,
-    name: s.vehicleType,
-    codePrefix: s.prefix,
+    code: existing ? `SVP-${s.code}` : s.code,
+    name: named(s.vehicleType),
+    codePrefix: named(s.prefix),
     activity: 'CASH_VAN',
   }));
   await add('vehicle types', tx.vehicleType, vehicleTypes);
   const trucks: Prisma.WarehouseCreateManyInput[] = plan.trucks.map((t) => ({
     ...at,
     id: t.id,
-    name: t.code,
-    code: t.code,
+    name: named(t.code),
+    code: named(t.code),
     type: 'VEHICLE',
     parentWarehouseId: MAIN_WAREHOUSE_ID,
     vehicleTypeId: svpId('vehicle-type', t.canal),
@@ -339,14 +517,14 @@ async function seedTenant(
   // Posts and their history, dated before the month (the API can only date "now").
   const communes = postCommunes(plan);
   const posts = [
-    { key: 'area', name: "M'Sila", holder: CHEF_ID, kind: 'AREA' },
+    { key: 'area', name: "M'Sila", holder: chefId(), kind: 'AREA' },
     { key: 'ville', name: "M'Sila ville", holder: supervisorId('ville'), kind: 'CITY' },
     { key: 'sud', name: "M'Sila sud / Gros", holder: supervisorId('sud'), kind: 'CITY' },
   ] as const;
   const zones: Prisma.FieldZoneCreateManyInput[] = posts.map((p) => ({
     ...at,
     id: post(p.key),
-    name: p.name,
+    name: named(p.name),
     kind: p.kind,
     parentZoneId: p.key === 'area' ? null : post('area'),
     wilayaCodes: p.key === 'area' ? AREA_WILAYAS : [],
@@ -389,8 +567,11 @@ async function seedTenant(
   const employees: Prisma.EmployeeCreateManyInput[] = plan.aides.map((a, i) => ({
     ...at,
     id: svpId('employee', a.truckCode),
-    matricule: `EMP-${String(i + 1).padStart(6, '0')}`,
-    fullName: a.fullName,
+    // The company's own numbering is left alone.
+    matricule: existing
+      ? `SVP-EMP-${String(i + 1).padStart(3, '0')}`
+      : `EMP-${String(i + 1).padStart(6, '0')}`,
+    fullName: named(a.fullName),
     position: 'Aide vendeur',
     warehouseId: MAIN_WAREHOUSE_ID,
     hireDate: CALENDAR_FROM,
@@ -404,10 +585,12 @@ async function seedTenant(
     employeeId: svpId('employee', a.truckCode),
   }));
   await add('employee balances', tx.employeeBalance, balances);
-  await tx.documentSequence.createMany({
-    data: [{ tenantId, docType: 'EMP', year: 0, lastNumber: plan.aides.length }],
-    skipDuplicates: true,
-  });
+  if (!existing) {
+    await tx.documentSequence.createMany({
+      data: [{ tenantId, docType: 'EMP', year: 0, lastNumber: plan.aides.length }],
+      skipDuplicates: true,
+    });
+  }
 
   // Clients and routes
   const clients: Prisma.ClientCreateManyInput[] = plan.clients.map((c) => ({
@@ -415,7 +598,7 @@ async function seedTenant(
     ...place(c.communeCode),
     id: c.id,
     code: c.code,
-    name: c.name,
+    name: existing ? named(c.name.startsWith('Client ') ? c.name : `Client ${c.name}`) : c.name,
     priceLevelId: levelId(c.priceLevel),
     segmentId: segmentId(c.canal),
     sectorId: c.sector === null ? null : sectorId(c.sector),
@@ -426,7 +609,7 @@ async function seedTenant(
   const routes: Prisma.RouteCreateManyInput[] = plan.routes.map((r) => ({
     ...at,
     id: r.id,
-    name: r.name,
+    name: named(r.name),
     sellerId: r.sellerId,
     vehicleId: truckId(r.truckCode),
     weekdays: [r.weekday],
@@ -444,16 +627,19 @@ async function seedTenant(
   );
   await add('route stops', tx.routeStop, stops);
 
-  const calendar: Prisma.TenantWorkCalendarVersionCreateManyInput[] = [
-    {
-      id: svpId('calendar'),
-      tenantId,
-      validFrom: CALENDAR_FROM,
-      weeklyOffDays: [5],
-      createdBy: OWNER_ID,
-    },
-  ];
-  await add('work calendar', tx.tenantWorkCalendarVersion, calendar);
+  // An existing company's calendar is handled with its settings.
+  if (!existing) {
+    const calendar: Prisma.TenantWorkCalendarVersionCreateManyInput[] = [
+      {
+        id: svpId('calendar'),
+        tenantId,
+        validFrom: CALENDAR_FROM,
+        weeklyOffDays: [5],
+        createdBy: OWNER_ID,
+      },
+    ];
+    await add('work calendar', tx.tenantWorkCalendarVersion, calendar);
+  }
 
   // Objectives of October 2019, per truck and per post (some trucks have no driver, so the
   // targets API cannot reach them). Company and per-seller ones go through the API.
@@ -506,7 +692,9 @@ async function seedTenant(
   });
   const from = ASSIGN_AT.toISOString();
   const audit: Prisma.AuditLogCreateManyInput[] = [
-    log('tenant', 'SEED_SVP_TENANT', 'Tenant', tenantId, { name: SVP_TENANT_NAME }),
+    ...(existing
+      ? []
+      : [log('tenant', 'SEED_SVP_TENANT', 'Tenant', tenantId, { name: SVP_TENANT_NAME })]),
     ...posts.map((p) =>
       log(`post-${p.key}`, 'ZONE_HOLDER_CHANGED', 'FieldZone', post(p.key), {
         userId: p.holder,
@@ -565,41 +753,81 @@ function communeReport(plan: Plan): string {
 async function main(): Promise<void> {
   const target = checkTarget(process.env);
   if (!target.ok) throw new Error(`Refused: ${target.error}`);
-  if (target.target !== 'local' || process.env['SVP_TENANT_OWNER_EMAIL']) {
-    throw new Error('Refused: only the new local tenant is implemented by this script');
-  }
-  console.log(`Target: local (db ${target.dbHost}:${target.dbPort})`);
-
-  const data = await loadSvp(process.env['SVP_XLSX'] ?? DEFAULT_XLSX);
-  const plan = buildPlan(data, { realNames: process.argv.includes('--real-names') });
-  const password = process.env['SEED_OWNER_PASSWORD'] ?? 'Demo1234!';
-  const hashes = new Map<string, string>();
-  for (const id of [OWNER_ID, ...plan.users.map((u) => u.id)]) {
-    hashes.set(id, await argon2.hash(password, { type: argon2.argon2id }));
-  }
+  console.log(`Target: ${target.target} (db ${target.dbHost}:${target.dbPort})`);
 
   // The owner connection: the seed writes across tables, outside the RLS policies.
-  const url = process.env['DATABASE_URL_MIGRATE'] ?? process.env['DATABASE_URL']!;
-  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
-  const counts: Count[] = [];
+  const prisma = openDb();
   try {
-    await prisma.$transaction((tx) => seedTenant(tx, data, plan, hashes, counts), {
-      timeout: 180_000,
-    });
+    await confirmTarget(prisma, target);
+    // Before the plan is built: it switches the ids and names to "into an existing company".
+    const owner = await existingOwner(prisma);
+    await seed(prisma, owner);
   } finally {
     await prisma.$disconnect();
   }
+}
 
+async function seed(prisma: PrismaClient, owner: Owner | null): Promise<void> {
+  const data = await loadSvp(process.env['SVP_XLSX'] ?? DEFAULT_XLSX);
+  const plan = buildPlan(data, { realNames: process.argv.includes('--real-names') });
+  const company: Company = owner
+    ? { tenantId: owner.tenantId, ownerId: owner.id, existing: true }
+    : { tenantId: SVP_TENANT_ID, ownerId: svpId('user', 'owner'), existing: false };
+  const rows: SvpRows = {
+    productIds: plan.products.map((p) => p.id),
+    clientIds: plan.clients.map((c) => c.id),
+    userIds: plan.users.map((u) => u.id),
+    cashAccountId: svpId('cash-account'),
+  };
   const out = process.env['SVP_OUT'] ?? DEFAULT_OUT;
   mkdirSync(out, { recursive: true });
-  writeFileSync(join(out, 'communes.md'), communeReport(plan));
 
+  let before;
+  if (company.existing) {
+    await preflight(prisma, company, plan, rows);
+    const { name } = await prisma.tenant.findUniqueOrThrow({
+      where: { id: company.tenantId },
+      select: { name: true },
+    });
+    console.log(`Company: ${name}`);
+    before = await snapshot(prisma, company.tenantId, rows);
+    printSnapshot('Before', before);
+  }
+
+  const password = process.env['SEED_OWNER_PASSWORD'] ?? 'Demo1234!';
+  const hashes = new Map<string, string>();
+  for (const id of [company.ownerId, ...plan.users.map((u) => u.id)]) {
+    hashes.set(id, await argon2.hash(password, { type: argon2.argon2id }));
+  }
+
+  const counts: Count[] = [];
+  let changes: Change[] = [];
+  await prisma.$transaction(
+    async (tx) => {
+      if (company.existing) changes = await changeSettings(tx, company);
+      await seedTenant(tx, data, plan, hashes, counts, company);
+    },
+    { timeout: 180_000 },
+  );
+
+  writeFileSync(join(out, 'communes.md'), communeReport(plan));
   for (const c of counts) console.log(`${c.label}: ${c.created} created, ${c.existing} existing`);
   const created = counts.reduce((n, c) => n + c.created, 0);
   const existing = counts.reduce((n, c) => n + c.existing, 0);
+  console.log(`SVP master data: ${created} created, ${existing} existing.`);
+
+  if (!before) {
+    console.log(`Owner ${SVP_OWNER_EMAIL}`);
+    return;
+  }
+  const lines = changes.map((c) => `${c.setting}: ${c.before} -> ${c.after}`);
   console.log(
-    `SVP master data: ${created} created, ${existing} existing. Owner ${SVP_OWNER_EMAIL}`,
+    lines.length ? `Settings changed:\n  ${lines.join('\n  ')}` : 'Settings changed: none',
   );
+  if (lines.length) writeFileSync(join(out, 'existing-settings.md'), `${lines.join('\n')}\n`);
+  const after = await snapshot(prisma, company.tenantId, rows);
+  printSnapshot('After', after);
+  assertOldUnchanged(before, after);
 }
 
 main().catch((err: unknown) => {

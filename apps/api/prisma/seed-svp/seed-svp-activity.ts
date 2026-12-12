@@ -10,8 +10,11 @@
  *
  * The API must run with the fake clock (api-local.sh): statistics date a sale by its
  * validation, so without it October 2019 would be empty. The script checks this first.
- * Env: DATABASE_URL (local only, see target-guard.ts), API_URL, SVP_XLSX, SVP_OUT,
- * SEED_OWNER_PASSWORD.
+ *
+ * With `SVP_TENANT_OWNER_EMAIL` it works in that company: the owner's own password is asked
+ * (hidden) unless `SVP_OWNER_PASSWORD` is set.
+ * Env: DATABASE_URL (see target-guard.ts), SVP_TARGET, API_URL, SVP_XLSX, SVP_OUT,
+ * SEED_OWNER_PASSWORD (the SVP users).
  */
 import 'dotenv/config';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -19,16 +22,29 @@ import { join, resolve } from 'node:path';
 import { Decimal } from 'decimal.js';
 import { type Activity, algiers, buildActivity, type TruckDay } from './activity-plan';
 import { ApiClient } from './api-client';
+import {
+  assertNoOther2019Sale,
+  assertOldUnchanged,
+  confirmTarget,
+  existingOwner,
+  openDb,
+  printSnapshot,
+  snapshot,
+  type SvpRows,
+} from './existing';
 import { SVP_OWNER_EMAIL, svpId } from './ids';
 import { buildPlan, type Plan, truckTargets } from './plan';
 import { loadSvp, type SvpData } from './read-svp';
+import { ask, assertFakeClock } from './staging';
 import { checkTarget } from './target-guard';
 
 const API_DIR = resolve(__dirname, '../..');
 const DEFAULT_XLSX = resolve(API_DIR, '../../../data/SVP Octobre 2019.xlsx');
 const DEFAULT_OUT = resolve(API_DIR, '../../../seed-svp/out');
-const MAIN_WAREHOUSE_ID = svpId('warehouse', 'main');
-const CAISSE_UNIT_ID = svpId('unit', 'caisse');
+// Functions: the ids change when the seed works in an existing company.
+/** The dépôt SVP's stock starts from: the main one, or SVP's own in an existing company. */
+const depotId = (): string => svpId('warehouse', 'main');
+const caisseUnitId = (): string => svpId('unit', 'caisse');
 const CONCURRENCY = 4;
 const PERIOD = '2019-10';
 const OPENING_AT = algiers('2018-12-31', 12 * 60);
@@ -56,20 +72,7 @@ function count(label: string, replayed: boolean, n = 1): void {
 }
 
 const lines = (list: { productId: string; qty: number }[]) =>
-  list.map((l) => ({ productId: l.productId, unitId: CAISSE_UNIT_ID, qty: String(l.qty) }));
-
-async function assertFakeClock(api: ApiClient, token: string): Promise<void> {
-  const { data } = await api.call<{ period: string }>('GET', '/me/objectives', {
-    token,
-    at: '2019-03-15T12:00:00.000Z',
-  });
-  if (data.period !== '2019-03') {
-    throw new Error(
-      `Refused: the API does not run with the seed's fake clock (it answered ${data.period} ` +
-        'to a request dated March 2019). Start it with prisma/seed-svp/api-local.sh.',
-    );
-  }
-}
+  list.map((l) => ({ productId: l.productId, unitId: caisseUnitId(), qty: String(l.qty) }));
 
 async function targets(api: ApiClient, token: string, data: SvpData, plan: Plan): Promise<void> {
   const at = TARGETS_AT;
@@ -159,10 +162,10 @@ async function openingStock(api: ApiClient, token: string, plan: Activity): Prom
       at: OPENING_AT,
       key: `svp-2019-opening-${i + 1}`,
       body: {
-        warehouseId: MAIN_WAREHOUSE_ID,
+        warehouseId: depotId(),
         lines: batch.map((l) => ({
           productId: l.productId,
-          unitId: CAISSE_UNIT_ID,
+          unitId: caisseUnitId(),
           qty: String(l.qty),
           unitCost: l.unitCost,
         })),
@@ -175,6 +178,9 @@ async function openingStock(api: ApiClient, token: string, plan: Activity): Prom
 interface Warning {
   kind: string;
 }
+
+/** Sent with a sale or visit of an existing company that checks positions (GEO_CHECK). */
+let position: { geo?: { note: string } } = {};
 
 async function truckDay(
   api: ApiClient,
@@ -189,7 +195,7 @@ async function truckDay(
       key: day.loadKey,
       body: {
         type: 'LOAD',
-        fromWarehouseId: MAIN_WAREHOUSE_ID,
+        fromWarehouseId: depotId(),
         toWarehouseId: day.truckId,
         lines: lines(day.load),
       },
@@ -222,6 +228,7 @@ async function truckDay(
         lines: lines(bl.lines),
         paidAmount: bl.total,
         paymentMode: 'ESPECES',
+        ...position,
       },
     });
     const { data } = sale;
@@ -250,6 +257,7 @@ async function truckDay(
         outcome: v.blKey ? 'SALE' : 'NO_SALE',
         reason: v.reason,
         saleId: v.blKey ? sales.get(v.blKey)! : null,
+        ...position,
       },
     });
     count('visits', replayed);
@@ -327,56 +335,96 @@ async function main(): Promise<void> {
   const started = Date.now();
   const target = checkTarget(process.env);
   if (!target.ok) throw new Error(`Refused: ${target.error}`);
-  if (target.target !== 'local' || process.env['SVP_TENANT_OWNER_EMAIL']) {
-    throw new Error('Refused: only the new local tenant is implemented by this script');
-  }
-  console.log(`Target: local (db ${target.dbHost}:${target.dbPort}, api ${target.apiUrl})`);
-
-  const data = await loadSvp(process.env['SVP_XLSX'] ?? DEFAULT_XLSX);
-  // Ids do not depend on --real-names, so the activity never needs it.
-  const plan = buildPlan(data, { realNames: false });
-  const activity = buildActivity(data, plan);
-  const out = process.env['SVP_OUT'] ?? DEFAULT_OUT;
-  mkdirSync(out, { recursive: true });
-  writeFileSync(join(out, 'activity.md'), report(activity));
-  const history = activity.history.flatMap((h) => h.days);
-  for (const [label, days] of [
-    ['History', history],
-    ['October', activity.october],
-  ] as const) {
-    console.log(
-      `${label} plan: ${days.length} truck days, ${days.reduce((n, d) => n + d.bls.length, 0)} BL, ` +
-        `${days.reduce((n, d) => n + d.visits.length, 0)} visits`,
-    );
-  }
-  if (process.argv.includes('--dry-run')) return;
-
-  const api = new ApiClient(target.apiUrl.replace(/\/$/, ''));
-  await api.call('GET', '/health');
-  const password = process.env['SEED_OWNER_PASSWORD'] ?? 'Demo1234!';
-  const owner = await api.login(SVP_OWNER_EMAIL, password);
-  await assertFakeClock(api, owner);
-  const sellers = new Map<string, string>();
-  for (const u of plan.users.filter((x) => x.role === 'SELLER')) {
-    sellers.set(u.id, await api.login(u.email, password));
-  }
-
-  await targets(api, owner, data, plan);
-  await openingStock(api, owner, activity);
-  for (const h of activity.history) await run(api, owner, sellers, h.month, h.days);
-  await run(api, owner, sellers, PERIOD, activity.october);
-
-  let created = 0;
-  let replayed = 0;
-  for (const [label, c] of counts) {
-    console.log(`${label}: ${c.created} created, ${c.replayed} existing`);
-    created += c.created;
-    replayed += c.replayed;
-  }
   console.log(
-    `SVP activity: ${created} created, ${replayed} existing, ${api.retries.length} retries, ` +
-      `${((Date.now() - started) / 1000).toFixed(0)} s`,
+    `Target: ${target.target} (db ${target.dbHost}:${target.dbPort}, api ${target.apiUrl})`,
   );
+
+  const prisma = openDb();
+  try {
+    await confirmTarget(prisma, target);
+    // Before the plan is built: it switches the ids and names to "into an existing company".
+    const owner = await existingOwner(prisma);
+
+    const data = await loadSvp(process.env['SVP_XLSX'] ?? DEFAULT_XLSX);
+    // Ids do not depend on --real-names, so the activity never needs it.
+    const plan = buildPlan(data, { realNames: false });
+    const activity = buildActivity(data, plan);
+    const out = process.env['SVP_OUT'] ?? DEFAULT_OUT;
+    mkdirSync(out, { recursive: true });
+    writeFileSync(join(out, 'activity.md'), report(activity));
+    const history = activity.history.flatMap((h) => h.days);
+    for (const [label, days] of [
+      ['History', history],
+      ['October', activity.october],
+    ] as const) {
+      console.log(
+        `${label} plan: ${days.length} truck days, ` +
+          `${days.reduce((n, d) => n + d.bls.length, 0)} BL, ` +
+          `${days.reduce((n, d) => n + d.visits.length, 0)} visits`,
+      );
+    }
+    if (process.argv.includes('--dry-run')) return;
+
+    const rows: SvpRows = {
+      productIds: plan.products.map((p) => p.id),
+      clientIds: plan.clients.map((c) => c.id),
+      userIds: plan.users.map((u) => u.id),
+      cashAccountId: svpId('cash-account'),
+    };
+    if (owner) {
+      const seeded = await prisma.product.count({ where: { id: { in: rows.productIds } } });
+      if (seeded !== rows.productIds.length) {
+        throw new Error('Refused: run db:seed:svp (master data) for this company first');
+      }
+      await assertNoOther2019Sale(prisma, owner.tenantId, rows);
+    }
+
+    const api = new ApiClient(target.apiUrl.replace(/\/$/, ''));
+    await api.call('GET', '/health');
+    const password = process.env['SEED_OWNER_PASSWORD'] ?? 'Demo1234!';
+    const token = owner
+      ? await api.login(
+          owner.email,
+          process.env['SVP_OWNER_PASSWORD'] ?? (await ask("Owner's password: ", { hidden: true })),
+        )
+      : await api.login(SVP_OWNER_EMAIL, password);
+    await assertFakeClock(api, token);
+    if (owner) {
+      const me = await api.call<{ features: string[] }>('GET', '/auth/me', { token });
+      if (me.data.features.includes('GEO_CHECK')) position = { geo: { note: 'seed-svp' } };
+    }
+    const before = owner ? await snapshot(prisma, owner.tenantId, rows) : null;
+    if (before) printSnapshot('Before', before);
+
+    const sellers = new Map<string, string>();
+    for (const u of plan.users.filter((x) => x.role === 'SELLER')) {
+      sellers.set(u.id, await api.login(u.email, password));
+    }
+
+    await targets(api, token, data, plan);
+    await openingStock(api, token, activity);
+    for (const h of activity.history) await run(api, token, sellers, h.month, h.days);
+    await run(api, token, sellers, PERIOD, activity.october);
+
+    let created = 0;
+    let replayed = 0;
+    for (const [label, c] of counts) {
+      console.log(`${label}: ${c.created} created, ${c.replayed} existing`);
+      created += c.created;
+      replayed += c.replayed;
+    }
+    console.log(
+      `SVP activity: ${created} created, ${replayed} existing, ${api.retries.length} retries, ` +
+        `${((Date.now() - started) / 1000).toFixed(0)} s`,
+    );
+    if (before) {
+      const after = await snapshot(prisma, owner!.tenantId, rows);
+      printSnapshot('After', after);
+      assertOldUnchanged(before, after);
+    }
+  } finally {
+    await prisma.$disconnect();
+  }
 }
 
 main().catch((err: unknown) => {

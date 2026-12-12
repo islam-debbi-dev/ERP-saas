@@ -7,8 +7,12 @@
  *   pnpm --filter @erp/api db:seed:svp:checks
  *
  * The API needs the fake clock only for the one "what the phone showed in October" call; every
- * screen figure takes its month or its dates. Env: DATABASE_URL (local only, target-guard.ts),
- * API_URL, SVP_XLSX, SVP_OUT, SVP_REPORT, SEED_OWNER_PASSWORD.
+ * screen figure takes its month or its dates; without the clock that call is left out.
+ *
+ * With `SVP_TENANT_OWNER_EMAIL` it reads that company, filtered on SVP's trucks, products and
+ * 2019 (the run stops if it has other 2019 sales); the report goes to SVP_OUT.
+ * Env: DATABASE_URL (see target-guard.ts), SVP_TARGET, API_URL, SVP_XLSX, SVP_OUT, SVP_REPORT,
+ * SEED_OWNER_PASSWORD (the SVP users), SVP_OWNER_PASSWORD (existing company, else asked).
  */
 import 'dotenv/config';
 import { writeFileSync } from 'node:fs';
@@ -32,10 +36,11 @@ import { buildActivity, type TruckDay } from './activity-plan';
 import { ApiClient } from './api-client';
 import { Checks, type Excuse, type Figure } from './check-rows';
 import { buildReport } from './check-report';
-import { SVP_OWNER_EMAIL } from './ids';
+import { assertNoOther2019Sale, confirmTarget, existingOwner, openDb } from './existing';
+import { named, SVP_OWNER_EMAIL, svpId } from './ids';
 import {
   buildPlan,
-  codeSlug,
+  chefId,
   formatOf,
   type PlannedTruck,
   pricesOf,
@@ -45,12 +50,15 @@ import {
   truckId,
 } from './plan';
 import { loadSvp, routeOfLabel, type SvpCanal } from './read-svp';
+import { ask, hasFakeClock } from './staging';
 import { checkTarget } from './target-guard';
 
 const API_DIR = resolve(__dirname, '../..');
 const DEFAULT_XLSX = resolve(API_DIR, '../../../data/SVP Octobre 2019.xlsx');
 const DEFAULT_OUT = resolve(API_DIR, '../../../seed-svp/out');
 const DEFAULT_REPORT = resolve(API_DIR, '../../e2e/REPORT-SVP.md');
+/** An existing company's report stays outside the repo. */
+const EXISTING_REPORT = 'REPORT-SVP-existing.md';
 const PERIOD = '2019-10';
 const RANGE = 'from=2019-10-01&to=2019-10-31';
 
@@ -95,36 +103,54 @@ const cell = (cells: readonly StatCell[] | undefined, measure: string): string =
   cells?.find((c) => c.measure === measure)?.value ?? '0';
 
 async function main(): Promise<void> {
-  const target = checkTarget(process.env);
+  const target = checkTarget(process.env, { readOnly: true });
   if (!target.ok) throw new Error(`Refused: ${target.error}`);
-  if (target.target !== 'local' || process.env['SVP_TENANT_OWNER_EMAIL']) {
-    throw new Error('Refused: only the new local tenant is implemented by this script');
-  }
-  console.log(`Target: local (api ${target.apiUrl}), read only`);
+  console.log(`Target: ${target.target} (api ${target.apiUrl}), read only`);
+
+  const prisma = openDb();
+  await confirmTarget(prisma, target);
+  // Before the plan is built: it switches the ids and names to "into an existing company".
+  const existing = await existingOwner(prisma);
 
   const data = await loadSvp(process.env['SVP_XLSX'] ?? DEFAULT_XLSX);
   const plan = buildPlan(data, { realNames: false });
   const activity = buildActivity(data, plan);
 
+  if (existing) {
+    await assertNoOther2019Sale(prisma, existing.tenantId, {
+      productIds: plan.products.map((p) => p.id),
+      clientIds: plan.clients.map((c) => c.id),
+      userIds: plan.users.map((u) => u.id),
+      cashAccountId: svpId('cash-account'),
+    });
+  }
+  await prisma.$disconnect();
+
   const api = new ApiClient(target.apiUrl.replace(/\/$/, ''));
   const password = process.env['SEED_OWNER_PASSWORD'] ?? 'Demo1234!';
   const login = (email: string) => api.login(email, password);
-  const owner = await login(SVP_OWNER_EMAIL);
+  const owner = existing
+    ? await api.login(
+        existing.email,
+        process.env['SVP_OWNER_PASSWORD'] ?? (await ask("Owner's password: ", { hidden: true })),
+      )
+    : await login(SVP_OWNER_EMAIL);
+  const emailOf = (id: string): string => plan.users.find((u) => u.id === id)!.email;
   const supervisors = [
     {
       post: 'ville' as const,
-      name: "M'Sila ville",
-      token: await login('svp.superviseur1@test.local'),
+      name: named("M'Sila ville"),
+      token: await login(emailOf(supervisorId('ville'))),
     },
     {
       post: 'sud' as const,
-      name: "M'Sila sud / Gros",
-      token: await login('svp.superviseur2@test.local'),
+      name: named("M'Sila sud / Gros"),
+      token: await login(emailOf(supervisorId('sud'))),
     },
   ];
-  const chef = await login('svp.chef@test.local');
+  const chef = await login(emailOf(chefId()));
   const vendeurCode = 'D-M 01';
-  const vendeur = await login(`svp.vendeur.${codeSlug(vendeurCode)}@test.local`);
+  const vendeur = await login(emailOf(sellerUserId(vendeurCode)));
   const get = async <T>(path: string, token: string = owner, at?: string): Promise<T> =>
     (await api.call<T>('GET', path, { token, at })).data;
 
@@ -243,7 +269,7 @@ async function main(): Promise<void> {
     const row = g.total
       ? data.consolide.filter((r) => r.label.trim() === g.total)[0]
       : consolideOf('DG 01');
-    const segment = bySegment.rows.find((r) => r.label === CANAL_LABEL[g.canal]);
+    const segment = bySegment.rows.find((r) => r.label === named(CANAL_LABEL[g.canal]));
     const own = codes.flatMap((c) => (members.get(c) ? [members.get(c)!.totals] : []));
     const jours = sum(codes.map((c) => routeOf(c).fileTotal.jours));
     checks.add('Jours', jours, sum(own.map((t) => t.daysWorked)));
@@ -285,7 +311,7 @@ async function main(): Promise<void> {
     const consolide = consolideOf(code);
     const m = members.get(code)!;
     const t: ObjectiveFiguresDto = m.totals;
-    const soda = m.families.find((f) => f.label === 'SODA' && !f.isSubFamily);
+    const soda = m.families.find((f) => f.label === named('SODA') && !f.isSubFamily);
     const bl = fileBl(code);
     const planned = seededPlanned(code);
     const done = perf?.total.realisees ?? null;
@@ -368,7 +394,7 @@ async function main(): Promise<void> {
   }
   checks.section('Per format, all canals (caisses)');
   for (const [name, caisses] of [...fileFormats].sort()) {
-    const row = company.families.find((f) => f.label === name);
+    const row = company.families.find((f) => f.label === named(name));
     checks.add(name, caisses, row?.caisses.realisation);
   }
 
@@ -401,7 +427,7 @@ async function main(): Promise<void> {
     const file = sum(
       data.routes.flatMap((r) => r.days.flatMap((day) => keys.map((k) => day.ca[k] ?? '0'))),
     );
-    const row = company.families.find((f) => f.label === family && !f.isSubFamily);
+    const row = company.families.find((f) => f.label === named(family) && !f.isSubFamily);
     checks.add(family, file, row?.da.realisation ?? 0, {
       dp: 2,
       excuses: [{ app: seededFamily.get(family)?.toString() ?? 0, note: NOTE.gros }],
@@ -457,7 +483,7 @@ async function main(): Promise<void> {
     ['Total Canette', 'CANETTE'],
     ['SIROP', 'SIROP'],
   ] as const) {
-    const row = company.families.find((f) => f.label === family && !f.isSubFamily);
+    const row = company.families.find((f) => f.label === named(family) && !f.isSubFamily);
     checks.add(`Objectif caisses ${family}`, values[label], row?.caisses.objectif, { dp: 2 });
   }
 
@@ -531,7 +557,7 @@ async function main(): Promise<void> {
     checks.add('Visites réalisées (home)', done, strip('visitsDone'));
     if (home.kind === 'team') {
       for (const code of codes.filter((c) => members.has(c))) {
-        const row = home.members.find((m) => m.carrier.label === code);
+        const row = home.members.find((m) => m.carrier.label === named(code));
         checks.add(
           `${code}: caisses on the team card`,
           routeOf(code).fileTotal.caisses,
@@ -666,21 +692,24 @@ async function main(): Promise<void> {
   checks.add('Caisses', routeOf(vendeurCode).fileTotal.caisses, self.totals.caisses.realisation);
   checks.add('CA DA', routeOf(vendeurCode).fileTotal.ca, self.totals.da.realisation, { dp: 2 });
   checks.add('BL', fileBl(vendeurCode), self.totals.factures.realisation);
-  const mine = await get<{
-    period: string;
-    items: { metric: string; achieved: string; target: string }[];
-  }>(`/me/objectives?period=${PERIOD}`, vendeur, '2019-10-31T12:00:00.000Z');
-  const item = mine.items.find((i) => i.metric === 'VISITS');
-  checks.add(
-    '/me/objectives as of 31/10: visites',
-    perfOf(vendeurCode)?.total.realisees,
-    item?.achieved,
-  );
-  checks.add(
-    '/me/objectives as of 31/10: objectif',
-    perfOf(vendeurCode)?.total.objectif,
-    item?.target,
-  );
+  // The public staging API has no clock: it cannot show what the phone showed in October.
+  if ((await hasFakeClock(api, vendeur)) === '2019-03') {
+    const mine = await get<{
+      period: string;
+      items: { metric: string; achieved: string; target: string }[];
+    }>(`/me/objectives?period=${PERIOD}`, vendeur, '2019-10-31T12:00:00.000Z');
+    const item = mine.items.find((i) => i.metric === 'VISITS');
+    checks.add(
+      '/me/objectives as of 31/10: visites',
+      perfOf(vendeurCode)?.total.realisees,
+      item?.achieved,
+    );
+    checks.add(
+      '/me/objectives as of 31/10: objectif',
+      perfOf(vendeurCode)?.total.objectif,
+      item?.target,
+    );
+  }
   const today = await get<{ period: string }>('/me/objectives', vendeur);
 
   // ---------------------------------------------------------------- history
@@ -690,7 +719,7 @@ async function main(): Promise<void> {
     const period = `2019-${String(month).padStart(2, '0')}`;
     const read = await get<ObjectivesDto>(`/stats/objectives?period=${period}&scope=company`);
     for (const canal of ['DETAIL', 'HORECA', 'SELF', 'DEMI_GROS', 'GROS'] as const) {
-      const app = read.canals.find((c) => c.label === CANAL_LABEL[canal]);
+      const app = read.canals.find((c) => c.label === named(CANAL_LABEL[canal]));
       const seeded = activity.months.find((m) => m.canal === canal && m.month === period);
       const line = data.canalMonths.find((m) => m.canal === canal && m.month === period);
       const gros = canal === 'GROS';
@@ -718,8 +747,15 @@ async function main(): Promise<void> {
     console.log(`${r.section} · ${r.figure} | ${r.file} | ${r.app} | ${r.status}`);
   }
   const out = process.env['SVP_OUT'] ?? DEFAULT_OUT;
-  const report = process.env['SVP_REPORT'] ?? DEFAULT_REPORT;
-  writeFileSync(report, buildReport({ checks, data, plan, out, phonePeriod: today.period }));
+  const report =
+    process.env['SVP_REPORT'] ?? (existing ? resolve(out, EXISTING_REPORT) : DEFAULT_REPORT);
+  const companyLabel = existing
+    ? 'An existing company (names prefixed "SVP ")'
+    : 'Local database only, tenant "SVP Test - M\'Sila"';
+  writeFileSync(
+    report,
+    buildReport({ checks, data, plan, out, phonePeriod: today.period, company: companyLabel }),
+  );
   console.log(
     `\n${checks.rows.length} rows: ${checks.count('OK')} OK, ${checks.count('KO-explained')} ` +
       `KO-explained, ${checks.count('KO-app-bug')} KO-app-bug, ${checks.count('KO')} KO. ${report}`,

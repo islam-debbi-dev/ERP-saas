@@ -153,7 +153,7 @@ An in-app help assistant: how-to answers from `apps/api/src/assistant/help/` and
 
 ## Local test data (SVP)
 
-A second tenant, "SVP Test - M'Sila", loaded from a real distributor workbook (October 2019 and the January to September history), to compare each screen with the Excel totals. Local database only: every script refuses another host. The workbook has real names and is never committed; people and clients are anonymised.
+A second tenant, "SVP Test - M'Sila", loaded from a real distributor workbook (October 2019 and the January to September history), to compare each screen with the Excel totals. Every script refuses a database that is not local, except the one named staging target below. The workbook has real names and is never committed; people and clients are anonymised.
 
 1. Copy `SVP Octobre 2019.xlsx` to `../data/`, next to the repo (or set `SVP_XLSX`).
 2. `pnpm db:migrate && pnpm db:seed`
@@ -178,7 +178,9 @@ Logins (password `SEED_OWNER_PASSWORD`, default `Demo1234!`):
 
 ### Staging
 
-Not available yet: the scripts write the local database only.
+The scripts can also fill an existing company of staging, from your laptop, through an SSH tunnel and a private API process. Follow [`docs/runbook.md`](docs/runbook.md) "SVP test data on staging": it starts with a backup.
+
+`SVP_TENANT_OWNER_EMAIL=<owner>` writes into that company instead of creating one, locally too: names start with `SVP`, SVP gets its own dépôt and caisse, the company's data is left as it is, and the owner's password is asked (or `SVP_OWNER_PASSWORD`). The SVP users then log in as `svp.chef@svp.test.local`, `svp.superviseur1@svp.test.local` and so on.
 
 ## Everyday commands
 

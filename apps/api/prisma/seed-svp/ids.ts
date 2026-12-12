@@ -23,7 +23,28 @@ export function uuidV5(name: string, namespace: string = NAMESPACE): string {
   ].join('-');
 }
 
-export const svpId = (kind: string, key = ''): string => uuidV5(`${kind}:${key}`);
+let namespace = NAMESPACE;
+let prefix = '';
+let emailDomain = 'test.local';
+
+/**
+ * Writing into an existing company: ids of its own (the SVP test tenant may live in the same
+ * database) and "SVP " in front of every name, so SVP rows are told apart from the company's.
+ * Call it before building the plan.
+ */
+export function useExistingTenant(tenantId: string): void {
+  namespace = uuidV5(tenantId, NAMESPACE);
+  prefix = 'SVP ';
+  emailDomain = 'svp.test.local';
+}
+
+/** A name as written in the database: `D-M 01`, or `SVP D-M 01` in an existing company. */
+export const named = (name: string): string => `${prefix}${name}`;
+
+/** Logins of the SVP users. */
+export const svpEmail = (local: string): string => `${local}@${emailDomain}`;
+
+export const svpId = (kind: string, key = ''): string => uuidV5(`${kind}:${key}`, namespace);
 
 export const SVP_TENANT_ID = svpId('tenant');
 export const SVP_TENANT_NAME = "SVP Test - M'Sila";

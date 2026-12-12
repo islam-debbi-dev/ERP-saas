@@ -1,7 +1,10 @@
 /**
  * Which database and API the SVP seed scripts may write to (local test data only, plus one
- * named staging target). Pure: the caller does the staging health call and the typed
- * confirmation. Never puts a URL or a password in a message: host and port only.
+ * named staging target). Pure: staging.ts does the health call and the typed confirmation.
+ * Never puts a URL or a password in a message: host and port only.
+ *
+ * Staging writes go to a private API process with the fake clock, reached through the SSH
+ * tunnel (docs/runbook.md). The public staging API is for the read-only checks.
  */
 
 export type SeedTarget = 'local' | 'staging';
@@ -14,6 +17,7 @@ export const DEFAULT_API_URL = 'http://localhost:3001';
 export const STAGING_API_URL = 'https://staging.debvora.com/api';
 /** The local end of the SSH tunnel to the staging database. */
 export const STAGING_DB_PORT = '15432';
+const PRIVATE_API_URL = /^http:\/\/127\.0\.0\.1:(\d+)$/;
 
 /** `db` is the compose service name. */
 const LOCAL_DB_HOSTS = ['localhost', '127.0.0.1', 'db'];
@@ -33,7 +37,8 @@ function parse(url: string): URL | null {
   }
 }
 
-export function checkTarget(env: Env): TargetCheck {
+/** `readOnly`: the caller sends no write (the checks). */
+export function checkTarget(env: Env, { readOnly = false } = {}): TargetCheck {
   const target = env['SVP_TARGET'] || 'local';
   if (target !== 'local' && target !== 'staging') {
     return refuse('SVP_TARGET must be "local" or "staging"');
@@ -77,7 +82,22 @@ export function checkTarget(env: Env): TargetCheck {
   if (!db) return refuse('DATABASE_URL is not set');
 
   if (target === 'staging') {
-    if (apiUrl !== STAGING_API_URL) return refuse(`API_URL must be exactly ${STAGING_API_URL}`);
+    const privatePort = PRIVATE_API_URL.exec(apiUrl)?.[1];
+    const isPrivate =
+      privatePort !== undefined && privatePort !== STAGING_DB_PORT && privatePort !== db.port;
+    if (!isPrivate && apiUrl !== STAGING_API_URL) {
+      return refuse(
+        `API_URL must be ${STAGING_API_URL} (checks) or the private http://127.0.0.1:<port>`,
+      );
+    }
+    if (!isPrivate && !readOnly) {
+      return refuse(
+        'staging writes go to the private API on http://127.0.0.1:<port>, never the public one',
+      );
+    }
+    if (!env['SVP_TENANT_OWNER_EMAIL']) {
+      return refuse('staging writes into an existing company: set SVP_TENANT_OWNER_EMAIL');
+    }
     const password = env['SEED_OWNER_PASSWORD'];
     if (!password || password === 'Demo1234!') {
       return refuse('SEED_OWNER_PASSWORD must be set and must not be the demo password');

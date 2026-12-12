@@ -1,5 +1,5 @@
 /**
- * The few API calls of the SVP activity seed: native login, Idempotency-Key on every write,
+ * The few API calls of the SVP activity seed: web login (a native one would take one of the plan's phone seats), Idempotency-Key on every write,
  * the seed's clock header, and a retry that keeps the same key.
  */
 export interface Reply<T> {
@@ -31,7 +31,7 @@ export class ApiClient {
     options: CallOptions = {},
   ): Promise<Reply<T>> {
     const { body, key, at, token } = options;
-    const headers: Record<string, string> = { 'X-Client-Type': 'native' };
+    const headers: Record<string, string> = {};
     if (body) headers['Content-Type'] = 'application/json';
     if (token) headers['Authorization'] = `Bearer ${token}`;
     if (key) headers['Idempotency-Key'] = key;

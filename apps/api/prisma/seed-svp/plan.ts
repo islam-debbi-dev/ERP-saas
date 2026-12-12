@@ -5,7 +5,7 @@
  * change with `--real-names`.
  */
 import { Decimal } from 'decimal.js';
-import { svpId } from './ids';
+import { svpEmail, svpId } from './ids';
 import { MSILA_COMMUNE, placeOf, type Place } from './places';
 import { type SvpCanal, type SvpData, type SvpRoute, type SvpWeekday } from './read-svp';
 
@@ -168,7 +168,7 @@ export interface Plan {
   products: PlannedProduct[];
 }
 
-export const CHEF_ID = svpId('user', 'chef');
+export const chefId = (): string => svpId('user', 'chef');
 export const supervisorId = (post: 'ville' | 'sud'): string => svpId('user', `supervisor-${post}`);
 export const sellerUserId = (truckCode: string): string => svpId('user', `seller-${truckCode}`);
 export const truckId = (code: string): string => svpId('truck', code);
@@ -215,18 +215,18 @@ export function openingUnitCost(data: SvpData, formatKey: string): string {
 export function buildPlan(data: SvpData, opts: { realNames: boolean }): Plan {
   const users: PlannedUser[] = [
     {
-      id: CHEF_ID,
-      email: 'svp.chef@test.local',
+      id: chefId(),
+      email: svpEmail('svp.chef'),
       role: 'AREA_MANAGER',
       fullName: 'Chef de zone SVP',
       managerId: null,
     },
     ...(['ville', 'sud'] as const).map((post, i): PlannedUser => ({
       id: supervisorId(post),
-      email: `svp.superviseur${i + 1}@test.local`,
+      email: svpEmail(`svp.superviseur${i + 1}`),
       role: 'SUPERVISOR',
       fullName: `Superviseur SVP ${i + 1}`,
-      managerId: CHEF_ID,
+      managerId: chefId(),
     })),
   ];
   const trucks: PlannedTruck[] = [];
@@ -256,7 +256,7 @@ export function buildPlan(data: SvpData, opts: { realNames: boolean }): Plan {
     if (sellerId) {
       users.push({
         id: sellerId,
-        email: `svp.vendeur.${codeSlug(code)}@test.local`,
+        email: svpEmail(`svp.vendeur.${codeSlug(code)}`),
         role: 'SELLER',
         fullName: opts.realNames && route.vendeur ? route.vendeur : `Vendeur ${code}`,
         managerId: supervisorId(post),

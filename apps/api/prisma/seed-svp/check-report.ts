@@ -18,6 +18,8 @@ interface Input {
   out: string;
   /** The month `/me/objectives` answers without the fake clock. */
   phonePeriod: string;
+  /** Which company the figures were read from. */
+  company: string;
 }
 
 const table = (head: string[], rows: (string | number)[][]): string[] => [
@@ -140,7 +142,8 @@ function redacted(data: SvpData, out: string, lines: string[]): string[] | null 
   return lines.map((l) => l.replace(any, '[nom]').replace(/[\u2013\u2014]/g, '-'));
 }
 
-export function buildReport({ checks, data, plan, out, phonePeriod }: Input): string {
+export function buildReport(input: Input): string {
+  const { checks, data, plan, out, phonePeriod, company } = input;
   const issues = new Map<string, string[]>();
   for (const i of data.issues) {
     const key = `${i.sheet}|${i.kind}`;
@@ -170,7 +173,7 @@ export function buildReport({ checks, data, plan, out, phonePeriod }: Input): st
       `${checks.count('KO-explained')} KO-explained, ${checks.count('KO-app-bug')} ` +
       `KO-app-bug, ${checks.count('KO')} unexplained.**`,
     '',
-    'Local database only, tenant "SVP Test - M\'Sila". Written by `pnpm --filter @erp/api ' +
+    `${company}. Written by \`pnpm --filter @erp/api ` +
       'db:seed:svp:checks` (read only). Stock and ledgers are checked with ' +
       '`pnpm --filter @erp/api reconcile`.',
     '',

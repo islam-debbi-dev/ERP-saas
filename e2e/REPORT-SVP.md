@@ -769,3 +769,43 @@ Sortie d'Accompagnement: One to One Formalisé
 ## Note on the name search
 
 The task's search for two words of the file still finds one official commune of Souk Ahras in the two `communes.data.json` files. It was there before and is not from the workbook.
+
+## Existing company run (local)
+
+Written by hand: `db:seed:svp:checks` rewrites this file and drops this section.
+
+The demo-volume company was built in the local database (400 products, 150 clients, 1 795 sales, plan "Pro", 5 users).
+
+* **demo-volume: stopped, nothing written.** `db:seed:svp` answered: `plan "Pro" allows 5 users: 1 exist and SVP needs 14 more`. No SVP product was in the database afterwards.
+* **demo-volume: the full run was not done.** It needs a larger plan on the local copy, which was not changed.
+
+The same code was run into another existing company instead: the standard demo company with its demo activity, in a throwaway local database (dropped afterwards). Its plan is free, so no plan was changed.
+
+| Step | Result |
+|---|---|
+| Before its first cash account | refused: no cash account yet |
+| `db:seed:svp` | 4 530 created; settings: price levels shown 3 to 4, 1 level added |
+| `db:seed:svp` again | 0 created, no setting changed |
+| `db:seed:svp:activity` | 27 062 created, 1 202 s |
+| `db:seed:svp:activity` again | 0 created, 27 062 existing |
+| `db:seed:svp:checks` | 493 figures: 364 OK, 125 KO-explained, 4 KO-app-bug, 0 unexplained (as the SVP test tenant) |
+| `reconcile` | no difference |
+
+The company's own figures, the same before and after each step:
+
+| Figure | Value |
+|---|---|
+| Products, clients, BL, users | 1, 3, 1, 4 |
+| Sales total TTC | 10 948 |
+| Client ledger | 3 rows, 157 448 |
+| Stock movements | 2 rows, sum 0 |
+| Cash balances | 38 500 |
+
+Not run on a real database: switching modules on and adding a calendar version (this company had every module and a Friday off), covered by `scripts/existing-settings.spec.ts`.
+
+What differs from the new test tenant:
+
+* SVP has its own dépôt (`SVP Dépôt`) and caisse (`SVP Caisse`). Its stock and its cash sales never touch the company's own, but the company's totals of stock value and cash now include them.
+* Names start with `SVP`, logins end in `@svp.test.local`, employees are numbered `SVP-EMP-001`.
+* MULTI_UNIT is not switched on: it would change what the company's own users see.
+* The seed logs in as a web client, so it takes none of the plan's phone seats. The plan's phone limit still applies to real phones.
