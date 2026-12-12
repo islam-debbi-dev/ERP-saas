@@ -208,6 +208,33 @@ export function pickSource(
 }
 
 /**
+ * Whether the questions of several runs (same range, filters and reach) can be asked as one
+ * run without a figure changing: every measure keeps, in the merged run, the very source it
+ * has in the run it came from (a dimension one run adds can move a measure to another fact,
+ * for instance a CA TTC by product reads the lines, not the documents). A measure no source
+ * serves keeps its own run.
+ */
+export function runsAgree(
+  parts: readonly {
+    measures: readonly StatMeasure[];
+    sets: readonly (readonly EngineDimension[])[];
+  }[],
+  filters: EngineFilters,
+): boolean {
+  const byFilter = runFilters(filters).map((f) => FILTER_NEED[f]);
+  const needsOf = (sets: readonly (readonly EngineDimension[])[]) =>
+    [...new Set(sets.flat()).values()].map((d) => DIMENSIONS[d].needs).concat(byFilter);
+  const merged = needsOf(parts.flatMap((p) => p.sets));
+  return parts.every((p) => {
+    const own = needsOf(p.sets);
+    return p.measures.flatMap(components).every((m) => {
+      const mine = pickSource(m, own);
+      return mine !== null && mine === pickSource(m, merged);
+    });
+  });
+}
+
+/**
  * Whether Postgres cancelled the statement on `statement_timeout` (SQLSTATE 57014). Prisma
  * wraps the driver error, so the code is looked for in the message, `cause` and `meta`.
  */
@@ -407,7 +434,7 @@ export class StatsQueryService {
 
   /** The days of the range the company works: its weekly off days and holidays excluded. */
   private async workDays(range: DayRange): Promise<string[]> {
-    const rules = await this.calendar.rules();
+    const rules = await this.calendar.rulesOnce();
     const days: string[] = [];
     for (let day = range.from; day <= range.to; day = addDays(day, 1)) {
       if (isCompanyWorkingDay(day, rules)) days.push(day);

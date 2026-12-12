@@ -1,9 +1,10 @@
 import { type StatDimension, postLabels } from '@erp/shared';
 import { communeByCode, dairaByKey } from '@erp/shared/communes';
 import { type PrismaService } from '../prisma/prisma.service';
+import { requestLoader } from './request-loader';
 
 /** The names of the values of a dimension; a key the web names itself has no label. */
-export async function statLabels(
+async function readLabels(
   db: PrismaService['db'],
   dimension: StatDimension | 'vehicle',
   keys: (string | null)[],
@@ -135,4 +136,36 @@ export async function statLabels(
       break;
   }
   return out;
+}
+
+/** Dimensions whose names come from the same table and rule share one read. */
+const LABEL_GROUP: Partial<Record<StatDimension | 'vehicle', string>> = {
+  vehicle: 'warehouse',
+  depot: 'warehouse',
+  segment: 'segment',
+  canal: 'segment',
+  category: 'category',
+  subCategory: 'category',
+  member: 'user',
+  supervisor: 'user',
+  areaManager: 'user',
+  supervisorPost: 'post',
+  areaPost: 'post',
+};
+
+/**
+ * The names of the values of a dimension. The keys asked together in a request, for the
+ * dimensions of one table (the people of a member, a supervisor and a chef de zone column,
+ * the posts of the two post columns), are one statement, and a key read once is not read again.
+ */
+export async function statLabels(
+  db: PrismaService['db'],
+  dimension: StatDimension | 'vehicle',
+  keys: (string | null)[],
+): Promise<Map<string, string>> {
+  const ids = [...new Set(keys.filter((k): k is string => k !== null))];
+  if (ids.length === 0) return new Map();
+  return requestLoader(`labels:${LABEL_GROUP[dimension] ?? dimension}`, (wanted) =>
+    readLabels(db, dimension, wanted),
+  )(ids);
 }

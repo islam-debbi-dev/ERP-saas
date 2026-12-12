@@ -57,6 +57,7 @@ import { WorkCalendarService } from '../tenants/work-calendar.service';
 import { tenantContext } from '../common/tenant-context';
 import { carrierKey, carriersOf, targetSubjectKey } from '../incentives/target-carriers';
 import { type EngineDimension } from './registry';
+import { RunBatch } from './stats-run-batch';
 import { postFacts, postHistoryOf, truckFacts } from './stats-holders';
 import { type LeadReach } from '../sales-force/lead-reach';
 import {
@@ -309,7 +310,7 @@ export class ObjectivesStatsService {
     const first = `${period}-01`;
     const range = monthRange(first);
     const today = algiersDay(this.clock.now());
-    const rules = await this.calendar.rules();
+    const rules = await this.calendar.rulesOnce();
     const cal = this.calendarOf(period, range, today, rules);
 
     const users = await this.prisma.db.user.findMany({
@@ -348,6 +349,10 @@ export class ObjectivesStatsService {
             : {};
     const filters: EngineFilters = { ...scoped, ...wilayas };
     const everywhere: StatsReach = { warehouseIds: null, defaultWarehouseId: null };
+    // The engine runs of the request go through one batch: runs asked together with the same
+    // range, filters and reach are sent as one (when no figure can change), and a run asked
+    // again for what an earlier one holds is answered from it (see `RunBatch`).
+    const batch = new RunBatch((input) => this.engine.run(input));
     const run: ObjectivesContext['run'] = (
       measures,
       sets,
@@ -355,14 +360,13 @@ export class ObjectivesStatsService {
       only = filters,
       reach = everywhere,
     ) =>
-      this.engine.run({
+      batch.run({
         range: span,
         measures,
         sets,
         // The wilayas asked for narrow every run, also the ones with their own filter.
         filters: only === filters ? only : { ...only, ...wilayas },
         reach,
-        finance: false,
       });
 
     const yesterday = addDays(today, -1);

@@ -474,11 +474,11 @@ export class ScopeService {
    * in no post: the person rule gives them to him, as before.
    */
   async heldPosts(userIds: readonly string[], db: Db = this.prisma.db): Promise<HeldPostAt[]> {
-    const at = this.clock.now();
-    const cache = tenantContext.once(
-      `held:${at.getTime()}`,
-      () => new Map<string, Promise<HeldPostAt[]>>(),
-    );
+    // One instant for the request: a clock read per call would be a new key every time.
+    const { at, cache } = tenantContext.once('held', () => ({
+      at: this.clock.now(),
+      cache: new Map<string, Promise<HeldPostAt[]>>(),
+    }));
     const ids = [...new Set(userIds)];
     const missing = ids.filter((id) => !cache.has(id));
     if (missing.length > 0) {
@@ -535,6 +535,16 @@ export class ScopeService {
   /** The user and everyone under him, any depth (live or not: history stays visible). */
   async teamIds(userId: string, db: Db = this.prisma.db): Promise<string[]> {
     const tenantId = tenantContext.requireTenantId();
+    // Read once per request and user on the shared client (a page asks for the same team in the
+    // scope, the lists and the homes); a read inside a caller's transaction is never kept.
+    if (db !== this.prisma.db) return this.readTeam(db, tenantId, userId);
+    const team = await tenantContext.once(`team:${userId}`, () =>
+      this.readTeam(db, tenantId, userId),
+    );
+    return [...team];
+  }
+
+  private async readTeam(db: Db, tenantId: string, userId: string): Promise<string[]> {
     const rows = await db.$queryRaw<{ id: string }[]>`
       WITH RECURSIVE team AS (
         SELECT id FROM users WHERE id = ${userId}::uuid AND "tenantId" = ${tenantId}::uuid
