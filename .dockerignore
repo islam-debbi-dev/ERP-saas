@@ -12,3 +12,4 @@ apps/mobile
 apps/api/prisma/seed-svp
 apps/api/scripts/read-svp.spec.ts
 apps/api/scripts/target-guard.spec.ts
+apps/api/scripts/activity-plan.spec.ts
