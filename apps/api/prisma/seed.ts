@@ -5,8 +5,15 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as argon2 from 'argon2';
-import { DEFAULT_EXPENSE_CATEGORIES, FIXED_PUBLIC_HOLIDAYS } from '@erp/shared';
-import { EDITION_PRICE_DEFAULTS, PLAN_DEFAULTS } from '../src/billing/plans';
+import {
+  computeYearlyPrice,
+  DEFAULT_EXPENSE_CATEGORIES,
+  DEFAULT_PACKAGE_GRID,
+  EDITIONS,
+  FIXED_PUBLIC_HOLIDAYS,
+  toMoneyString,
+} from '@erp/shared';
+import { EDITION_PRICE_DEFAULTS, PACKAGE_PLAN, PLAN_DEFAULTS } from '../src/billing/plans';
 import { createDefaultUnits, ensurePriceLevels } from '../src/catalog/catalog-defaults';
 import { PrismaClient } from '../src/generated/prisma/client';
 
@@ -30,6 +37,19 @@ async function main(): Promise<void> {
       // Plans (phase 13): created if missing, never overwritten (prices may have changed).
       for (const plan of PLAN_DEFAULTS) {
         await tx.plan.upsert({ where: { code: plan.code }, update: {}, create: { ...plan } });
+      }
+      // The one offer (phase 38): its hidden plan and the price grid of each edition.
+      await tx.plan.upsert({
+        where: { code: PACKAGE_PLAN.code },
+        update: {},
+        create: { ...PACKAGE_PLAN },
+      });
+      for (const edition of EDITIONS) {
+        await tx.packagePrice.upsert({
+          where: { edition },
+          update: {},
+          create: { edition, ...DEFAULT_PACKAGE_GRID },
+        });
       }
       // Edition supplements (phase 13b): same rule.
       for (const row of EDITION_PRICE_DEFAULTS) {
@@ -70,16 +90,20 @@ async function main(): Promise<void> {
 
       // The demo tenant is free, so a dev database never expires into read-only, and has
       // every module (ENTREPRISE) so each screen can be tried.
-      const business = await tx.plan.findUniqueOrThrow({ where: { code: 'BUSINESS' } });
+      const offer = await tx.plan.findUniqueOrThrow({ where: { code: PACKAGE_PLAN.code } });
+      // Room for the demo's dépôt, office and field accounts and two trucks.
+      const bought = { warehouses: 2, officeUsers: 3, vehicles: 2 };
       await tx.subscription.upsert({
         where: { tenantId: tenant.id },
         update: {},
         create: {
           tenantId: tenant.id,
-          planId: business.id,
+          planId: offer.id,
           status: 'ACTIVE',
           edition: 'ENTREPRISE',
           isFree: true,
+          ...bought,
+          yearlyPrice: toMoneyString(computeYearlyPrice(DEFAULT_PACKAGE_GRID, bought).total),
           currentPeriodEnd: new Date(),
         },
       });

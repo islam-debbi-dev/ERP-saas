@@ -1634,6 +1634,24 @@ model EditionPrice {
 }
 
 /// One per tenant. Changed only by registration and the super-admin.
+/// The price grid of one edition, DZD per year (phase 38). Platform data: no tenantId,
+/// written only by the super-admin. packages/shared/offer.ts computes from it.
+model PackagePrice {
+  edition                    Edition  @id
+  baseYearlyPrice            Decimal  @db.Decimal(14, 2)
+  includedWarehouses         Int
+  includedOfficeUsers        Int
+  includedVehicles           Int
+  vehicleYearlyPrice         Decimal  @db.Decimal(14, 2)
+  extraOfficeUserYearlyPrice Decimal  @db.Decimal(14, 2)
+  extraWarehouseYearlyPrice  Decimal  @db.Decimal(14, 2)
+  fieldUsersPerVehicle       Int
+  aiQuestionsPerMonth        Int
+  updatedAt                  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("package_prices")
+}
+
 model Subscription {
   id               String             @id @default(uuid()) @db.Uuid
   tenantId         String             @unique @db.Uuid
@@ -1645,6 +1663,15 @@ model Subscription {
   isFree           Boolean            @default(false)
   trialEndsAt      DateTime?          @db.Timestamptz(3)
   currentPeriodEnd DateTime           @db.Timestamptz(3)
+  /// What the company bought (phase 38): the limits.
+  vehicles         Int                @default(0)
+  officeUsers      Int                @default(3)
+  warehouses       Int                @default(1)
+  /// Frozen when the super-admin sets the quantities; a grid change never moves it.
+  yearlyPrice      Decimal            @default(0) @db.Decimal(14, 2)
+  priceIsCustom    Boolean            @default(false)
+  /// The super-admin's private note; never in a tenant DTO.
+  adminNote        String?            @db.VarChar(1000)
   createdAt        DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime           @updatedAt @db.Timestamptz(3)
 
