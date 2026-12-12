@@ -1962,13 +1962,18 @@ describe('statistiques distribution (phase 37)', () => {
       const validates: number[] = [];
       let selling = true;
       const timedSales = async () => {
-        for (let i = 0; i < 20; i++) {
-          await sale((create, validate) => {
-            creates.push(create);
-            validates.push(validate);
-          });
+        try {
+          for (let i = 0; i < 20; i++) {
+            await sale((create, validate) => {
+              creates.push(create);
+              validates.push(validate);
+            });
+          }
+        } finally {
+          // Always stop the bursts, also when a sale fails: a loop left running would load the
+          // next tests of this block.
+          selling = false;
         }
-        selling = false;
       };
       // Bursts again and again until the last sale is done, so every sale runs under load.
       const bursts = async () => {
@@ -1984,7 +1989,8 @@ describe('statistiques distribution (phase 37)', () => {
         [...times].sort((a, b) => a - b)[Math.ceil(times.length * 0.95) - 1]!;
       expect(p95(creates)).toBeLessThan(500);
       expect(p95(validates)).toBeLessThan(500);
-    });
+      // 20 sales under constant load take longer than Jest's 5 s default on the CI runner.
+    }, 60_000);
 
     it('answers 503 STATS_BUSY with Retry-After to a request that waits too long', async () => {
       limiter.queueTimeoutMs = 10;
