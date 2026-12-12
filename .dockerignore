@@ -10,6 +10,7 @@ graphify-out
 apps/mobile
 # Local test seed of a distributor's figures: never in an image.
 apps/api/prisma/seed-svp
+apps/api/scripts/check-rows.spec.ts
 apps/api/scripts/read-svp.spec.ts
 apps/api/scripts/target-guard.spec.ts
 apps/api/scripts/activity-plan.spec.ts

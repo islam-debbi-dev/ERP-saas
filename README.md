@@ -151,6 +151,35 @@ An in-app help assistant: how-to answers from `apps/api/src/assistant/help/` and
 - **Help articles**: after changing a `.md` file or adding a screen, run `pnpm --filter @erp/api assistant:help`. A test fails if the bundle is stale. Changing the text also moves a hash test: bump `ASSISTANT_PROMPT_VERSION`.
 - **Choosing a model**: `docs/assistant-eval.md`.
 
+## Local test data (SVP)
+
+A second tenant, "SVP Test - M'Sila", loaded from a real distributor workbook (October 2019 and the January to September history), to compare each screen with the Excel totals. Local database only: every script refuses another host. The workbook has real names and is never committed; people and clients are anonymised.
+
+1. Copy `SVP Octobre 2019.xlsx` to `../data/`, next to the repo (or set `SVP_XLSX`).
+2. `pnpm db:migrate && pnpm db:seed`
+3. `pnpm --filter @erp/api db:seed:svp` (company, catalogue, trucks, people, clients, objectives).
+4. `pnpm build`, then `apps/api/prisma/seed-svp/api-local.sh` in its own terminal. It is the built API with a clock the seed can set; stop `pnpm dev` first (same port).
+5. `pnpm --filter @erp/api db:seed:svp:activity` (stock, loads, BL, visits; about 20 minutes). A second run creates nothing.
+6. `pnpm --filter @erp/api db:seed:svp:checks` (read only; writes `e2e/REPORT-SVP.md`).
+7. Stop `api-local.sh`. `pnpm --filter @erp/api reconcile` checks stock and ledgers.
+
+The report's PA / P-H text is written only when `../seed-svp/out/redact.txt` (outside the repo, one name per line) exists; set `SVP_OUT` to use another folder.
+
+To start over: `pnpm --filter @erp/api exec prisma migrate reset` on the **local** database only (it erases the demo tenant too). There is no delete script.
+
+Logins (password `SEED_OWNER_PASSWORD`, default `Demo1234!`):
+
+| User | Login |
+|---|---|
+| Owner | `svp@test.local` |
+| Chef de zone | `svp.chef@test.local` |
+| Superviseurs (M'Sila ville, sud / Gros) | `svp.superviseur1@test.local`, `svp.superviseur2@test.local` |
+| Vendeurs, one per truck with a seller | `svp.vendeur.dm01@test.local` (`dm02`... `dm05`, `ho01`, `ho02`, `ss01`, `dg01`, `dg02`, `gros01`) |
+
+### Staging
+
+Not available yet: the scripts write the local database only.
+
 ## Everyday commands
 
 ```bash

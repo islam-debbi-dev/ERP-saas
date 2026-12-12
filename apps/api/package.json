@@ -30,6 +30,7 @@
     "db:seed:activity": "tsx prisma/seed-activity.ts",
     "db:seed:svp": "tsx prisma/seed-svp/seed-svp-master.ts",
     "db:seed:svp:activity": "tsx prisma/seed-svp/seed-svp-activity.ts",
+    "db:seed:svp:checks": "tsx prisma/seed-svp/checks.ts",
     "db:studio": "prisma studio"
   },
   "dependencies": {
