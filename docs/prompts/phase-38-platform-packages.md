@@ -29,7 +29,7 @@ Today a company's offer = one **plan** (Starter / Pro / Business: monthly price 
 - **Trucks**: warehouses with `type = VEHICLE`, active and not deleted.
 - **Dépôts / magasins**: warehouses with `type IN (MAIN, SECONDARY)`, active and not deleted.
 - **Office users** (`OFFICE_ROLES` in `packages/shared`): `OWNER, MANAGER, STOREKEEPER, SUPERVISOR, AREA_MANAGER`, not deleted.
-- **Field users** (`FIELD_ROLES`): `SELLER, LIVREUR, PREVENDEUR`. Not priced, but capped at `fieldUsersPerVehicle × trucks bought` (default 2 per truck: a vendeur and a livreur) so a company cannot run 30 sellers on 1 truck. The cap is checked on user create and on role change.
+- **Field users** (`FIELD_ROLES`): `SELLER, LIVREUR, PREVENDEUR`. Free up to `fieldUsersPerVehicle × trucks bought` (default 2 per truck: a vendeur and a livreur). **Beyond that free allowance, each extra field user takes an office seat** (paid like an office user). So a grossiste on Essentiel with 0 trucks and 2 counter vendeurs uses 2 office seats; a distributor with 4 trucks has 8 free field users, the 9th takes an office seat. One check on user create, role change and restore: `office users + max(0, field users − free field allowance) ≤ officeUsers bought`.
 - Products and documents per month: **no limit** any more. AI assistant: `aiQuestionsPerMonth` from the grid (default 1 000).
 - `assertMobileSeat` (phone seats of `maxMobileSellers`) is retired: phone access stays behind the `MOBILE_APP` module, and the number of field and office accounts is already limited at creation. Keep the error code in `errors.ts` (old clients), stop throwing it.
 
@@ -38,7 +38,7 @@ Today a company's offer = one **plan** (Starter / Pro / Business: monthly price 
 - `PackageGrid` type: `baseYearlyPrice, includedWarehouses, includedOfficeUsers, includedVehicles, vehicleYearlyPrice, extraOfficeUserYearlyPrice, extraWarehouseYearlyPrice, fieldUsersPerVehicle, aiQuestionsPerMonth`.
 - `PackageQuantities`: `{ warehouses, officeUsers, vehicles }` (what the company bought, each ≥ the included amount of the base).
 - `computeYearlyPrice(grid, qty)` → `{ base, vehicles, officeUsers, warehouses, total }` (each line = extra count × unit price; the breakdown is shown to the admin and the tenant).
-- `effectiveLimits(qty, grid)` → `{ warehouses, officeUsers, vehicles, fieldUsers: vehicles × fieldUsersPerVehicle, aiQuestionsPerMonth }`.
+- `effectiveLimits(qty, grid)` → `{ warehouses, officeUsers, vehicles, freeFieldUsers: vehicles × fieldUsersPerVehicle, aiQuestionsPerMonth }`, and `seatsUsed(officeCount, fieldCount, limits)` = office + overflow of field users (the one rule above).
 - `monthlyEquivalent(yearly)` for MRR.
 - `effectiveFeatures` stays as it is (edition + grants − revokes).
 - `PACKAGE_TRIAL` constant (code, not DB): a new company's 30-day trial = **1 dépôt + 1 magasin (2 warehouses), 1 office user (the owner), 0 trucks**, price 0. The super-admin can raise any of them on a trial company (e.g. add 2 trucks so a distributor can test the field app).
@@ -59,10 +59,10 @@ Today a company's offer = one **plan** (Starter / Pro / Business: monthly price 
   - `GET /admin/overview`: companies by status and edition, **MRR and ARR** (Σ `yearlyPrice` of ACTIVE non-free companies), total trucks sold, trials ending in 7 days, companies at a limit, companies inactive for 14 days. Computed on the fly, no cache table.
   - `GET /admin/features`: the module catalogue with the editions that include each one and how many companies have it on.
 - Tenant side:
-  - `BillingService.assertCanAdd` gains resources `vehicles`, `warehouses`, `officeUsers`, `fieldUsers` and reads `effectiveLimits` (never `plan.*`). Callers: warehouses create / reactivate (by type), users create / role change / restore. Same subscription row lock as today, so two concurrent creations cannot both take the last slot. The `products` limit check goes (no limit).
+  - `BillingService.assertCanAdd` gains resources `vehicles`, `warehouses`, `seats` (office users + field-user overflow) and reads `effectiveLimits` (never `plan.*`). Callers: warehouses create / reactivate (by type), users create / role change / restore. Same subscription row lock as today, so two concurrent creations cannot both take the last slot. The `products` limit check goes (no limit).
   - `createTrial` uses the `PACKAGE` plan and `PACKAGE_TRIAL`. Registration still maps activity → edition.
   - `GET /billing/subscription` (the tenant summary) returns edition, modules, quantities with usage, the yearly price with its breakdown (or "prix négocié" when custom), period end. Never the admin note.
-- Error codes in `packages/shared/errors.ts` for any new refusal (e.g. `PACKAGE_QUANTITY_INVALID`); reuse `PLAN_LIMIT_REACHED` for limits with `details.resource` in `vehicles | warehouses | officeUsers | fieldUsers`.
+- Error codes in `packages/shared/errors.ts` for any new refusal (e.g. `PACKAGE_QUANTITY_INVALID`); reuse `PLAN_LIMIT_REACHED` for limits with `details.resource` in `vehicles | warehouses | seats`.
 
 ### Web
 Follow [`docs/ui.md`](../ui.md) (the admin is used from a phone too): 360 px, `ResponsiveDialog`, card lists below `md`. Load the UI skills before building, audit at the end. All strings in `ar`, `fr`, `en`.
@@ -74,13 +74,13 @@ Follow [`docs/ui.md`](../ui.md) (the admin is used from a phone too): 360 px, `R
   - *Utilisation*: usage bars against limits and last activity.
   - *Note interne* (private) and *Historique* (platform audit rows for this company, cursor pagination).
 - The companies list replaces the plan column with "camions / utilisateurs / prix annuel".
-- **Tenant "Abonnement"** (`/parametres/abonnement`): modules of the edition, the three quantities with usage bars, field users vs their cap, the yearly price and breakdown, and "Pour ajouter un camion ou un utilisateur, contactez-nous". The limit-reached error in the truck / user / dépôt forms shows the same message.
+- **Tenant "Abonnement"** (`/parametres/abonnement`): modules of the edition, the three quantities with usage bars, free field users (2 per truck) and seats used, the yearly price and breakdown, and "Pour ajouter un camion ou un utilisateur, contactez-nous". The limit-reached error in the truck / user / dépôt forms shows the same message.
 
 ### Tests
-- Unit (shared): `computeYearlyPrice` (base only; 4 trucks → 40 000 + 72 000 = 112 000; extra users and dépôts; decimals in a grid price), `effectiveLimits` (field users = trucks × 2), `monthlyEquivalent` rounding, quantity schema (below included refused, negative refused), role lists cover every `Role` exactly once (office or field).
+- Unit (shared): `computeYearlyPrice` (base only; 4 trucks → 40 000 + 72 000 = 112 000; extra users and dépôts; decimals in a grid price), `seatsUsed` (0 trucks: sellers take seats; 1 truck: 2 free, overflow takes seats), `monthlyEquivalent` rounding, quantity schema (below included refused, negative refused), role lists cover every `Role` exactly once (office or field).
 - Integration (API, real DB):
   - migration data step: an existing company above the included amounts keeps working (quantities = usage);
-  - limits: with 2 trucks bought the 3rd truck is refused, 2 concurrent creations cannot both take the last slot; a 4th office user refused at 3; field users capped at trucks × 2 on create and on role change; a SELLER does not consume an office slot; lowering a quantity below usage keeps every row readable and editable;
+  - limits: with 2 trucks bought the 3rd truck is refused, 2 concurrent creations cannot both take the last slot; a 4th office user refused at 3; with 0 trucks a SELLER takes an office seat; with 1 truck 2 field users are free and the 3rd takes a seat; checked on create, role change and restore; lowering a quantity below usage keeps every row readable and editable;
   - price: set quantities → frozen `yearlyPrice`; editing the grid does not change it; reprice changes it and is audited; custom price shows in the tenant summary and in MRR; free companies excluded from MRR;
   - trial: a new registration gets the `PACKAGE` plan, 2 warehouses, 1 office user, 0 trucks;
   - modules: revoking hides routes (feature guard) and keeps rows; re-granting brings them back;
