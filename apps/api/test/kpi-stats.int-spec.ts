@@ -970,19 +970,20 @@ describe('KPI pages, homes and member page (phase 40f)', () => {
     };
     // Ceilings = what the page sends now plus 2. Before the grouped reads the same calls sent
     // 54 to 80 here (the calendar read in each run, the same team read again, the month and its
-    // "1st to yesterday" run twice). The target of 10 is not reachable without sending several
+    // "1st to yesterday" run twice); the runs of a request are now sent together and the
+    // label and holder lookups are one statement per table. The target of 10 is not reachable without sending several
     // facts in one statement (the engine sends one per fact): see the PR notes.
     const ceiling: Record<keyof typeof counts, number> = {
-      kpi: 50,
-      kpiCaisses: 52,
-      objectivesCompany: 58,
-      objectivesTeam: 67,
-      member: 72,
-      homeSupervisor: 61,
-      homeAreaManager: 47,
-      pastObjectives: 47,
-      pastKpi: 43,
-      pastHome: 41,
+      kpi: 45,
+      kpiCaisses: 45,
+      objectivesCompany: 53,
+      objectivesTeam: 62,
+      member: 71,
+      homeSupervisor: 60,
+      homeAreaManager: 46,
+      pastObjectives: 42,
+      pastKpi: 38,
+      pastHome: 40,
     };
     for (const [name, n] of Object.entries(counts)) {
       expect({ name, ok: n <= ceiling[name as keyof typeof counts] }).toEqual({ name, ok: true });
