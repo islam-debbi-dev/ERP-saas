@@ -777,9 +777,9 @@ Written by hand: `db:seed:svp:checks` rewrites this file and drops this section.
 The demo-volume company was built in the local database (400 products, 150 clients, 1 795 sales, plan "Pro", 5 users).
 
 * **demo-volume: stopped, nothing written.** `db:seed:svp` answered: `plan "Pro" allows 5 users: 1 exist and SVP needs 14 more`. No SVP product was in the database afterwards.
-* **demo-volume: the full run was not done.** It needs a larger plan on the local copy, which was not changed.
+* **demo-volume: the full run was not done.** Raising the plan needs the owner; the plan was not changed. The owner raises it himself before the staging run.
 
-The same code was run into another existing company instead: the standard demo company with its demo activity, in a throwaway local database (dropped afterwards). Its plan is free, so no plan was changed.
+The existing company mode was run in full on another company instead: the standard demo company with its demo activity, in a throwaway local database (dropped afterwards). Its plan is free, so no plan was changed.
 
 | Step | Result |
 |---|---|

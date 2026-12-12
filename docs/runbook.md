@@ -826,7 +826,7 @@ What it does to that company: it adds products, clients, trucks, posts and users
 Before you start:
 
 - The repo checkout on the laptop is the commit staging runs (`/health` shows it), with `pnpm install` and `pnpm build` done, Node 22, and the workbook at `../data/SVP Octobre 2019.xlsx`.
-- The company's plan allows 15 more users (super-admin screen). The seed stops and writes nothing otherwise.
+- The company's plan allows 15 more users. The seed stops and writes nothing otherwise. For demo-volume (Pro, 5 users), the owner must raise the plan (super-admin screen) before the staging run.
 - The company has no sale dated 2019 and has used Trésorerie at least once.
 - Plan an hour in a quiet moment: the API of the private process uses the server's memory too.
 
