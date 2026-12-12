@@ -758,53 +758,65 @@ export type DimensionNeed = 'vehicle' | 'time' | 'client' | 'product' | 'reason'
 
 export interface DimensionDef {
   needs: DimensionNeed;
-  /** The key, over the fact's rows (alias `f`); a null key is "none" on this dimension. */
+  /**
+   * The key, over the fact's rows (alias `f`); a null key is "none" on this dimension. It
+   * keeps its own type (uuid, int, date): grouping and sorting a million rows on a uuid or a
+   * date is much cheaper than on its text. `text` turns the grouped value into the string
+   * the engine returns; it runs on the few groups, after the aggregation.
+   */
   key: Prisma.Sql;
+  text: (key: Prisma.Sql) => Prisma.Sql;
 }
 
-const col = (name: string) => Prisma.raw(`f."${name}"::text`);
+const asText = (key: Prisma.Sql) => Prisma.sql`${key}::text`;
+const asDate = (key: Prisma.Sql) => Prisma.sql`to_char(${key}, 'YYYY-MM-DD')`;
+const col = (name: string): Pick<DimensionDef, 'key' | 'text'> => ({
+  key: Prisma.raw(`f."${name}"`),
+  text: asText,
+});
+const dateKey = (key: Prisma.Sql): Pick<DimensionDef, 'key' | 'text'> => ({ key, text: asDate });
 const day = Prisma.raw(`(f.at AT TIME ZONE 'Africa/Algiers')::date`);
 
 export const DIMENSIONS: Record<EngineDimension, DimensionDef> = {
-  vehicle: { needs: 'vehicle', key: col('vehicleId') },
-  vehicleType: { needs: 'vehicle', key: col('vehicleTypeId') },
-  activity: { needs: 'vehicle', key: col('activity') },
-  depot: { needs: 'vehicle', key: col('depotId') },
-  vehicleWilaya: { needs: 'vehicle', key: col('vehicleWilaya') },
-  clientWilaya: { needs: 'client', key: col('clientWilaya') },
-  clientDaira: { needs: 'client', key: col('clientDaira') },
-  clientCommune: { needs: 'client', key: col('clientCommune') },
-  segment: { needs: 'client', key: col('segmentId') },
-  sector: { needs: 'client', key: col('sectorId') },
-  client: { needs: 'client', key: col('clientId') },
+  vehicle: { needs: 'vehicle', ...col('vehicleId') },
+  vehicleType: { needs: 'vehicle', ...col('vehicleTypeId') },
+  activity: { needs: 'vehicle', ...col('activity') },
+  depot: { needs: 'vehicle', ...col('depotId') },
+  vehicleWilaya: { needs: 'vehicle', ...col('vehicleWilaya') },
+  clientWilaya: { needs: 'client', ...col('clientWilaya') },
+  clientDaira: { needs: 'client', ...col('clientDaira') },
+  clientCommune: { needs: 'client', ...col('clientCommune') },
+  segment: { needs: 'client', ...col('segmentId') },
+  sector: { needs: 'client', ...col('sectorId') },
+  client: { needs: 'client', ...col('clientId') },
   /** Phase 40e: the seller, his frozen (or today's) supervisor and chef de zone, the route. */
-  member: { needs: 'team', key: col('memberId') },
-  supervisor: { needs: 'team', key: col('supervisorId') },
-  areaManager: { needs: 'team', key: col('areaManagerId') },
-  route: { needs: 'team', key: col('routeId') },
+  member: { needs: 'team', ...col('memberId') },
+  supervisor: { needs: 'team', ...col('supervisorId') },
+  areaManager: { needs: 'team', ...col('areaManagerId') },
+  route: { needs: 'team', ...col('routeId') },
   /** The route's segment, else the client's own segment. */
-  canal: { needs: 'team', key: col('canalId') },
+  canal: { needs: 'team', ...col('canalId') },
   /** The field zone holding the client's commune. */
-  zone: { needs: 'client', key: col('zoneId') },
-  brand: { needs: 'product', key: col('brandId') },
+  zone: { needs: 'client', ...col('zoneId') },
+  brand: { needs: 'product', ...col('brandId') },
   /** A family: the top of the two-level category tree. */
-  category: { needs: 'product', key: col('familyId') },
-  subCategory: { needs: 'product', key: col('subCategoryId') },
-  product: { needs: 'product', key: col('productId') },
-  day: { needs: 'time', key: Prisma.sql`to_char(${day}, 'YYYY-MM-DD')` },
+  category: { needs: 'product', ...col('familyId') },
+  subCategory: { needs: 'product', ...col('subCategoryId') },
+  product: { needs: 'product', ...col('productId') },
+  day: { needs: 'time', ...dateKey(Prisma.sql`${day}`) },
   /** Weeks start on Sunday, like `bucketStart` in @erp/shared. */
   week: {
     needs: 'time',
-    key: Prisma.sql`to_char(${day} - EXTRACT(DOW FROM ${day})::int, 'YYYY-MM-DD')`,
+    ...dateKey(Prisma.sql`${day} - EXTRACT(DOW FROM ${day})::int`),
   },
-  month: { needs: 'time', key: Prisma.sql`to_char(${day}, 'YYYY-MM-01')` },
-  noSaleReason: { needs: 'reason', key: col('reason') },
-  supervisorPost: { needs: 'team', key: col('supervisorPostId') },
-  areaPost: { needs: 'team', key: col('areaPostId') },
+  month: { needs: 'time', ...dateKey(Prisma.sql`date_trunc('month', ${day})::date`) },
+  noSaleReason: { needs: 'reason', ...col('reason') },
+  supervisorPost: { needs: 'team', ...col('supervisorPostId') },
+  areaPost: { needs: 'team', ...col('areaPostId') },
   /** The first day the client has in the run's own rows (its range, filters and reach). */
   clientFirstDay: {
     needs: 'client',
-    key: Prisma.sql`to_char(MIN(${day}) OVER (PARTITION BY f."clientId"), 'YYYY-MM-DD')`,
+    ...dateKey(Prisma.sql`MIN(${day}) OVER (PARTITION BY f."clientId")`),
   },
 };
 
