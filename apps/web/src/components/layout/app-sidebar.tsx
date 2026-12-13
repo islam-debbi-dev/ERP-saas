@@ -1,12 +1,21 @@
 'use client';
 
-import { ChevronsUpDown, CirclePlay, LogOut, MessageCircle, Settings, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronsUpDown,
+  CirclePlay,
+  LogOut,
+  MessageCircle,
+  Settings,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrandMark } from '@/components/shared/brand-mark';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,18 +31,29 @@ import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarHeader,
+  SidebarInput,
   SidebarMenu,
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  SidebarSeparator,
   useSidebar,
 } from '@/components/ui/sidebar';
 import { useAuth } from '@/lib/auth';
 import { useVisibleTodo } from '@/lib/todo';
 import { tutorials, whatsappLink } from '@/lib/support';
-import { isActive, type NavItem } from './navigation';
-import { useVisibleNavGroups } from './use-visible-nav';
+import { filterNavItems } from './nav-search';
+import {
+  groupOfPath,
+  initialOpenGroups,
+  isActive,
+  type NavGroup,
+  type NavItem,
+  showGroupTitle,
+} from './navigation';
+import { useStoredNavGroups } from './use-nav-groups';
+import { useVisibleNavFooter, useVisibleNavGroups } from './use-visible-nav';
 
 /**
  * Alt + 1…9 jumps to a module, in the order of the visible menu. Uses `code` so it works
@@ -55,13 +75,54 @@ function useNavShortcuts(items: readonly NavItem[]) {
   }, [router, items]);
 }
 
+/**
+ * Ctrl/⌘ K opens the sidebar (the sheet on a phone) and focuses the page search. Returns
+ * the ref of the field, which may mount only once the sidebar has opened.
+ */
+function useSearchShortcut() {
+  const { isMobile, setOpen, setOpenMobile } = useSidebar();
+  const input = useRef<HTMLInputElement | null>(null);
+  const wanted = useRef(false);
+
+  const focusWanted = useCallback(() => {
+    if (!wanted.current || !input.current) return;
+    wanted.current = false;
+    input.current.focus();
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      if (e.key?.toLowerCase() !== 'k') return;
+      e.preventDefault();
+      wanted.current = true;
+      if (isMobile) setOpenMobile(true);
+      else setOpen(true);
+      focusWanted();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isMobile, setOpen, setOpenMobile, focusWanted]);
+
+  return useCallback(
+    (element: HTMLInputElement | null) => {
+      input.current = element;
+      // After the sheet has moved the focus to its first control.
+      if (element) setTimeout(focusWanted, 0);
+    },
+    [focusWanted],
+  );
+}
+
 export function AppSidebar() {
-  const t = useTranslations();
   const pathname = usePathname();
   const { isMobile, setOpenMobile } = useSidebar();
   const groups = useVisibleNavGroups();
+  const footer = useVisibleNavFooter();
   const items = useMemo(() => groups.flatMap((g) => g.items), [groups]);
-  useNavShortcuts(items);
+  const shortcuts = useMemo(() => (footer ? [...items, footer] : items), [items, footer]);
+  useNavShortcuts(shortcuts);
+  const searchRef = useSearchShortcut();
 
   useEffect(() => {
     if (isMobile) setOpenMobile(false);
@@ -69,6 +130,62 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" className="border-e">
+      {/* Its own component: on a phone the search empties when the sheet closes. */}
+      <MenuWithSearch groups={groups} items={items} searchRef={searchRef} />
+
+      <SidebarFooter className="border-t">
+        {footer ? (
+          <SidebarMenu>
+            <NavLink item={footer} />
+          </SidebarMenu>
+        ) : null}
+        <AccountMenu />
+      </SidebarFooter>
+
+      <SidebarRail />
+    </Sidebar>
+  );
+}
+
+/** The header with the page search, and under it the sections or the search results. */
+function MenuWithSearch({
+  groups,
+  items,
+  searchRef,
+}: {
+  groups: readonly NavGroup[];
+  items: readonly NavItem[];
+  searchRef: (element: HTMLInputElement | null) => void;
+}) {
+  const t = useTranslations();
+  const router = useRouter();
+  const { isMobile, state, setOpenMobile } = useSidebar();
+  const [query, setQuery] = useState('');
+  // Icons only: a desktop sidebar folded to its rail.
+  const iconMode = state === 'collapsed' && !isMobile;
+  const searching = !iconMode && query.trim() !== '';
+  const results = searching ? filterNavItems(items, query, (i) => t(`nav.${i.key}`)) : [];
+
+  // Escape empties the field first. Caught on the window, before the sheet closes on it.
+  useEffect(() => {
+    if (!query) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (!(e.target instanceof HTMLElement) || e.target.dataset.testid !== 'nav-search') return;
+      e.preventDefault();
+      setQuery('');
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [query]);
+
+  const leaveSearch = () => {
+    setQuery('');
+    if (isMobile) setOpenMobile(false);
+  };
+
+  return (
+    <>
       <SidebarHeader className="border-b">
         <div className="flex h-14 items-center justify-between gap-2 px-2">
           <Link href="/tableau-de-bord" className="flex min-w-0 items-center gap-2">
@@ -88,43 +205,128 @@ export function AppSidebar() {
             <X aria-hidden />
           </Button>
         </div>
+        {iconMode ? null : (
+          <SidebarInput
+            ref={searchRef}
+            type="search"
+            data-testid="nav-search"
+            className="h-11 text-base md:h-8 md:text-sm"
+            aria-label={t('nav.searchPages')}
+            placeholder={t('nav.searchPages')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              const first = results[0];
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing || !first) return;
+              e.preventDefault();
+              leaveSearch();
+              router.push(first.url);
+            }}
+          />
+        )}
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent className="gap-0 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
         <nav aria-label={t('nav.mainNavigation')} className="contents">
-          {groups.map((group) => (
-            <SidebarGroup key={group.key}>
-              <SidebarGroupLabel>{t(`nav.${group.key}`)}</SidebarGroupLabel>
-              <SidebarMenu>
-                {group.items.map((item) => {
-                  const active = isActive(pathname, item.url);
-                  const label = t(`nav.${item.key}`);
-                  const Icon = item.icon;
-                  return (
-                    <SidebarMenuItem key={item.key}>
-                      <SidebarMenuButton asChild isActive={active} tooltip={label}>
-                        <Link href={item.url} aria-current={active ? 'page' : undefined}>
-                          <Icon aria-hidden />
-                          <span className="truncate">{label}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                      {item.key === 'dashboard' ? <TodoBadge /> : null}
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
+          {searching ? (
+            <SidebarGroup>
+              {results.length > 0 ? (
+                <SidebarMenu>
+                  {results.map((item) => (
+                    <NavLink key={item.key} item={item} onClick={leaveSearch} />
+                  ))}
+                </SidebarMenu>
+              ) : (
+                <p role="status" className="px-2 py-1 text-sm text-muted-foreground">
+                  {t('nav.searchNoResult')}
+                </p>
+              )}
             </SidebarGroup>
-          ))}
+          ) : (
+            <NavSections groups={groups} iconMode={iconMode} />
+          )}
         </nav>
         <HelpLinks />
       </SidebarContent>
+    </>
+  );
+}
 
-      <SidebarFooter className="border-t">
-        <AccountMenu />
-      </SidebarFooter>
+/** The menu in sections that fold; on the icon rail, every item with a line between them. */
+function NavSections({ groups, iconMode }: { groups: readonly NavGroup[]; iconMode: boolean }) {
+  const t = useTranslations('nav');
+  const pathname = usePathname();
+  const { isMobile } = useSidebar();
+  const { stored, setGroupOpen } = useStoredNavGroups();
+  const current = groupOfPath(pathname);
+  const open = initialOpenGroups(stored, current, isMobile);
 
-      <SidebarRail />
-    </Sidebar>
+  return groups.map((group, index) => {
+    const links = (
+      <SidebarMenu>
+        {group.items.map((item) => (
+          <NavLink key={item.key} item={item} />
+        ))}
+      </SidebarMenu>
+    );
+
+    if (iconMode || !showGroupTitle(group)) {
+      return (
+        <div key={group.key}>
+          {iconMode && index > 0 ? <SidebarSeparator /> : null}
+          <SidebarGroup className="py-1">{links}</SidebarGroup>
+        </div>
+      );
+    }
+
+    const title = t(group.key);
+    return (
+      <Collapsible
+        key={group.key}
+        open={open[group.key]}
+        // The section of the current page stays open, and keeps the user's own choice.
+        onOpenChange={(next) => {
+          if (group.key !== current) setGroupOpen(group.key, next);
+        }}
+      >
+        <SidebarGroup className="py-1">
+          <SidebarGroupLabel asChild>
+            <CollapsibleTrigger
+              data-testid={`nav-group-${group.key}`}
+              aria-label={t('toggleGroup', { group: title })}
+              aria-disabled={group.key === current || undefined}
+              className="group/trigger w-full justify-between gap-2 text-start hover:bg-sidebar-accent hover:text-sidebar-accent-foreground max-md:h-11"
+            >
+              <span className="truncate">{title}</span>
+              <ChevronDown
+                aria-hidden
+                className="group-data-[state=closed]/trigger:-rotate-90 rtl:group-data-[state=closed]/trigger:rotate-90"
+              />
+            </CollapsibleTrigger>
+          </SidebarGroupLabel>
+          <CollapsibleContent>{links}</CollapsibleContent>
+        </SidebarGroup>
+      </Collapsible>
+    );
+  });
+}
+
+function NavLink({ item, onClick }: { item: NavItem; onClick?: () => void }) {
+  const t = useTranslations('nav');
+  const pathname = usePathname();
+  const active = isActive(pathname, item.url);
+  const label = t(item.key);
+  const Icon = item.icon;
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={active} tooltip={label}>
+        <Link href={item.url} aria-current={active ? 'page' : undefined} onClick={onClick}>
+          <Icon aria-hidden />
+          <span className="truncate">{label}</span>
+        </Link>
+      </SidebarMenuButton>
+      {item.key === 'dashboard' ? <TodoBadge /> : null}
+    </SidebarMenuItem>
   );
 }
 

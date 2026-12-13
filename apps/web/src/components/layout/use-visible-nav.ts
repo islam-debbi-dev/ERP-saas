@@ -3,7 +3,14 @@
 import { useCallback, useMemo } from 'react';
 import { useAuth, useFeatures } from '@/lib/auth';
 import { useHasOverview } from '@/lib/overview';
-import { type NavGroup, NAV_ITEMS, visibleNavGroups } from './navigation';
+import {
+  isNavItemVisible,
+  type NavGroup,
+  type NavItem,
+  NAV_FOOTER_ITEM,
+  NAV_ITEMS,
+  visibleNavGroups,
+} from './navigation';
 
 /**
  * The menu this user sees: modules, role, permissions, plus the two runtime rules
@@ -32,12 +39,22 @@ export function useVisibleNavGroups(): NavGroup[] {
   );
 }
 
+/** The item at the bottom of the sidebar, when this user sees it. */
+export function useVisibleNavFooter(): NavItem | undefined {
+  const features = useFeatures();
+  const user = useAuth().state.user;
+  return isNavItemVisible(NAV_FOOTER_ITEM, features, user?.role, user?.permissions)
+    ? NAV_FOOTER_ITEM
+    : undefined;
+}
+
 /**
  * Whether the user may open a link (phase 33): its page's menu item must be visible to
  * him. A path no menu item covers is allowed (cards, documents: the API still checks).
  */
 export function useCanOpen(): (href: string) => boolean {
   const groups = useVisibleNavGroups();
+  const footer = useVisibleNavFooter();
   return useCallback(
     (href: string) => {
       const path = href.split('?')[0]!;
@@ -45,8 +62,9 @@ export function useCanOpen(): (href: string) => boolean {
         (a, b) => b.url.length - a.url.length,
       )[0];
       if (!owner) return true;
+      if (owner.key === footer?.key) return true;
       return groups.some((g) => g.items.some((i) => i.key === owner.key));
     },
-    [groups],
+    [groups, footer],
   );
 }
