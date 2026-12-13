@@ -21,6 +21,7 @@ The rule behind everything here: **losing a client's credit book is not acceptab
 5. [Backups](#backups)
 6. [Restore](#restore)
 7. [Monthly restore drill](#monthly-restore-drill)
+8. [Phase 38 deploy](#phase-38-deploy-one-offer)
 8. [Ledger reconcile](#ledger-reconcile)
    - [One-off commands in the stack](#one-off-commands-in-the-stack)
    - [Backfills](#supplier-ledger-backfill-once-after-the-phase-21-deploy): supplier ledger, treasury, warehouse, units, contract migrations 15 and 24, vehicle, commune, visit teams, posts
@@ -358,6 +359,53 @@ CI runs the same script on every pull request, against a scratch S3 bucket (`inf
 | Date | Environment | By | Result | Duration | latest_audit_at |
 |---|---|---|---|---|---|
 | 2026-10-22 | local rehearsal of staging (`infra/deploy` on Docker, local S3) | Claude Code | OK: 1 tenant, 2 products, 1 sale, 1 payment, 0 ledger mismatches. The versement written 9 s after the last base backup came back from the WAL archive | 7 s | 2026-10-21 23:09:40 UTC |
+
+## Phase 38 deploy (one offer)
+
+The migration `20261213090000_single_package` is expand only. It adds `package_prices` and six columns on `subscriptions`, then sets every existing company's quantities to its usage (never below what the base includes) and its yearly price. Staging first, then production by hand.
+
+1. Merge, wait for the staging deploy to be green.
+2. Run the check below on staging (`erp_env staging`). Every row must have `ok = t`.
+
+   ```bash
+   dc exec -T db psql -U erp -d erp <<'SQL'
+   WITH u AS (
+     SELECT s."tenantId" t,
+       (SELECT count(*) FROM warehouses w WHERE w."tenantId" = s."tenantId" AND active AND "deletedAt" IS NULL AND type = 'VEHICLE') vehicles,
+       (SELECT count(*) FROM warehouses w WHERE w."tenantId" = s."tenantId" AND active AND "deletedAt" IS NULL AND type IN ('MAIN', 'SECONDARY')) depots,
+       (SELECT count(*) FROM users x WHERE x."tenantId" = s."tenantId" AND "deletedAt" IS NULL AND role IN ('OWNER', 'MANAGER', 'STOREKEEPER', 'SUPERVISOR', 'AREA_MANAGER')) office,
+       (SELECT count(*) FROM users x WHERE x."tenantId" = s."tenantId" AND "deletedAt" IS NULL AND role IN ('SELLER', 'LIVREUR', 'PREVENDEUR')) field
+     FROM subscriptions s)
+   SELECT n.name, s.status, s."isFree", s.edition,
+     u.vehicles AS trucks_used, s.vehicles AS trucks, u.depots AS depots_used, s.warehouses AS depots,
+     u.office + greatest(0, u.field - s.vehicles * g."fieldUsersPerVehicle") AS seats_used, s."officeUsers" AS seats,
+     s."yearlyPrice",
+     s.vehicles >= u.vehicles AND s.warehouses >= u.depots
+       AND s."officeUsers" >= u.office + greatest(0, u.field - s.vehicles * g."fieldUsersPerVehicle")
+       AND s."yearlyPrice" = g."baseYearlyPrice"
+         + greatest(0, s.vehicles - g."includedVehicles") * g."vehicleYearlyPrice"
+         + greatest(0, s."officeUsers" - g."includedOfficeUsers") * g."extraOfficeUserYearlyPrice"
+         + greatest(0, s.warehouses - g."includedWarehouses") * g."extraWarehouseYearlyPrice" AS ok
+   FROM subscriptions s
+   JOIN u ON u.t = s."tenantId"
+   JOIN tenants n ON n.id = s."tenantId"
+   JOIN package_prices g ON g.edition = s.edition
+   ORDER BY ok, n.name;
+   SQL
+   ```
+
+   The price part of `ok` holds only right after the migration, before anyone edits a grid or a company.
+3. Check the companies registered while the old version was still serving: they kept the column defaults. For each one, open the company in `/admin` and set its offer.
+
+   ```bash
+   dc exec -T db psql -U erp -d erp -c 'SELECT n.name, s."tenantId", s."currentPeriodEnd" FROM subscriptions s JOIN tenants n ON n.id = s."tenantId" WHERE s.status = $$TRIAL$$ AND s."yearlyPrice" = 0 AND NOT s."isFree"'
+   ```
+
+   Trials created after the deploy are in this list too (price 0 is normal for them); the ones to fix have `warehouses = 1` and `officeUsers = 3`.
+4. Click through one company per edition: Abonnement, a new truck or user, one sale.
+5. Deploy production by hand (see [Deploy](#deploy)), then run steps 2 to 4 on production.
+
+**Contract step, a later release.** `apps/api/prisma/contract/phase-38/contract.sql` drops `edition_prices` and the plan limit columns. Ship it only when this release runs in staging and production, no running or rollback target reads those columns, and a fresh backup exists. Its header says how. After it, a rollback to a version before phase 38 is no longer possible.
 
 ## Ledger reconcile
 
@@ -826,7 +874,7 @@ What it does to that company: it adds products, clients, trucks, posts and users
 Before you start:
 
 - The repo checkout on the laptop is the commit staging runs (`/health` shows it), with `pnpm install` and `pnpm build` done, Node 22, and the workbook at `../data/SVP Octobre 2019.xlsx`.
-- The company's plan allows 15 more users. The seed stops and writes nothing otherwise. For demo-volume (Pro, 5 users), the owner must raise the plan (super-admin screen) before the staging run.
+- The company's offer has room for 15 more users (seats and trucks, phase 38). The seed stops and writes nothing otherwise: raise the quantities on the company's page first.
 - The company has no sale dated 2019 and has used Trésorerie at least once.
 - Plan an hour in a quiet moment: the API of the private process uses the server's memory too.
 
