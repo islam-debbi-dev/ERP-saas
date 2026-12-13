@@ -112,6 +112,13 @@ describe('AppSidebar search', () => {
     expect(document.activeElement).toBe(search());
   });
 
+  it('is focused by Ctrl K with an Arabic keyboard layout (the key types "ن")', async () => {
+    renderSidebar(false);
+    fireEvent.keyDown(window, { key: 'ن', code: 'KeyK', ctrlKey: true });
+    await tick();
+    expect(document.activeElement).toBe(search());
+  });
+
   it('opens the sheet on a phone for Ctrl K, and Escape keeps it open while clearing', async () => {
     nav.mobile = true;
     renderSidebar();

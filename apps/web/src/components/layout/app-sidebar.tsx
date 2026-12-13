@@ -93,7 +93,8 @@ function useSearchShortcut() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-      if (e.key?.toLowerCase() !== 'k') return;
+      // `code` too: with an Arabic keyboard layout the K key does not type "k".
+      if (e.key?.toLowerCase() !== 'k' && e.code !== 'KeyK') return;
       e.preventDefault();
       wanted.current = true;
       if (isMobile) setOpenMobile(true);
