@@ -77,7 +77,7 @@
     "PRICE_OVERRIDE_FORBIDDEN": "Seul un gérant peut changer le prix ou accorder une remise.",
     "PRICE_MISSING": "Ce produit n'a pas de prix pour ce niveau. Demandez à un gérant de le saisir.",
     "SUBSCRIPTION_SUSPENDED": "Abonnement suspendu : vous pouvez consulter et exporter vos données, mais plus les modifier. Renouvelez pour continuer.",
-    "PLAN_LIMIT_REACHED": "Limite de votre formule atteinte. Passez à la formule supérieure pour en ajouter.",
+    "PLAN_LIMIT_REACHED": "Limite de votre offre atteinte : contactez-nous pour agrandir votre offre.",
     "FEATURE_NOT_IN_PLAN": "Ce module n’est pas inclus dans votre édition. Contactez-nous pour l’ajouter.",
     "SELLER_HAS_NO_VEHICLE": "Ce vendeur ne conduit aucun véhicule.",
     "SESSION_OPEN_ON_VEHICLE": "La journée du chauffeur sur ce véhicule est encore ouverte. Faites d’abord la clôture.",
