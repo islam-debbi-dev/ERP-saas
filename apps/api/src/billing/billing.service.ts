@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  type AdminEditionInfo,
   algiersDay,
   computeYearlyPrice,
   DEFAULT_PACKAGE_GRID,
@@ -7,7 +8,6 @@ import {
   type Edition,
   EDITION_FEATURES,
   EDITIONS,
-  type EditionInfo,
   effectiveFeatures,
   effectiveLimits,
   FIELD_ROLES,
@@ -25,6 +25,7 @@ import {
   PACKAGE_PLAN_CODE,
   PACKAGE_TRIAL,
   type PackageGrid,
+  type PackageGridInput,
   type PackageQuantities,
   type PlanLimitResource,
   type PlanUsage,
@@ -79,7 +80,7 @@ type OfferCounts = Pick<
   'users' | 'vehicles' | 'warehouses' | 'officeUsers' | 'fieldUsers'
 >;
 
-function toGrid(row: PackagePrice): PackageGrid {
+export function toGrid(row: PackagePrice): PackageGridInput {
   return {
     baseYearlyPrice: row.baseYearlyPrice.toFixed(2),
     includedWarehouses: row.includedWarehouses,
@@ -123,6 +124,34 @@ const toCounts = (row: CountRow | undefined): OfferCounts => ({
   fieldUsers: Number(row?.fieldUsers ?? 0),
 });
 
+/** The stored price against today's grid: its lines only when they add up to it. */
+export function priceOf(
+  sub: Pick<LoadedSubscription, 'grid' | 'yearlyPrice' | 'priceIsCustom'> & PackageQuantities,
+) {
+  const yearlyPrice = toMoneyString(money(sub.yearlyPrice.toFixed(2)));
+  const lines = computeYearlyPrice(sub.grid, sub);
+  const currentGridPrice = toMoneyString(lines.total);
+  // Not set yet (trial) or negotiated: no lines, and nothing "older" about it.
+  const computed = !sub.priceIsCustom && !sub.yearlyPrice.isZero();
+  const matches = currentGridPrice === yearlyPrice;
+  return {
+    yearlyPrice,
+    priceIsCustom: sub.priceIsCustom,
+    priceBreakdown:
+      computed && matches
+        ? {
+            base: toMoneyString(lines.base),
+            vehicles: toMoneyString(lines.vehicles),
+            officeUsers: toMoneyString(lines.officeUsers),
+            warehouses: toMoneyString(lines.warehouses),
+            total: yearlyPrice,
+          }
+        : null,
+    priceFromOlderGrid: computed && !matches,
+    currentGridPrice,
+  };
+}
+
 /** Only known module names: a stored list may hold a feature removed from the code. */
 function knownFeatures(list: readonly string[]): Feature[] {
   return FEATURES.filter((f) => list.includes(f));
@@ -152,6 +181,19 @@ function snapshot(
 export interface SubscriptionChange {
   before: ReturnType<typeof snapshot>;
   after: ReturnType<typeof snapshot>;
+}
+
+export interface ModuleLists {
+  featureGrants: string[];
+  featureRevokes: string[];
+}
+
+/** The subscription and modules as they are and as a change would leave them. */
+export interface PlannedChange {
+  before: LoadedSubscription;
+  after: LoadedSubscription;
+  modulesBefore: ModuleLists;
+  modulesAfter: ModuleLists;
 }
 
 /**
@@ -221,7 +263,7 @@ export class BillingService {
   }
 
   /** No row: an edition added in code before its grid. */
-  private async gridOf(db: Db, edition: Edition): Promise<PackageGrid> {
+  async gridOf(db: Db, edition: Edition): Promise<PackageGrid> {
     const row = await db.packagePrice.findUnique({ where: { edition } });
     return row ? toGrid(row) : DEFAULT_PACKAGE_GRID;
   }
@@ -389,8 +431,7 @@ export class BillingService {
     const limits = effectiveLimits(sub, sub.grid);
     const office = usage.officeUsers;
     const field = usage.fieldUsers;
-    const yearlyPrice = toMoneyString(money(sub.yearlyPrice.toFixed(2)));
-    const lines = computeYearlyPrice(sub.grid, sub);
+    const { currentGridPrice: _tarifActuel, ...price } = priceOf(sub);
     return {
       edition: { edition: sub.edition, features: [...EDITION_FEATURES[sub.edition]] },
       featureGrants: knownFeatures(tenant.featureGrants),
@@ -407,20 +448,8 @@ export class BillingService {
           freeField: limits.fieldUsers,
         },
       },
-      yearlyPrice,
-      // A negotiated price has no lines, and neither has a price not set yet (trial).
-      priceBreakdown:
-        sub.priceIsCustom || sub.yearlyPrice.isZero()
-          ? null
-          : {
-              base: toMoneyString(lines.base),
-              vehicles: toMoneyString(lines.vehicles),
-              officeUsers: toMoneyString(lines.officeUsers),
-              warehouses: toMoneyString(lines.warehouses),
-              total: yearlyPrice,
-            },
-      priceIsCustom: sub.priceIsCustom,
-      monthlyEquivalent: toMoneyString(monthlyEquivalent(yearlyPrice)),
+      ...price,
+      monthlyEquivalent: toMoneyString(monthlyEquivalent(price.yearlyPrice)),
       status,
       storedStatus: sub.status,
       isFree: sub.isFree,
@@ -528,27 +557,64 @@ export class BillingService {
   }
 
   /**
-   * Change the edition, grant or revoke modules, switch free (pilot) on or off, or
-   * give more trial days. The caller clears the features cache after commit.
+   * What `input` would make of `before`: the one calculation behind the change and its
+   * preview. A stored price moves only when the quantities or the edition do, when a
+   * negotiated price is dropped, or when none was set yet.
    */
-  async update(
-    tx: Tx,
-    tenantId: string,
+  private async planUpdate(
+    db: Db,
+    before: LoadedSubscription,
+    modules: ModuleLists,
     input: UpdateSubscriptionInput,
-  ): Promise<SubscriptionChange> {
-    const before = await this.lockForUpdate(tx, tenantId);
-    const modulesBefore = await this.modulesOf(tx, tenantId);
-    // Every subscription the super-admin edits is on the one offer.
-    const offer = await tx.plan.findUniqueOrThrow({ where: { code: PACKAGE_PLAN_CODE } });
-    const data: {
-      planId: string;
-      edition?: Edition;
-      isFree?: boolean;
-      trialEndsAt?: Date;
-      currentPeriodEnd?: Date;
-    } = { planId: offer.id };
-    if (input.edition !== undefined) data.edition = input.edition;
-    if (input.isFree !== undefined) data.isFree = input.isFree;
+  ): Promise<PlannedChange> {
+    const edition = input.edition ?? before.edition;
+    const grid = edition === before.edition ? before.grid : await this.gridOf(db, edition);
+    const quantities = {
+      vehicles: input.vehicles ?? before.vehicles,
+      officeUsers: input.officeUsers ?? before.officeUsers,
+      warehouses: input.warehouses ?? before.warehouses,
+    };
+    const quantitiesChanged =
+      quantities.vehicles !== before.vehicles ||
+      quantities.officeUsers !== before.officeUsers ||
+      quantities.warehouses !== before.warehouses;
+    const editionChanged = edition !== before.edition;
+    if (quantitiesChanged || editionChanged) {
+      const short = validatePackageQuantities(grid, quantities, {
+        trial: before.status === 'TRIAL',
+      });
+      if (short) {
+        throw new AppException(
+          ErrorCode.PACKAGE_QUANTITY_INVALID,
+          `The offer includes at least ${short.min} ${short.field}`,
+          short,
+        );
+      }
+    }
+
+    const after: LoadedSubscription = { ...before, ...quantities, edition, grid };
+    const custom = input.customYearlyPrice;
+    if (typeof custom === 'string') {
+      after.yearlyPrice = new Prisma.Decimal(custom);
+      after.priceIsCustom = true;
+    } else {
+      const dropped = custom === null && before.priceIsCustom;
+      if (dropped) after.priceIsCustom = false;
+      const offerSent =
+        custom !== undefined ||
+        input.edition !== undefined ||
+        input.vehicles !== undefined ||
+        input.officeUsers !== undefined ||
+        input.warehouses !== undefined;
+      const reprice =
+        dropped ||
+        quantitiesChanged ||
+        editionChanged ||
+        (offerSent && before.yearlyPrice.isZero());
+      if (!after.priceIsCustom && reprice) after.yearlyPrice = this.gridPrice(after);
+    }
+    if (input.adminNote !== undefined) after.adminNote = input.adminNote;
+    if (input.isFree !== undefined) after.isFree = input.isFree;
     if (input.extendTrialDays !== undefined) {
       if (before.status !== 'TRIAL') {
         throw new AppException(ErrorCode.VALIDATION_FAILED, 'Only a trial can be extended', {
@@ -558,25 +624,118 @@ export class BillingService {
       }
       const from = Math.max(before.currentPeriodEnd.getTime(), this.now().getTime());
       const end = new Date(from + input.extendTrialDays * DAY_MS);
-      data.trialEndsAt = end;
-      data.currentPeriodEnd = end;
+      after.trialEndsAt = end;
+      after.currentPeriodEnd = end;
     }
-    await tx.subscription.update({ where: { tenantId }, data });
+
+    const modulesAfter = {
+      featureGrants: input.featureGrants ?? modules.featureGrants,
+      featureRevokes: input.featureRevokes ?? modules.featureRevokes,
+    };
+    if (
+      (input.featureGrants !== undefined || input.featureRevokes !== undefined) &&
+      modulesAfter.featureGrants.some((f) => modulesAfter.featureRevokes.includes(f))
+    ) {
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        'A module cannot be granted and revoked',
+        {
+          field: 'featureRevokes',
+          rule: 'grant_and_revoke',
+        },
+      );
+    }
+    return { before, after, modulesBefore: modules, modulesAfter };
+  }
+
+  private gridPrice(sub: LoadedSubscription): Prisma.Decimal {
+    return new Prisma.Decimal(toMoneyString(computeYearlyPrice(sub.grid, sub).total));
+  }
+
+  /** What `update` would do. Writes nothing. */
+  async previewUpdate(tenantId: string, input: UpdateSubscriptionInput): Promise<PlannedChange> {
+    const before = await this.load(this.prisma.db, tenantId);
+    const modules = await this.modulesOf(this.prisma.db, tenantId);
+    return this.planUpdate(this.prisma.db, before, modules, input);
+  }
+
+  /**
+   * Change the offer (edition, quantities, negotiated price, note), grant or revoke
+   * modules, switch free (pilot) on or off, or give more trial days. The caller clears the
+   * features cache after commit.
+   */
+  async update(
+    tx: Tx,
+    tenantId: string,
+    input: UpdateSubscriptionInput,
+  ): Promise<SubscriptionChange & { note: { before: string | null; after: string | null } }> {
+    const before = await this.lockForUpdate(tx, tenantId);
+    const modules = await this.modulesOf(tx, tenantId);
+    const { after, modulesAfter } = await this.planUpdate(tx, before, modules, input);
+    await tx.subscription.update({
+      where: { tenantId },
+      data: {
+        // Every subscription the super-admin edits is on the one offer.
+        planId: (await this.offerPlan(tx)).id,
+        edition: after.edition,
+        isFree: after.isFree,
+        trialEndsAt: after.trialEndsAt,
+        currentPeriodEnd: after.currentPeriodEnd,
+        vehicles: after.vehicles,
+        officeUsers: after.officeUsers,
+        warehouses: after.warehouses,
+        yearlyPrice: after.yearlyPrice,
+        priceIsCustom: after.priceIsCustom,
+        adminNote: after.adminNote,
+      },
+    });
     if (input.featureGrants !== undefined || input.featureRevokes !== undefined) {
-      const featureGrants = input.featureGrants ?? modulesBefore.featureGrants;
-      const featureRevokes = input.featureRevokes ?? modulesBefore.featureRevokes;
-      if (featureGrants.some((f) => featureRevokes.includes(f))) {
-        throw new AppException(
-          ErrorCode.VALIDATION_FAILED,
-          'A module cannot be granted and revoked',
-          { field: 'featureRevokes', rule: 'grant_and_revoke' },
-        );
-      }
-      await tx.tenant.update({ where: { id: tenantId }, data: { featureGrants, featureRevokes } });
+      await tx.tenant.update({ where: { id: tenantId }, data: modulesAfter });
     }
+    const stored = await this.load(tx, tenantId);
+    return {
+      before: snapshot(before, modules),
+      after: snapshot(stored, modulesAfter),
+      note: { before: before.adminNote, after: stored.adminNote },
+    };
+  }
+
+  /** The stored quantities priced with today's grid. A negotiated price is refused. */
+  private planReprice(before: LoadedSubscription): LoadedSubscription {
+    if (before.priceIsCustom) {
+      throw new AppException(ErrorCode.VALIDATION_FAILED, 'A negotiated price is not recomputed', {
+        field: 'yearlyPrice',
+        rule: 'custom_price',
+      });
+    }
+    return { ...before, yearlyPrice: this.gridPrice(before) };
+  }
+
+  async previewReprice(tenantId: string): Promise<PlannedChange> {
+    const before = await this.load(this.prisma.db, tenantId);
+    const modules = await this.modulesOf(this.prisma.db, tenantId);
+    return {
+      before,
+      after: this.planReprice(before),
+      modulesBefore: modules,
+      modulesAfter: modules,
+    };
+  }
+
+  async reprice(tx: Tx, tenantId: string): Promise<SubscriptionChange> {
+    const before = await this.lockForUpdate(tx, tenantId);
+    const modules = await this.modulesOf(tx, tenantId);
+    const { yearlyPrice } = this.planReprice(before);
+    await tx.subscription.update({
+      where: { tenantId },
+      data: { planId: (await this.offerPlan(tx)).id, yearlyPrice },
+    });
     const after = await this.load(tx, tenantId);
-    const modulesAfter = await this.modulesOf(tx, tenantId);
-    return { before: snapshot(before, modulesBefore), after: snapshot(after, modulesAfter) };
+    return { before: snapshot(before, modules), after: snapshot(after, modules) };
+  }
+
+  private offerPlan(tx: Tx): Promise<Plan> {
+    return tx.plan.findUniqueOrThrow({ where: { code: PACKAGE_PLAN_CODE } });
   }
 
   private modulesOf(db: Db, tenantId: string) {
@@ -586,8 +745,24 @@ export class BillingService {
     });
   }
 
-  /** Every edition with its modules, in menu order. */
-  editions(): EditionInfo[] {
-    return EDITIONS.map((edition) => ({ edition, features: [...EDITION_FEATURES[edition]] }));
+  /** Today's grid of every edition. */
+  async priceGrids(): Promise<Record<Edition, PackageGridInput>> {
+    const rows = await this.prisma.db.packagePrice.findMany();
+    return Object.fromEntries(
+      EDITIONS.map((edition) => {
+        const row = rows.find((r) => r.edition === edition);
+        return [edition, row ? toGrid(row) : { ...DEFAULT_PACKAGE_GRID }];
+      }),
+    ) as Record<Edition, PackageGridInput>;
+  }
+
+  /** Every edition with its modules and grid, in menu order. */
+  async editions(): Promise<AdminEditionInfo[]> {
+    const grids = await this.priceGrids();
+    return EDITIONS.map((edition) => ({
+      edition,
+      features: [...EDITION_FEATURES[edition]],
+      grid: grids[edition],
+    }));
   }
 }

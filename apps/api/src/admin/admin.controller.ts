@@ -44,7 +44,20 @@ import {
   aiUsageQuerySchema,
   type AllowTenantAiKeyInput,
   allowTenantAiKeySchema,
+  type AdminAuditPage,
+  type AdminAuditQuery,
+  adminAuditQuerySchema,
+  type AdminFeatureRow,
+  type AdminOverview,
+  type AdminTenantUsage,
+  type Edition,
+  EDITIONS,
+  type PackageGridInput,
+  packageGridSchema,
+  type PackagePriceDto,
+  type SubscriptionPreview,
 } from '@erp/shared';
+import { z } from 'zod';
 import { AiConfigService } from '../assistant/ai-config.service';
 import { AiUsageService } from '../assistant/ai-usage.service';
 import type { ClientMeta } from '../auth/auth.types';
@@ -56,12 +69,17 @@ import {
   type AdminIssuedTokens,
   AdminAuthService,
 } from './admin-auth.service';
+import { AdminCompaniesService } from './admin-companies.service';
+import { AdminPackagePricesService } from './admin-package-prices.service';
 import { AdminPayrollRatesService } from './admin-payroll-rates.service';
+import { AdminTenantUsageService } from './admin-tenant-usage.service';
 import { AdminTenantsService } from './admin-tenants.service';
 import { AdminController, AdminPublic, CurrentAdmin } from './admin.decorators';
 import type { CurrentAdminInfo } from './admin.types';
 
 export const ADMIN_REFRESH_COOKIE = 'erp_admin_rt';
+const editionParam = z.enum(EDITIONS as [Edition, ...Edition[]]);
+
 /** The admin refresh cookie only goes to the admin auth routes. */
 const cookiePath = (config: AppConfig): string => `${config.PUBLIC_PATH_PREFIX}/admin/auth`;
 
@@ -193,15 +211,59 @@ export class AdminPayrollRatesController {
   }
 }
 
+/** The price grid of each edition (phase 38). */
+@AdminController('package-prices')
+export class AdminPackagePricesController {
+  constructor(private readonly prices: AdminPackagePricesService) {}
+
+  @Get()
+  list(): Promise<PackagePriceDto[]> {
+    return this.prices.list();
+  }
+
+  @Patch(':edition')
+  update(
+    @CurrentAdmin() admin: CurrentAdminInfo,
+    @Param('edition', new ZodValidationPipe(editionParam)) edition: Edition,
+    @Body(new ZodValidationPipe(packageGridSchema)) body: PackageGridInput,
+  ): Promise<PackagePriceDto> {
+    return this.prices.update(admin, edition, body);
+  }
+}
+
+@AdminController('overview')
+export class AdminOverviewController {
+  constructor(private readonly companies: AdminCompaniesService) {}
+
+  @Get()
+  overview(): Promise<AdminOverview> {
+    return this.companies.overview();
+  }
+}
+
+@AdminController('features')
+export class AdminFeaturesController {
+  constructor(private readonly companies: AdminCompaniesService) {}
+
+  @Get()
+  features(): Promise<AdminFeatureRow[]> {
+    return this.companies.features();
+  }
+}
+
 @AdminController('tenants')
 export class AdminTenantsController {
-  constructor(private readonly tenants: AdminTenantsService) {}
+  constructor(
+    private readonly tenants: AdminTenantsService,
+    private readonly companies: AdminCompaniesService,
+    private readonly reads: AdminTenantUsageService,
+  ) {}
 
   @Get()
   list(
     @Query(new ZodValidationPipe(adminTenantsQuerySchema)) query: AdminTenantsQuery,
   ): Promise<AdminTenantRow[]> {
-    return this.tenants.list(query);
+    return this.companies.list(query);
   }
 
   @Get(':id')
@@ -233,6 +295,44 @@ export class AdminTenantsController {
     @Body(new ZodValidationPipe(updateSubscriptionSchema)) body: UpdateSubscriptionInput,
   ): Promise<SubscriptionSummary> {
     return this.tenants.updateSubscription(admin, id, body);
+  }
+
+  @Post(':id/subscription/preview')
+  @HttpCode(HttpStatus.OK)
+  preview(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(updateSubscriptionSchema)) body: UpdateSubscriptionInput,
+  ): Promise<SubscriptionPreview> {
+    return this.tenants.previewSubscription(id, body);
+  }
+
+  @Post(':id/subscription/reprice')
+  @HttpCode(HttpStatus.OK)
+  reprice(
+    @CurrentAdmin() admin: CurrentAdminInfo,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<SubscriptionSummary> {
+    return this.tenants.reprice(admin, id);
+  }
+
+  /** A route of its own, not a flag on the one that writes money. */
+  @Post(':id/subscription/reprice/preview')
+  @HttpCode(HttpStatus.OK)
+  previewReprice(@Param('id', ParseUUIDPipe) id: string): Promise<SubscriptionPreview> {
+    return this.tenants.previewReprice(id);
+  }
+
+  @Get(':id/usage')
+  usage(@Param('id', ParseUUIDPipe) id: string): Promise<AdminTenantUsage> {
+    return this.reads.usage(id);
+  }
+
+  @Get(':id/audit')
+  history(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query(new ZodValidationPipe(adminAuditQuerySchema)) query: AdminAuditQuery,
+  ): Promise<AdminAuditPage> {
+    return this.reads.history(id, query);
   }
 
   /** May this company use its own AI key (phase 30)? */

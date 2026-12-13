@@ -298,12 +298,15 @@ describe('super-admin: 2FA login, tenants, payments, read-only impersonation', (
       b = await registerTenant(t, `Autre ${randomUUID().slice(0, 6)}`, { trial: true });
     });
 
-    it('lists tenants with plan, status and usage, filtered by status and name', async () => {
+    it('lists tenants with offer, status and usage, filtered by status and name', async () => {
       const all = (await as(admin.accessToken).get('/admin/tenants').expect(200))
         .body as AdminTenantRow[];
       expect(all.find((r) => r.id === a.tenantId)).toMatchObject({
-        planName: 'Offre unique',
         status: 'TRIAL',
+        vehicles: 0,
+        officeUsers: 1,
+        warehouses: 2,
+        yearlyPrice: '0.00',
         isFree: false,
         usage: { users: 1, products: 0, documentsThisMonth: 0 },
       });

@@ -2,13 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
   type AdminTenantDetail,
-  type AdminTenantRow,
-  type AdminTenantsQuery,
-  effectiveSubscriptionStatus,
+  effectiveFeatures,
   ErrorCode,
   type ImpersonationResponse,
   type RecordSubscriptionPaymentInput,
   Role,
+  seatsUsed,
+  type SubscriptionPreview,
   type SubscriptionSummary,
   type UpdateSubscriptionInput,
   type AiProviderConfigDto,
@@ -17,20 +17,21 @@ import {
 import { AiConfigService } from '../assistant/ai-config.service';
 import { AuditService } from '../audit/audit.service';
 import type { AccessTokenPayload } from '../auth/auth.types';
-import { BillingService } from '../billing/billing.service';
+import { BillingService, type PlannedChange, priceOf } from '../billing/billing.service';
 import { FeaturesService } from '../billing/features.service';
 import { AppException } from '../common/app-exception';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CurrentAdminInfo } from './admin.types';
+import { moduleRowCounts } from './module-data';
 import { PlatformAuditService } from './platform-audit.service';
 
 /** A read-only view lasts 30 minutes and is never refreshed. */
 export const IMPERSONATION_TTL_SECONDS = 30 * 60;
 
 /**
- * The super-admin's work on tenants: list, detail, record a payment, change the
- * subscription, open a read-only view. Runs in the system context (AdminAuthGuard), so
+ * The super-admin's work on one tenant: detail, record a payment, change or reprice the
+ * subscription (and preview it), open a read-only view. Runs in the system context (AdminAuthGuard), so
  * every query names its tenant. Each action goes to the platform audit log, and the
  * ones that touch a tenant also to that tenant's own journal.
  */
@@ -46,49 +47,13 @@ export class AdminTenantsService {
     private readonly aiConfig: AiConfigService,
   ) {}
 
-  async list(query: AdminTenantsQuery): Promise<AdminTenantRow[]> {
-    const now = this.billing.now();
-    const [usage, subs] = await Promise.all([
-      this.billing.usageOfAll(),
-      this.prisma.db.subscription.findMany({ include: { plan: true } }),
-    ]);
-    const subByTenant = new Map(subs.map((s) => [s.tenantId, s]));
-    const rows: AdminTenantRow[] = [];
-    for (const [id, u] of usage) {
-      const sub = subByTenant.get(id) ?? (await this.billing.load(this.prisma.db, id));
-      rows.push({
-        id,
-        name: u.name,
-        planName: sub.plan.name,
-        edition: sub.edition,
-        status: effectiveSubscriptionStatus(sub, now),
-        isFree: sub.isFree,
-        currentPeriodEnd: sub.currentPeriodEnd.toISOString(),
-        usage: {
-          users: u.users,
-          vehicles: u.vehicles,
-          warehouses: u.warehouses,
-          officeUsers: u.officeUsers,
-          fieldUsers: u.fieldUsers,
-          products: u.products,
-          documentsThisMonth: u.documentsThisMonth,
-        },
-        createdAt: u.createdAt.toISOString(),
-        lastActivityAt: u.lastActivityAt?.toISOString() ?? null,
-      });
-    }
-    const q = query.q?.toLowerCase();
-    return rows
-      .filter((r) => !query.status || r.status === query.status)
-      .filter((r) => !q || r.name.toLowerCase().includes(q))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }
-
   async detail(tenantId: string): Promise<AdminTenantDetail> {
     const tenant = await this.prisma.db.tenant.findUnique({ where: { id: tenantId } });
     if (!tenant) throw new AppException(ErrorCode.NOT_FOUND, 'Tenant not found');
-    const [summary, owner, activity] = await Promise.all([
+    const [summary, sub, editions, owner, activity] = await Promise.all([
       this.billing.summary(tenantId),
+      this.billing.load(this.prisma.db, tenantId),
+      this.billing.editions(),
       this.owner(tenantId),
       this.prisma.db.session.aggregate({ where: { tenantId }, _max: { lastUsedAt: true } }),
     ]);
@@ -102,7 +67,9 @@ export class AdminTenantsService {
       owner: owner && { fullName: owner.fullName, email: owner.email, phone: owner.phone },
       createdAt: tenant.createdAt.toISOString(),
       lastActivityAt: activity._max.lastUsedAt?.toISOString() ?? null,
-      editions: this.billing.editions(),
+      adminNote: sub.adminNote,
+      currentGridPrice: priceOf(sub).currentGridPrice,
+      editions,
     };
   }
 
@@ -173,13 +140,19 @@ export class AdminTenantsService {
     await this.requireTenant(tenantId);
     await this.prisma.db.$transaction(async (tx) => {
       const change = await this.billing.update(tx, tenantId, input);
+      const noteChanged = change.note.before !== change.note.after;
       await this.platformAudit.log(tx, {
         adminId: admin.id,
         sessionId: admin.sessionId,
         tenantId,
         action: 'SUBSCRIPTION_UPDATED',
-        detail: { input, before: change.before, after: change.after },
+        detail: {
+          input,
+          before: { ...change.before, ...(noteChanged ? { adminNote: change.note.before } : {}) },
+          after: { ...change.after, ...(noteChanged ? { adminNote: change.note.after } : {}) },
+        },
       });
+      // The company reads its own journal: never the text of the note.
       await this.audit.log(tx, {
         tenantId,
         userId: null,
@@ -187,12 +160,101 @@ export class AdminTenantsService {
         entity: 'Subscription',
         entityId: tenantId,
         before: change.before,
-        after: { ...change.after, by: admin.email },
+        after: {
+          ...change.after,
+          ...(noteChanged ? { adminNoteChanged: true } : {}),
+          by: admin.email,
+        },
       });
     });
     // The modules apply on the tenant's next request, without a new login.
     this.features.invalidate(tenantId);
     return this.billing.summary(tenantId);
+  }
+
+  async previewSubscription(
+    tenantId: string,
+    input: UpdateSubscriptionInput,
+  ): Promise<SubscriptionPreview> {
+    await this.requireTenant(tenantId);
+    return this.preview(tenantId, await this.billing.previewUpdate(tenantId, input));
+  }
+
+  async previewReprice(tenantId: string): Promise<SubscriptionPreview> {
+    await this.requireTenant(tenantId);
+    return this.preview(tenantId, await this.billing.previewReprice(tenantId));
+  }
+
+  /** Recomputes the frozen price from today's grid. */
+  async reprice(admin: CurrentAdminInfo, tenantId: string): Promise<SubscriptionSummary> {
+    await this.requireTenant(tenantId);
+    await this.prisma.db.$transaction(async (tx) => {
+      const change = await this.billing.reprice(tx, tenantId);
+      await this.platformAudit.log(tx, {
+        adminId: admin.id,
+        sessionId: admin.sessionId,
+        tenantId,
+        action: 'SUBSCRIPTION_REPRICED',
+        detail: change,
+      });
+      await this.audit.log(tx, {
+        tenantId,
+        userId: null,
+        action: 'SUBSCRIPTION_REPRICED',
+        entity: 'Subscription',
+        entityId: tenantId,
+        before: change.before,
+        after: { ...change.after, by: admin.email },
+      });
+    });
+    return this.billing.summary(tenantId);
+  }
+
+  private async preview(tenantId: string, change: PlannedChange): Promise<SubscriptionPreview> {
+    const { before, after, modulesBefore, modulesAfter } = change;
+    const usage = await this.billing.usage(tenantId);
+    const features = effectiveFeatures(
+      before.edition,
+      modulesBefore.featureGrants,
+      modulesBefore.featureRevokes,
+    );
+    const next = effectiveFeatures(
+      after.edition,
+      modulesAfter.featureGrants,
+      modulesAfter.featureRevokes,
+    );
+    const lost = features.filter((f) => !next.includes(f));
+    const counts = await moduleRowCounts(this.prisma.db, tenantId, lost);
+    const quantity = (from: number, to: number, used: number) => ({
+      before: from,
+      after: to,
+      used,
+      belowUsage: used > to,
+    });
+    const price = (sub: PlannedChange['before']) => {
+      const { yearlyPrice, priceIsCustom, priceBreakdown } = priceOf(sub);
+      return { yearlyPrice, priceIsCustom, priceBreakdown };
+    };
+    const seats = seatsUsed(
+      { office: usage.officeUsers, field: usage.fieldUsers },
+      after,
+      after.grid,
+    );
+    return {
+      edition: { before: before.edition, after: after.edition },
+      price: { before: price(before), after: price(after) },
+      quantities: {
+        vehicles: quantity(before.vehicles, after.vehicles, usage.vehicles),
+        warehouses: quantity(before.warehouses, after.warehouses, usage.warehouses),
+        officeUsers: quantity(before.officeUsers, after.officeUsers, seats),
+      },
+      modules: {
+        before: features,
+        after: next,
+        gained: next.filter((f) => !features.includes(f)),
+        lost: lost.map((feature) => ({ feature, counts: counts.get(feature) ?? [] })),
+      },
+    };
   }
 
   async saveAiConfig(

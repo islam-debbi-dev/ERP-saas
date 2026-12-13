@@ -154,6 +154,8 @@ function useRefreshTenant(id: string) {
     queryClient.setQueryData<AdminTenantDetail>(adminKeys.tenant(id), (old) =>
       old ? { ...old, ...summary } : old,
     );
+    // The note and the price at today's grid are only in the detail.
+    void queryClient.invalidateQueries({ queryKey: adminKeys.tenant(id) });
     void queryClient.invalidateQueries({ queryKey: ['admin', 'tenants'] });
   };
 }

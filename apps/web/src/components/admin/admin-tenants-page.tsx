@@ -123,7 +123,7 @@ export function AdminTenantsPage() {
                     >
                       <span className="block truncate">{r.name}</span>
                       <span className="block text-xs font-normal text-muted-foreground">
-                        {r.planName} · {tf(`edition${r.edition}`)}
+                        {tf(`edition${r.edition}`)}
                       </span>
                     </Link>
                   </TableCell>

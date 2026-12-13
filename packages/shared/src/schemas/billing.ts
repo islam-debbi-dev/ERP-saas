@@ -77,10 +77,12 @@ export interface SubscriptionSummary {
   /** DZD per year, frozen when the quantities were set; `"0.00"` until then (trial). */
   yearlyPrice: string;
   /**
-   * The lines from today's grid, with `total` = `yearlyPrice`. Null for a negotiated price
-   * and while no price is set. After a grid change the lines may not add up to `total`.
+   * The lines from today's grid, `total` = `yearlyPrice`. Null for a negotiated price,
+   * while no price is set, and when the grid changed since the price was set.
    */
   priceBreakdown: PriceBreakdownInfo | null;
+  /** The price was set on an earlier grid: show the total alone. */
+  priceFromOlderGrid: boolean;
   priceIsCustom: boolean;
   monthlyEquivalent: string;
   /** Derived from the dates: TRIAL, ACTIVE, PAST_DUE or SUSPENDED. */
