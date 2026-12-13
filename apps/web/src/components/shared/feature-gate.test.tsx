@@ -4,7 +4,12 @@ import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Feature, Permission, Role, ROLE_PERMISSIONS } from '@erp/shared';
 import messages from '@/messages/fr.json';
-import { NAV_ITEMS, visibleNavGroups } from '@/components/layout/navigation';
+import {
+  isNavItemVisible,
+  NAV_FOOTER_ITEM,
+  NAV_ITEMS,
+  visibleNavGroups,
+} from '@/components/layout/navigation';
 import { FeatureGate } from './feature-gate';
 
 const auth = vi.hoisted(() => ({ features: [] as string[], status: 'authenticated' }));
@@ -69,7 +74,9 @@ describe('FeatureGate', () => {
 describe('visibleNavGroups', () => {
   it('keeps every core item whatever the modules', () => {
     const keys = (fs: Feature[]) => visibleNavGroups(fs).flatMap((g) => g.items.map((i) => i.key));
-    const core = NAV_ITEMS.filter((i) => !i.feature).map((i) => i.key);
+    // The footer item (settings) is outside the groups.
+    const core = NAV_ITEMS.filter((i) => !i.feature && i !== NAV_FOOTER_ITEM).map((i) => i.key);
+    expect(isNavItemVisible(NAV_FOOTER_ITEM, [])).toBe(true);
     expect(keys([])).toEqual(core);
     expect(keys([...Object.values(Feature)])).toEqual(expect.arrayContaining(core));
     expect(keys([])).toContain('sales');
@@ -109,7 +116,7 @@ describe('visibleNavGroups', () => {
   it('hides the items of a module the company does not have, then empty groups', () => {
     const groups = [
       {
-        key: 'groupMain' as const,
+        key: 'groupSales' as const,
         items: [
           { key: 'sales' as const, url: '/ventes', icon: Package },
           { key: 'stock' as const, url: '/depots', icon: Package, feature: Feature.WAREHOUSES },

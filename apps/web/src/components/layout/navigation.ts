@@ -83,15 +83,24 @@ const PLANNERS = PLANNER_ROLES;
 /** A pré-vendeur takes commandes only: no sale, versement, truck or stock screen (40b). */
 const NOT_PREVENDEUR = ROLES.filter((r) => r !== Role.PREVENDEUR);
 
+export type NavGroupKey =
+  | 'groupHome'
+  | 'groupSales'
+  | 'groupField'
+  | 'groupStats'
+  | 'groupStock'
+  | 'groupFinance'
+  | 'groupTeam';
+
 export interface NavGroup {
-  key: 'groupMain' | 'groupStock' | 'groupManagement';
+  key: NavGroupKey;
   items: NavItem[];
 }
 
 /** Icons live here; every label is resolved from `nav.<key>` at render time. */
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
-    key: 'groupMain',
+    key: 'groupHome',
     items: [
       // Phase 26: first for whoever sees more than one dépôt (the sidebar checks the count).
       {
@@ -102,6 +111,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         permission: Permission.REPORTS_FINANCE,
       },
       { key: 'dashboard', url: '/tableau-de-bord', icon: LayoutDashboard },
+    ],
+  },
+  {
+    key: 'groupSales',
+    items: [
       { key: 'sales', url: '/ventes', icon: ReceiptText, roles: NOT_PREVENDEUR },
       { key: 'versements', url: '/versements', icon: Banknote, roles: NOT_PREVENDEUR },
       { key: 'clients', url: '/clients', icon: Users },
@@ -113,14 +127,18 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         feature: Feature.GEO_CHECK,
         permission: Permission.CLIENTS_VIEW,
       },
-      // Phase 40b: the office writes the zones; a team lead reads his and moves his people.
       {
-        key: 'zones',
-        url: '/zones',
-        icon: MapPinHouse,
-        feature: Feature.SALES_FORCE,
-        roles: PLANNERS,
+        key: 'promotions',
+        url: '/promotions',
+        icon: BadgePercent,
+        feature: Feature.PROMOTIONS,
+        roles: [...PLANNERS, Role.SELLER, Role.PREVENDEUR],
       },
+    ],
+  },
+  {
+    key: 'groupField',
+    items: [
       // Phase 16: before 'tournees' so /tournees/aujourdhui is "today" for a seller.
       {
         key: 'today',
@@ -152,12 +170,34 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         roles: [Role.LIVREUR, Role.SELLER],
         access: [...PLANNERS, Role.LIVREUR, Role.SELLER],
       },
+      // Phase 40b: the office writes the zones; a team lead reads his and moves his people.
       {
-        key: 'promotions',
-        url: '/promotions',
-        icon: BadgePercent,
-        feature: Feature.PROMOTIONS,
-        roles: [...PLANNERS, Role.SELLER, Role.PREVENDEUR],
+        key: 'zones',
+        url: '/zones',
+        icon: MapPinHouse,
+        feature: Feature.SALES_FORCE,
+        roles: PLANNERS,
+      },
+      {
+        key: 'flagged',
+        url: '/operations-signalees',
+        icon: MapPinCheck,
+        feature: Feature.GEO_CHECK,
+        roles: PLANNERS,
+      },
+    ],
+  },
+  {
+    key: 'groupStats',
+    items: [
+      // Phase 37: sellers and livreurs only get the "Mon véhicule" card on the dashboard.
+      {
+        key: 'statistics',
+        url: '/statistiques',
+        icon: ChartPie,
+        feature: Feature.DISTRIBUTION_STATS,
+        roles: [...PLANNERS, Role.STOREKEEPER],
+        permission: Permission.REPORTS_VIEW,
       },
       // Phase 40e: the SVP targets. A team lead types them, a seller reads his own. The
       // menu follows the permission, not the role (TARGETS_EDIT brings TARGETS_VIEW).
@@ -168,6 +208,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         feature: Feature.INCENTIVES,
         permission: Permission.TARGETS_VIEW,
       },
+      { key: 'reports', url: '/rapports', icon: ChartColumn },
     ],
   },
   {
@@ -194,21 +235,15 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
   {
-    key: 'groupManagement',
+    key: 'groupFinance',
     items: [
+      // Phase 34, in every edition: who may see the balances.
       {
-        key: 'flagged',
-        url: '/operations-signalees',
-        icon: MapPinCheck,
-        feature: Feature.GEO_CHECK,
-        roles: PLANNERS,
-      },
-      {
-        key: 'incentives',
-        url: '/primes',
-        icon: Trophy,
-        feature: Feature.INCENTIVES,
-        roles: [Role.OWNER, Role.MANAGER],
+        key: 'treasury',
+        url: '/tresorerie',
+        icon: Landmark,
+        feature: Feature.TREASURY,
+        permission: Permission.TREASURY_VIEW,
       },
       // Phase 25, in every edition: anyone who may see the dépenses.
       {
@@ -218,14 +253,18 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         feature: Feature.EXPENSES,
         permission: Permission.EXPENSES_VIEW,
       },
-      // Phase 34, in every edition: who may see the balances.
       {
-        key: 'treasury',
-        url: '/tresorerie',
-        icon: Landmark,
-        feature: Feature.TREASURY,
-        permission: Permission.TREASURY_VIEW,
+        key: 'incentives',
+        url: '/primes',
+        icon: Trophy,
+        feature: Feature.INCENTIVES,
+        roles: [Role.OWNER, Role.MANAGER],
       },
+    ],
+  },
+  {
+    key: 'groupTeam',
+    items: [
       // Phase 31: managers of the DRH; "Mon pointage" only for a user with an employee file.
       {
         key: 'hr',
@@ -236,23 +275,35 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       },
       { key: 'myAttendance', url: '/mon-pointage', icon: Fingerprint, feature: Feature.HR },
       { key: 'myPayslips', url: '/mes-bulletins', icon: ReceiptText, feature: Feature.PAYROLL },
-      // Phase 37: sellers and livreurs only get the "Mon véhicule" card on the dashboard.
-      {
-        key: 'statistics',
-        url: '/statistiques',
-        icon: ChartPie,
-        feature: Feature.DISTRIBUTION_STATS,
-        roles: [...PLANNERS, Role.STOREKEEPER],
-        permission: Permission.REPORTS_VIEW,
-      },
-      { key: 'reports', url: '/rapports', icon: ChartColumn },
-      { key: 'settings', url: '/parametres', icon: Settings },
     ],
   },
 ];
 
-/** Flat list in menu order. */
-export const NAV_ITEMS: readonly NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
+/** Kept apart from the groups: it sits at the bottom of the sidebar, next to the user menu. */
+export const NAV_FOOTER_ITEM: NavItem = { key: 'settings', url: '/parametres', icon: Settings };
+
+/** Flat list in menu order, the footer item last. */
+export const NAV_ITEMS: readonly NavItem[] = [
+  ...NAV_GROUPS.flatMap((g) => g.items),
+  NAV_FOOTER_ITEM,
+];
+
+/**
+ * Whether the menu shows an item: its module, the role (when known) and the permission
+ * (when the permissions are known).
+ */
+export function isNavItemVisible(
+  item: NavItem,
+  features: readonly Feature[],
+  role?: Role,
+  permissions?: readonly Permission[],
+): boolean {
+  return (
+    (!item.feature || features.includes(item.feature)) &&
+    (!item.roles || !role || item.roles.includes(role)) &&
+    (!item.permission || !permissions || permissions.includes(item.permission))
+  );
+}
 
 /**
  * The menu of a company: items of modules it does not have are left out, then items of
@@ -268,12 +319,7 @@ export function visibleNavGroups(
   return groups
     .map((g) => ({
       ...g,
-      items: g.items.filter(
-        (item) =>
-          (!item.feature || features.includes(item.feature)) &&
-          (!item.roles || !role || item.roles.includes(role)) &&
-          (!item.permission || !permissions || permissions.includes(item.permission)),
-      ),
+      items: g.items.filter((item) => isNavItemVisible(item, features, role, permissions)),
     }))
     .filter((g) => g.items.length > 0);
 }
@@ -291,6 +337,31 @@ export function isActive(pathname: string, url: string): boolean {
 
 export function currentNavItem(pathname: string): NavItem | undefined {
   return NAV_ITEMS.find((item) => isActive(pathname, item.url));
+}
+
+/** The group of the page being shown; none for the footer item or a path outside the menu. */
+export function groupOfPath(pathname: string): NavGroupKey | undefined {
+  const key = currentNavItem(pathname)?.key;
+  return NAV_GROUPS.find((g) => g.items.some((i) => i.key === key))?.key;
+}
+
+/** A section with one visible item shows the item alone, without a title. */
+export function showGroupTitle(group: NavGroup): boolean {
+  return group.items.length > 1;
+}
+
+/**
+ * Which sections are unfolded: the user's last choice, else all of them on a desktop and
+ * none on a phone. The section of the current page is always open.
+ */
+export function initialOpenGroups(
+  stored: Partial<Record<NavGroupKey, boolean>>,
+  currentGroup: NavGroupKey | undefined,
+  isMobile: boolean,
+): Record<NavGroupKey, boolean> {
+  return Object.fromEntries(
+    NAV_GROUPS.map(({ key }) => [key, key === currentGroup || (stored[key] ?? !isMobile)]),
+  ) as Record<NavGroupKey, boolean>;
 }
 
 /**
