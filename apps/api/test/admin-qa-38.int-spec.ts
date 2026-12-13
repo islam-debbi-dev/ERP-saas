@@ -18,6 +18,7 @@ import {
   type ImpersonationResponse,
   type PackagePriceDto,
   seatsUsed,
+  type SubscriptionPreview,
   type SubscriptionSummary,
   toMoneyString,
 } from '@erp/shared';
@@ -217,20 +218,16 @@ describe('qa phase 38: super-admin side', () => {
     });
   });
 
-  describe('a payment and the frozen price .qa-failing', () => {
-    // BUG: recordPayment raises the quantities to the grid's included amounts and recomputes
-    // the whole price from today's grid, also for a company that is already paying.
+  describe('a payment and the frozen price', () => {
     it('renewing does not move a paying company to a new grid', async () => {
       const who = await paying();
       await set(who.tenantId, { vehicles: 4 });
-      expect((await summary(who)).yearlyPrice).toBe('112000.00');
+      expect((await summary(who)).yearlyPrice).toBe('132000.00');
       await setGrid('DISTRIBUTION', { includedOfficeUsers: 5, vehicleYearlyPrice: '30000' });
-      await pay(who.tenantId, '112000');
-      expect((await summary(who)).yearlyPrice).toBe('112000.00');
+      await pay(who.tenantId, '132000');
+      expect((await summary(who)).yearlyPrice).toBe('132000.00');
     });
 
-    // BUG: a trial that already holds the included amounts is never priced by a payment
-    // and becomes a paying company at 0 DA.
     it('a company that pays has a price, also when the base includes one user', async () => {
       await setGrid('DISTRIBUTION', { includedOfficeUsers: 1 });
       const who = await company();
@@ -238,6 +235,138 @@ describe('qa phase 38: super-admin side', () => {
       const res = await summary(who);
       expect(res.status).toBe('ACTIVE');
       expect(res.yearlyPrice).not.toBe('0.00');
+    });
+  });
+
+  describe('review fixes', () => {
+    const patchUrl = (id: string) => `/admin/tenants/${id}/subscription`;
+    const mrr = async () => (await adminGet<AdminOverview>('/admin/overview')).mrr.value;
+
+    it('a renewal keeps the quantities of a paying company under a larger base', async () => {
+      const who = await paying();
+      const before = (await summary(who)).quantities;
+      await setGrid('DISTRIBUTION', { includedWarehouses: 5, includedOfficeUsers: 8 });
+      await pay(who.tenantId);
+      const after = await summary(who);
+      expect(after.quantities.warehouses.limit).toBe(before.warehouses.limit);
+      expect(after.quantities.seats.limit).toBe(before.seats.limit);
+    });
+
+    it('a never priced trial that pays gets a price and counts in MRR', async () => {
+      await setGrid('DISTRIBUTION', { includedOfficeUsers: 1 });
+      const who = await company();
+      const before = await mrr();
+      await pay(who.tenantId);
+      const price = (await summary(who)).yearlyPrice;
+      expect(Number(price)).toBeGreaterThan(0);
+      expect(await mrr()).not.toBe(before);
+    });
+
+    it('refuses to store another price than the previewed one', async () => {
+      const who = await paying();
+      const preview = (
+        await request(admin.accessToken, 'post', `${patchUrl(who.tenantId)}/preview`, {
+          vehicles: 2,
+        }).expect(200)
+      ).body as SubscriptionPreview;
+      const expected = preview.price.after.yearlyPrice;
+      const stored = await summary(who);
+      await setGrid('DISTRIBUTION', { vehicleYearlyPrice: '30000' });
+
+      const res = await patch(who.tenantId, {
+        vehicles: 2,
+        expectedYearlyPrice: expected,
+      }).expect(409);
+      expect(res.body).toMatchObject({
+        code: ErrorCode.CONFLICT,
+        details: { expected, actual: '120000.00' },
+      });
+      expect(await summary(who)).toEqual(stored);
+      await set(who.tenantId, { vehicles: 2, expectedYearlyPrice: '120000.00' });
+
+      const reprice = `${patchUrl(who.tenantId)}/reprice`;
+      await setGrid('DISTRIBUTION', { vehicleYearlyPrice: '31000' });
+      await request(admin.accessToken, 'post', reprice, {
+        expectedYearlyPrice: '120000.00',
+      }).expect(409);
+      expect((await summary(who)).yearlyPrice).toBe('120000.00');
+      await request(admin.accessToken, 'post', reprice, {
+        expectedYearlyPrice: '122000.00',
+      }).expect(200);
+      // A guard is not a change on its own.
+      await patch(who.tenantId, { expectedYearlyPrice: '122000.00' }).expect(400);
+    });
+
+    it('saves a note or modules of a company below a raised base', async () => {
+      const who = await paying();
+      await setGrid('DISTRIBUTION', { includedOfficeUsers: 8 });
+      await set(who.tenantId, { adminNote: 'note' });
+      await set(who.tenantId, { featureGrants: ['IMPORT_COSTS'] });
+    });
+
+    it('two reactivations of the same truck at once both succeed', async () => {
+      const who = await paying();
+      await set(who.tenantId, { vehicles: 1 });
+      const truck = (
+        await owner(who, 'post', '/warehouses', { name: 'Camion', type: 'VEHICLE' }).expect(201)
+      ).body as { id: string };
+      for (let i = 0; i < 5; i++) {
+        await owner(who, 'patch', `/warehouses/${truck.id}`, { active: false }).expect(200);
+        const results = await Promise.all(
+          [1, 2].map(() => owner(who, 'patch', `/warehouses/${truck.id}`, { active: true })),
+        );
+        expect(results.map((r) => r.status)).toEqual([200, 200]);
+      }
+    });
+
+    it('audits the previous value of the AI key switch', async () => {
+      const who = await company();
+      for (const allowed of [true, false]) {
+        await request(admin.accessToken, 'patch', `/admin/tenants/${who.tenantId}/ai-key`, {
+          allowed,
+        }).expect(204);
+      }
+      const { rows } = await db.query<{ detail: unknown }>(
+        `SELECT detail FROM platform_audit_logs
+         WHERE "tenantId" = $1::uuid AND action = 'AI_TENANT_KEY_ALLOWED' ORDER BY "createdAt"`,
+        [who.tenantId],
+      );
+      expect(rows.map((r) => r.detail)).toEqual([
+        { before: false, allowed: true },
+        { before: true, allowed: false },
+      ]);
+    });
+
+    // contract.sql (a later release) drops these columns while this one may still run.
+    it('never selects a column of plans that the contract step drops', async () => {
+      const statements: string[] = [];
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- applied to its client below
+      const original = pg.Client.prototype.query;
+      const spy = jest.spyOn(pg.Client.prototype, 'query').mockImplementation(function (
+        this: pg.Client,
+        ...args: unknown[]
+      ) {
+        const [q] = args as [string | { text: string }];
+        statements.push(typeof q === 'string' ? q : q.text);
+        return (original as (...a: unknown[]) => never).apply(this, args);
+      });
+      try {
+        const who = await company();
+        await summary(who);
+        await owner(who, 'post', '/warehouses', { name: 'Dépôt 2', type: 'SECONDARY' });
+        await set(who.tenantId, { vehicles: 1 });
+        await pay(who.tenantId);
+        await tamper(t)`DELETE FROM subscriptions WHERE "tenantId" = ${who.tenantId}::uuid`;
+        await summary(who);
+        await set(who.tenantId, { vehicles: 1 });
+      } finally {
+        spy.mockRestore();
+      }
+      const plans = statements.filter((s) => /"public"\."plans"/.test(s));
+      expect(plans.length).toBeGreaterThan(0);
+      expect(
+        plans.filter((s) => /"max[A-Z]|aiQuestionsPerMonth"/.test(s) && !/package_prices/.test(s)),
+      ).toEqual([]);
     });
   });
 

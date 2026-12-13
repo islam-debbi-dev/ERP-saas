@@ -30,6 +30,7 @@ import {
   type PlanLimitResource,
   type PlanUsage,
   type RecordSubscriptionPaymentInput,
+  type RepriceSubscriptionInput,
   type Role,
   seatsUsed,
   type StoredSubscriptionStatus,
@@ -57,7 +58,7 @@ import { PrismaService, type Tx } from '../prisma/prisma.service';
 const DAY_MS = 24 * 3600 * 1000;
 
 export interface LoadedSubscription extends PackageQuantities {
-  plan: Plan;
+  plan: PlanRef;
   edition: Edition;
   status: StoredSubscriptionStatus;
   isFree: boolean;
@@ -71,6 +72,13 @@ export interface LoadedSubscription extends PackageQuantities {
   /** The edition's price grid as it is now (limits; the price above is frozen). */
   grid: PackageGrid;
 }
+
+/**
+ * All that is read of a plan. The limit columns are dropped by a later release
+ * (prisma/contract/phase-38), so no query of this one may select them.
+ */
+const PLAN_REF = { id: true, code: true } satisfies Prisma.PlanSelect;
+type PlanRef = Pick<Plan, keyof typeof PLAN_REF>;
 
 type Db = Pick<Tx, 'subscription' | 'plan' | 'tenant' | 'packagePrice' | '$queryRaw'>;
 
@@ -218,7 +226,7 @@ export class BillingService {
    * activity, inside the registration transaction.
    */
   async createTrial(tx: Tx, tenantId: string, edition: Edition): Promise<void> {
-    const plan = await tx.plan.findUniqueOrThrow({ where: { code: PACKAGE_PLAN_CODE } });
+    const plan = await this.offerPlan(tx);
     const end = new Date(this.now().getTime() + TRIAL_DAYS * DAY_MS);
     await tx.subscription.create({
       data: {
@@ -240,7 +248,10 @@ export class BillingService {
    * tenant's creation.
    */
   async load(db: Db, tenantId: string): Promise<LoadedSubscription> {
-    const sub = await db.subscription.findUnique({ where: { tenantId }, include: { plan: true } });
+    const sub = await db.subscription.findUnique({
+      where: { tenantId },
+      include: { plan: { select: PLAN_REF } },
+    });
     if (sub) return { ...sub, grid: await this.gridOf(db, sub.edition) };
     const tenant = await db.tenant.findUniqueOrThrow({
       where: { id: tenantId },
@@ -248,7 +259,7 @@ export class BillingService {
     });
     const end = new Date(tenant.createdAt.getTime() + TRIAL_DAYS * DAY_MS);
     return {
-      plan: await db.plan.findUniqueOrThrow({ where: { code: PACKAGE_PLAN_CODE } }),
+      plan: await this.offerPlan(db),
       edition: 'ESSENTIEL',
       status: 'TRIAL',
       isFree: false,
@@ -283,6 +294,14 @@ export class BillingService {
         'Subscription suspended: your data stays readable, renew to make changes',
       );
     }
+  }
+
+  /**
+   * Takes the offer's locks ahead of `assertCanAdd`, for a caller whose decision to take a
+   * slot rests on a row it has yet to read.
+   */
+  async lockForChange(tx: Tx): Promise<void> {
+    await this.lockOffer(tx, tenantContext.requireTenantId());
   }
 
   /**
@@ -517,7 +536,12 @@ export class BillingService {
     const period = extendPeriod(before.currentPeriodEnd, input.months, this.now());
     await tx.subscription.update({
       where: { tenantId },
-      data: { status: 'ACTIVE', currentPeriodEnd: period.to, ...this.raisedToIncluded(before) },
+      data: {
+        status: 'ACTIVE',
+        currentPeriodEnd: period.to,
+        // A company that already pays keeps its quantities and its price.
+        ...(before.status === 'TRIAL' ? this.trialToPaid(before) : {}),
+      },
     });
     const payment = await tx.subscriptionPayment.create({
       data: {
@@ -538,21 +562,21 @@ export class BillingService {
   }
 
   /**
-   * A paid subscription holds at least what the base includes (a trial may hold less).
-   * The price follows, unless it was negotiated. Nothing to change: empty.
+   * A first payment: the quantities are raised to what the base includes (a trial may
+   * hold less), and the price is set when it is raised or was never set. A negotiated
+   * price stays.
    */
-  private raisedToIncluded(sub: LoadedSubscription) {
-    if (!validatePackageQuantities(sub.grid, sub, { trial: false })) return {};
+  private trialToPaid(sub: LoadedSubscription) {
     const quantities = {
       warehouses: Math.max(sub.warehouses, sub.grid.includedWarehouses),
       officeUsers: Math.max(sub.officeUsers, sub.grid.includedOfficeUsers),
       vehicles: Math.max(sub.vehicles, sub.grid.includedVehicles),
     };
+    const raised = validatePackageQuantities(sub.grid, sub, { trial: false }) !== null;
+    if (sub.priceIsCustom || (!raised && !sub.yearlyPrice.isZero())) return quantities;
     return {
       ...quantities,
-      ...(sub.priceIsCustom
-        ? {}
-        : { yearlyPrice: toMoneyString(computeYearlyPrice(sub.grid, quantities).total) }),
+      yearlyPrice: toMoneyString(computeYearlyPrice(sub.grid, quantities).total),
     };
   }
 
@@ -648,6 +672,17 @@ export class BillingService {
     return { before, after, modulesBefore: modules, modulesAfter };
   }
 
+  /** The grid may have changed since the preview: never store a price nobody saw. */
+  private assertPreviewedPrice(expected: string | undefined, price: Prisma.Decimal): void {
+    const actual = toMoneyString(money(price.toFixed(2)));
+    if (expected !== undefined && !money(expected).eq(money(actual))) {
+      throw new AppException(ErrorCode.CONFLICT, 'The price changed since the preview', {
+        expected: toMoneyString(money(expected)),
+        actual,
+      });
+    }
+  }
+
   private gridPrice(sub: LoadedSubscription): Prisma.Decimal {
     return new Prisma.Decimal(toMoneyString(computeYearlyPrice(sub.grid, sub).total));
   }
@@ -672,6 +707,7 @@ export class BillingService {
     const before = await this.lockForUpdate(tx, tenantId);
     const modules = await this.modulesOf(tx, tenantId);
     const { after, modulesAfter } = await this.planUpdate(tx, before, modules, input);
+    this.assertPreviewedPrice(input.expectedYearlyPrice, after.yearlyPrice);
     await tx.subscription.update({
       where: { tenantId },
       data: {
@@ -722,10 +758,15 @@ export class BillingService {
     };
   }
 
-  async reprice(tx: Tx, tenantId: string): Promise<SubscriptionChange> {
+  async reprice(
+    tx: Tx,
+    tenantId: string,
+    { expectedYearlyPrice }: RepriceSubscriptionInput = {},
+  ): Promise<SubscriptionChange> {
     const before = await this.lockForUpdate(tx, tenantId);
     const modules = await this.modulesOf(tx, tenantId);
     const { yearlyPrice } = this.planReprice(before);
+    this.assertPreviewedPrice(expectedYearlyPrice, yearlyPrice);
     await tx.subscription.update({
       where: { tenantId },
       data: { planId: (await this.offerPlan(tx)).id, yearlyPrice },
@@ -734,8 +775,8 @@ export class BillingService {
     return { before: snapshot(before, modules), after: snapshot(after, modules) };
   }
 
-  private offerPlan(tx: Tx): Promise<Plan> {
-    return tx.plan.findUniqueOrThrow({ where: { code: PACKAGE_PLAN_CODE } });
+  private offerPlan(db: Pick<Tx, 'plan'>): Promise<PlanRef> {
+    return db.plan.findUniqueOrThrow({ where: { code: PACKAGE_PLAN_CODE }, select: PLAN_REF });
   }
 
   private modulesOf(db: Db, tenantId: string) {

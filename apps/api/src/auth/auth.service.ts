@@ -567,7 +567,7 @@ export class AuthService {
     });
   }
 
-  /** A phone login of a road role: needs MOBILE_APP and takes a seat (phase 39 A1). */
+  /** A phone login of a road role: needs MOBILE_APP (phase 39 A1); not counted since phase 38. */
   private isRoadPhoneLogin(user: UserForToken, meta: ClientMeta): boolean {
     return meta.clientType === SessionClientType.NATIVE && MOBILE_SEAT_ROLES.includes(user.role);
   }

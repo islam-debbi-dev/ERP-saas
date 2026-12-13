@@ -132,6 +132,12 @@ const customYearlyPrice = amountString
   .transform(normalizeDecimal)
   .refine((v) => parseDA(v)?.gt(0) === true, 'invalid_amount');
 
+/** The yearly price the preview showed: the change is refused if it would store another. */
+const expectedYearlyPrice = amountString.transform(normalizeDecimal).optional();
+
+export const repriceSubscriptionSchema = z.object({ expectedYearlyPrice }).default({});
+export type RepriceSubscriptionInput = z.infer<typeof repriceSubscriptionSchema>;
+
 /**
  * Change the edition or the bought quantities, set or drop a negotiated yearly price,
  * write the private note, grant or revoke single modules, switch free (pilot) on or off,
@@ -157,8 +163,13 @@ export const updateSubscriptionSchema = z
     featureRevokes: featureList.optional(),
     isFree: z.boolean().optional(),
     extendTrialDays: z.number().int().min(1).max(90).optional(),
+    expectedYearlyPrice,
   })
-  .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'empty' })
+  .refine(
+    ({ expectedYearlyPrice: _guard, ...change }) =>
+      Object.values(change).some((x) => x !== undefined),
+    { message: 'empty' },
+  )
   .refine((v) => !(v.featureGrants ?? []).some((f) => (v.featureRevokes ?? []).includes(f)), {
     message: 'grant_and_revoke',
     path: ['featureRevokes'],

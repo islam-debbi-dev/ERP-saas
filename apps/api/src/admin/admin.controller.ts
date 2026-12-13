@@ -32,6 +32,8 @@ import {
   type SubscriptionSummary,
   type UpdateSubscriptionInput,
   updateSubscriptionSchema,
+  repriceSubscriptionSchema,
+  type RepriceSubscriptionInput,
   type PayrollRateSetDto,
   type PayrollRateSetInput,
   payrollRateSetSchema,
@@ -311,8 +313,9 @@ export class AdminTenantsController {
   reprice(
     @CurrentAdmin() admin: CurrentAdminInfo,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(repriceSubscriptionSchema)) body: RepriceSubscriptionInput,
   ): Promise<SubscriptionSummary> {
-    return this.tenants.reprice(admin, id);
+    return this.tenants.reprice(admin, id, body);
   }
 
   /** A route of its own, not a flag on the one that writes money. */

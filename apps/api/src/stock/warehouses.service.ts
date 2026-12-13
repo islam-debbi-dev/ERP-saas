@@ -299,6 +299,8 @@ export class WarehousesService {
     user?: CurrentUserInfo,
   ): Promise<WarehouseDto> {
     await this.prisma.db.$transaction(async (tx) => {
+      // Before the row is read: a second reactivation must see the first one's result.
+      if (input.active) await this.billing.lockForChange(tx);
       const before = await this.live(tx, id);
       if (user) await this.assertReach(tx, user, id);
       if (input.managerUserId !== undefined || input.parentWarehouseId !== undefined) {

@@ -8,6 +8,7 @@ import {
   type RecordSubscriptionPaymentInput,
   Role,
   seatsUsed,
+  type RepriceSubscriptionInput,
   type SubscriptionPreview,
   type SubscriptionSummary,
   type UpdateSubscriptionInput,
@@ -186,10 +187,14 @@ export class AdminTenantsService {
   }
 
   /** Recomputes the frozen price from today's grid. */
-  async reprice(admin: CurrentAdminInfo, tenantId: string): Promise<SubscriptionSummary> {
+  async reprice(
+    admin: CurrentAdminInfo,
+    tenantId: string,
+    input: RepriceSubscriptionInput,
+  ): Promise<SubscriptionSummary> {
     await this.requireTenant(tenantId);
     await this.prisma.db.$transaction(async (tx) => {
-      const change = await this.billing.reprice(tx, tenantId);
+      const change = await this.billing.reprice(tx, tenantId, input);
       await this.platformAudit.log(tx, {
         adminId: admin.id,
         sessionId: admin.sessionId,
@@ -278,13 +283,19 @@ export class AdminTenantsService {
   ): Promise<void> {
     await this.requireTenant(tenantId);
     await this.prisma.db.$transaction(async (tx) => {
+      // Locked, so the audited previous value is the one this change replaces.
+      await tx.$queryRaw`SELECT id FROM tenants WHERE id = ${tenantId}::uuid FOR NO KEY UPDATE`;
+      const { allowTenantAiKey: before } = await tx.tenant.findUniqueOrThrow({
+        where: { id: tenantId },
+        select: { allowTenantAiKey: true },
+      });
       await tx.tenant.update({ where: { id: tenantId }, data: { allowTenantAiKey: allowed } });
       await this.platformAudit.log(tx, {
         adminId: admin.id,
         sessionId: admin.sessionId,
         tenantId,
         action: 'AI_TENANT_KEY_ALLOWED',
-        detail: { allowed },
+        detail: { before, allowed },
       });
     });
   }
