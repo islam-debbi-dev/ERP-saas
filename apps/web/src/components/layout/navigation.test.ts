@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { Feature, Permission, Role, ROLE_PERMISSIONS } from '@erp/shared';
-import { NAV_GROUPS, routeForbidden, visibleNavGroups } from './navigation';
+import ar from '@/messages/ar.json';
+import fr from '@/messages/fr.json';
+import { filterNavItems, normalizeSearch } from './nav-search';
+import {
+  groupOfPath,
+  initialOpenGroups,
+  NAV_FOOTER_ITEM,
+  NAV_GROUPS,
+  NAV_ITEMS,
+  routeForbidden,
+  showGroupTitle,
+  visibleNavGroups,
+} from './navigation';
 
 const ALL = Object.values(Feature);
 const closed = (path: string, role: Role, features: readonly Feature[] = ALL) =>
@@ -172,5 +184,94 @@ describe('routeForbidden', () => {
     for (const role of [Role.SELLER, Role.LIVREUR, Role.STOREKEEPER]) {
       expect(closed('/zones', role), role).toBe(true);
     }
+  });
+});
+
+describe('menu sections', () => {
+  it('puts every item in exactly one section, or in the footer', () => {
+    const placed = [...NAV_GROUPS.flatMap((g) => g.items), NAV_FOOTER_ITEM].map((i) => i.key);
+    expect(new Set(placed).size).toBe(placed.length);
+    expect(NAV_ITEMS.map((i) => i.key)).toEqual(placed);
+    expect([...placed].sort()).toEqual(
+      Object.keys(fr.nav)
+        .filter((key) => NAV_ITEMS.some((i) => i.key === key))
+        .sort(),
+    );
+    expect(placed).toHaveLength(28);
+  });
+
+  it('keeps the sections and their items in order', () => {
+    expect(NAV_GROUPS.map((g) => [g.key, g.items.map((i) => i.key)])).toEqual([
+      ['groupHome', ['overview', 'dashboard']],
+      ['groupSales', ['sales', 'versements', 'clients', 'clientsMap', 'promotions']],
+      ['groupField', ['today', 'tournees', 'orders', 'deliveries', 'zones', 'flagged']],
+      ['groupStats', ['statistics', 'objectives', 'reports']],
+      ['groupStock', ['products', 'purchases', 'importFiles', 'stock', 'vehicles']],
+      ['groupFinance', ['treasury', 'expenses', 'incentives']],
+      ['groupTeam', ['hr', 'myAttendance', 'myPayslips']],
+    ]);
+  });
+
+  it('gives no title to a section with one visible item', () => {
+    const [home] = visibleNavGroups([], NAV_GROUPS, Role.OWNER, ROLE_PERMISSIONS[Role.OWNER]);
+    expect(home!.items.map((i) => i.key)).toEqual(['dashboard']);
+    expect(showGroupTitle(home!)).toBe(false);
+    expect(showGroupTitle(NAV_GROUPS[0]!)).toBe(true);
+  });
+
+  it('finds the section of a page, sub-pages included', () => {
+    expect(groupOfPath('/commandes/abc')).toBe('groupField');
+    expect(groupOfPath('/achats/dossiers')).toBe('groupStock');
+    expect(groupOfPath('/objectifs/suivi')).toBe('groupStats');
+    expect(groupOfPath('/parametres')).toBeUndefined();
+    expect(groupOfPath('/mot-de-passe')).toBeUndefined();
+  });
+
+  it('opens everything on a desktop, only the current section on a phone', () => {
+    const openKeys = (state: Record<string, boolean>) =>
+      Object.keys(state).filter((key) => state[key]);
+    const all = NAV_GROUPS.map((g) => g.key);
+    expect(openKeys(initialOpenGroups({}, 'groupField', false))).toEqual(all);
+    expect(openKeys(initialOpenGroups({}, 'groupField', true))).toEqual(['groupField']);
+    expect(openKeys(initialOpenGroups({}, undefined, true))).toEqual([]);
+  });
+
+  it("keeps the user's choice, except to close the current section", () => {
+    const stored = { groupSales: false, groupStock: true, groupField: false };
+    const desktop = initialOpenGroups(stored, 'groupField', false);
+    expect(desktop.groupSales).toBe(false);
+    expect(desktop.groupField).toBe(true);
+    const phone = initialOpenGroups(stored, 'groupField', true);
+    expect(phone.groupStock).toBe(true);
+    expect(phone.groupField).toBe(true);
+    expect(phone.groupTeam).toBe(false);
+  });
+});
+
+describe('page search', () => {
+  const items = NAV_GROUPS.flatMap((g) => g.items);
+  const find = (query: string, labels: Record<string, string> = fr.nav) =>
+    filterNavItems(items, query, (i) => labels[i.key]!).map((i) => i.key);
+
+  it('ignores case and French accents', () => {
+    expect(find('depenses')).toEqual(['expenses']);
+    expect(find('  DÉPENSES ')).toEqual(['expenses']);
+    expect(find('vehicules')).toEqual(['vehicles']);
+    // Settings is in the footer, not in the searched sections.
+    expect(find('parametres')).toEqual([]);
+  });
+
+  it('ignores Arabic harakat, tatweel and letter variants', () => {
+    const plain = find('المبيعات', ar.nav);
+    expect(plain).toContain('sales');
+    expect(find('المَبِيعَات', ar.nav)).toEqual(plain);
+    expect(find('المبيـــعات', ar.nav)).toEqual(plain);
+    expect(normalizeSearch('إدارة ٱلأولى آخر')).toBe('اداره الاولي اخر');
+    expect(normalizeSearch('کیس')).toBe(normalizeSearch('كيس'));
+  });
+
+  it('returns every item for an empty query', () => {
+    expect(find('')).toHaveLength(items.length);
+    expect(find('   ')).toHaveLength(items.length);
   });
 });
