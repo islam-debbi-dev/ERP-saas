@@ -12,6 +12,7 @@ const ADMIN_FILE = fileURLToPath(new URL('../.auth/admin.json', import.meta.url)
 export const PASSWORD = 'Audit1234!';
 
 export interface MenuTenant {
+  ownerId: string;
   owner: string;
   supervisor: string;
   seller: string;
@@ -44,7 +45,12 @@ export async function buildMenuTenant(): Promise<MenuTenant> {
       },
     });
   }
-  return { owner: email, supervisor: supervisor.email, seller: seller.email };
+  return {
+    ownerId: fixture.session.userId,
+    owner: email,
+    supervisor: supervisor.email,
+    seller: seller.email,
+  };
 }
 
 /** The top edition, free of plan limits, through the super-admin of the global setup. */

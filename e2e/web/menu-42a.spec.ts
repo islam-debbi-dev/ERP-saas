@@ -7,7 +7,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expectNoHorizontalOverflow } from './mobile-helpers.ts';
-import { buildMenuTenant, PASSWORD } from './menu-data.ts';
+import { buildMenuTenant, PASSWORD, type MenuTenant } from './menu-data.ts';
 
 const WEB = process.env['WEB'] ?? 'http://localhost:3005';
 const SHOTS_DIR = fileURLToPath(new URL('../artifacts/mobile/', import.meta.url));
@@ -34,6 +34,7 @@ const nav = (locale: Locale) =>
     ) as { nav: Record<string, string> }
   ).nav;
 
+let tenant: MenuTenant;
 let context: BrowserContext;
 let page: Page;
 let phone = false;
@@ -42,7 +43,7 @@ let width = 0;
 test.beforeAll(async ({ browser }, info) => {
   test.setTimeout(180_000);
   mkdirSync(SHOTS_DIR, { recursive: true });
-  const tenant = await buildMenuTenant();
+  tenant = await buildMenuTenant();
   const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = info.project.use;
   phone = info.project.name !== 'desktop';
   width = viewport!.width;
@@ -57,13 +58,26 @@ test.beforeAll(async ({ browser }, info) => {
   });
   await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: WEB }]);
   page = await context.newPage();
+  await logIn(tenant.owner);
+});
+
+/** Signs in on the login page, in the same browser storage as before. */
+async function logIn(email: string): Promise<void> {
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: WEB }]);
   await page.goto('/login');
   await page.waitForLoadState('networkidle');
-  await page.locator('#identifier').fill(tenant.owner);
+  await page.locator('#identifier').fill(email);
   await page.locator('#password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Log in' }).click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'));
-});
+}
+
+/** The folded sections the browser keeps for the owner. */
+const ownerStored = () =>
+  page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, boolean>,
+    `erp.nav.groups.${tenant.ownerId}`,
+  );
 
 test.afterAll(async () => {
   await context?.close();
@@ -96,7 +110,7 @@ async function openMenu(): Promise<void> {
 /** A page with the menu open, as on a first visit: no stored sections. */
 async function freshMenu(path: string, locale: Locale): Promise<void> {
   await show(path, locale);
-  await page.evaluate(() => localStorage.removeItem('erp.nav.groups'));
+  await page.evaluate((key) => localStorage.removeItem(key), `erp.nav.groups.${tenant.ownerId}`);
   await page.reload();
   await page.locator('h1').first().waitFor();
   await page.waitForLoadState('networkidle');
@@ -190,8 +204,7 @@ for (const locale of LOCALES) {
     await openMenu();
     await expect(trigger('groupSales')).toHaveAttribute('aria-expanded', 'true');
     await expect(link('/ventes')).toHaveAttribute('aria-current', 'page');
-    const stored = await page.evaluate(() => localStorage.getItem('erp.nav.groups'));
-    expect(JSON.parse(stored ?? '{}')).toMatchObject({ groupSales: false });
+    expect(await ownerStored()).toMatchObject({ groupSales: false });
   });
 
   test(`${locale}: search finds a page and Enter opens it`, async () => {
@@ -208,6 +221,11 @@ for (const locale of LOCALES) {
       await search().fill(query);
       await expect(found()).toHaveCount(1);
       await expect(link('/depenses')).toBeVisible();
+      // The section of the match, and no other, above it.
+      await expect(pages().locator('[data-testid^="nav-group-"]')).toHaveCount(1);
+      await expect(trigger('groupFinance')).toHaveText(labels['groupFinance']!);
+      const title = (await trigger('groupFinance').boundingBox())!;
+      expect(title.y).toBeLessThan((await link('/depenses').boundingBox())!.y);
     }
     await checkWidth();
     await shot('search', locale);
@@ -248,3 +266,20 @@ for (const locale of LOCALES) {
     await expect(search()).toBeVisible();
   });
 }
+
+// Last: it signs the owner out.
+test('a second user of the same browser does not inherit the folded sections', async () => {
+  await freshMenu('/tableau-de-bord', 'fr');
+  // The owner leaves Sales away from its default: folded on a desktop, unfolded on a phone.
+  await trigger('groupSales').click();
+  await expect(trigger('groupSales')).toHaveAttribute('aria-expanded', String(phone));
+  expect(await ownerStored()).toEqual({ groupSales: phone });
+
+  // As the account menu does: end the session, keep the browser storage.
+  await context.clearCookies();
+  await logIn(tenant.supervisor);
+  await show('/tableau-de-bord', 'fr');
+  await openMenu();
+  await expect(trigger('groupSales')).toHaveAttribute('aria-expanded', String(!phone));
+  expect(await ownerStored()).toEqual({ groupSales: phone });
+});
