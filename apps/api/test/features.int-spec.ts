@@ -131,7 +131,7 @@ describe('editions and feature flags (phase 13b)', () => {
     );
     // The trial runs on the trial plan with the chosen edition.
     expect(sub).toMatchObject({ edition: 'DISTRIBUTION', status: 'TRIAL' });
-    expect(sub.plan.code).toBe('PRO');
+    expect(sub.plan.code).toBe('PACKAGE');
     expect((await me(distributor)).features).toContain(Feature.MOBILE_APP);
     await getGeo(distributor).expect(200);
 
@@ -163,7 +163,11 @@ describe('editions and feature flags (phase 13b)', () => {
     }
 
     // Prime the cache, then grant: the change applies on the next request, same token.
-    expect((await me(a)).features).toEqual([Feature.EXPENSES, Feature.AI_ASSISTANT, Feature.TREASURY]);
+    expect((await me(a)).features).toEqual([
+      Feature.EXPENSES,
+      Feature.AI_ASSISTANT,
+      Feature.TREASURY,
+    ]);
     const granted = await patchSubscription(a.tenantId, {
       featureGrants: [Feature.GEO_CHECK],
     }).expect(200);
@@ -217,7 +221,11 @@ describe('editions and feature flags (phase 13b)', () => {
     await patchSubscription(a.tenantId, { edition: Edition.ENTREPRISE }).expect(200);
     await getGeo(a).expect(200);
     await getGeo(b).expect(403);
-    expect((await me(b)).features).toEqual([Feature.EXPENSES, Feature.AI_ASSISTANT, Feature.TREASURY]);
+    expect((await me(b)).features).toEqual([
+      Feature.EXPENSES,
+      Feature.AI_ASSISTANT,
+      Feature.TREASURY,
+    ]);
   });
 
   it('only the super-admin changes modules, and every change is audited', async () => {
@@ -275,7 +283,6 @@ describe('editions and feature flags (phase 13b)', () => {
     ).body as AdminTenantDetail;
     expect(detail.edition).toMatchObject({
       edition: Edition.DISTRIBUTION,
-      monthlySupplement: '2500.00',
     });
     expect(detail.featureGrants).toEqual([]);
     expect(detail.editions.map((e) => e.edition)).toEqual([
@@ -284,7 +291,7 @@ describe('editions and feature flags (phase 13b)', () => {
       Edition.DISTRIBUTION,
       Edition.ENTREPRISE,
     ]);
-    expect(detail.plan.maxMobileSellers).toBe(5);
+    expect(detail).not.toHaveProperty('plan');
 
     const rows = (
       await t

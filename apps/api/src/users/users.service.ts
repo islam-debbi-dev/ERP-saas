@@ -148,9 +148,9 @@ export class UsersService {
         : await unusablePassword();
     const { id, link } = await this.uniqueGuard(() =>
       this.prisma.db.$transaction(async (tx) => {
-        await this.assertUserSlot(tx);
         // Serialized on the tenant like every hierarchy change (see lockUser).
         await tx.$queryRaw`SELECT id FROM tenants WHERE id = ${tenantContext.requireTenantId()}::uuid FOR UPDATE`;
+        await this.billing.assertCanSeat(tx, null, input.role);
         if (input.managerId) await this.checkManager(tx, null, input.managerId, input.role);
         const user = await tx.user.create({
           data: {
@@ -205,6 +205,8 @@ export class UsersService {
         if (input.role !== before.role) {
           await this.checkRoleChange(tx, before, actor);
           assertBelowActor(actor, { ...before, role: input.role });
+          // A deactivated account takes no seat; reactivating it checks the new role.
+          if (!before.deletedAt) await this.billing.assertCanSeat(tx, before.role, input.role);
         }
         const managerId = input.managerId === undefined ? before.managerId : input.managerId;
         if (managerId && managerId !== before.managerId) {
@@ -405,7 +407,7 @@ export class UsersService {
       if (user.role === Role.OWNER) assertOwnerActor(actor);
       assertBelowActor(actor, user);
       if (!user.deletedAt) return;
-      await this.assertUserSlot(tx);
+      await this.billing.assertCanSeat(tx, null, user.role);
       await tx.user.update({
         where: { id },
         data: { deletedAt: null, failedLoginCount: 0, lockedUntil: null },
@@ -564,10 +566,7 @@ export class UsersService {
    * office roles. With `orderTakers`, those who can be put on a route, a commande, a visit
    * or a client: the pré-vendeurs too (phase 40b). A team lead gets his team(s) only.
    */
-  async sellers(
-    actor: CurrentUserInfo,
-    orderTakers = false,
-  ): Promise<SellerOptionDto[]> {
+  async sellers(actor: CurrentUserInfo, orderTakers = false): Promise<SellerOptionDto[]> {
     const team = isTeamLead(actor.role) ? await this.scope.teamIds(actor.id) : null;
     const rows = await this.prisma.db.user.findMany({
       where: {
@@ -692,13 +691,6 @@ export class UsersService {
       }
       throw err;
     }
-  }
-
-  /** The plan's user limit counts active accounts (deactivated ones free their slot). */
-  private assertUserSlot(tx: Tx): Promise<void> {
-    return this.billing.assertCanAdd(tx, 'users', 1, () =>
-      tx.user.count({ where: { deletedAt: null } }),
-    );
   }
 
   /** His dashboard (phase 33.5): saved order and hidden cards, normalized for his role. */

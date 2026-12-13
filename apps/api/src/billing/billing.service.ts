@@ -1,10 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import {
+  type AdminEditionInfo,
   algiersDay,
+  computeYearlyPrice,
+  DEFAULT_PACKAGE_GRID,
+  DEPOT_WAREHOUSE_TYPES,
   type Edition,
   EDITION_FEATURES,
-  type EditionInfo,
+  EDITIONS,
   effectiveFeatures,
+  effectiveLimits,
+  FIELD_ROLES,
   FEATURES,
   type Feature,
   daysUntil,
@@ -12,40 +18,147 @@ import {
   ErrorCode,
   extendPeriod,
   graceEndsAt,
+  money,
+  monthlyEquivalent,
   monthToDate,
-  type PlanInfo,
+  OFFICE_ROLES,
+  PACKAGE_PLAN_CODE,
+  PACKAGE_TRIAL,
+  type PackageGrid,
+  type PackageGridInput,
+  type PackageQuantities,
+  type PlanLimitResource,
   type PlanUsage,
   type RecordSubscriptionPaymentInput,
+  type RepriceSubscriptionInput,
+  type Role,
+  seatsUsed,
   type StoredSubscriptionStatus,
   type SubscriptionPaymentInfo,
   SubscriptionStatus,
   type SubscriptionSummary,
+  toMoneyString,
   TRIAL_DAYS,
   type UpdateSubscriptionInput,
+  validatePackageQuantities,
+  VEHICLE_WAREHOUSE_TYPES,
 } from '@erp/shared';
 import { algiersMidnight } from '../common/algiers';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { ClockService } from '../clock/clock.service';
-import type { EditionPrice, Plan, SubscriptionPayment } from '../generated/prisma/client';
+import {
+  type PackagePrice,
+  type Plan,
+  Prisma,
+  type SubscriptionPayment,
+} from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
-import { TRIAL_PLAN_CODE } from './plans';
 
 const DAY_MS = 24 * 3600 * 1000;
 
-/** What the plan limits apply to. Documents per month is a soft limit (warning only). */
-export type LimitedResource = 'users' | 'products';
-
-export interface LoadedSubscription {
-  plan: Plan;
+export interface LoadedSubscription extends PackageQuantities {
+  plan: PlanRef;
   edition: Edition;
   status: StoredSubscriptionStatus;
   isFree: boolean;
   trialEndsAt: Date | null;
   currentPeriodEnd: Date;
+  /** Frozen when the quantities were set; a grid change never moves it. */
+  yearlyPrice: Prisma.Decimal;
+  priceIsCustom: boolean;
+  /** The super-admin's private note: never in a tenant DTO. */
+  adminNote: string | null;
+  /** The edition's price grid as it is now (limits; the price above is frozen). */
+  grid: PackageGrid;
 }
 
-type Db = Pick<Tx, 'subscription' | 'plan' | 'tenant' | '$queryRaw'>;
+/**
+ * All that is read of a plan. The limit columns are dropped by a later release
+ * (prisma/contract/phase-38), so no query of this one may select them.
+ */
+const PLAN_REF = { id: true, code: true } satisfies Prisma.PlanSelect;
+type PlanRef = Pick<Plan, keyof typeof PLAN_REF>;
+
+type Db = Pick<Tx, 'subscription' | 'plan' | 'tenant' | 'packagePrice' | '$queryRaw'>;
+
+/** What the offer limits, as it stands in the company. */
+type OfferCounts = Pick<
+  PlanUsage,
+  'users' | 'vehicles' | 'warehouses' | 'officeUsers' | 'fieldUsers'
+>;
+
+export function toGrid(row: PackagePrice): PackageGridInput {
+  return {
+    baseYearlyPrice: row.baseYearlyPrice.toFixed(2),
+    includedWarehouses: row.includedWarehouses,
+    includedOfficeUsers: row.includedOfficeUsers,
+    includedVehicles: row.includedVehicles,
+    vehicleYearlyPrice: row.vehicleYearlyPrice.toFixed(2),
+    extraOfficeUserYearlyPrice: row.extraOfficeUserYearlyPrice.toFixed(2),
+    extraWarehouseYearlyPrice: row.extraWarehouseYearlyPrice.toFixed(2),
+    fieldUsersPerVehicle: row.fieldUsersPerVehicle,
+    aiQuestionsPerMonth: row.aiQuestionsPerMonth,
+  };
+}
+
+/**
+ * The one place that counts what the offer limits (packages/shared has the rule: which
+ * types and roles). Trucks and dépôts: active and not deleted. Accounts: not deleted
+ * (deactivating sets deletedAt). Raw SQL, so the tenant is explicit.
+ */
+function offerColumns(tenantId: Prisma.Sql): Prisma.Sql {
+  const warehouses = (types: readonly string[]) => Prisma.sql`
+    (SELECT count(*) FROM warehouses w WHERE w."tenantId" = ${tenantId}
+      AND w.type::text = ANY(${[...types]}) AND w.active AND w."deletedAt" IS NULL)`;
+  const users = (roles: readonly string[]) => Prisma.sql`
+    (SELECT count(*) FROM users u WHERE u."tenantId" = ${tenantId}
+      AND u.role::text = ANY(${[...roles]}) AND u."deletedAt" IS NULL)`;
+  return Prisma.sql`
+    (SELECT count(*) FROM users u WHERE u."tenantId" = ${tenantId} AND u."deletedAt" IS NULL) AS users,
+    ${warehouses(VEHICLE_WAREHOUSE_TYPES)} AS vehicles,
+    ${warehouses(DEPOT_WAREHOUSE_TYPES)} AS warehouses,
+    ${users(OFFICE_ROLES)} AS "officeUsers",
+    ${users(FIELD_ROLES)} AS "fieldUsers"`;
+}
+
+type CountRow = Record<keyof OfferCounts, bigint>;
+
+const toCounts = (row: CountRow | undefined): OfferCounts => ({
+  users: Number(row?.users ?? 0),
+  vehicles: Number(row?.vehicles ?? 0),
+  warehouses: Number(row?.warehouses ?? 0),
+  officeUsers: Number(row?.officeUsers ?? 0),
+  fieldUsers: Number(row?.fieldUsers ?? 0),
+});
+
+/** The stored price against today's grid: its lines only when they add up to it. */
+export function priceOf(
+  sub: Pick<LoadedSubscription, 'grid' | 'yearlyPrice' | 'priceIsCustom'> & PackageQuantities,
+) {
+  const yearlyPrice = toMoneyString(money(sub.yearlyPrice.toFixed(2)));
+  const lines = computeYearlyPrice(sub.grid, sub);
+  const currentGridPrice = toMoneyString(lines.total);
+  // Not set yet (trial) or negotiated: no lines, and nothing "older" about it.
+  const computed = !sub.priceIsCustom && !sub.yearlyPrice.isZero();
+  const matches = currentGridPrice === yearlyPrice;
+  return {
+    yearlyPrice,
+    priceIsCustom: sub.priceIsCustom,
+    priceBreakdown:
+      computed && matches
+        ? {
+            base: toMoneyString(lines.base),
+            vehicles: toMoneyString(lines.vehicles),
+            officeUsers: toMoneyString(lines.officeUsers),
+            warehouses: toMoneyString(lines.warehouses),
+            total: yearlyPrice,
+          }
+        : null,
+    priceFromOlderGrid: computed && !matches,
+    currentGridPrice,
+  };
+}
 
 /** Only known module names: a stored list may hold a feature removed from the code. */
 function knownFeatures(list: readonly string[]): Feature[] {
@@ -60,6 +173,11 @@ function snapshot(
   return {
     plan: sub.plan.code,
     edition: sub.edition,
+    vehicles: sub.vehicles,
+    officeUsers: sub.officeUsers,
+    warehouses: sub.warehouses,
+    yearlyPrice: sub.yearlyPrice.toFixed(2),
+    priceIsCustom: sub.priceIsCustom,
     featureGrants: tenant.featureGrants,
     featureRevokes: tenant.featureRevokes,
     status: sub.status,
@@ -73,31 +191,22 @@ export interface SubscriptionChange {
   after: ReturnType<typeof snapshot>;
 }
 
-export function toPlanInfo(plan: Plan): PlanInfo {
-  return {
-    id: plan.id,
-    code: plan.code,
-    name: plan.name,
-    monthlyPrice: plan.monthlyPrice.toFixed(2),
-    maxUsers: plan.maxUsers,
-    maxProducts: plan.maxProducts,
-    maxDocumentsPerMonth: plan.maxDocumentsPerMonth,
-    maxMobileSellers: plan.maxMobileSellers,
-  };
+export interface ModuleLists {
+  featureGrants: string[];
+  featureRevokes: string[];
 }
 
-export function toEditionInfo(
-  row: Pick<EditionPrice, 'edition' | 'monthlySupplement'>,
-): EditionInfo {
-  return {
-    edition: row.edition,
-    monthlySupplement: row.monthlySupplement.toFixed(2),
-    features: [...EDITION_FEATURES[row.edition]],
-  };
+/** The subscription and modules as they are and as a change would leave them. */
+export interface PlannedChange {
+  before: LoadedSubscription;
+  after: LoadedSubscription;
+  modulesBefore: ModuleLists;
+  modulesAfter: ModuleLists;
 }
 
 /**
- * Plans, trial and the subscription status of a tenant (phase 13). The status is derived
+ * The offer (bought quantities and yearly price, phase 38), trial and the subscription
+ * status of a tenant (phase 13). The status is derived
  * from the dates at each call (packages/shared/subscription.ts): nothing has to run on a
  * schedule for a trial to expire.
  */
@@ -113,11 +222,11 @@ export class BillingService {
   }
 
   /**
-   * A 30-day trial on the trial plan and the edition picked from the company's activity,
-   * inside the registration transaction.
+   * A 30-day free trial (PACKAGE_TRIAL) on the edition picked from the company's
+   * activity, inside the registration transaction.
    */
   async createTrial(tx: Tx, tenantId: string, edition: Edition): Promise<void> {
-    const plan = await tx.plan.findUniqueOrThrow({ where: { code: TRIAL_PLAN_CODE } });
+    const plan = await this.offerPlan(tx);
     const end = new Date(this.now().getTime() + TRIAL_DAYS * DAY_MS);
     await tx.subscription.create({
       data: {
@@ -127,30 +236,47 @@ export class BillingService {
         status: 'TRIAL',
         trialEndsAt: end,
         currentPeriodEnd: end,
+        ...PACKAGE_TRIAL,
+        yearlyPrice: '0',
       },
     });
   }
 
   /**
-   * The tenant's subscription. A tenant registered by the previous release during a
-   * deploy has none yet: it is read as a trial counted from the tenant's creation.
+   * The tenant's subscription with its edition's price grid. A tenant registered by the
+   * previous release during a deploy has none yet: it is read as a trial counted from the
+   * tenant's creation.
    */
   async load(db: Db, tenantId: string): Promise<LoadedSubscription> {
-    const sub = await db.subscription.findUnique({ where: { tenantId }, include: { plan: true } });
-    if (sub) return sub;
+    const sub = await db.subscription.findUnique({
+      where: { tenantId },
+      include: { plan: { select: PLAN_REF } },
+    });
+    if (sub) return { ...sub, grid: await this.gridOf(db, sub.edition) };
     const tenant = await db.tenant.findUniqueOrThrow({
       where: { id: tenantId },
       select: { createdAt: true },
     });
     const end = new Date(tenant.createdAt.getTime() + TRIAL_DAYS * DAY_MS);
     return {
-      plan: await db.plan.findUniqueOrThrow({ where: { code: TRIAL_PLAN_CODE } }),
+      plan: await this.offerPlan(db),
       edition: 'ESSENTIEL',
       status: 'TRIAL',
       isFree: false,
       trialEndsAt: end,
       currentPeriodEnd: end,
+      ...PACKAGE_TRIAL,
+      yearlyPrice: new Prisma.Decimal(0),
+      priceIsCustom: false,
+      adminNote: null,
+      grid: await this.gridOf(db, 'ESSENTIEL'),
     };
+  }
+
+  /** No row: an edition added in code before its grid. */
+  async gridOf(db: Db, edition: Edition): Promise<PackageGrid> {
+    const row = await db.packagePrice.findUnique({ where: { edition } });
+    return row ? toGrid(row) : DEFAULT_PACKAGE_GRID;
   }
 
   async statusOf(tenantId: string): Promise<SubscriptionStatus> {
@@ -171,63 +297,77 @@ export class BillingService {
   }
 
   /**
-   * Refuses to go over the plan's user or product limit. Locks the tenant's subscription
-   * row first, so two concurrent creations cannot both take the last slot. `count` is
-   * the caller's own count (the module that owns the table).
+   * Takes the offer's locks ahead of `assertCanAdd`, for a caller whose decision to take a
+   * slot rests on a row it has yet to read.
    */
-  async assertCanAdd(
-    tx: Tx,
-    resource: LimitedResource,
-    adding: number,
-    count: () => Promise<number>,
-  ): Promise<void> {
-    if (adding <= 0) return;
-    const tenantId = tenantContext.requireTenantId();
-    await tx.$queryRaw`SELECT id FROM subscriptions WHERE "tenantId" = ${tenantId}::uuid FOR UPDATE`;
-    const sub = await this.load(tx, tenantId);
-    if (sub.isFree) return;
-    const limit = resource === 'users' ? sub.plan.maxUsers : sub.plan.maxProducts;
-    if (limit === null) return;
-    const current = await count();
-    if (current + adding > limit) {
-      throw new AppException(
-        ErrorCode.PLAN_LIMIT_REACHED,
-        `Your plan allows ${limit} ${resource}`,
-        {
-          resource,
-          limit,
-          current,
-          plan: sub.plan.name,
-        },
-      );
-    }
+  async lockForChange(tx: Tx): Promise<void> {
+    await this.lockOffer(tx, tenantContext.requireTenantId());
   }
 
   /**
-   * Refuses a phone login that would take one seat too many of the plan's
-   * maxMobileSellers (phase 39 A1). Same lock as assertCanAdd, so two phones logging in
-   * at once cannot both take the last seat. `countOthers` is the auth module's count of
-   * the OTHER users holding a live native session (the same user on a second phone does
-   * not take a second seat). Login runs outside a tenant context: tenantId is explicit.
+   * Refuses one more truck or dépôt than the company bought (creation or reactivation).
+   * Locks first, so two concurrent creations cannot both take the last slot.
    */
-  async assertMobileSeat(
-    tx: Tx,
-    tenantId: string,
-    countOthers: () => Promise<number>,
-  ): Promise<void> {
-    await tx.$queryRaw`SELECT id FROM subscriptions WHERE "tenantId" = ${tenantId}::uuid FOR UPDATE`;
-    const sub = await this.load(tx, tenantId);
+  async assertCanAdd(tx: Tx, resource: 'vehicles' | 'warehouses'): Promise<void> {
+    const tenantId = tenantContext.requireTenantId();
+    const sub = await this.lockOffer(tx, tenantId);
     if (sub.isFree) return;
-    const limit = sub.plan.maxMobileSellers;
-    if (limit === null) return;
-    const current = await countOthers();
-    if (current >= limit) {
-      throw new AppException(
-        ErrorCode.MOBILE_SELLER_LIMIT,
-        `Your plan allows ${limit} phones for the field team`,
-        { limit, current, plan: sub.plan.name },
-      );
+    const limit = effectiveLimits(sub, sub.grid)[resource];
+    const current = (await this.offerCounts(tx, tenantId))[resource];
+    if (current + 1 > limit) throw this.limitReached(resource, limit, current);
+  }
+
+  /**
+   * The one user limit (`seatsUsed`): office accounts, plus field accounts beyond what the
+   * trucks allow. `from` is the role the account counts as now (null: a new or deactivated
+   * account), `to` the role it will have. A change that takes no new seat always passes,
+   * also in a company already over its quantity.
+   */
+  async assertCanSeat(tx: Tx, from: Role | null, to: Role): Promise<void> {
+    const tenantId = tenantContext.requireTenantId();
+    const sub = await this.lockOffer(tx, tenantId);
+    if (sub.isFree) return;
+    const counts = await this.offerCounts(tx, tenantId);
+    const usage = { office: counts.officeUsers, field: counts.fieldUsers };
+    const current = seatsUsed(usage, sub, sub.grid);
+    for (const [role, delta] of [
+      [from, -1],
+      [to, 1],
+    ] as const) {
+      if (role && OFFICE_ROLES.includes(role)) usage.office += delta;
+      if (role && FIELD_ROLES.includes(role)) usage.field += delta;
     }
+    const next = seatsUsed(usage, sub, sub.grid);
+    const limit = effectiveLimits(sub, sub.grid).seats;
+    if (next > current && next > limit) throw this.limitReached('seats', limit, current);
+  }
+
+  private limitReached(resource: PlanLimitResource, limit: number, current: number): AppException {
+    return new AppException(
+      ErrorCode.PLAN_LIMIT_REACHED,
+      `Your offer allows ${limit} ${resource}`,
+      { resource, limit, current },
+    );
+  }
+
+  /**
+   * The tenant row, then the subscription: the order the users module takes them in, so a
+   * truck and an account created at once cannot deadlock.
+   */
+  private async lockOffer(tx: Tx, tenantId: string): Promise<LoadedSubscription> {
+    await this.lockTenant(tx, tenantId);
+    await tx.$queryRaw`SELECT id FROM subscriptions WHERE "tenantId" = ${tenantId}::uuid FOR UPDATE`;
+    return this.load(tx, tenantId);
+  }
+
+  private async lockTenant(tx: Tx, tenantId: string): Promise<void> {
+    await tx.$queryRaw`SELECT id FROM tenants WHERE id = ${tenantId}::uuid FOR NO KEY UPDATE`;
+  }
+
+  private async offerCounts(db: Pick<Tx, '$queryRaw'>, tenantId: string): Promise<OfferCounts> {
+    const [row] = await db.$queryRaw<CountRow[]>`
+      SELECT ${offerColumns(Prisma.sql`${tenantId}::uuid`)}`;
+    return toCounts(row);
   }
 
   /**
@@ -237,14 +377,13 @@ export class BillingService {
   async usage(tenantId: string): Promise<PlanUsage> {
     const monthStart = algiersMidnight(monthToDate(algiersDay(this.now())).from);
     const [row] = await this.prisma.db.$queryRaw<
-      { users: bigint; products: bigint; documents: bigint }[]
+      (CountRow & { products: bigint; documents: bigint })[]
     >`
-      SELECT
-        (SELECT count(*) FROM users WHERE "tenantId" = ${tenantId}::uuid AND "deletedAt" IS NULL) AS users,
+      SELECT ${offerColumns(Prisma.sql`${tenantId}::uuid`)},
         (SELECT count(*) FROM products WHERE "tenantId" = ${tenantId}::uuid AND "deletedAt" IS NULL) AS products,
         (SELECT count(*) FROM sales WHERE "tenantId" = ${tenantId}::uuid AND "createdAt" >= ${monthStart}) AS documents`;
     return {
-      users: Number(row?.users ?? 0),
+      ...toCounts(row),
       products: Number(row?.products ?? 0),
       documentsThisMonth: Number(row?.documents ?? 0),
     };
@@ -256,18 +395,16 @@ export class BillingService {
   > {
     const monthStart = algiersMidnight(monthToDate(algiersDay(this.now())).from);
     const rows = await this.prisma.db.$queryRaw<
-      {
+      (CountRow & {
         id: string;
         name: string;
         createdAt: Date;
-        users: bigint;
         products: bigint;
         documents: bigint;
         lastActivityAt: Date | null;
-      }[]
+      })[]
     >`
-      SELECT t.id, t.name, t."createdAt",
-        (SELECT count(*) FROM users u WHERE u."tenantId" = t.id AND u."deletedAt" IS NULL) AS users,
+      SELECT t.id, t.name, t."createdAt", ${offerColumns(Prisma.sql`t.id`)},
         (SELECT count(*) FROM products p WHERE p."tenantId" = t.id AND p."deletedAt" IS NULL) AS products,
         (SELECT count(*) FROM sales s WHERE s."tenantId" = t.id AND s."createdAt" >= ${monthStart}) AS documents,
         (SELECT max(se."lastUsedAt") FROM sessions se WHERE se."tenantId" = t.id) AS "lastActivityAt"
@@ -276,9 +413,9 @@ export class BillingService {
       rows.map((r) => [
         r.id,
         {
+          ...toCounts(r),
           name: r.name,
           createdAt: r.createdAt,
-          users: Number(r.users),
           products: Number(r.products),
           documentsThisMonth: Number(r.documents),
           lastActivityAt: r.lastActivityAt,
@@ -287,22 +424,18 @@ export class BillingService {
     );
   }
 
-  /** Status, plan, usage and payments. Used by the tenant and by the super-admin. */
-  /** Assistant questions per month of the company's plan (phase 30). null = unlimited. */
-  async aiQuestionsPerMonth(tenantId: string): Promise<number | null> {
-    const sub = await this.prisma.db.subscription.findUnique({
-      where: { tenantId },
-      select: { plan: { select: { aiQuestionsPerMonth: true } } },
-    });
-    return sub?.plan.aiQuestionsPerMonth ?? null;
+  /** Assistant questions per month (phase 30), from the edition's grid. */
+  async aiQuestionsPerMonth(tenantId: string): Promise<number> {
+    return (await this.load(this.prisma.db, tenantId)).grid.aiQuestionsPerMonth;
   }
 
+  /** Status, offer, usage and payments. Used by the tenant and by the super-admin. */
   async summary(tenantId: string): Promise<SubscriptionSummary> {
     const now = this.now();
     const sub = await this.load(this.prisma.db, tenantId);
     const status = effectiveSubscriptionStatus(sub, now);
     const grace = graceEndsAt(sub.currentPeriodEnd);
-    const [usage, payments, tenant, editionPrice] = await Promise.all([
+    const [usage, payments, tenant] = await Promise.all([
       this.usage(tenantId),
       this.prisma.db.subscriptionPayment.findMany({
         where: { tenantId },
@@ -313,22 +446,29 @@ export class BillingService {
         where: { id: tenantId },
         select: { featureGrants: true, featureRevokes: true },
       }),
-      this.prisma.db.editionPrice.findUnique({ where: { edition: sub.edition } }),
     ]);
-    const maxDocs = sub.plan.maxDocumentsPerMonth;
+    const limits = effectiveLimits(sub, sub.grid);
+    const office = usage.officeUsers;
+    const field = usage.fieldUsers;
+    const { currentGridPrice: _tarifActuel, ...price } = priceOf(sub);
     return {
-      plan: toPlanInfo(sub.plan),
-      // No price row: the edition was added in code before its row (supplement 0).
-      edition: editionPrice
-        ? toEditionInfo(editionPrice)
-        : {
-            edition: sub.edition,
-            monthlySupplement: '0.00',
-            features: [...EDITION_FEATURES[sub.edition]],
-          },
+      edition: { edition: sub.edition, features: [...EDITION_FEATURES[sub.edition]] },
       featureGrants: knownFeatures(tenant.featureGrants),
       featureRevokes: knownFeatures(tenant.featureRevokes),
       features: effectiveFeatures(sub.edition, tenant.featureGrants, tenant.featureRevokes),
+      quantities: {
+        vehicles: { used: usage.vehicles, limit: limits.vehicles },
+        warehouses: { used: usage.warehouses, limit: limits.warehouses },
+        seats: {
+          used: seatsUsed({ office, field }, sub, sub.grid),
+          limit: limits.seats,
+          office,
+          field,
+          freeField: limits.fieldUsers,
+        },
+      },
+      ...price,
+      monthlyEquivalent: toMoneyString(monthlyEquivalent(price.yearlyPrice)),
       status,
       storedStatus: sub.status,
       isFree: sub.isFree,
@@ -339,7 +479,6 @@ export class BillingService {
         now,
       ),
       usage,
-      docsOverLimit: !sub.isFree && maxDocs !== null && usage.documentsThisMonth > maxDocs,
       payments: payments.map((p): SubscriptionPaymentInfo => ({
         id: p.id,
         amount: p.amount.toFixed(2),
@@ -358,6 +497,7 @@ export class BillingService {
    * Every change of a subscription goes through here, inside the caller's transaction.
    */
   private async lockForUpdate(tx: Tx, tenantId: string): Promise<LoadedSubscription> {
+    await this.lockTenant(tx, tenantId);
     const virtual = await this.load(tx, tenantId);
     await tx.subscription.upsert({
       where: { tenantId },
@@ -370,10 +510,13 @@ export class BillingService {
         isFree: virtual.isFree,
         trialEndsAt: virtual.trialEndsAt,
         currentPeriodEnd: virtual.currentPeriodEnd,
+        warehouses: virtual.warehouses,
+        officeUsers: virtual.officeUsers,
+        vehicles: virtual.vehicles,
+        yearlyPrice: virtual.yearlyPrice,
       },
     });
-    await tx.$queryRaw`SELECT id FROM subscriptions WHERE "tenantId" = ${tenantId}::uuid FOR UPDATE`;
-    return this.load(tx, tenantId);
+    return this.lockOffer(tx, tenantId);
   }
 
   /**
@@ -393,7 +536,12 @@ export class BillingService {
     const period = extendPeriod(before.currentPeriodEnd, input.months, this.now());
     await tx.subscription.update({
       where: { tenantId },
-      data: { status: 'ACTIVE', currentPeriodEnd: period.to },
+      data: {
+        status: 'ACTIVE',
+        currentPeriodEnd: period.to,
+        // A company that already pays keeps its quantities and its price.
+        ...(before.status === 'TRIAL' ? this.trialToPaid(before) : {}),
+      },
     });
     const payment = await tx.subscriptionPayment.create({
       data: {
@@ -414,30 +562,83 @@ export class BillingService {
   }
 
   /**
-   * Change plan or edition, grant or revoke modules, switch free (pilot) on or off, or
-   * give more trial days. The caller clears the features cache after commit.
+   * A first payment: the quantities are raised to what the base includes (a trial may
+   * hold less), and the price is set when it is raised or was never set. A negotiated
+   * price stays.
    */
-  async update(
-    tx: Tx,
-    tenantId: string,
+  private trialToPaid(sub: LoadedSubscription) {
+    const quantities = {
+      warehouses: Math.max(sub.warehouses, sub.grid.includedWarehouses),
+      officeUsers: Math.max(sub.officeUsers, sub.grid.includedOfficeUsers),
+      vehicles: Math.max(sub.vehicles, sub.grid.includedVehicles),
+    };
+    const raised = validatePackageQuantities(sub.grid, sub, { trial: false }) !== null;
+    if (sub.priceIsCustom || (!raised && !sub.yearlyPrice.isZero())) return quantities;
+    return {
+      ...quantities,
+      yearlyPrice: toMoneyString(computeYearlyPrice(sub.grid, quantities).total),
+    };
+  }
+
+  /**
+   * What `input` would make of `before`: the one calculation behind the change and its
+   * preview. A stored price moves only when the quantities or the edition do, when a
+   * negotiated price is dropped, or when none was set yet.
+   */
+  private async planUpdate(
+    db: Db,
+    before: LoadedSubscription,
+    modules: ModuleLists,
     input: UpdateSubscriptionInput,
-  ): Promise<SubscriptionChange> {
-    const before = await this.lockForUpdate(tx, tenantId);
-    const modulesBefore = await this.modulesOf(tx, tenantId);
-    const data: {
-      planId?: string;
-      edition?: Edition;
-      isFree?: boolean;
-      trialEndsAt?: Date;
-      currentPeriodEnd?: Date;
-    } = {};
-    if (input.planId !== undefined) {
-      const plan = await tx.plan.findUnique({ where: { id: input.planId } });
-      if (!plan || !plan.active) throw new AppException(ErrorCode.NOT_FOUND, 'Plan not found');
-      data.planId = plan.id;
+  ): Promise<PlannedChange> {
+    const edition = input.edition ?? before.edition;
+    const grid = edition === before.edition ? before.grid : await this.gridOf(db, edition);
+    const quantities = {
+      vehicles: input.vehicles ?? before.vehicles,
+      officeUsers: input.officeUsers ?? before.officeUsers,
+      warehouses: input.warehouses ?? before.warehouses,
+    };
+    const quantitiesChanged =
+      quantities.vehicles !== before.vehicles ||
+      quantities.officeUsers !== before.officeUsers ||
+      quantities.warehouses !== before.warehouses;
+    const editionChanged = edition !== before.edition;
+    if (quantitiesChanged || editionChanged) {
+      const short = validatePackageQuantities(grid, quantities, {
+        trial: before.status === 'TRIAL',
+      });
+      if (short) {
+        throw new AppException(
+          ErrorCode.PACKAGE_QUANTITY_INVALID,
+          `The offer includes at least ${short.min} ${short.field}`,
+          short,
+        );
+      }
     }
-    if (input.edition !== undefined) data.edition = input.edition;
-    if (input.isFree !== undefined) data.isFree = input.isFree;
+
+    const after: LoadedSubscription = { ...before, ...quantities, edition, grid };
+    const custom = input.customYearlyPrice;
+    if (typeof custom === 'string') {
+      after.yearlyPrice = new Prisma.Decimal(custom);
+      after.priceIsCustom = true;
+    } else {
+      const dropped = custom === null && before.priceIsCustom;
+      if (dropped) after.priceIsCustom = false;
+      const offerSent =
+        custom !== undefined ||
+        input.edition !== undefined ||
+        input.vehicles !== undefined ||
+        input.officeUsers !== undefined ||
+        input.warehouses !== undefined;
+      const reprice =
+        dropped ||
+        quantitiesChanged ||
+        editionChanged ||
+        (offerSent && before.yearlyPrice.isZero());
+      if (!after.priceIsCustom && reprice) after.yearlyPrice = this.gridPrice(after);
+    }
+    if (input.adminNote !== undefined) after.adminNote = input.adminNote;
+    if (input.isFree !== undefined) after.isFree = input.isFree;
     if (input.extendTrialDays !== undefined) {
       if (before.status !== 'TRIAL') {
         throw new AppException(ErrorCode.VALIDATION_FAILED, 'Only a trial can be extended', {
@@ -447,25 +648,135 @@ export class BillingService {
       }
       const from = Math.max(before.currentPeriodEnd.getTime(), this.now().getTime());
       const end = new Date(from + input.extendTrialDays * DAY_MS);
-      data.trialEndsAt = end;
-      data.currentPeriodEnd = end;
+      after.trialEndsAt = end;
+      after.currentPeriodEnd = end;
     }
-    await tx.subscription.update({ where: { tenantId }, data });
+
+    const modulesAfter = {
+      featureGrants: input.featureGrants ?? modules.featureGrants,
+      featureRevokes: input.featureRevokes ?? modules.featureRevokes,
+    };
+    if (
+      (input.featureGrants !== undefined || input.featureRevokes !== undefined) &&
+      modulesAfter.featureGrants.some((f) => modulesAfter.featureRevokes.includes(f))
+    ) {
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        'A module cannot be granted and revoked',
+        {
+          field: 'featureRevokes',
+          rule: 'grant_and_revoke',
+        },
+      );
+    }
+    return { before, after, modulesBefore: modules, modulesAfter };
+  }
+
+  /** The grid may have changed since the preview: never store a price nobody saw. */
+  private assertPreviewedPrice(expected: string | undefined, price: Prisma.Decimal): void {
+    const actual = toMoneyString(money(price.toFixed(2)));
+    if (expected !== undefined && !money(expected).eq(money(actual))) {
+      throw new AppException(ErrorCode.CONFLICT, 'The price changed since the preview', {
+        expected: toMoneyString(money(expected)),
+        actual,
+      });
+    }
+  }
+
+  private gridPrice(sub: LoadedSubscription): Prisma.Decimal {
+    return new Prisma.Decimal(toMoneyString(computeYearlyPrice(sub.grid, sub).total));
+  }
+
+  /** What `update` would do. Writes nothing. */
+  async previewUpdate(tenantId: string, input: UpdateSubscriptionInput): Promise<PlannedChange> {
+    const before = await this.load(this.prisma.db, tenantId);
+    const modules = await this.modulesOf(this.prisma.db, tenantId);
+    return this.planUpdate(this.prisma.db, before, modules, input);
+  }
+
+  /**
+   * Change the offer (edition, quantities, negotiated price, note), grant or revoke
+   * modules, switch free (pilot) on or off, or give more trial days. The caller clears the
+   * features cache after commit.
+   */
+  async update(
+    tx: Tx,
+    tenantId: string,
+    input: UpdateSubscriptionInput,
+  ): Promise<SubscriptionChange & { note: { before: string | null; after: string | null } }> {
+    const before = await this.lockForUpdate(tx, tenantId);
+    const modules = await this.modulesOf(tx, tenantId);
+    const { after, modulesAfter } = await this.planUpdate(tx, before, modules, input);
+    this.assertPreviewedPrice(input.expectedYearlyPrice, after.yearlyPrice);
+    await tx.subscription.update({
+      where: { tenantId },
+      data: {
+        // Every subscription the super-admin edits is on the one offer.
+        planId: (await this.offerPlan(tx)).id,
+        edition: after.edition,
+        isFree: after.isFree,
+        trialEndsAt: after.trialEndsAt,
+        currentPeriodEnd: after.currentPeriodEnd,
+        vehicles: after.vehicles,
+        officeUsers: after.officeUsers,
+        warehouses: after.warehouses,
+        yearlyPrice: after.yearlyPrice,
+        priceIsCustom: after.priceIsCustom,
+        adminNote: after.adminNote,
+      },
+    });
     if (input.featureGrants !== undefined || input.featureRevokes !== undefined) {
-      const featureGrants = input.featureGrants ?? modulesBefore.featureGrants;
-      const featureRevokes = input.featureRevokes ?? modulesBefore.featureRevokes;
-      if (featureGrants.some((f) => featureRevokes.includes(f))) {
-        throw new AppException(
-          ErrorCode.VALIDATION_FAILED,
-          'A module cannot be granted and revoked',
-          { field: 'featureRevokes', rule: 'grant_and_revoke' },
-        );
-      }
-      await tx.tenant.update({ where: { id: tenantId }, data: { featureGrants, featureRevokes } });
+      await tx.tenant.update({ where: { id: tenantId }, data: modulesAfter });
     }
+    const stored = await this.load(tx, tenantId);
+    return {
+      before: snapshot(before, modules),
+      after: snapshot(stored, modulesAfter),
+      note: { before: before.adminNote, after: stored.adminNote },
+    };
+  }
+
+  /** The stored quantities priced with today's grid. A negotiated price is refused. */
+  private planReprice(before: LoadedSubscription): LoadedSubscription {
+    if (before.priceIsCustom) {
+      throw new AppException(ErrorCode.VALIDATION_FAILED, 'A negotiated price is not recomputed', {
+        field: 'yearlyPrice',
+        rule: 'custom_price',
+      });
+    }
+    return { ...before, yearlyPrice: this.gridPrice(before) };
+  }
+
+  async previewReprice(tenantId: string): Promise<PlannedChange> {
+    const before = await this.load(this.prisma.db, tenantId);
+    const modules = await this.modulesOf(this.prisma.db, tenantId);
+    return {
+      before,
+      after: this.planReprice(before),
+      modulesBefore: modules,
+      modulesAfter: modules,
+    };
+  }
+
+  async reprice(
+    tx: Tx,
+    tenantId: string,
+    { expectedYearlyPrice }: RepriceSubscriptionInput = {},
+  ): Promise<SubscriptionChange> {
+    const before = await this.lockForUpdate(tx, tenantId);
+    const modules = await this.modulesOf(tx, tenantId);
+    const { yearlyPrice } = this.planReprice(before);
+    this.assertPreviewedPrice(expectedYearlyPrice, yearlyPrice);
+    await tx.subscription.update({
+      where: { tenantId },
+      data: { planId: (await this.offerPlan(tx)).id, yearlyPrice },
+    });
     const after = await this.load(tx, tenantId);
-    const modulesAfter = await this.modulesOf(tx, tenantId);
-    return { before: snapshot(before, modulesBefore), after: snapshot(after, modulesAfter) };
+    return { before: snapshot(before, modules), after: snapshot(after, modules) };
+  }
+
+  private offerPlan(db: Pick<Tx, 'plan'>): Promise<PlanRef> {
+    return db.plan.findUniqueOrThrow({ where: { code: PACKAGE_PLAN_CODE }, select: PLAN_REF });
   }
 
   private modulesOf(db: Db, tenantId: string) {
@@ -475,18 +786,24 @@ export class BillingService {
     });
   }
 
-  /** Every edition with its supplement, in menu order. */
-  async editions(): Promise<EditionInfo[]> {
-    const rows = await this.prisma.db.editionPrice.findMany({ orderBy: { sortOrder: 'asc' } });
-    return rows.map(toEditionInfo);
+  /** Today's grid of every edition. */
+  async priceGrids(): Promise<Record<Edition, PackageGridInput>> {
+    const rows = await this.prisma.db.packagePrice.findMany();
+    return Object.fromEntries(
+      EDITIONS.map((edition) => {
+        const row = rows.find((r) => r.edition === edition);
+        return [edition, row ? toGrid(row) : { ...DEFAULT_PACKAGE_GRID }];
+      }),
+    ) as Record<Edition, PackageGridInput>;
   }
 
-  /** Active plans, cheapest first. */
-  async plans(): Promise<PlanInfo[]> {
-    const plans = await this.prisma.db.plan.findMany({
-      where: { active: true },
-      orderBy: { sortOrder: 'asc' },
-    });
-    return plans.map(toPlanInfo);
+  /** Every edition with its modules and grid, in menu order. */
+  async editions(): Promise<AdminEditionInfo[]> {
+    const grids = await this.priceGrids();
+    return EDITIONS.map((edition) => ({
+      edition,
+      features: [...EDITION_FEATURES[edition]],
+      grid: grids[edition],
+    }));
   }
 }

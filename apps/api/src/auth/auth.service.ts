@@ -181,7 +181,6 @@ export class AuthService {
         where,
         include: { tenant: TENANT_FOR_TOKEN },
       });
-      const now = new Date();
       if (!user || user.deletedAt) {
         await argon2.verify(await DUMMY_HASH_PROMISE, input.password);
         this.logger.warn({ ip: meta.ip }, 'Login failed for an unknown or deactivated account');
@@ -195,15 +194,11 @@ export class AuthService {
         throw new AppException(ErrorCode.INVALID_CREDENTIALS, 'Invalid email or password');
       }
       this.limiter.clear(user.id, address);
-      const takesMobileSeat = this.takesMobileSeat(user, meta);
-      if (takesMobileSeat) this.assertMobileApp(user);
+      // Phones of the road team need the mobile module. No seat count (phase 38): accounts
+      // are limited when they are created.
+      if (this.isRoadPhoneLogin(user, meta)) this.assertMobileApp(user);
 
       return this.prisma.db.$transaction(async (tx) => {
-        if (takesMobileSeat) {
-          await this.billing.assertMobileSeat(tx, user.tenantId, () =>
-            this.countOtherMobileSeats(tx, user.tenantId, user.id, now),
-          );
-        }
         const issued = await this.openSession(tx, user, { ...meta, deviceName: input.deviceName });
         await this.audit.log(tx, {
           tenantId: user.tenantId,
@@ -572,8 +567,8 @@ export class AuthService {
     });
   }
 
-  /** A phone login of a road role: needs MOBILE_APP and takes a seat (phase 39 A1). */
-  private takesMobileSeat(user: UserForToken, meta: ClientMeta): boolean {
+  /** A phone login of a road role: needs MOBILE_APP (phase 39 A1); not counted since phase 38. */
+  private isRoadPhoneLogin(user: UserForToken, meta: ClientMeta): boolean {
     return meta.clientType === SessionClientType.NATIVE && MOBILE_SEAT_ROLES.includes(user.role);
   }
 
@@ -592,32 +587,6 @@ export class AuthService {
         { feature: Feature.MOBILE_APP },
       );
     }
-  }
-
-  /**
-   * Distinct OTHER users of the tenant holding a live native session (not revoked, not
-   * expired) with a seat role and an active account. Sessions belong to this module, so
-   * the count is here; billing only compares it to the plan.
-   */
-  private async countOtherMobileSeats(
-    tx: Tx,
-    tenantId: string,
-    userId: string,
-    now: Date,
-  ): Promise<number> {
-    const rows = await tx.session.findMany({
-      where: {
-        tenantId,
-        clientType: SessionClientType.NATIVE,
-        revokedAt: null,
-        expiresAt: { gt: now },
-        userId: { not: userId },
-        user: { deletedAt: null, role: { in: [...MOBILE_SEAT_ROLES] } },
-      },
-      distinct: ['userId'],
-      select: { userId: true },
-    });
-    return rows.length;
   }
 
   private async openSession(

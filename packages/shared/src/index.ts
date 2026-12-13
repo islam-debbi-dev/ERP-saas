@@ -8,6 +8,7 @@ export * from './errors';
 export * from './features';
 export * from './geo';
 export * from './money';
+export * from './offer';
 export * from './payroll';
 export * from './periods';
 export * from './caisses';

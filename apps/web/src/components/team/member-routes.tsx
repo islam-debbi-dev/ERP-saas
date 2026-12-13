@@ -11,7 +11,7 @@ import {
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { addDays, Feature, type MyRouteDayDto, OFFICE_ROLES } from '@erp/shared';
+import { addDays, Feature, type MyRouteDayDto, PLANNER_ROLES } from '@erp/shared';
 import { useCanOpen } from '@/components/layout/use-visible-nav';
 import { EmptyState } from '@/components/shared/empty-state';
 import { ErrorState } from '@/components/shared/error-state';
@@ -83,7 +83,7 @@ function Day({ day, today }: { day: MyRouteDayDto; today: string }) {
   const format = useFormatter();
   const role = useAuth().state.user?.role;
   // The day page is a planner's page: a seller has "Ma tournée du jour".
-  const opens = useCanOpen()('/tournees') && !!role && OFFICE_ROLES.includes(role);
+  const opens = useCanOpen()('/tournees') && !!role && PLANNER_ROLES.includes(role);
   const when = day.date > today ? 'coming' : day.date === today ? 'today' : 'past';
   const Icon = { coming: CalendarClock, today: CalendarDays, past: CalendarCheck }[when];
   return (

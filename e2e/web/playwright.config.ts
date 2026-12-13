@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
  * - `mobile-360`: the same phone checks on the smallest phone we support.
  * locations.spec.ts (phase 40a), zones.spec.ts (phase 40b), route-days.spec.ts
  * (phase 40c), prevente.spec.ts (phase 40d), objectifs.spec.ts (phase 40e), kpi.spec.ts,
- * homes.spec.ts and stats-qa.spec.ts (phase 40f) run in all three.
+ * homes.spec.ts, stats-qa.spec.ts (phase 40f) and offer.spec.ts (phase 38) run in all three.
  */
 const stateFile = fileURLToPath(new URL('../.auth/state.json', import.meta.url));
 
@@ -37,17 +37,17 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      testMatch: /(web|locations|zones|route-days|prevente|objectifs|objectifs-qa-41a|kpi|homes|stats-qa|posts-41b|posts-41c|wilaya-41c)\.spec\.ts/,
+      testMatch: /(web|locations|zones|route-days|prevente|objectifs|objectifs-qa-41a|kpi|homes|stats-qa|posts-41b|posts-41c|wilaya-41c|offer)\.spec\.ts/,
       use: { viewport: { width: 1280, height: 800 } },
     },
     {
       name: 'mobile',
-      testMatch: /(mobile|locations|zones|route-days|prevente|objectifs|objectifs-qa-41a|kpi|homes|stats-qa|posts-41b|posts-41c|wilaya-41c)\.spec\.ts/,
+      testMatch: /(mobile|locations|zones|route-days|prevente|objectifs|objectifs-qa-41a|kpi|homes|stats-qa|posts-41b|posts-41c|wilaya-41c|offer)\.spec\.ts/,
       use: { ...devices['Pixel 5'] },
     },
     {
       name: 'mobile-360',
-      testMatch: /(mobile|locations|zones|route-days|prevente|objectifs|objectifs-qa-41a|kpi|homes|stats-qa|posts-41b|posts-41c|wilaya-41c)\.spec\.ts/,
+      testMatch: /(mobile|locations|zones|route-days|prevente|objectifs|objectifs-qa-41a|kpi|homes|stats-qa|posts-41b|posts-41c|wilaya-41c|offer)\.spec\.ts/,
       use: {
         ...devices['Pixel 5'],
         viewport: { width: 360, height: 640 },

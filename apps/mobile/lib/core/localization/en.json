@@ -77,7 +77,7 @@
     "PRICE_OVERRIDE_FORBIDDEN": "Only a manager can change the price or give a discount.",
     "PRICE_MISSING": "This product has no price at this level. Ask a manager to set it.",
     "SUBSCRIPTION_SUSPENDED": "Subscription suspended: you can view and export your data but not change it. Renew to continue.",
-    "PLAN_LIMIT_REACHED": "Your plan’s limit is reached. Move to a bigger plan to add more.",
+    "PLAN_LIMIT_REACHED": "Your offer’s limit is reached: contact us to extend your offer.",
     "FEATURE_NOT_IN_PLAN": "This module is not in your edition. Contact us to add it.",
     "SELLER_HAS_NO_VEHICLE": "This seller drives no vehicle.",
     "SESSION_OPEN_ON_VEHICLE": "The driver's day on this vehicle is still open. Close it first.",

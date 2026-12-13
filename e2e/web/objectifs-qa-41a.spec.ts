@@ -19,6 +19,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildFixture, uniq, type Fixture } from '../api/fixture.ts';
+import { setOffer } from '../lib/offer.ts';
 import { call, idemKey } from '../lib/http.ts';
 import { expectNoHorizontalOverflow } from './mobile-helpers.ts';
 
@@ -108,6 +109,8 @@ test.beforeAll(async ({ browser }, info) => {
   test.setTimeout(300_000);
   mkdirSync(SHOTS_DIR, { recursive: true });
   fixture = await buildFixture('Objectifs QA 41a', 'DISTRIBUTEUR');
+  // Not about limits: free, so the team and the truck below are not held to the offer.
+  await setOffer(fixture.tenantId, { isFree: true });
   chef = await invite('AREA_MANAGER', 'Chef', null);
   supervisor = await invite('SUPERVISOR', 'Superviseur', chef.id);
   seller = await invite('SELLER', 'Vendeur', supervisor.id);

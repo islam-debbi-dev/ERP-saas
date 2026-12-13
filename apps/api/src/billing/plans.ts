@@ -1,3 +1,5 @@
+import { PACKAGE_PLAN_CODE } from '@erp/shared';
+
 /**
  * The plans on sale (phase 13), DZD per month. The migration inserts them and the seed
  * upserts them, so a fresh database and production agree. Null limit = unlimited.
@@ -37,6 +39,18 @@ export const PLAN_DEFAULTS = [
     sortOrder: 3,
   },
 ] as const;
+
+/**
+ * The hidden plan of the one offer (phase 38): no price, no limit, never listed. Kept out
+ * of PLAN_DEFAULTS, the plans on sale until the API stops reading them.
+ */
+export const PACKAGE_PLAN = {
+  code: PACKAGE_PLAN_CODE,
+  name: 'Offre unique',
+  monthlyPrice: '0.00',
+  active: false,
+  sortOrder: 4,
+} as const;
 
 /** New tenants try the software on this plan. */
 export const TRIAL_PLAN_CODE = 'PRO';

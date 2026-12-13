@@ -20,7 +20,7 @@ import {
   DELIVERY_ACTIVITIES,
   Feature,
   type OrderDto,
-  OFFICE_ROLES,
+  PLANNER_ROLES,
   parseDA,
   type ProductDto,
   qty,
@@ -87,7 +87,7 @@ function View({ id, backHref }: { id: string; backHref: string }) {
   const queryClient = useQueryClient();
   const order = useOrder(id);
   const role = useAuth().state.user?.role;
-  const planner = !!role && OFFICE_ROLES.includes(role);
+  const planner = !!role && PLANNER_ROLES.includes(role);
   const deliverers = useDeliverers(planner);
   // Phase 36: an order can be put on a delivery truck; it then follows the truck.
   const tv = useTranslations('vehicles');

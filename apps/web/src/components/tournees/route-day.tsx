@@ -22,7 +22,7 @@ import { toast } from 'sonner';
 import {
   applyDayEdit,
   type DayStopStatus,
-  OFFICE_ROLES,
+  PLANNER_ROLES,
   RouteDayAction,
   type RouteDayClientRef,
   type RouteDayOverridesDto,
@@ -106,7 +106,7 @@ function DayContent({ route, day }: { route: RouteDto; day: RouteDayViewDto }) {
   const errorMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const role = useAuth().state.user?.role;
-  const canEdit = day.editable && !!role && OFFICE_ROLES.includes(role);
+  const canEdit = day.editable && !!role && PLANNER_ROLES.includes(role);
   const overrides = useRouteDayOverrides(route.id, day.date, canEdit);
   const [picking, setPicking] = useState(false);
 

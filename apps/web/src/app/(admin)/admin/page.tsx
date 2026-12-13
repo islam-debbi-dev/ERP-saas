@@ -1,8 +1,8 @@
-import { AdminTenantsPage } from '@/components/admin/admin-tenants-page';
+import { AdminDashboard } from '@/components/admin/admin-dashboard';
 import { titled } from '@/lib/page-metadata';
 
-export const generateMetadata = titled('admin.tenants');
+export const generateMetadata = titled('admin.dashboard');
 
 export default function Page() {
-  return <AdminTenantsPage />;
+  return <AdminDashboard />;
 }

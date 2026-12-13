@@ -6,11 +6,17 @@ import { BillingModule } from '../billing/billing.module';
 import { APP_CONFIG, type AppConfig } from '../config/app-config';
 import { AdminAuthGuard } from './admin-auth.guard';
 import { AdminAuthService } from './admin-auth.service';
+import { AdminCompaniesService } from './admin-companies.service';
+import { AdminPackagePricesService } from './admin-package-prices.service';
 import { AdminPayrollRatesService } from './admin-payroll-rates.service';
+import { AdminTenantUsageService } from './admin-tenant-usage.service';
 import { AdminTenantsService } from './admin-tenants.service';
 import {
   AdminAssistantController,
   AdminAuthController,
+  AdminFeaturesController,
+  AdminOverviewController,
+  AdminPackagePricesController,
   AdminPayrollRatesController,
   AdminTenantsController,
 } from './admin.controller';
@@ -36,11 +42,17 @@ import { PlatformAuditService } from './platform-audit.service';
     AdminAuthController,
     AdminTenantsController,
     AdminPayrollRatesController,
+    AdminPackagePricesController,
+    AdminOverviewController,
+    AdminFeaturesController,
   ],
   providers: [
     AdminAuthGuard,
     AdminAuthService,
+    AdminCompaniesService,
+    AdminPackagePricesService,
     AdminPayrollRatesService,
+    AdminTenantUsageService,
     AdminTenantsService,
     PlatformAuditService,
   ],

@@ -12,6 +12,7 @@ export * from './imports';
 export * from './reports';
 export * from './users';
 export * from './billing';
+export * from './offer';
 export * from './admin';
 export * from './credit';
 export * from './sales-force';

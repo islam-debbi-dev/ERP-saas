@@ -28,7 +28,7 @@ import {
   Wallet,
   Warehouse,
 } from 'lucide-react';
-import { Feature, OFFICE_ROLES, Permission, Role, ROLES } from '@erp/shared';
+import { Feature, PLANNER_ROLES, Permission, Role, ROLES } from '@erp/shared';
 
 export type NavKey =
   | 'treasury'
@@ -79,7 +79,7 @@ export interface NavItem {
 }
 
 /** Who plans the work: the office and the team leads (supervisor, chef de zone). */
-const PLANNERS = OFFICE_ROLES;
+const PLANNERS = PLANNER_ROLES;
 /** A pré-vendeur takes commandes only: no sale, versement, truck or stock screen (40b). */
 const NOT_PREVENDEUR = ROLES.filter((r) => r !== Role.PREVENDEUR);
 

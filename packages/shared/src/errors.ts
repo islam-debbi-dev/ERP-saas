@@ -109,6 +109,8 @@ export const ErrorCode = {
   SUBSCRIPTION_SUSPENDED: 'SUBSCRIPTION_SUSPENDED',
   IMPERSONATION_READ_ONLY: 'IMPERSONATION_READ_ONLY',
   PLAN_LIMIT_REACHED: 'PLAN_LIMIT_REACHED',
+  /** A bought quantity is below what the package includes (phase 38). */
+  PACKAGE_QUANTITY_INVALID: 'PACKAGE_QUANTITY_INVALID',
   FEATURE_NOT_IN_PLAN: 'FEATURE_NOT_IN_PLAN',
   /** A phone login would exceed the plan's maxMobileSellers (phase 39, A1). */
   MOBILE_SELLER_LIMIT: 'MOBILE_SELLER_LIMIT',

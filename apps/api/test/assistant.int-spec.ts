@@ -10,6 +10,7 @@ import {
   type ClientDto,
   type ClientStatementDto,
   type DashboardDto,
+  type Edition,
   ErrorCode,
   Feature,
   type InviteResultDto,
@@ -87,14 +88,17 @@ const results = (fake: FakeLlmProvider, round = 1): LlmToolResult[] => {
 const firstResult = <T>(fake: FakeLlmProvider): T =>
   JSON.parse(results(fake)[0]?.content ?? 'null') as T;
 
-/** Plans are shared by every test company: gives back the value it found. */
-async function withPlanQuota(t: TestApp, planId: string, quota: number) {
+/** The grid is shared by every test company of the edition: gives back the value found. */
+async function withGridQuota(t: TestApp, edition: Edition, quota: number) {
   const { aiQuestionsPerMonth: before } = await tenantContext.runAsSystem(() =>
-    t.prisma.db.plan.findUniqueOrThrow({ where: { id: planId } }),
+    t.prisma.db.packagePrice.findUniqueOrThrow({ where: { edition } }),
   );
-  await tamper(t)`UPDATE plans SET "aiQuestionsPerMonth" = ${quota} WHERE id = ${planId}::uuid`;
+  const set = (value: number) => tamper(t)`
+    UPDATE package_prices SET "aiQuestionsPerMonth" = ${value}
+    WHERE edition = ${edition}::"Edition"`;
+  await set(quota);
   return async () => {
-    await tamper(t)`UPDATE plans SET "aiQuestionsPerMonth" = ${before} WHERE id = ${planId}::uuid`;
+    await set(before);
   };
 }
 
@@ -584,18 +588,9 @@ describe('assistant (phase 30)', () => {
   });
 
   describe('limits', () => {
-    const planOf = (who: RegisteredTenant) =>
-      tenantContext.runAsSystem(() =>
-        t.prisma.db.subscription.findUniqueOrThrow({
-          where: { tenantId: who.tenantId },
-          select: { planId: true },
-        }),
-      );
-
     it('refuses over the plan quota, with no call to the model', async () => {
       const company = await registerTenant(t, 'Quota SARL');
-      const { planId } = await planOf(company);
-      const restore = await withPlanQuota(t, planId, 1);
+      const restore = await withGridQuota(t, 'ESSENTIEL', 1);
       try {
         llm.script(say('une'));
         await chat(company, 'première');
@@ -920,16 +915,6 @@ describe('assistant in single-company mode', () => {
     'AI_API_KEY',
   ];
 
-  const planOf = async (who: RegisteredTenant) =>
-    (
-      await tenantContext.runAsSystem(() =>
-        t.prisma.db.subscription.findUniqueOrThrow({
-          where: { tenantId: who.tenantId },
-          select: { planId: true },
-        }),
-      )
-    ).planId;
-
   beforeAll(async () => {
     process.env['DEPLOYMENT_MODE'] = 'single';
     process.env['SECRETS_ENCRYPTION_KEY'] = randomBytes(32).toString('base64');
@@ -946,7 +931,7 @@ describe('assistant in single-company mode', () => {
 
   it('skips the plan quota even without an own key', async () => {
     const owner = await registerTenant(t, 'Mono Sans Clé');
-    const restore = await withPlanQuota(t, await planOf(owner), 0);
+    const restore = await withGridQuota(t, 'ESSENTIEL', 0);
     try {
       llm.script(say('ok'));
       await t
@@ -974,7 +959,7 @@ describe('assistant in single-company mode', () => {
       });
     await put.expect(200);
 
-    const restore = await withPlanQuota(t, await planOf(owner), 0);
+    const restore = await withGridQuota(t, 'ESSENTIEL', 0);
     try {
       llm.script(say('ok'));
       await t

@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import {
   DELIVERY_ACTIVITIES,
   Feature,
-  OFFICE_ROLES,
+  PLANNER_ROLES,
   ORDER_STATUSES,
   type OrderDto,
   type OrderStatus,
@@ -62,7 +62,7 @@ function Orders() {
     (v) => v.active && !!v.vehicleType && DELIVERY_ACTIVITIES.includes(v.vehicleType.activity),
   );
   // "À assigner" (phase 40d) lives in the URL: the dashboard's "À faire" opens it.
-  const planner = !!role && OFFICE_ROLES.includes(role);
+  const planner = !!role && PLANNER_ROLES.includes(role);
   const toAssign = useSearchParams().get('aAssigner') === '1' && planner;
   const toAssignCount = useToAssignCount(planner);
   const showToAssign = (on: boolean) =>

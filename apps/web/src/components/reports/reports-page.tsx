@@ -19,7 +19,7 @@ import {
   type ReportRow,
   REPORTS_BY_ROLE,
   type StockMovementType,
-  OFFICE_ROLES,
+  PLANNER_ROLES,
   isTeamLead,
 } from '@erp/shared';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -124,7 +124,7 @@ export function ReportsPage() {
             },
           salesForce &&
             !!state.user &&
-            OFFICE_ROLES.includes(state.user.role) && {
+            PLANNER_ROLES.includes(state.user.role) && {
               label: t('sellOutLink'),
               icon: Tags,
               href: '/rapports/sell-out',

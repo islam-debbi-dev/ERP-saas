@@ -14,7 +14,16 @@
 import 'dotenv/config';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { DEFAULT_EXPENSE_CATEGORIES, scopeKey, wilayaName } from '@erp/shared';
+import {
+  DEFAULT_EXPENSE_CATEGORIES,
+  DEFAULT_PACKAGE_GRID,
+  FIELD_ROLES,
+  OFFICE_ROLES,
+  type Role,
+  scopeKey,
+  seatsUsed,
+  wilayaName,
+} from '@erp/shared';
 import { communeByCode, communesOf } from '@erp/shared/communes';
 import * as argon2 from 'argon2';
 import { EDITION_PRICE_DEFAULTS, PLAN_DEFAULTS } from '../../src/billing/plans';
@@ -267,6 +276,68 @@ async function ownDepot(tx: Tx, { tenantId, ownerId }: Company, add: Add): Promi
   });
 }
 
+/**
+ * A company that pays must have bought what SVP adds: its trucks, its dépôt, and seats for
+ * its accounts (the rule the API applies, packages/shared/offer.ts).
+ */
+async function assertOfferHasRoom(
+  prisma: PrismaClient,
+  tenantId: string,
+  plan: Plan,
+  rows: SvpRows,
+): Promise<void> {
+  const sub = await prisma.subscription.findUniqueOrThrow({ where: { tenantId } });
+  if (sub.isFree) return;
+  if (sub.currentPeriodEnd < new Date()) {
+    throw new Error("Refused: the company's subscription period is over, the API would refuse");
+  }
+  const price = await prisma.packagePrice.findUnique({ where: { edition: sub.edition } });
+  const grid = price ? { fieldUsersPerVehicle: price.fieldUsersPerVehicle } : DEFAULT_PACKAGE_GRID;
+  const refuse = (what: string, bought: number, needed: number) => {
+    throw new Error(
+      `Refused: the company's offer has ${bought} ${what} and ${needed} are needed with SVP. ` +
+        "Raise the company's quantities (super-admin), then run again. Nothing was written.",
+    );
+  };
+
+  const live = { tenantId, deletedAt: null };
+  const room = async (
+    what: string,
+    bought: number,
+    types: ('MAIN' | 'SECONDARY' | 'VEHICLE')[],
+    ids: string[],
+  ) => {
+    const where = { ...live, active: true, type: { in: types } };
+    const current = await prisma.warehouse.count({ where });
+    const mine = await prisma.warehouse.count({ where: { ...where, id: { in: ids } } });
+    const needed = current + ids.length - mine;
+    if (ids.length > mine && needed > bought) refuse(what, bought, needed);
+  };
+  await room(
+    'trucks',
+    sub.vehicles,
+    ['VEHICLE'],
+    plan.trucks.map((t) => t.id),
+  );
+  await room('dépôts', sub.warehouses, ['MAIN', 'SECONDARY'], [svpId('warehouse', 'main')]);
+
+  const users = await prisma.user.findMany({ where: live, select: { id: true, role: true } });
+  const existing = new Set(users.map((u) => u.id));
+  const seats = (accounts: { role: Role }[]) =>
+    seatsUsed(
+      {
+        office: accounts.filter((a) => OFFICE_ROLES.includes(a.role)).length,
+        field: accounts.filter((a) => FIELD_ROLES.includes(a.role)).length,
+      },
+      sub,
+      grid,
+    );
+  const added = plan.users.filter((u) => !existing.has(u.id) && rows.userIds.includes(u.id));
+  const current = seats(users);
+  const needed = seats([...users, ...added]);
+  if (needed > current && needed > sub.officeUsers) refuse('user seats', sub.officeUsers, needed);
+}
+
 /** What stops a run into an existing company. Reads only: nothing is written before it. */
 async function preflight(
   prisma: PrismaClient,
@@ -274,48 +345,7 @@ async function preflight(
   plan: Plan,
   rows: SvpRows,
 ): Promise<void> {
-  const sub = await prisma.subscription.findUniqueOrThrow({
-    where: { tenantId },
-    include: { plan: true },
-  });
-  if (!sub.isFree) {
-    if (sub.currentPeriodEnd < new Date()) {
-      throw new Error("Refused: the company's subscription period is over, the API would refuse");
-    }
-    const limit = async (
-      what: string,
-      max: number | null,
-      all: () => Promise<number>,
-      mine: () => Promise<number>,
-      needed: number,
-    ) => {
-      if (max === null) return;
-      const current = await all();
-      const adding = needed - (await mine());
-      if (adding > 0 && current + adding > max) {
-        throw new Error(
-          `Refused: plan "${sub.plan.name}" allows ${max} ${what}: ${current} exist and SVP ` +
-            `needs ${adding} more. Change the company's plan (super-admin), then run again. ` +
-            'Nothing was written.',
-        );
-      }
-    };
-    const live = { tenantId, deletedAt: null };
-    await limit(
-      'users',
-      sub.plan.maxUsers,
-      () => prisma.user.count({ where: live }),
-      () => prisma.user.count({ where: { ...live, id: { in: rows.userIds } } }),
-      rows.userIds.length,
-    );
-    await limit(
-      'products',
-      sub.plan.maxProducts,
-      () => prisma.product.count({ where: live }),
-      () => prisma.product.count({ where: { ...live, id: { in: rows.productIds } } }),
-      rows.productIds.length,
-    );
-  }
+  await assertOfferHasRoom(prisma, tenantId, plan, rows);
   const accounts = await prisma.cashAccount.count({
     where: { tenantId, id: { not: rows.cashAccountId } },
   });

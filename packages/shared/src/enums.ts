@@ -18,6 +18,20 @@ export type Role = (typeof Role)[keyof typeof Role];
 export const ROLES = Object.values(Role);
 
 /**
+ * How the offer counts accounts (phase 38). Every role is in exactly one list. An office
+ * account takes a seat; field accounts (vendeurs, livreurs, pré-vendeurs) are free up to
+ * the allowance of the trucks (`seatsUsed` in offer.ts). Not a permission list: see PLANNER_ROLES for who plans the work.
+ */
+export const OFFICE_ROLES: readonly Role[] = [
+  Role.OWNER,
+  Role.MANAGER,
+  Role.STOREKEEPER,
+  Role.SUPERVISOR,
+  Role.AREA_MANAGER,
+];
+export const FIELD_ROLES: readonly Role[] = [Role.SELLER, Role.LIVREUR, Role.PREVENDEUR];
+
+/**
  * Which clients a seller sees (phase 14, SALES_FORCE). ALL_CLIENTS keeps the old
  * behaviour; ASSIGNED_ONLY limits a seller to his assigned clients and his own documents;
  * BY_ZONE (phase 40b) limits him to the clients of the communes he is currently assigned to,
@@ -57,8 +71,11 @@ export const SELLING_ROLES: readonly Role[] = [
  */
 export const DRIVING_ROLES: readonly Role[] = [...SELLING_ROLES, Role.LIVREUR];
 
-/** Office roles pick the seller of a sale; a SELLER always sells in his own name. */
-export const OFFICE_ROLES: readonly Role[] = [
+/**
+ * Roles that plan the work of others (routes, commandes, zones) and pick the seller of a
+ * sale; a SELLER always sells in his own name.
+ */
+export const PLANNER_ROLES: readonly Role[] = [
   Role.OWNER,
   Role.MANAGER,
   Role.SUPERVISOR,
@@ -205,6 +222,16 @@ export const WarehouseType = {
 } as const;
 export type WarehouseType = (typeof WarehouseType)[keyof typeof WarehouseType];
 export const WAREHOUSE_TYPES = Object.values(WarehouseType);
+
+/**
+ * What the offer counts as a truck and as a dépôt / magasin (phase 38). Only active,
+ * not deleted warehouses count.
+ */
+export const VEHICLE_WAREHOUSE_TYPES: readonly WarehouseType[] = [WarehouseType.VEHICLE];
+export const DEPOT_WAREHOUSE_TYPES: readonly WarehouseType[] = [
+  WarehouseType.MAIN,
+  WarehouseType.SECONDARY,
+];
 
 /**
  * What a truck does on the road (phase 36). The company names its own vehicle types; each

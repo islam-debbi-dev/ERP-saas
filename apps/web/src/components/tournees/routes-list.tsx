@@ -12,7 +12,7 @@ import {
   Feature,
   type RouteDto,
   type RouteVehicleDto,
-  OFFICE_ROLES,
+  PLANNER_ROLES,
   carrierKindOf,
 } from '@erp/shared';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -77,7 +77,7 @@ function Routes() {
   const tc = useTranslations('common');
   const errorMessage = useErrorMessage();
   const role = useAuth().state.user?.role;
-  const planner = !!role && OFFICE_ROLES.includes(role);
+  const planner = !!role && PLANNER_ROLES.includes(role);
   const wilayaFilter = useWilayaFilter();
   const routes = useRoutes(wilayaFilter.codes);
   const vehicles = useVehicles();

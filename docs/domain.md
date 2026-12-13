@@ -83,14 +83,30 @@ The official list is `packages/shared/src/communes.ts`: 69 wilayas, their commun
 - Later imports: **Fournisseurs et soldes** (phase 21) and **Emballages** (phase 20, PACKAGING: code client, emballage, quantité → `OPENING` on the packaging ledger).
 
 ## Editions (phase 13b)
-- One codebase for three kinds of customers. The plan switches modules on (`packages/shared/features.ts`), the API enforces it.
+- One codebase for three kinds of customers. The edition switches modules on (`packages/shared/features.ts`), the API enforces it.
 - **Essentiel**: grossiste who buys from distributors and sells en gros (core: everything in phases 1–13 and 21).
 - **Import**: importer (e.g. from China) who sells en gros: + dossiers d'importation, devises, coût de revient (phase 22), multi-dépôts.
 - **Distribution**: brand distributor with sellers and trucks: + sales force, vehicles, tournées, GPS check, objectifs & primes, mobile app, promotions, emballages.
 - Turning a module off never deletes its data: its screens and writes are refused, its reports and exports stay readable, and everything comes back when it is on again.
-- Two axes: the **plan** (Starter / Pro / Business) sets the price and the limits (users, products, documents, mobile sellers); the **edition** sets the modules. Price = plan + edition supplement. The super-admin can add or remove one module for one company on top of its edition.
+- Two axes: the **edition** sets the modules; the **offer** (next section) sets the yearly price and the limits. The super-admin can add or remove one module for one company on top of its edition.
 - At signup the company says what it does (grossiste, importateur, distributeur de marque); the trial starts on the matching edition.
-- **Mobile seats** (phase 39): a phone login (the Debvora app, header `X-Client-Type: native`) of a vendeur, pré-vendeur, livreur, superviseur or chef de zone needs the mobile app module and takes one seat of the plan's "mobile sellers" limit (Starter 2, Pro 5, Business unlimited). A seat is a person, not a phone: the same user on a second phone keeps his one seat. Logging out, a session closed from "Sessions", or an expired session frees it. Web logins never count; the magasinier is not counted. The limit is checked when the phone logs in, never at refresh, so a smaller plan does not log phones out in the middle of the day. Owners and managers are refused by the app itself and sent to the web dashboard.
+- **Phone access** (phase 39, changed by phase 38): a phone login (the Debvora app, header `X-Client-Type: native`) of a field role needs the mobile app module. There is no phone seat count any more: accounts are limited when they are created. Owners and managers are refused by the app itself and sent to the web dashboard.
+
+## Offer and limits (phase 38)
+One offer, priced **per year** in DA. Each edition has its own price grid (`package_prices`, edited in `/admin/tarifs`). Default: base 40 000 (1 dépôt, 3 office users, 0 trucks), truck 18 000, extra office user 5 000, extra dépôt 20 000.
+
+**What is counted**
+- Trucks: warehouses of type `VEHICLE`, active and not deleted. Dépôts: types `MAIN` and `SECONDARY`, same rule.
+- Office users: `OWNER, MANAGER, STOREKEEPER, SUPERVISOR, AREA_MANAGER`, not deleted. Field users: `SELLER, LIVREUR, PREVENDEUR`, not deleted. A deactivated user takes no seat.
+- Products and documents have no limit. AI questions per month come from the grid.
+
+**Seats rule.** Field users are free up to `fieldUsersPerVehicle` (2) per truck **bought**; each one beyond takes an office seat. So `office + max(0, field - 2 x trucks bought) <= office users bought`. With no truck, a vendeur takes a seat.
+
+**Limits block adding, never remove.** Over quota data stays readable and editable; the next creation answers `PLAN_LIMIT_REACHED` (`vehicles`, `warehouses` or `seats`). Free companies have no limit. A new company's trial holds 2 dépôts, the owner and no truck, at price 0.
+
+**Frozen price.** The yearly price is stored on the subscription when the super-admin sets the quantities or the edition (or types a negotiated price). Editing a grid never changes it; "Recalculer" does. A payment on an ACTIVE company changes neither quantities nor price; the first payment of a TRIAL raises quantities to the included ones and sets the price. MRR = sum of yearly prices of ACTIVE, non free companies / 12.
+
+**Code.** `packages/shared/src/offer.ts` (price, limits, seats), `apps/api/src/billing/billing.service.ts` (counting SQL, limit checks, frozen price), `apps/api/src/admin/` (grids, preview, usage, overview).
 
 ## Sales force & distribution (phases 14–20)
 - **Vendeur** (SELLER) sells in the shop or on the road; **superviseur** (SUPERVISOR) and **chef des ventes** manage a team through `User.managerId`; **livreur** (LIVREUR) delivers pre-sale orders.

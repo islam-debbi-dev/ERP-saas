@@ -1,10 +1,19 @@
 'use client';
 
-import { Bot, Building2, Percent, Search } from 'lucide-react';
+import { Building2, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useDeferredValue, useState } from 'react';
-import { SubscriptionStatus } from '@erp/shared';
+import {
+  adminTenantsQuerySchema,
+  EDITIONS,
+  money,
+  SubscriptionStatus,
+  type AdminTenantsQuery,
+} from '@erp/shared';
+import { Amount } from '@/components/shared/amount';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { SubscriptionStatusBadge } from '@/components/billing/subscription-status-badge';
 import { EmptyState } from '@/components/shared/empty-state';
 import { PageHeader } from '@/components/shared/page-header';
@@ -21,11 +30,27 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useAdminAuth, useAdminTenants } from '@/lib/admin';
+import { useUrlFilters } from '@/lib/url-filters';
 import { useErrorMessage } from '@/lib/use-error-message';
 
 const STATUSES = Object.values(SubscriptionStatus);
+const { shape } = adminTenantsQuerySchema;
+const FILTERS = {
+  status: shape.status,
+  edition: shape.edition,
+  free: shape.free,
+  atLimit: shape.atLimit,
+  inactiveDays: shape.inactiveDays,
+  trialEndingDays: shape.trialEndingDays,
+};
+/** The toggles, with the same values as the overview's links. */
+const TOGGLES = [
+  ['atLimit', 'true', 'filterAtLimit'],
+  ['inactiveDays', '14', 'filterInactive'],
+  ['trialEndingDays', '7', 'filterTrialEnding'],
+] as const;
 
-/** Every company on the platform: plan, status, renewal and how much it uses the app. */
+/** Every company on the platform: what it bought, what it pays and how much it uses the app. */
 export function AdminTenantsPage() {
   const t = useTranslations('admin');
   const tb = useTranslations('billing');
@@ -34,25 +59,22 @@ export function AdminTenantsPage() {
   const errorMessage = useErrorMessage();
   const { state } = useAdminAuth();
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState<SubscriptionStatus | ''>('');
+  const [filters, setFilters] = useUrlFilters(FILTERS);
   const deferredQ = useDeferredValue(q.trim());
-  const tenants = useAdminTenants(
-    { q: deferredQ || undefined, status: status || undefined },
-    state.status === 'authenticated',
-  );
+  const query = {
+    q: deferredQ || undefined,
+    ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')),
+  } as AdminTenantsQuery;
+  const tenants = useAdminTenants(query, state.status === 'authenticated');
   const n = (v: number) => format.number(v);
 
   return (
     <>
       <PageHeader
         title={t('tenants')}
-        more={[
-          { label: t('rateSets'), icon: Percent, href: '/admin/taux-paie' },
-          { label: t('assistantLink'), icon: Bot, href: '/admin/assistant' },
-        ]}
         description={tenants.data ? t('tenantsCount', { count: tenants.data.length }) : undefined}
       />
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="relative">
           <Label htmlFor="admin-search" className="sr-only">
             {t('search')}
@@ -76,8 +98,8 @@ export function AdminTenantsPage() {
           </Label>
           <NativeSelect
             id="admin-status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value as SubscriptionStatus | '')}
+            value={filters.status}
+            onChange={(e) => setFilters({ status: e.target.value })}
           >
             <option value="">{t('allStatuses')}</option>
             {STATUSES.map((s) => (
@@ -87,6 +109,54 @@ export function AdminTenantsPage() {
             ))}
           </NativeSelect>
         </div>
+        <div>
+          <Label htmlFor="admin-edition-filter" className="sr-only">
+            {t('edition')}
+          </Label>
+          <NativeSelect
+            id="admin-edition-filter"
+            value={filters.edition}
+            onChange={(e) => setFilters({ edition: e.target.value })}
+          >
+            <option value="">{t('allEditions')}</option>
+            {EDITIONS.map((e) => (
+              <option key={e} value={e}>
+                {tf(`edition${e}`)}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+        <div>
+          <Label htmlFor="admin-free-filter" className="sr-only">
+            {t('payment')}
+          </Label>
+          <NativeSelect
+            id="admin-free-filter"
+            value={filters.free}
+            onChange={(e) => setFilters({ free: e.target.value })}
+          >
+            <option value="">{t('allCompanies')}</option>
+            <option value="false">{t('paying')}</option>
+            <option value="true">{t('freeOnly')}</option>
+          </NativeSelect>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {TOGGLES.map(([key, value, label]) => {
+          const on = filters[key] !== '';
+          return (
+            <Button
+              key={key}
+              type="button"
+              variant={on ? 'default' : 'outline'}
+              className="min-h-11 rounded-full"
+              aria-pressed={on}
+              onClick={() => setFilters({ [key]: on ? '' : value })}
+            >
+              {t(label)}
+            </Button>
+          );
+        })}
       </div>
 
       {tenants.isError ? (
@@ -107,7 +177,9 @@ export function AdminTenantsPage() {
                 <TableHead>{t('colCompany')}</TableHead>
                 <TableHead>{t('colStatus')}</TableHead>
                 <TableHead>{t('colEnds')}</TableHead>
+                <TableHead className="text-end">{t('colVehicles')}</TableHead>
                 <TableHead className="text-end">{t('colUsers')}</TableHead>
+                <TableHead className="text-end">{t('colPrice')}</TableHead>
                 <TableHead className="text-end">{t('colProducts')}</TableHead>
                 <TableHead className="text-end">{t('colDocs')}</TableHead>
                 <TableHead>{t('colActivity')}</TableHead>
@@ -123,7 +195,7 @@ export function AdminTenantsPage() {
                     >
                       <span className="block truncate">{r.name}</span>
                       <span className="block text-xs font-normal text-muted-foreground">
-                        {r.planName} · {tf(`edition${r.edition}`)}
+                        {tf(`edition${r.edition}`)}
                       </span>
                     </Link>
                   </TableCell>
@@ -132,11 +204,26 @@ export function AdminTenantsPage() {
                   </TableCell>
                   <TableCell data-label={t('colEnds')} className="text-sm">
                     {r.isFree
-                      ? '—'
+                      ? '-'
                       : format.dateTime(new Date(r.currentPeriodEnd), { dateStyle: 'medium' })}
                   </TableCell>
+                  <TableCell data-label={t('colVehicles')} className="num text-end">
+                    <bdi dir="ltr">
+                      {n(r.usage.vehicles)} / {n(r.vehicles)}
+                    </bdi>
+                  </TableCell>
                   <TableCell data-label={t('colUsers')} className="num text-end">
-                    {n(r.usage.users)}
+                    <bdi dir="ltr">
+                      {n(r.seatsUsed)} / {n(r.officeUsers)}
+                    </bdi>
+                  </TableCell>
+                  <TableCell data-label={t('colPrice')} className="text-end">
+                    {money(r.yearlyPrice).isZero() ? '-' : <Amount value={r.yearlyPrice} />}
+                    {r.priceIsCustom ? (
+                      <Badge variant="secondary" className="ms-2">
+                        {tb('negotiated')}
+                      </Badge>
+                    ) : null}
                   </TableCell>
                   <TableCell data-label={t('colProducts')} className="num text-end">
                     {n(r.usage.products)}

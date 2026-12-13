@@ -54,11 +54,11 @@ Vercel (two projects, `apps/api` and `apps/web`) on a Neon Postgres ran producti
 
 ## Subscriptions and super-admin (phase 13)
 
-New companies get a **30-day trial** on the Pro plan. After the period end they are `PAST_DUE` for 7 days (banner, everything still works), then `SUSPENDED`: read-only, they can still view, print and export, but every write answers `SUBSCRIPTION_SUSPENDED`. The status is computed from the dates on each request; there is no scheduled job. Plans and prices (Starter 2 500 DA, Pro 4 500 DA, Business 8 000 DA per month) are rows of the `plans` table, inserted by the migration and the seed; change a price there. Companies that existed before phase 13 are **free (pilot)**.
+New companies get a **30-day trial** (2 dépôts, the owner, no truck). After the period end they are `PAST_DUE` for 7 days (banner, everything still works), then `SUSPENDED`: read-only, they can still view, print and export, but every write answers `SUBSCRIPTION_SUSPENDED`. The status is computed from the dates on each request; there is no scheduled job. There is one offer, priced per year from the trucks, office users and dépôts; the prices are edited in `/admin/tarifs` (see [docs/domain.md](docs/domain.md), "Offer and limits"). Companies that existed before phase 13 are **free (pilot)**.
 
 ### Editions and modules (phase 13b)
 
-A subscription has two parts: the **plan** (Starter / Pro / Business) sets the price and the limits, the **edition** (Essentiel / Import / Distribution / Entreprise) sets the modules on top of the core (`packages/shared/src/features.ts`). Price = plan price + the edition's supplement, a row of the `edition_prices` table: Essentiel 0, Import 1 500, Distribution 2 500, Entreprise 4 000 DA per month. Change a supplement in that table. Signup asks the company's activity and starts the trial on the matching edition; pilots are on Entreprise.
+The **edition** (Essentiel / Import / Distribution / Entreprise) sets the modules on top of the core (`packages/shared/src/features.ts`) and has its own price grid (`package_prices`). Signup asks the company's activity and starts the trial on the matching edition; pilots are on Entreprise.
 
 From the super-admin tenant page you change the edition and switch single modules on or off for one company (stored as `featureGrants` / `featureRevokes` on the tenant, audited). A module's routes carry `@RequireFeature(Feature.X)` and answer `403 FEATURE_NOT_IN_PLAN` when the company does not have it; its reports and exports stay readable and its data is never deleted. The API reads the modules on each request through a 60-second cache, so a change applies without a new login: at once on the instance that handled it, within 60 s on the others.
 
@@ -144,8 +144,8 @@ An in-app help assistant: how-to answers from `apps/api/src/assistant/help/` and
 
 - **Providers**: Anthropic, Gemini, or anything OpenAI-compatible through a base URL. Switching is a settings change, not a deploy.
 - **Which config answers**: the company's own if it is enabled and allowed, else the platform's, else the dev env vars `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY`. A platform row switched off means off.
-- **Own key**: the super-admin allows it on the company's page; the OWNER then uses `/parametres/assistant`. In `DEPLOYMENT_MODE=single` it needs no permission and the plan quota does not apply.
-- **Limits**: 10 questions a minute and 100 a day per user; `Plan.aiQuestionsPerMonth` per company on the platform key.
+- **Own key**: the super-admin allows it on the company's page; the OWNER then uses `/parametres/assistant`. In `DEPLOYMENT_MODE=single` it needs no permission and the monthly quota does not apply.
+- **Limits**: 10 questions a minute and 100 a day per user; `aiQuestionsPerMonth` of the edition's price grid per company on the platform key.
 - **Retention**: conversations are deleted after 90 days, by a nightly job on the VPS and on each question (Vercel has no reliable timer).
 - **Data**: questions and tool results go to the chosen provider.
 - **Help articles**: after changing a `.md` file or adding a screen, run `pnpm --filter @erp/api assistant:help`. A test fails if the bundle is stale. Changing the text also moves a hash test: bump `ASSISTANT_PROMPT_VERSION`.

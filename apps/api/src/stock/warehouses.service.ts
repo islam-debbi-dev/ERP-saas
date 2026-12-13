@@ -6,6 +6,7 @@ import {
   Permission,
   type UpdateWarehouseInput,
   VEHICLE_ONLY_FIELDS,
+  VEHICLE_WAREHOUSE_TYPES,
   WarehouseAccessLevel,
   type WarehouseBrandsInput,
   type WarehouseCategoriesInput,
@@ -16,6 +17,7 @@ import {
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
 import type { CurrentUserInfo } from '../auth/auth.types';
+import { BillingService } from '../billing/billing.service';
 import { FeaturesService } from '../billing/features.service';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
@@ -53,6 +55,10 @@ const identityOf = (w: {
   capacityKg: w.capacityKg,
 });
 
+/** Which bought quantity a dépôt or a truck counts against. */
+const resourceOf = (type: string) =>
+  (VEHICLE_WAREHOUSE_TYPES as readonly string[]).includes(type) ? 'vehicles' : 'warehouses';
+
 /**
  * Dépôts and trucks (phase 15). Every tenant has one default MAIN warehouse, created at
  * signup or on first use, so code never has to handle "no warehouse". Without the
@@ -63,6 +69,7 @@ export class WarehousesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly features: FeaturesService,
+    private readonly billing: BillingService,
     private readonly audit: AuditService,
     private readonly scope: ScopeService,
     private readonly vehicles: VehiclesService,
@@ -235,6 +242,7 @@ export class WarehousesService {
     const id = await this.prisma.db.$transaction(async (tx) => {
       const mainId = await this.defaultId(tx);
       await this.checkIdentity(tx, input.type, input, null);
+      await this.billing.assertCanAdd(tx, resourceOf(input.type));
       const w = await this.write(() =>
         tx.warehouse.create({
           data: {
@@ -291,6 +299,8 @@ export class WarehousesService {
     user?: CurrentUserInfo,
   ): Promise<WarehouseDto> {
     await this.prisma.db.$transaction(async (tx) => {
+      // Before the row is read: a second reactivation must see the first one's result.
+      if (input.active) await this.billing.lockForChange(tx);
       const before = await this.live(tx, id);
       if (user) await this.assertReach(tx, user, id);
       if (input.managerUserId !== undefined || input.parentWarehouseId !== undefined) {
@@ -320,6 +330,10 @@ export class WarehousesService {
         throw new AppException(ErrorCode.WAREHOUSE_INVALID, 'The main dépôt stays active', {
           rule: 'default_stays_active',
         });
+      }
+      // Reactivating takes a slot like creating; any other edit is never refused.
+      if (input.active && !before.active) {
+        await this.billing.assertCanAdd(tx, resourceOf(before.type));
       }
       await this.write(() =>
         tx.warehouse.update({
