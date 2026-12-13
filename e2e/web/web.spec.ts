@@ -12,8 +12,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { makeSale, uniq, type Fixture } from '../api/fixture.ts';
+import { buildFixture, makeSale, uniq, type Fixture } from '../api/fixture.ts';
 import { call, idemKey, login as apiLogin } from '../lib/http.ts';
+import { setOffer } from '../lib/offer.ts';
 
 const WEB = process.env['WEB'] ?? 'http://localhost:3005';
 const PASSWORD = 'Audit1234!';
@@ -307,7 +308,7 @@ test('a tournée planned for a truck follows its driver of the day (phase 36)', 
     }
   };
   // Driver A is the owner (he may drive, and the suite already holds his session); driver
-  // B is one invited seller: the plan of the fixture allows five users for the whole run.
+  // B is one invited seller.
   const a = { id: f.session.userId, fullName: /Owner/, token };
   const b = await (async () => {
     const email = `${uniq('driver-').toLowerCase()}@audit.test`;
@@ -436,8 +437,36 @@ test('a tournée planned for a truck follows its driver of the day (phase 36)', 
         idempotencyKey: idemKey('web-driver'),
       });
     }
-    // The plan of the fixture allows five users, and the phone projects need the seats.
+    // Keeps the offer's seats for the phone projects.
     await call(`/users/${b.id}/deactivate`, { method: 'POST', token });
+  }
+});
+
+test('the offer limits the trucks: one bought, the second says to contact us (phase 38)', async ({
+  browser,
+}) => {
+  const f = await buildFixture('Offer limit', 'DISTRIBUTEUR');
+  await setOffer(f.tenantId, { vehicles: 1, officeUsers: 3, warehouses: 2 });
+  // Its own context: the shared one is signed in as another company.
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  try {
+    await useEnglish(page);
+    await login(page, f.session.email);
+    await open(page, '/stock/vehicules');
+    const create = async () => {
+      await page.getByRole('button', { name: 'New vehicle', exact: true }).click();
+      await page.locator('#vehicle-name').fill(uniq('Truck '));
+      await page.getByRole('dialog').locator('button[type="submit"]').click();
+    };
+    await create();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(page.locator('[data-testid="vehicle-cards"] li')).toHaveCount(1);
+    await create();
+    await expect(page.getByText('(trucks): contact us to extend your offer')).toBeVisible();
+    await expect(page.locator('[data-testid="vehicle-cards"] li')).toHaveCount(1);
+  } finally {
+    await context.close();
   }
 });
 

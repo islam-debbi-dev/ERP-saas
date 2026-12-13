@@ -27,7 +27,13 @@ export default async function globalSetup(): Promise<void> {
   const admin = createAdmin();
   await writeFile(`${authDir}admin.json`, JSON.stringify(admin, null, 2), 'utf8');
   // Phase 22: the dossiers d'importation screens are swept too (a module of the IMPORT edition).
-  await grantFeature(admin, fixture.session.tenantId, 'IMPORT_COSTS');
+  // Phase 38: a new company has no truck and one seat. This one buys room for what the
+  // specs of all three projects create; it stays a paying company, so the Abonnement page shows a price.
+  await grantFeature(admin, fixture.session.tenantId, 'IMPORT_COSTS', {
+    vehicles: 200,
+    officeUsers: 200,
+    warehouses: 100,
+  });
 
   const browser = await chromium.launch();
   try {
@@ -71,6 +77,7 @@ async function grantFeature(
   admin: { email: string; password: string; secret: string },
   tenantId: string,
   feature: string,
+  quantities: { vehicles: number; officeUsers: number; warehouses: number },
 ): Promise<void> {
   const login = await call<{ accessToken: string }>('/admin/auth/login', {
     method: 'POST',
@@ -79,6 +86,6 @@ async function grantFeature(
   await call(`/admin/tenants/${tenantId}/subscription`, {
     method: 'PATCH',
     token: login.body.accessToken,
-    body: { featureGrants: [feature] },
+    body: { featureGrants: [feature], ...quantities },
   });
 }

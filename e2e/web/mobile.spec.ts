@@ -710,6 +710,7 @@ function resolve(pattern: string, v: Ids): string {
       .replace('/clients/[id]', `/clients/${v.clientId}`)
       .replace('/produits/[id]', `/produits/${v.productId}`)
       .replace('/stock/depots/[id]', `/stock/depots/${v.warehouseId}`)
+      .replace('/stock/vehicules/[id]', `/stock/vehicules/${v.vehicleId}`)
       .replace('/rh/employes/[id]', `/rh/employes/${v.employeeId}`)
       .replace('/rh/paie/[id]', `/rh/paie/${v.payrollDraftId}`)
       .replace('/stock/inventaires/[id]', `/stock/inventaires/${v.inventoryId}`)
