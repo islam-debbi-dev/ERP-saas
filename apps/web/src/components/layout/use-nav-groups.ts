@@ -3,27 +3,28 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { NavGroupKey } from './navigation';
 
-const STORAGE_KEY = 'erp.nav.groups';
+const STORAGE_PREFIX = 'erp.nav.groups.';
 
 const listeners = new Set<() => void>();
 /** The last choice when the browser refuses to store it (private mode, full storage). */
-let unsaved: string | null = null;
+const unsaved = new Map<string, string>();
 
-function read(): string | null {
-  if (unsaved !== null) return unsaved;
+function read(key: string): string | null {
+  const kept = unsaved.get(key);
+  if (kept !== undefined) return kept;
   try {
-    return window.localStorage.getItem(STORAGE_KEY);
+    return window.localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function write(value: string) {
+function write(key: string, value: string) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, value);
-    unsaved = null;
+    window.localStorage.setItem(key, value);
+    unsaved.delete(key);
   } catch {
-    unsaved = value;
+    unsaved.set(key, value);
   }
   listeners.forEach((notify) => notify());
 }
@@ -47,14 +48,20 @@ function parse(raw: string | null): Partial<Record<NavGroupKey, boolean>> {
 }
 
 /**
- * The sections the user folded or unfolded, kept in this browser. The server render knows
+ * The sections this user folded or unfolded, kept in this browser; a shared computer keeps
+ * one choice per user. Without a user nothing is read or written. The server render knows
  * none of them, so they apply after mount.
  */
-export function useStoredNavGroups() {
-  const raw = useSyncExternalStore(subscribe, read, () => null);
+export function useStoredNavGroups(userId: string | undefined) {
+  const key = userId ? `${STORAGE_PREFIX}${userId}` : null;
+  const snapshot = useCallback(() => (key ? read(key) : null), [key]);
+  const raw = useSyncExternalStore(subscribe, snapshot, () => null);
   const stored = useMemo(() => parse(raw), [raw]);
-  const setGroupOpen = useCallback((key: NavGroupKey, open: boolean) => {
-    write(JSON.stringify({ ...parse(read()), [key]: open }));
-  }, []);
+  const setGroupOpen = useCallback(
+    (group: NavGroupKey, open: boolean) => {
+      if (key) write(key, JSON.stringify({ ...parse(read(key)), [group]: open }));
+    },
+    [key],
+  );
   return { stored, setGroupOpen };
 }

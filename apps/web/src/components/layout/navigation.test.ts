@@ -270,6 +270,12 @@ describe('page search', () => {
     expect(normalizeSearch('کیس')).toBe(normalizeSearch('كيس'));
   });
 
+  it('finds Ventes by "ventes", "المبيعات" and "ventés"', () => {
+    expect(find('ventes')).toContain('sales');
+    expect(find('ventés')).toContain('sales');
+    expect(find('المبيعات', ar.nav)).toContain('sales');
+  });
+
   it('returns every item for an empty query', () => {
     expect(find('')).toHaveLength(items.length);
     expect(find('   ')).toHaveLength(items.length);

@@ -6,7 +6,12 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import fr from '@/messages/fr.json';
 import { AppSidebar } from './app-sidebar';
 
-const nav = vi.hoisted(() => ({ path: '/commandes', push: vi.fn(), mobile: false }));
+const nav = vi.hoisted(() => ({
+  path: '/commandes',
+  push: vi.fn(),
+  mobile: false,
+  userId: 'user-a',
+}));
 
 vi.mock('next/navigation', () => ({
   usePathname: () => nav.path,
@@ -19,6 +24,7 @@ vi.mock('@/lib/auth', () => ({
     state: {
       status: 'authenticated',
       user: {
+        id: nav.userId,
         role: Role.OWNER,
         permissions: ROLE_PERMISSIONS[Role.OWNER],
         fullName: 'Owner',
@@ -51,6 +57,7 @@ const tick = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 
 beforeEach(() => {
   nav.path = '/commandes';
   nav.mobile = false;
+  nav.userId = 'user-a';
   nav.push.mockReset();
   window.localStorage.clear();
 });
@@ -65,12 +72,39 @@ describe('AppSidebar sections', () => {
     expect(link('Ventes')).toBeNull();
     fireEvent.click(trigger('groupField'));
     expect(trigger('groupField').getAttribute('aria-expanded')).toBe('true');
-    expect(JSON.parse(window.localStorage.getItem('erp.nav.groups')!)).toEqual({
+    expect(JSON.parse(window.localStorage.getItem('erp.nav.groups.user-a')!)).toEqual({
       groupSales: false,
     });
     cleanup();
     renderSidebar();
     expect(link('Ventes')).toBeNull();
+  });
+
+  it('keeps the folded sections of two users apart', () => {
+    renderSidebar();
+    fireEvent.click(trigger('groupSales'));
+    cleanup();
+
+    nav.userId = 'user-b';
+    renderSidebar();
+    expect(link('Ventes')).not.toBeNull();
+    fireEvent.click(trigger('groupStock'));
+    cleanup();
+
+    nav.userId = 'user-a';
+    renderSidebar();
+    expect(trigger('groupSales').getAttribute('aria-expanded')).toBe('false');
+    expect(trigger('groupStock').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('neither reads nor writes the folded sections without a user', () => {
+    window.localStorage.setItem('erp.nav.groups', '{"groupSales":false}');
+    nav.userId = '';
+    renderSidebar();
+    expect(link('Ventes')).not.toBeNull();
+    fireEvent.click(trigger('groupSales'));
+    expect(trigger('groupSales').getAttribute('aria-expanded')).toBe('true');
+    expect(window.localStorage.length).toBe(1);
   });
 
   it('shows a lone item without a title, and settings at the bottom', () => {
@@ -81,7 +115,7 @@ describe('AppSidebar sections', () => {
   });
 
   it('shows every item without titles or search on the icon rail', () => {
-    window.localStorage.setItem('erp.nav.groups', '{"groupSales":false}');
+    window.localStorage.setItem('erp.nav.groups.user-a', '{"groupSales":false}');
     renderSidebar(false);
     expect(screen.queryByTestId('nav-group-groupSales')).toBeNull();
     expect(screen.queryByTestId('nav-search')).toBeNull();
@@ -90,6 +124,23 @@ describe('AppSidebar sections', () => {
 });
 
 describe('AppSidebar search', () => {
+  it('keeps the sections of the matches, unfolded, with only the matching pages', () => {
+    window.localStorage.setItem('erp.nav.groups.user-a', '{"groupSales":false}');
+    renderSidebar();
+    fireEvent.change(search(), { target: { value: 'ventés' } });
+    expect(link('Ventes')).not.toBeNull();
+    expect(link('Clients')).toBeNull();
+    expect(trigger('groupSales').textContent).toBe('Ventes et clients');
+    expect(screen.queryByTestId('nav-group-groupStock')).toBeNull();
+
+    // A lone page still shows its section, and Enter takes the first match in menu order.
+    fireEvent.change(search(), { target: { value: 'tableau' } });
+    expect(trigger('groupHome').textContent).toBe('Accueil');
+    fireEvent.change(search(), { target: { value: 'client' } });
+    fireEvent.keyDown(search(), { key: 'Enter' });
+    expect(nav.push).toHaveBeenCalledWith('/clients');
+  });
+
   it('lists the matches, opens the first on Enter, clears on Escape', () => {
     renderSidebar();
     fireEvent.change(search(), { target: { value: 'depenses' } });

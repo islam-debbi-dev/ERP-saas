@@ -132,7 +132,7 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" className="border-e">
       {/* Its own component: on a phone the search empties when the sheet closes. */}
-      <MenuWithSearch groups={groups} items={items} searchRef={searchRef} />
+      <MenuWithSearch groups={groups} searchRef={searchRef} />
 
       <SidebarFooter className="border-t">
         {footer ? (
@@ -151,11 +151,9 @@ export function AppSidebar() {
 /** The header with the page search, and under it the sections or the search results. */
 function MenuWithSearch({
   groups,
-  items,
   searchRef,
 }: {
   groups: readonly NavGroup[];
-  items: readonly NavItem[];
   searchRef: (element: HTMLInputElement | null) => void;
 }) {
   const t = useTranslations();
@@ -165,7 +163,12 @@ function MenuWithSearch({
   // Icons only: a desktop sidebar folded to its rail.
   const iconMode = state === 'collapsed' && !isMobile;
   const searching = !iconMode && query.trim() !== '';
-  const results = searching ? filterNavItems(items, query, (i) => t(`nav.${i.key}`)) : [];
+  // The sections that have a match, each with its matching pages only.
+  const found = searching
+    ? groups
+        .map((g) => ({ ...g, items: filterNavItems(g.items, query, (i) => t(`nav.${i.key}`)) }))
+        .filter((g) => g.items.length > 0)
+    : [];
 
   // Escape empties the field first. Caught on the window, before the sheet closes on it.
   useEffect(() => {
@@ -217,7 +220,7 @@ function MenuWithSearch({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              const first = results[0];
+              const first = found[0]?.items[0];
               if (e.key !== 'Enter' || e.nativeEvent.isComposing || !first) return;
               e.preventDefault();
               leaveSearch();
@@ -230,19 +233,7 @@ function MenuWithSearch({
       <SidebarContent className="gap-0 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
         <nav aria-label={t('nav.mainNavigation')} className="contents">
           {searching ? (
-            <SidebarGroup>
-              {results.length > 0 ? (
-                <SidebarMenu>
-                  {results.map((item) => (
-                    <NavLink key={item.key} item={item} onClick={leaveSearch} />
-                  ))}
-                </SidebarMenu>
-              ) : (
-                <p role="status" className="px-2 py-1 text-sm text-muted-foreground">
-                  {t('nav.searchNoResult')}
-                </p>
-              )}
-            </SidebarGroup>
+            <SearchResults groups={found} onOpen={leaveSearch} />
           ) : (
             <NavSections groups={groups} iconMode={iconMode} />
           )}
@@ -253,12 +244,40 @@ function MenuWithSearch({
   );
 }
 
+/**
+ * The matching pages under their section title, so the user sees where a page lives. The
+ * sections are all unfolded and do not fold here.
+ */
+function SearchResults({ groups, onOpen }: { groups: readonly NavGroup[]; onOpen: () => void }) {
+  const t = useTranslations('nav');
+  if (groups.length === 0) {
+    return (
+      <SidebarGroup>
+        <p role="status" className="px-2 py-1 text-sm text-muted-foreground">
+          {t('searchNoResult')}
+        </p>
+      </SidebarGroup>
+    );
+  }
+  return groups.map((group) => (
+    <SidebarGroup key={group.key} className="py-1">
+      <SidebarGroupLabel data-testid={`nav-group-${group.key}`}>{t(group.key)}</SidebarGroupLabel>
+      <SidebarMenu>
+        {group.items.map((item) => (
+          <NavLink key={item.key} item={item} onClick={onOpen} />
+        ))}
+      </SidebarMenu>
+    </SidebarGroup>
+  ));
+}
+
 /** The menu in sections that fold; on the icon rail, every item with a line between them. */
 function NavSections({ groups, iconMode }: { groups: readonly NavGroup[]; iconMode: boolean }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
   const { isMobile } = useSidebar();
-  const { stored, setGroupOpen } = useStoredNavGroups();
+  const { state } = useAuth();
+  const { stored, setGroupOpen } = useStoredNavGroups(state.user?.id);
   const current = groupOfPath(pathname);
   const open = initialOpenGroups(stored, current, isMobile);
 
