@@ -8,6 +8,7 @@ import {
   type AdminTenantDetail,
   computeYearlyPrice,
   type Edition,
+  ErrorCode,
   money,
   type SubscriptionPreview,
   toMoneyString,
@@ -23,6 +24,7 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Switch } from '@/components/ui/switch';
 import { useReprice, useSubscriptionPreview, useUpdateSubscription } from '@/lib/admin';
+import { ApiError } from '@/lib/api-client';
 import { type OfferForm, offerPatch, parsePrice } from '@/lib/admin-offer';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { OfferPreviewDialog } from './offer-preview-dialog';
@@ -76,6 +78,16 @@ export function OfferCard({ d }: { d: AdminTenantDetail }) {
     form.officeUsers !== d.quantities.seats.limit ||
     d.priceIsCustom ||
     stored.isZero();
+  // The stored values are never "below": only what was changed has to reach the minimum.
+  const minimums = {
+    vehicles: trial ? 0 : grid.includedVehicles,
+    officeUsers: trial ? 1 : Math.max(1, grid.includedOfficeUsers),
+    warehouses: trial ? 1 : Math.max(1, grid.includedWarehouses),
+  };
+  const belowMinimum =
+    (form.vehicles < minimums.vehicles && form.vehicles !== d.quantities.vehicles.limit) ||
+    (form.officeUsers < minimums.officeUsers && form.officeUsers !== d.quantities.seats.limit) ||
+    (form.warehouses < minimums.warehouses && form.warehouses !== d.quantities.warehouses.limit);
   const onError = (err: unknown) => toast.error(errorMessage(err));
 
   const review = (body: UpdateSubscriptionInput | null) =>
@@ -83,16 +95,28 @@ export function OfferCard({ d }: { d: AdminTenantDetail }) {
       onSuccess: (result) => setPending({ body, preview: result }),
       onError,
     });
-  const saved = {
-    onSuccess: () => {
-      toast.success(t('saved'));
-      setPending(null);
-    },
-    onError,
+  const confirm = () => {
+    if (!pending) return;
+    const { body } = pending;
+    const expectedYearlyPrice = pending.preview.price.after.yearlyPrice;
+    const callbacks = {
+      onSuccess: () => {
+        toast.success(t('saved'));
+        setPending(null);
+      },
+      // The rates changed since the preview: show the new one before anything is stored.
+      onError: (err: unknown) => {
+        if (!(err instanceof ApiError && err.code === ErrorCode.CONFLICT)) return onError(err);
+        toast.error(t('priceChanged'));
+        review(body);
+      },
+    };
+    if (body) update.mutate({ ...body, expectedYearlyPrice }, callbacks);
+    else reprice.mutate(expectedYearlyPrice, callbacks);
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (patch) review(patch);
+    if (patch && !belowMinimum) review(patch);
   };
 
   return (
@@ -147,14 +171,14 @@ export function OfferCard({ d }: { d: AdminTenantDetail }) {
               id="offer-vehicles"
               label={t('trucks')}
               value={form.vehicles}
-              min={trial ? 0 : grid.includedVehicles}
+              min={minimums.vehicles}
               onChange={(vehicles) => set({ vehicles })}
             />
             <QuantityStepper
               id="offer-office-users"
               label={t('officeUsers')}
               value={form.officeUsers}
-              min={trial ? 1 : Math.max(1, grid.includedOfficeUsers)}
+              min={minimums.officeUsers}
               onChange={(officeUsers) => set({ officeUsers })}
               help={t('officeUsersHelp', { count: grid.fieldUsersPerVehicle })}
             />
@@ -162,7 +186,7 @@ export function OfferCard({ d }: { d: AdminTenantDetail }) {
               id="offer-warehouses"
               label={t('warehouses')}
               value={form.warehouses}
-              min={trial ? 1 : Math.max(1, grid.includedWarehouses)}
+              min={minimums.warehouses}
               onChange={(warehouses) => set({ warehouses })}
             />
           </div>
@@ -200,7 +224,7 @@ export function OfferCard({ d }: { d: AdminTenantDetail }) {
             <Button
               type="submit"
               className="min-h-11 w-full"
-              disabled={!patch || preview.isPending}
+              disabled={!patch || belowMinimum || preview.isPending}
               data-testid="offer-review"
             >
               {preview.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
@@ -213,11 +237,7 @@ export function OfferCard({ d }: { d: AdminTenantDetail }) {
         preview={pending?.preview ?? null}
         pending={update.isPending || reprice.isPending}
         onClose={() => setPending(null)}
-        onConfirm={() => {
-          if (!pending) return;
-          if (pending.body) update.mutate(pending.body, saved);
-          else reprice.mutate(undefined, saved);
-        }}
+        onConfirm={confirm}
       />
     </Card>
   );

@@ -212,12 +212,15 @@ export function useSubscriptionPreview(id: string) {
 
 export function useReprice(id: string) {
   const refresh = useRefreshTenant(id);
+  const refetch = useRefetchTenant(id);
   return useMutation({
-    mutationFn: () =>
+    mutationFn: (expectedYearlyPrice: string) =>
       adminApi.request<SubscriptionSummary>(`/admin/tenants/${id}/subscription/reprice`, {
         method: 'POST',
+        body: { expectedYearlyPrice },
       }),
     onSuccess: refresh,
+    onError: refetch,
   });
 }
 
@@ -227,6 +230,12 @@ export function useAdminTenant(id: string, enabled: boolean) {
     queryFn: () => adminApi.request<AdminTenantDetail>(`/admin/tenants/${id}`),
     enabled,
   });
+}
+
+/** A refused save may mean the rates changed: the page reads them again. */
+function useRefetchTenant(id: string) {
+  const queryClient = useQueryClient();
+  return () => void queryClient.invalidateQueries({ queryKey: adminKeys.tenant(id) });
 }
 
 function useRefreshTenant(id: string) {
@@ -266,6 +275,7 @@ export function useUpdateSubscription(id: string) {
         body,
       }),
     onSuccess: refresh,
+    onError: useRefetchTenant(id),
   });
 }
 
