@@ -70,10 +70,11 @@ function renderCard() {
 }
 const type = (input: HTMLInputElement, text: string) => {
   fireEvent.focus(input);
-  // Keystroke by keystroke, as a browser reports them.
-  for (let i = 1; i <= text.length; i++) {
-    fireEvent.change(input, { target: { value: text.slice(0, i) } });
-  }
+  // Keystroke by keystroke: the first replaces the selection, each next one is appended to
+  // what the field then shows.
+  [...text].forEach((key, i) => {
+    fireEvent.change(input, { target: { value: i === 0 ? key : input.value + key } });
+  });
 };
 const reviewButton = () => screen.getByTestId<HTMLButtonElement>('offer-review');
 
@@ -102,7 +103,7 @@ describe('OfferCard quantities', () => {
 
   it('clamps when Enter is pressed below the minimum', () => {
     const input = renderCard();
-    type(input, '');
+    fireEvent.focus(input);
     fireEvent.change(input, { target: { value: '' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(input.value).toBe('3');
