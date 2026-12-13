@@ -9,7 +9,7 @@ export const billingKeys = {
   onboarding: ['onboarding'] as const,
 };
 
-/** Status, plan, usage and payments. The banner and the Abonnement page share it. */
+/** Status, offer, usage and payments. The banner and the Abonnement page share it. */
 export function useSubscription(enabled = true) {
   return useQuery({
     queryKey: billingKeys.subscription,

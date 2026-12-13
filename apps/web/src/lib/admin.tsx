@@ -1,19 +1,27 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type {
+  AdminAuditPage,
   AdminAuthResponse,
   AdminInfo,
   AdminLoginInput,
+  AdminOverview,
   AdminTenantDetail,
   AdminTenantRow,
   AdminTenantsQuery,
+  AdminTenantUsage,
+  Edition,
   ImpersonationResponse,
+  PackageGridInput,
+  PackagePriceDto,
   RecordSubscriptionPaymentInput,
+  SubscriptionPreview,
   SubscriptionSummary,
   UpdateSubscriptionInput,
 } from '@erp/shared';
+import { tenantsSearch } from './admin-offer';
 import { ApiClient, ApiError } from './api-client';
 
 /**
@@ -126,17 +134,90 @@ export const adminKeys = {
   all: ['admin'] as const,
   tenants: (q: AdminTenantsQuery) => ['admin', 'tenants', q] as const,
   tenant: (id: string) => ['admin', 'tenant', id] as const,
+  usage: (id: string) => ['admin', 'tenant', id, 'usage'] as const,
+  history: (id: string) => ['admin', 'tenant', id, 'history'] as const,
+  overview: ['admin', 'overview'] as const,
+  prices: ['admin', 'package-prices'] as const,
 };
 
 export function useAdminTenants(query: AdminTenantsQuery, enabled: boolean) {
-  const params = new URLSearchParams();
-  if (query.q) params.set('q', query.q);
-  if (query.status) params.set('status', query.status);
-  const qs = params.toString();
+  const qs = tenantsSearch(query);
   return useQuery({
     queryKey: adminKeys.tenants(query),
     queryFn: () => adminApi.request<AdminTenantRow[]>(`/admin/tenants${qs ? `?${qs}` : ''}`),
     enabled,
+  });
+}
+
+export function useAdminOverview(enabled: boolean) {
+  return useQuery({
+    queryKey: adminKeys.overview,
+    queryFn: () => adminApi.request<AdminOverview>('/admin/overview'),
+    enabled,
+  });
+}
+
+export function usePackagePrices(enabled: boolean) {
+  return useQuery({
+    queryKey: adminKeys.prices,
+    queryFn: () => adminApi.request<PackagePriceDto[]>('/admin/package-prices'),
+    enabled,
+  });
+}
+
+export function useUpdatePackagePrice() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ edition, grid }: { edition: Edition; grid: PackageGridInput }) =>
+      adminApi.request<PackagePriceDto>(`/admin/package-prices/${edition}`, {
+        method: 'PATCH',
+        body: grid,
+      }),
+    // Every company page shows "tarif actuel" from the grid.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.all }),
+  });
+}
+
+export function useTenantUsage(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: adminKeys.usage(id),
+    queryFn: () => adminApi.request<AdminTenantUsage>(`/admin/tenants/${id}/usage`),
+    enabled,
+  });
+}
+
+export function useTenantHistory(id: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: adminKeys.history(id),
+    queryFn: ({ pageParam }) =>
+      adminApi.request<AdminAuditPage>(
+        `/admin/tenants/${id}/audit?limit=20${pageParam ? `&cursor=${pageParam}` : ''}`,
+      ),
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor,
+    enabled,
+  });
+}
+
+/** What a change would do (`body`), or a recompute at the current grid (`null`). */
+export function useSubscriptionPreview(id: string) {
+  return useMutation({
+    mutationFn: (body: UpdateSubscriptionInput | null) =>
+      adminApi.request<SubscriptionPreview>(
+        `/admin/tenants/${id}/subscription/${body ? 'preview' : 'reprice/preview'}`,
+        { method: 'POST', ...(body ? { body } : {}) },
+      ),
+  });
+}
+
+export function useReprice(id: string) {
+  const refresh = useRefreshTenant(id);
+  return useMutation({
+    mutationFn: () =>
+      adminApi.request<SubscriptionSummary>(`/admin/tenants/${id}/subscription/reprice`, {
+        method: 'POST',
+      }),
+    onSuccess: refresh,
   });
 }
 
@@ -154,9 +235,12 @@ function useRefreshTenant(id: string) {
     queryClient.setQueryData<AdminTenantDetail>(adminKeys.tenant(id), (old) =>
       old ? { ...old, ...summary } : old,
     );
-    // The note and the price at today's grid are only in the detail.
+    // The note and the price at today's grid are only in the detail; usage and history
+    // are under the same key.
     void queryClient.invalidateQueries({ queryKey: adminKeys.tenant(id) });
     void queryClient.invalidateQueries({ queryKey: ['admin', 'tenants'] });
+    void queryClient.invalidateQueries({ queryKey: adminKeys.overview });
+    void queryClient.invalidateQueries({ queryKey: adminKeys.prices });
   };
 }
 

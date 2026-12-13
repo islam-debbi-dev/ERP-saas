@@ -51,6 +51,8 @@ type TitleKey =
   | 'sales.newTitle'
   | 'sales.detailTitle'
   | 'billing.title'
+  | 'admin.dashboard'
+  | 'admin.prices'
   | 'admin.tenants'
   | 'admin.loginTitle'
   | 'support.title'

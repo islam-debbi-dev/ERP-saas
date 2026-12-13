@@ -9,7 +9,9 @@ export function useErrorMessage(): (err: unknown) => string {
   const t = useTranslations('errors');
   return (err) => {
     const code = err instanceof ApiError && KNOWN.has(err.code) ? err.code : 'INTERNAL_ERROR';
-    return t(code as ErrorCode | 'NETWORK', messageValues(err));
+    // `resource` names what PLAN_LIMIT_REACHED is about; a message that does not use it
+    // ignores it.
+    return t(code as ErrorCode | 'NETWORK', { resource: 'other', ...messageValues(err) });
   };
 }
 

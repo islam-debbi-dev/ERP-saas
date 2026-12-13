@@ -1,11 +1,13 @@
 'use client';
 
-import { Check, MessageCircle, ReceiptText } from 'lucide-react';
+import { Check, MessageCircle, ReceiptText, TriangleAlert } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { money, type SubscriptionPaymentInfo, type SubscriptionSummary } from '@erp/shared';
 import { Amount } from '@/components/shared/amount';
 import { EmptyState } from '@/components/shared/empty-state';
 import { PageHeader } from '@/components/shared/page-header';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,9 +24,10 @@ import { useSubscription } from '@/lib/billing';
 import { whatsappLink } from '@/lib/support';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { cn } from '@/lib/utils';
+import { PriceBreakdown } from './price-breakdown';
 import { SubscriptionStatusBadge } from './subscription-status-badge';
 
-/** Paramètres > Abonnement: plan, renewal date, usage against the limits, payments. */
+/** Paramètres > Abonnement: the offer, its price, usage against what was bought, payments. */
 export function SubscriptionPage() {
   const t = useTranslations('billing');
   const errorMessage = useErrorMessage();
@@ -79,14 +82,9 @@ function Content({ s }: { s: SubscriptionSummary }) {
               </CardTitle>
               <SubscriptionStatusBadge status={s.status} isFree={s.isFree} />
             </div>
-            {s.isFree || money(s.yearlyPrice).isZero() ? null : (
-              <p className="text-2xl font-semibold">
-                <Amount value={s.yearlyPrice} />{' '}
-                <span className="text-sm font-normal text-muted-foreground">{t('perYear')}</span>
-              </p>
-            )}
           </CardHeader>
-          <CardContent className="space-y-1 text-sm">
+          <CardContent className="space-y-3 text-sm">
+            {s.isFree || money(s.yearlyPrice).isZero() ? null : <Price s={s} />}
             <p>{dateLine}</p>
             {!s.isFree && s.status !== 'SUSPENDED' ? (
               <p className="text-muted-foreground">{t('daysLeft', { count: s.daysLeft })}</p>
@@ -100,8 +98,11 @@ function Content({ s }: { s: SubscriptionSummary }) {
               {t('usage')}
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             <UsageMeters s={s} />
+            <p className="text-sm text-muted-foreground" data-testid="contact-to-add">
+              {t('contactToAdd')}
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -158,6 +159,27 @@ function Content({ s }: { s: SubscriptionSummary }) {
   );
 }
 
+/** The yearly price: its lines, or why there are none, and the monthly equivalent. */
+function Price({ s }: { s: SubscriptionSummary }) {
+  const t = useTranslations('billing');
+  return (
+    <div className="space-y-2">
+      <p className="text-2xl font-semibold">
+        <Amount value={s.yearlyPrice} />{' '}
+        <span className="text-sm font-normal text-muted-foreground">{t('perYear')}</span>
+      </p>
+      {s.priceIsCustom ? <Badge variant="secondary">{t('negotiated')}</Badge> : null}
+      {s.priceFromOlderGrid ? <p className="text-muted-foreground">{t('olderPrice')}</p> : null}
+      {s.priceBreakdown ? <PriceBreakdown lines={s.priceBreakdown} /> : null}
+      <p className="text-muted-foreground">
+        {t.rich('monthlyEquivalent', {
+          amount: () => <Amount value={s.monthlyEquivalent} />,
+        })}
+      </p>
+    </div>
+  );
+}
+
 /** Trucks, dépôts and user seats against what was bought; products and documents are free. */
 export function UsageMeters({ s }: { s: Pick<SubscriptionSummary, 'usage' | 'quantities'> }) {
   const t = useTranslations('billing');
@@ -166,7 +188,15 @@ export function UsageMeters({ s }: { s: Pick<SubscriptionSummary, 'usage' | 'qua
     <div className="space-y-4">
       <Meter label={t('usageVehicles')} used={vehicles.used} limit={vehicles.limit} />
       <Meter label={t('usageWarehouses')} used={warehouses.used} limit={warehouses.limit} />
-      <Meter label={t('usageSeats')} used={seats.used} limit={seats.limit} />
+      <Meter label={t('usageSeats')} used={seats.used} limit={seats.limit}>
+        <p>
+          {t('seatsDetail', {
+            office: seats.office,
+            extra: Math.max(0, seats.field - seats.freeField),
+          })}
+        </p>
+        <p>{t('fieldUsers', { used: seats.field, free: seats.freeField })}</p>
+      </Meter>
       <Meter label={t('usageProducts')} used={s.usage.products} limit={null} />
       <Meter label={t('usageDocuments')} used={s.usage.documentsThisMonth} limit={null} />
     </div>
@@ -224,12 +254,27 @@ export function PaymentsList({ payments }: { payments: SubscriptionPaymentInfo[]
   );
 }
 
-/** Used against the plan limit; a bar only when there is a limit. */
-function Meter({ label, used, limit }: { label: string; used: number; limit: number | null }) {
+/**
+ * Used against what was bought; a bar only when there is a limit. A full or exceeded
+ * limit is written, not only coloured. 0 of 0 is not a limit reached.
+ */
+export function Meter({
+  label,
+  used,
+  limit,
+  children,
+}: {
+  label: string;
+  used: number;
+  limit: number | null;
+  children?: ReactNode;
+}) {
   const t = useTranslations('billing');
   const format = useFormatter();
   const n = (v: number) => format.number(v);
-  const pct = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
+  const over = limit !== null && used > limit;
+  const full = limit !== null && used > 0 && used >= limit;
+  const pct = limit ? Math.min(100, Math.round((used / limit) * 100)) : over ? 100 : 0;
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -245,12 +290,19 @@ function Meter({ label, used, limit }: { label: string; used: number; limit: num
           <div
             className={cn(
               'h-full rounded-full',
-              pct >= 100 ? 'bg-destructive' : pct >= 80 ? 'bg-amber-500' : 'bg-primary',
+              full ? 'bg-destructive' : pct >= 80 ? 'bg-amber-500' : 'bg-primary',
             )}
             style={{ width: `${pct}%` }}
           />
         </div>
       )}
+      {full ? (
+        <p className="flex items-center gap-1.5 text-xs text-destructive">
+          <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+          {over ? t('meterOver') : t('meterFull')}
+        </p>
+      ) : null}
+      {children ? <div className="text-xs text-muted-foreground">{children}</div> : null}
     </div>
   );
 }
