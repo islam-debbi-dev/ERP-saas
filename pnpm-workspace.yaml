@@ -33,3 +33,6 @@ overrides:
   # unzipper <= 0.12.3 (high, zip slip on extract, GHSA-2756-j7rr-9464), via exceljs. Only
   # exceljs's stream reader uses it; the API reads workbooks with xlsx.load (JSZip).
   unzipper@0: ^0.12.4
+  # vite 8.3.0-8.3.6 (critical, dev server RCE, GHSA-p4f5-76q4-ffq7), via @sentry/nextjs >
+  # @sentry/cloudflare. Never served by us, but pnpm audit blocks CI.
+  vite@8: ~8.3.7
