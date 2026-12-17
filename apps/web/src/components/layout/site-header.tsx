@@ -89,7 +89,7 @@ export function SiteHeader() {
   const current = currentNavItem(usePathname());
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-1 border-b bg-background/95 ps-2 pe-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:gap-2 md:px-4 lg:px-6">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 md:h-15 items-center gap-1 border-b bg-background/95 ps-2 pe-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:gap-2 md:px-4 lg:px-6">
       <span className="relative inline-flex">
         <SidebarTrigger className="size-11 md:-ms-1 md:size-7" aria-label={t('toggleSidebar')} />
         <TodoDot />

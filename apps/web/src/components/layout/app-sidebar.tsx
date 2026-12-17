@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronsUpDown,
   CirclePlay,
+  CircleQuestionMark,
   LogOut,
   MessageCircle,
   Settings,
@@ -31,7 +32,6 @@ import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarHeader,
-  SidebarInput,
   SidebarMenu,
   SidebarMenuBadge,
   SidebarMenuButton,
@@ -42,6 +42,7 @@ import {
 } from '@/components/ui/sidebar';
 import { useAuth } from '@/lib/auth';
 import { useVisibleTodo } from '@/lib/todo';
+import { cn } from '@/lib/utils';
 import { tutorials, whatsappLink } from '@/lib/support';
 import { filterNavItems } from './nav-search';
 import {
@@ -52,6 +53,15 @@ import {
   type NavItem,
   showGroupTitle,
 } from './navigation';
+import {
+  ITEM,
+  ITEM_ACTIVE,
+  LONE_LIST,
+  NavSearch,
+  NESTED_LIST,
+  SECTION_TITLE,
+  SectionHeading,
+} from './sidebar-parts';
 import { useStoredNavGroups } from './use-nav-groups';
 import { useVisibleNavFooter, useVisibleNavGroups } from './use-visible-nav';
 
@@ -134,10 +144,10 @@ export function AppSidebar() {
       {/* Its own component: on a phone the search empties when the sheet closes. */}
       <MenuWithSearch groups={groups} searchRef={searchRef} />
 
-      <SidebarFooter className="border-t">
+      <SidebarFooter className="gap-0.5 border-t group-data-[collapsible=icon]:gap-2">
         {footer ? (
-          <SidebarMenu>
-            <NavLink item={footer} />
+          <SidebarMenu className="px-0.5 group-data-[collapsible=icon]:px-0">
+            <NavLink item={footer} className="text-sidebar-foreground" />
           </SidebarMenu>
         ) : null}
         <AccountMenu />
@@ -190,8 +200,8 @@ function MenuWithSearch({
 
   return (
     <>
-      <SidebarHeader className="border-b">
-        <div className="flex h-14 items-center justify-between gap-2 px-2">
+      <SidebarHeader className="gap-0 p-0">
+        <div className="flex h-15 items-center justify-between gap-2 border-b px-4">
           <Link href="/tableau-de-bord" className="flex min-w-0 items-center gap-2">
             <BrandMark />
             <div className="flex min-w-0 flex-col leading-none group-data-[collapsible=icon]:hidden">
@@ -210,11 +220,9 @@ function MenuWithSearch({
           </Button>
         </div>
         {iconMode ? null : (
-          <SidebarInput
+          <NavSearch
             ref={searchRef}
-            type="search"
             data-testid="nav-search"
-            className="h-11 text-base md:h-8 md:text-sm"
             aria-label={t('nav.searchPages')}
             placeholder={t('nav.searchPages')}
             value={query}
@@ -230,7 +238,12 @@ function MenuWithSearch({
         )}
       </SidebarHeader>
 
-      <SidebarContent className="gap-0 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
+      <SidebarContent
+        className={cn(
+          'group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto',
+          iconMode ? 'gap-0' : 'gap-1 pt-0.5 pb-2',
+        )}
+      >
         <nav aria-label={t('nav.mainNavigation')} className="contents">
           {searching ? (
             <SearchResults groups={found} onOpen={leaveSearch} />
@@ -238,7 +251,7 @@ function MenuWithSearch({
             <NavSections groups={groups} iconMode={iconMode} />
           )}
         </nav>
-        <HelpLinks />
+        <HelpLinks iconMode={iconMode} />
       </SidebarContent>
     </>
   );
@@ -252,17 +265,19 @@ function SearchResults({ groups, onOpen }: { groups: readonly NavGroup[]; onOpen
   const t = useTranslations('nav');
   if (groups.length === 0) {
     return (
-      <SidebarGroup>
-        <p role="status" className="px-2 py-1 text-sm text-muted-foreground">
+      <SidebarGroup className="px-2.5 py-0">
+        <p role="status" className="px-1.5 py-1 text-sm text-muted-foreground">
           {t('searchNoResult')}
         </p>
       </SidebarGroup>
     );
   }
   return groups.map((group) => (
-    <SidebarGroup key={group.key} className="py-1">
-      <SidebarGroupLabel data-testid={`nav-group-${group.key}`}>{t(group.key)}</SidebarGroupLabel>
-      <SidebarMenu>
+    <SidebarGroup key={group.key} className="px-2.5 py-0">
+      <div className={SECTION_TITLE} data-testid={`nav-group-${group.key}`}>
+        <SectionHeading icon={group.icon} label={t(group.key)} />
+      </div>
+      <SidebarMenu className={NESTED_LIST}>
         {group.items.map((item) => (
           <NavLink key={item.key} item={item} onClick={onOpen} />
         ))}
@@ -282,19 +297,20 @@ function NavSections({ groups, iconMode }: { groups: readonly NavGroup[]; iconMo
   const open = initialOpenGroups(stored, current, isMobile);
 
   return groups.map((group, index) => {
+    const titled = !iconMode && showGroupTitle(group);
     const links = (
-      <SidebarMenu>
+      <SidebarMenu className={titled ? NESTED_LIST : iconMode ? undefined : LONE_LIST}>
         {group.items.map((item) => (
           <NavLink key={item.key} item={item} />
         ))}
       </SidebarMenu>
     );
 
-    if (iconMode || !showGroupTitle(group)) {
+    if (!titled) {
       return (
         <div key={group.key}>
           {iconMode && index > 0 ? <SidebarSeparator /> : null}
-          <SidebarGroup className="py-1">{links}</SidebarGroup>
+          <SidebarGroup className={iconMode ? 'py-1' : 'px-2.5 py-0'}>{links}</SidebarGroup>
         </div>
       );
     }
@@ -309,21 +325,22 @@ function NavSections({ groups, iconMode }: { groups: readonly NavGroup[]; iconMo
           if (group.key !== current) setGroupOpen(group.key, next);
         }}
       >
-        <SidebarGroup className="py-1">
-          <SidebarGroupLabel asChild>
-            <CollapsibleTrigger
-              data-testid={`nav-group-${group.key}`}
-              aria-label={t('toggleGroup', { group: title })}
-              aria-disabled={group.key === current || undefined}
-              className="group/trigger w-full justify-between gap-2 text-start hover:bg-sidebar-accent hover:text-sidebar-accent-foreground max-md:h-11"
-            >
-              <span className="truncate">{title}</span>
-              <ChevronDown
-                aria-hidden
-                className="group-data-[state=closed]/trigger:-rotate-90 rtl:group-data-[state=closed]/trigger:rotate-90"
-              />
-            </CollapsibleTrigger>
-          </SidebarGroupLabel>
+        <SidebarGroup className="px-2.5 py-0">
+          <CollapsibleTrigger
+            data-testid={`nav-group-${group.key}`}
+            aria-label={t('toggleGroup', { group: title })}
+            aria-disabled={group.key === current || undefined}
+            className={cn(
+              SECTION_TITLE,
+              'group/trigger ring-sidebar-ring outline-hidden hover:bg-sidebar-accent focus-visible:ring-2',
+            )}
+          >
+            <SectionHeading icon={group.icon} label={title} />
+            <ChevronDown
+              aria-hidden
+              className="size-4 shrink-0 text-muted-foreground group-data-[state=closed]/trigger:-rotate-90 rtl:group-data-[state=closed]/trigger:rotate-90"
+            />
+          </CollapsibleTrigger>
           <CollapsibleContent>{links}</CollapsibleContent>
         </SidebarGroup>
       </Collapsible>
@@ -331,15 +348,30 @@ function NavSections({ groups, iconMode }: { groups: readonly NavGroup[]; iconMo
   });
 }
 
-function NavLink({ item, onClick }: { item: NavItem; onClick?: () => void }) {
+function NavLink({
+  item,
+  onClick,
+  className,
+}: {
+  item: NavItem;
+  onClick?: () => void;
+  className?: string;
+}) {
   const t = useTranslations('nav');
   const pathname = usePathname();
+  const { isMobile, state } = useSidebar();
+  const rail = state === 'collapsed' && !isMobile;
   const active = isActive(pathname, item.url);
   const label = t(item.key);
   const Icon = item.icon;
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={active} tooltip={label}>
+      <SidebarMenuButton
+        asChild
+        isActive={active}
+        tooltip={label}
+        className={cn(!rail && ITEM, !rail && className, ITEM_ACTIVE)}
+      >
         <Link href={item.url} aria-current={active ? 'page' : undefined} onClick={onClick}>
           <Icon aria-hidden />
           <span className="truncate">{label}</span>
@@ -356,7 +388,7 @@ function TodoBadge() {
   const { count } = useVisibleTodo();
   if (count === 0) return null;
   return (
-    <SidebarMenuBadge className="bg-primary text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-[active=true]/menu-button:text-primary-foreground">
+    <SidebarMenuBadge className="bg-primary text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-[active=true]/menu-button:text-primary-foreground peer-data-[size=default]/menu-button:top-[calc(50%-var(--spacing)*2.5)]">
       <span aria-hidden className="num">
         {count > 9 ? '9+' : count}
       </span>
@@ -366,7 +398,7 @@ function TodoBadge() {
 }
 
 /** WhatsApp support and tutorial videos; each link only when it is configured. */
-function HelpLinks() {
+function HelpLinks({ iconMode }: { iconMode: boolean }) {
   const t = useTranslations('nav');
   const whatsapp = whatsappLink();
   const videos = tutorials();
@@ -376,12 +408,18 @@ function HelpLinks() {
     ...videos.map((v) => ({ key: v.key, url: v.url, icon: CirclePlay })),
   ];
   return (
-    <SidebarGroup className="mt-auto">
-      <SidebarGroupLabel>{t('help')}</SidebarGroupLabel>
-      <SidebarMenu>
+    <SidebarGroup className={iconMode ? 'mt-auto' : 'mt-auto px-2.5 py-0'}>
+      {iconMode ? (
+        <SidebarGroupLabel>{t('help')}</SidebarGroupLabel>
+      ) : (
+        <div className={SECTION_TITLE}>
+          <SectionHeading icon={CircleQuestionMark} label={t('help')} />
+        </div>
+      )}
+      <SidebarMenu className={iconMode ? undefined : NESTED_LIST}>
         {links.map((l) => (
           <SidebarMenuItem key={l.key}>
-            <SidebarMenuButton asChild tooltip={t(l.key)}>
+            <SidebarMenuButton asChild tooltip={t(l.key)} className={iconMode ? undefined : ITEM}>
               <a href={l.url} target="_blank" rel="noopener noreferrer">
                 <l.icon aria-hidden />
                 <span className="truncate">{t(l.key)}</span>
