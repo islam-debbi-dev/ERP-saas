@@ -57,13 +57,13 @@ export function NavSearch({
           className={`h-9 rounded-lg bg-muted ps-8.5 text-base max-md:h-11 md:text-sm dark:bg-muted ${value ? 'pe-3' : 'pe-16'}`}
           {...props}
         />
+        {/* `dir` sits inside: on the kbd itself it would turn `end-2.5` to the other side. */}
         {value ? null : (
           <kbd
-            dir="ltr"
             aria-hidden
             className="pointer-events-none absolute end-2.5 top-1/2 flex h-5 -translate-y-1/2 items-center rounded border px-1.5 font-sans text-[11px] text-muted-foreground"
           >
-            Ctrl K
+            <span dir="ltr">Ctrl K</span>
           </kbd>
         )}
       </div>

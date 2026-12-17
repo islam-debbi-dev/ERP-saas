@@ -332,17 +332,38 @@ for (const locale of LOCALES) {
       expect(current[0]!.background, `against ${neighbour.href}`).not.toBe(neighbour.background);
     }
 
+    // The Ctrl K hint sits at the end of the search field, clear of the magnifier.
+    const header = menu().locator('[data-slot="sidebar-header"]');
+    const glass = (await header.locator('svg.lucide-search').boundingBox())!;
+    const hint = (await header.locator('kbd').boundingBox())!;
+    if (locale === 'ar') expect(hint.x + hint.width).toBeLessThan(glass.x);
+    else expect(hint.x).toBeGreaterThan(glass.x + glass.width);
+
     if (!phone) {
       // The line under the logo and the line under the page title are one line.
       const logoRow = (await menu()
         .locator('[data-slot="sidebar-header"] > div')
         .first()
         .boundingBox())!;
-      const header = (await page.locator('header').first().boundingBox())!;
-      expect(Math.abs(logoRow.y + logoRow.height - (header.y + header.height))).toBeLessThan(0.5);
+      const bar = (await page.locator('header').first().boundingBox())!;
+      expect(Math.abs(logoRow.y + logoRow.height - (bar.y + bar.height))).toBeLessThan(0.5);
     }
     await checkWidth();
     await shot('look', locale);
+
+    if (!phone) {
+      // The logo is in the middle of the icon rail.
+      await page.keyboard.press('ControlOrMeta+b');
+      await expect(search()).toHaveCount(0);
+      await page.waitForTimeout(600);
+      const rail = (await menu().boundingBox())!;
+      const logo = (await menu()
+        .locator('[data-slot="sidebar-header"] a > :first-child')
+        .boundingBox())!;
+      expect(Math.abs(logo.x + logo.width / 2 - (rail.x + rail.width / 2))).toBeLessThanOrEqual(1);
+      await page.keyboard.press('ControlOrMeta+b');
+      await expect(search()).toBeVisible();
+    }
   });
 }
 

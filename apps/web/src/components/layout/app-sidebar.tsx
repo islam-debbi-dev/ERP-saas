@@ -201,7 +201,7 @@ function MenuWithSearch({
   return (
     <>
       <SidebarHeader className="gap-0 p-0">
-        <div className="flex h-15 items-center justify-between gap-2 border-b px-4">
+        <div className="flex h-15 items-center justify-between gap-2 border-b px-4 group-data-[collapsible=icon]:px-2">
           <Link href="/tableau-de-bord" className="flex min-w-0 items-center gap-2">
             <BrandMark />
             <div className="flex min-w-0 flex-col leading-none group-data-[collapsible=icon]:hidden">
