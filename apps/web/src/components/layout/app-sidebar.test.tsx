@@ -123,6 +123,38 @@ describe('AppSidebar sections', () => {
   });
 });
 
+describe('AppSidebar look', () => {
+  it('draws an icon in each section button, whose text is the label only', () => {
+    renderSidebar();
+    expect(trigger('groupSales').querySelector('svg.lucide-shopping-cart')).not.toBeNull();
+    expect(trigger('groupSales').textContent).toBe('Ventes et clients');
+  });
+
+  it('marks only the current page', () => {
+    renderSidebar();
+    const current = screen
+      .getAllByRole('link')
+      .filter((a) => a.getAttribute('aria-current') === 'page');
+    expect(current).toEqual([link('Bons de commande')]);
+  });
+
+  it('keeps the icon but no chevron on search titles', () => {
+    renderSidebar();
+    fireEvent.change(search(), { target: { value: 'ventes' } });
+    const title = trigger('groupSales');
+    expect(title.tagName).not.toBe('BUTTON');
+    expect(title.querySelector('svg.lucide-shopping-cart')).not.toBeNull();
+    expect(title.querySelector('svg.lucide-chevron-down')).toBeNull();
+  });
+
+  it('hides the Ctrl K hint while the search has text', () => {
+    renderSidebar();
+    expect(screen.queryByText('Ctrl K')).not.toBeNull();
+    fireEvent.change(search(), { target: { value: 'v' } });
+    expect(screen.queryByText('Ctrl K')).toBeNull();
+  });
+});
+
 describe('AppSidebar search', () => {
   it('keeps the sections of the matches, unfolded, with only the matching pages', () => {
     window.localStorage.setItem('erp.nav.groups.user-a', '{"groupSales":false}');
