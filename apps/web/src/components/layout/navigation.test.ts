@@ -212,6 +212,10 @@ describe('menu sections', () => {
     ]);
   });
 
+  it('gives every section an icon', () => {
+    for (const group of NAV_GROUPS) expect(group.icon, group.key).toBeDefined();
+  });
+
   it('gives no title to a section with one visible item', () => {
     const [home] = visibleNavGroups([], NAV_GROUPS, Role.OWNER, ROLE_PERMISSIONS[Role.OWNER]);
     expect(home!.items.map((i) => i.key)).toEqual(['dashboard']);

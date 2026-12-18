@@ -40,7 +40,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <SidebarProvider
       style={
         {
-          '--sidebar-width': 'calc(var(--spacing) * 64)',
+          '--sidebar-width': 'calc(var(--spacing) * 68)',
           '--header-height': 'calc(var(--spacing) * 14)',
         } as CSSProperties
       }

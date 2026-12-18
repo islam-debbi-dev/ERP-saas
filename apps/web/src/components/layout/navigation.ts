@@ -1,5 +1,12 @@
 import {
   BadgePercent,
+  Boxes,
+  ChartLine,
+  Coins,
+  House,
+  Route,
+  ShoppingCart,
+  UsersRound,
   Van,
   Banknote,
   ChartColumn,
@@ -94,6 +101,8 @@ export type NavGroupKey =
 
 export interface NavGroup {
   key: NavGroupKey;
+  /** Drawn beside the section title. */
+  icon: LucideIcon;
   items: NavItem[];
 }
 
@@ -101,6 +110,7 @@ export interface NavGroup {
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
     key: 'groupHome',
+    icon: House,
     items: [
       // Phase 26: first for whoever sees more than one dépôt (the sidebar checks the count).
       {
@@ -115,6 +125,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     key: 'groupSales',
+    icon: ShoppingCart,
     items: [
       { key: 'sales', url: '/ventes', icon: ReceiptText, roles: NOT_PREVENDEUR },
       { key: 'versements', url: '/versements', icon: Banknote, roles: NOT_PREVENDEUR },
@@ -138,6 +149,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     key: 'groupField',
+    icon: Route,
     items: [
       // Phase 16: before 'tournees' so /tournees/aujourdhui is "today" for a seller.
       {
@@ -189,6 +201,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     key: 'groupStats',
+    icon: ChartLine,
     items: [
       // Phase 37: sellers and livreurs only get the "Mon véhicule" card on the dashboard.
       {
@@ -213,6 +226,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     key: 'groupStock',
+    icon: Boxes,
     items: [
       { key: 'products', url: '/produits', icon: Package },
       { key: 'purchases', url: '/achats', icon: Truck, roles: NOT_PREVENDEUR },
@@ -236,6 +250,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     key: 'groupFinance',
+    icon: Coins,
     items: [
       // Phase 34, in every edition: who may see the balances.
       {
@@ -264,6 +279,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     key: 'groupTeam',
+    icon: UsersRound,
     items: [
       // Phase 31: managers of the DRH; "Mon pointage" only for a user with an employee file.
       {

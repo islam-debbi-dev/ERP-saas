@@ -267,6 +267,119 @@ for (const locale of LOCALES) {
   });
 }
 
+// Phase 42c: the look of the sections, measured in the browser.
+for (const locale of LOCALES) {
+  test(`${locale}: titles above items, line under the icon, current page marked`, async () => {
+    await freshMenu('/ventes', locale);
+    await unfoldAll();
+    // The sheet and the folding animations.
+    await page.waitForTimeout(600);
+
+    const look = await menu().evaluate((root) => {
+      const style = (el: Element) => getComputedStyle(el);
+      const titles = Array.from(root.querySelectorAll('nav [data-testid^="nav-group-"]'));
+      const sections = titles.map((title) => {
+        const square = title.querySelector(':scope > span')!.getBoundingClientRect();
+        const list = title.closest('[data-slot="sidebar-group"]')!.querySelector('ul')!;
+        const box = list.getBoundingClientRect();
+        const left = parseFloat(style(list).borderLeftWidth);
+        const right = parseFloat(style(list).borderRightWidth);
+        const line = right > 0 ? box.right - right / 2 : box.left + left / 2;
+        return {
+          font: parseFloat(style(title).fontSize),
+          height: title.getBoundingClientRect().height,
+          left,
+          right,
+          offCentre: Math.abs(line - (square.left + square.width / 2)),
+        };
+      });
+      const items = Array.from(
+        root.querySelectorAll('nav a, [data-slot="sidebar-footer"] a[href="/parametres"]'),
+      ).map((a) => ({
+        href: a.getAttribute('href'),
+        current: a.getAttribute('aria-current'),
+        font: parseFloat(style(a).fontSize),
+        height: a.getBoundingClientRect().height,
+        weight: style(a).fontWeight,
+        background: style(a).backgroundColor,
+      }));
+      return { sections, items };
+    });
+
+    expect(look.sections).toHaveLength(GROUPS.length);
+    const largestItem = Math.max(...look.items.map((i) => i.font));
+    for (const [index, section] of look.sections.entries()) {
+      const name = GROUPS[index]!;
+      expect(section.font, `${name}: title font`).toBeGreaterThan(largestItem);
+      const [start, end] =
+        locale === 'ar' ? [section.right, section.left] : [section.left, section.right];
+      expect(start, `${name}: line on the start side`).toBeGreaterThan(0);
+      expect(end, `${name}: no line on the other side`).toBe(0);
+      expect(section.offCentre, `${name}: line under the icon centre`).toBeLessThanOrEqual(1);
+      if (phone) expect(section.height, `${name}: title height`).toBeGreaterThanOrEqual(44);
+    }
+    if (phone) {
+      for (const item of look.items) {
+        expect(item.height, `${item.href}: item height`).toBeGreaterThanOrEqual(44);
+      }
+    }
+
+    const current = look.items.filter((i) => i.current === 'page');
+    expect(current.map((i) => i.href)).toEqual(['/ventes']);
+    expect(current[0]!.weight).toBe('600');
+    const at = look.items.findIndex((i) => i.current === 'page');
+    for (const neighbour of [look.items[at - 1]!, look.items[at + 1]!]) {
+      expect(current[0]!.background, `against ${neighbour.href}`).not.toBe(neighbour.background);
+    }
+
+    // The Ctrl K hint sits at the end of the search field, clear of the magnifier.
+    const header = menu().locator('[data-slot="sidebar-header"]');
+    const glass = (await header.locator('svg.lucide-search').boundingBox())!;
+    const hint = (await header.locator('kbd').boundingBox())!;
+    if (locale === 'ar') expect(hint.x + hint.width).toBeLessThan(glass.x);
+    else expect(hint.x).toBeGreaterThan(glass.x + glass.width);
+
+    // The placeholder is not cut: its text is narrower than the room inside the empty field.
+    // (scrollWidth does not count a placeholder, so the text is measured; 10 % margin because the canvas
+    // measure runs a little narrow against the drawn font: the old padding, 142 of 147 px, was cut.)
+    await search().fill('');
+    const fit = await search().evaluate((el: HTMLInputElement) => {
+      const css = getComputedStyle(el);
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+      const room = el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+      return { text: ctx.measureText(el.placeholder).width, room };
+    });
+    expect(fit.text * 1.1, 'placeholder cut').toBeLessThanOrEqual(fit.room);
+
+    if (!phone) {
+      // The line under the logo and the line under the page title are one line.
+      const logoRow = (await menu()
+        .locator('[data-slot="sidebar-header"] > div')
+        .first()
+        .boundingBox())!;
+      const bar = (await page.locator('header').first().boundingBox())!;
+      expect(Math.abs(logoRow.y + logoRow.height - (bar.y + bar.height))).toBeLessThan(0.5);
+    }
+    await checkWidth();
+    await shot('look', locale);
+
+    if (!phone) {
+      // The logo is in the middle of the icon rail.
+      await page.keyboard.press('ControlOrMeta+b');
+      await expect(search()).toHaveCount(0);
+      await page.waitForTimeout(600);
+      const rail = (await menu().boundingBox())!;
+      const logo = (await menu()
+        .locator('[data-slot="sidebar-header"] a > :first-child')
+        .boundingBox())!;
+      expect(Math.abs(logo.x + logo.width / 2 - (rail.x + rail.width / 2))).toBeLessThanOrEqual(1);
+      await page.keyboard.press('ControlOrMeta+b');
+      await expect(search()).toBeVisible();
+    }
+  });
+}
+
 // Last: it signs the owner out.
 test('a second user of the same browser does not inherit the folded sections', async () => {
   await freshMenu('/tableau-de-bord', 'fr');

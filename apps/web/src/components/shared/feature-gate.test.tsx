@@ -117,6 +117,7 @@ describe('visibleNavGroups', () => {
     const groups = [
       {
         key: 'groupSales' as const,
+        icon: Package,
         items: [
           { key: 'sales' as const, url: '/ventes', icon: Package },
           { key: 'stock' as const, url: '/depots', icon: Package, feature: Feature.WAREHOUSES },
@@ -124,6 +125,7 @@ describe('visibleNavGroups', () => {
       },
       {
         key: 'groupStock' as const,
+        icon: Package,
         items: [
           {
             key: 'purchases' as const,
