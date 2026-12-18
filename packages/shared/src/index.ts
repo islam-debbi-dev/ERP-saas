@@ -39,3 +39,4 @@ export * from './dashboard';
 export * from './vehicles';
 export * from './wilayas';
 export * from './distribution-stats';
+export * from './rankings';
