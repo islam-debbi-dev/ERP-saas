@@ -339,6 +339,19 @@ for (const locale of LOCALES) {
     if (locale === 'ar') expect(hint.x + hint.width).toBeLessThan(glass.x);
     else expect(hint.x).toBeGreaterThan(glass.x + glass.width);
 
+    // The placeholder is not cut: its text is narrower than the room inside the empty field.
+    // (scrollWidth does not count a placeholder, so the text is measured; 10 % margin because the canvas
+    // measure runs a little narrow against the drawn font: the old padding, 142 of 147 px, was cut.)
+    await search().fill('');
+    const fit = await search().evaluate((el: HTMLInputElement) => {
+      const css = getComputedStyle(el);
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+      const room = el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+      return { text: ctx.measureText(el.placeholder).width, room };
+    });
+    expect(fit.text * 1.1, 'placeholder cut').toBeLessThanOrEqual(fit.room);
+
     if (!phone) {
       // The line under the logo and the line under the page title are one line.
       const logoRow = (await menu()

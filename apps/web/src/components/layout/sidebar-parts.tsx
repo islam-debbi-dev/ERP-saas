@@ -54,7 +54,7 @@ export function NavSearch({
           type="search"
           value={value}
           aria-keyshortcuts="Control+K Meta+K"
-          className={`h-9 rounded-lg bg-muted ps-8.5 text-base max-md:h-11 md:text-sm dark:bg-muted ${value ? 'pe-3' : 'pe-16'}`}
+          className={`h-9 rounded-lg bg-muted ps-8.5 text-base max-md:h-11 md:text-[13.5px] dark:bg-muted ${value ? 'pe-3' : 'pe-14'}`}
           {...props}
         />
         {/* `dir` sits inside: on the kbd itself it would turn `end-2.5` to the other side. */}
