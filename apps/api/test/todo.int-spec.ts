@@ -30,6 +30,7 @@ import {
   type TestApp,
   withoutGeoCheck,
 } from './helpers';
+import { ownerTamper } from './owner-fixture';
 
 const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date());
 const PASSWORD = 'Password123!';
@@ -242,9 +243,7 @@ describe('dashboard todo', () => {
       ).body as SaleDto;
     oldDraft = await saleDraft();
     freshDraft = await saleDraft();
-    await tamper(
-      t,
-    )`UPDATE sales SET "createdAt" = now() - interval '2 days' WHERE id = ${oldDraft.id}::uuid`;
+    await ownerTamper`UPDATE sales SET "createdAt" = now() - interval '2 days' WHERE id = ${oldDraft.id}::uuid`;
 
     mine = await todo(d);
   }, 60_000);

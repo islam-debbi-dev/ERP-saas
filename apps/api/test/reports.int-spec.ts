@@ -25,6 +25,7 @@ import {
   type TestApp,
   uniqueEmail,
 } from './helpers';
+import { ownerTamper } from './owner-fixture';
 
 /**
  * One fixture for the dashboard and the reports, as of 31 March 2026 (Algiers).
@@ -122,9 +123,9 @@ describe('dashboard and reports', () => {
       })
       .expect(201);
     const sale = (res.body as SaleResultDto).sale;
-    await tamper(t)`
+    await ownerTamper`
       UPDATE sales SET "validatedAt" = ${at(validatedAt)} WHERE id = ${sale.id}::uuid`;
-    await tamper(t)`
+    await ownerTamper`
       UPDATE payments SET "receivedAt" = ${at(validatedAt)} WHERE "saleId" = ${sale.id}::uuid`;
     return sale;
   };
@@ -137,7 +138,7 @@ describe('dashboard and reports', () => {
         lines: [{ saleLineId: sale.lines[0]!.id, qty: '1' }],
       })
       .expect(201);
-    await tamper(t)`
+    await ownerTamper`
       UPDATE sale_returns SET "createdAt" = ${at(createdAt)} WHERE "saleId" = ${sale.id}::uuid`;
   };
 
@@ -147,7 +148,7 @@ describe('dashboard and reports', () => {
         .post('/payments', { clientId, ...body })
         .expect(201)
     ).body as PaymentDto;
-    await tamper(t)`
+    await ownerTamper`
       UPDATE payments SET "receivedAt" = ${at(receivedAt)} WHERE id = ${p.id}::uuid`;
     return p;
   };
@@ -265,7 +266,7 @@ describe('dashboard and reports', () => {
           .expect(201)
       ).body as SaleResultDto
     ).sale;
-    await tamper(t)`
+    await ownerTamper`
       UPDATE sales SET "validatedAt" = ${at('2026-03-07T10:00:00')} WHERE id = ${facture.id}::uuid`;
     const s7 = await sell(a, c1.id, '3', '2026-03-12T10:00:00');
     await avoir(s7, 'RESTOCK', '2026-03-13T10:00:00');

@@ -516,6 +516,59 @@ describe('fiscal lock (phase 45 F1)', () => {
       expect(after[0]!.n).toBe(0);
     });
 
+    it('two facture-from-BLs in parallel on the same BLs: one facture, one business refusal', async () => {
+      const p = await product(a);
+      const c = await client();
+      const bl = async () =>
+        (
+          (await quick({ clientId: c.id, lines: [cartons(p, '1')] }).expect(201))
+            .body as SaleResultDto
+        ).sale;
+      const [bl1, bl2] = [await bl(), await bl()];
+      const body = { saleIds: [bl1.id, bl2.id], documentDate: TODAY };
+      const [r1, r2] = await Promise.all([
+        as(a).post('/invoices/from-bls', body, randomUUID()),
+        as(a).post('/invoices/from-bls', body, randomUUID()),
+      ]);
+      const statuses = [r1.status, r2.status].sort();
+      expect(statuses).toEqual([201, 409]);
+      const loser = r1.status === 409 ? r1 : r2;
+      expect(loser.body).toMatchObject({ code: ErrorCode.INVOICE_SOURCES_INVALID });
+      expect(loser.body).not.toMatchObject({ code: ErrorCode.DOCUMENT_LOCKED });
+      const winner = (r1.status === 201 ? r1 : r2).body as SaleResultDto;
+      expect(winner.sale).toMatchObject({ type: 'FACTURE', status: 'VALIDATED' });
+      expect(winner.sale.lines).toHaveLength(2);
+      const grouped = await rows<{ n: number }>(
+        `SELECT count(*)::int AS n FROM sales WHERE "invoiceId" = '${winner.sale.id}'::uuid`,
+      );
+      expect(grouped[0]!.n).toBe(2);
+      // No orphan facture: every FACTURE of this client is validated.
+      const factures = await rows<{ status: string }>(
+        `SELECT status::text FROM sales WHERE "clientId" = '${c.id}'::uuid AND type = 'FACTURE'`,
+      );
+      expect(factures.map((f) => f.status)).toEqual(['VALIDATED']);
+    });
+
+    it('two parallel cancels of the same validated sale: one wins, one cancel recorded', async () => {
+      const { sale } = await validatedSale({ paid: '500' });
+      const [r1, r2] = await Promise.all([
+        as(a).post(`/sales/${sale.id}/cancel`, { reason: 'erreur 1' }),
+        as(a).post(`/sales/${sale.id}/cancel`, { reason: 'erreur 2' }),
+      ]);
+      expect([r1.status, r2.status].sort()).toEqual([200, 409]);
+      const loser = r1.status === 409 ? r1 : r2;
+      expect((loser.body as { code: string }).code).not.toBe(ErrorCode.DOCUMENT_LOCKED);
+      expect((loser.body as { code: string }).code).toBe(ErrorCode.SALE_NOT_VALIDATED);
+      const [row] = await rows<{ status: string }>(
+        `SELECT status::text FROM sales WHERE id = '${sale.id}'::uuid`,
+      );
+      expect(row!.status).toBe('CANCELLED');
+      const logs = await rows<{ n: number }>(
+        `SELECT count(*)::int AS n FROM audit_logs WHERE "entityId" = '${sale.id}' AND action = 'SALE_CANCELLED'`,
+      );
+      expect(logs[0]!.n).toBe(1);
+    });
+
     it('seller reassign, collector reassign, payment cancel and bounce', async () => {
       const { sale, c } = await validatedSale({ paid: '500' });
       await as(a)

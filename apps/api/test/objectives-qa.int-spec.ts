@@ -30,6 +30,7 @@ import {
   uniqueEmail,
   withoutGeoCheck,
 } from './helpers';
+import { ownerTamper } from './owner-fixture';
 
 class SetClock extends ClockService {
   private at: Date | null = null;
@@ -477,7 +478,7 @@ describe('objectives QA (phase 40e)', () => {
         expect(after.totals.caisses.realisation).toBe(before.totals.caisses.realisation);
         // The same sale with teamFrozenAt null (from before 40e) reads today's hierarchy.
         const old = await sell('2027-10-05', loner.id, c1.id, [[p1, carton, '1']]);
-        await tamper(t)`UPDATE sales SET "teamFrozenAt" = NULL, "supervisorId" = NULL,
+        await ownerTamper`UPDATE sales SET "teamFrozenAt" = NULL, "supervisorId" = NULL,
           "areaManagerId" = NULL WHERE id = ${old.sale.id}::uuid`;
         const read = await objectives(supA, P, TODAY);
         expect(Number(read.totals.caisses.realisation)).toBe(
@@ -556,7 +557,7 @@ describe('objectives QA (phase 40e)', () => {
         });
         expect({ status: res.status, body: res.body as unknown }).toMatchObject({ status: 201 });
       }
-      await tamper(t)`UPDATE sale_returns SET "createdAt" = ${new Date('2027-11-07T09:00:00.000Z')}
+      await ownerTamper`UPDATE sale_returns SET "createdAt" = ${new Date('2027-11-07T09:00:00.000Z')}
         WHERE "saleId" = ${s.sale.id}::uuid`;
       const back = await asTenant(d.tenantId, () =>
         t.prisma.db.saleReturnLine.findMany({ where: { saleLineId: line.id } }),
@@ -582,7 +583,7 @@ describe('objectives QA (phase 40e)', () => {
         })
         .expect(201);
       // An avoir is dated by the database clock: put it in the month.
-      await tamper(t)`UPDATE sale_returns SET "createdAt" = ${new Date('2027-11-09T09:00:00.000Z')}
+      await ownerTamper`UPDATE sale_returns SET "createdAt" = ${new Date('2027-11-09T09:00:00.000Z')}
         WHERE "saleId" = ${s.sale.id}::uuid`;
       const mid = await mine(v1);
       // 3 cartons sold, 1 carton back.
@@ -634,7 +635,7 @@ describe('objectives QA (phase 40e)', () => {
       expect(after.totals.caisses.estimated).toBe(false);
       expect(after.totals.caisseUnknownLines).toBe('0');
       // The same line without its frozen value (written before 40e): unknown, not 0 silently.
-      await tamper(t)`UPDATE sale_lines SET caisses = NULL WHERE "saleId" = ${s.sale.id}::uuid`;
+      await ownerTamper`UPDATE sale_lines SET caisses = NULL WHERE "saleId" = ${s.sale.id}::uuid`;
       const lost = await mine(vC);
       expect(lost.totals.caisseUnknownLines).toBe('1');
       expect(Number(lost.totals.caisses.realisation)).toBe(
@@ -644,7 +645,7 @@ describe('objectives QA (phase 40e)', () => {
       // A line without its frozen value whose product still has a caisse unit: the current
       // factor gives it, and the figure says "estimé".
       const old = await sell('2027-11-12', vC.id, c1.id, [[p1, carton, '3']]);
-      await tamper(t)`UPDATE sale_lines SET caisses = NULL WHERE "saleId" = ${old.sale.id}::uuid`;
+      await ownerTamper`UPDATE sale_lines SET caisses = NULL WHERE "saleId" = ${old.sale.id}::uuid`;
       const guessed = await mine(vC);
       expect(guessed.totals.caisses.estimated).toBe(true);
       expect(Number(guessed.totals.caisses.realisation)).toBe(
@@ -790,9 +791,9 @@ describe('objectives QA (phase 40e)', () => {
     it('puts a sale at 23:30 in Algiers on the 31st in that month, one at 00:10 on the 1st in the next', async () => {
       const late = await kSell('2028-01-31');
       const early = await kSell('2028-01-31');
-      await tamper(t)`UPDATE sales SET "validatedAt" = ${new Date('2028-01-31T22:30:00.000Z')}
+      await ownerTamper`UPDATE sales SET "validatedAt" = ${new Date('2028-01-31T22:30:00.000Z')}
         WHERE id = ${late.sale.id}::uuid`;
-      await tamper(t)`UPDATE sales SET "validatedAt" = ${new Date('2028-01-31T23:10:00.000Z')}
+      await ownerTamper`UPDATE sales SET "validatedAt" = ${new Date('2028-01-31T23:10:00.000Z')}
         WHERE id = ${early.sale.id}::uuid`;
       const jan = await kObj(`${P}&scope=member&id=${kSeller.id}`, '2028-02-15');
       const feb = await kObj(`period=2028-02&scope=member&id=${kSeller.id}`, '2028-02-15');
@@ -884,7 +885,7 @@ describe('objectives QA (phase 40e)', () => {
           })
           .expect(201);
       }
-      await tamper(t)`UPDATE sale_returns SET "createdAt" = ${new Date('2028-03-02T09:00:00.000Z')}
+      await ownerTamper`UPDATE sale_returns SET "createdAt" = ${new Date('2028-03-02T09:00:00.000Z')}
         WHERE "saleId" = ${s.sale.id}::uuid`;
       const dto = await objectives(d, `period=2028-03&scope=member&id=${v.id}`, '2028-03-20');
       // Everything came back: 0 caisses. Was -0.002 (each return line rounded on its own).

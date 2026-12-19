@@ -18,7 +18,7 @@ import {
   valuesOf,
   type Who,
 } from './kpi-qa-kit';
-import { tamper } from './helpers';
+import { ownerTamper } from './owner-fixture';
 
 const PERIOD = '2027-02';
 const TODAY = '2027-02-10';
@@ -167,7 +167,7 @@ describe('QA 40f: one figure on every screen', () => {
         lines: [{ orderLineId: confirmed.lines[0]!.id, qty: '2' }],
       })
       .expect(200);
-    await tamper(k.t)`UPDATE sales SET "validatedAt" = ${new Date('2027-02-09T09:00:00.000Z')}
+    await ownerTamper`UPDATE sales SET "validatedAt" = ${new Date('2027-02-09T09:00:00.000Z')}
       WHERE id = (SELECT "saleId" FROM orders WHERE id = ${order.id}::uuid)`;
 
     k.clock.set(TODAY);
@@ -363,7 +363,7 @@ describe('QA 40f: one figure on every screen', () => {
       [await k.product('Minuit'), k.carton, '1'],
     ]);
     const stamp = (iso: string) =>
-      tamper(k.t)`UPDATE sales SET "validatedAt" = ${new Date(iso)} WHERE id = ${sale.id}::uuid`;
+      ownerTamper`UPDATE sales SET "validatedAt" = ${new Date(iso)} WHERE id = ${sale.id}::uuid`;
     const day = async () =>
       (await k.at('2027-04', '2027-04-30').kpi(loner, 'caTtc')).days
         .filter((x) => x.value !== null && !money(x.value).isZero())

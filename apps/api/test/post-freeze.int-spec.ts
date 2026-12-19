@@ -25,6 +25,7 @@ import {
   uniqueEmail,
   withoutGeoCheck,
 } from './helpers';
+import { ownerTamper } from './owner-fixture';
 
 /** 10:00 in Algiers on the day it is set to; the real time until then. */
 class SetClock extends ClockService {
@@ -371,15 +372,15 @@ describe('posts frozen on sales and visits (phase 41a)', () => {
 
     // Rows from before the deploy: a frozen team and no post; one from before 40e.
     const old = [s1.sale.id, s2.sale.id, s3.sale.id, unfrozen.sale.id];
-    await tamper(t)`UPDATE sales SET "supervisorZoneId" = NULL, "areaZoneId" = NULL
+    await ownerTamper`UPDATE sales SET "supervisorZoneId" = NULL, "areaZoneId" = NULL
       WHERE id = ANY(${old}::uuid[])`;
     await tamper(t)`UPDATE visits SET "supervisorZoneId" = NULL, "areaZoneId" = NULL
       WHERE id = ${v1.id}::uuid`;
-    await tamper(t)`UPDATE sales SET "teamFrozenAt" = NULL, "supervisorId" = NULL,
+    await ownerTamper`UPDATE sales SET "teamFrozenAt" = NULL, "supervisorId" = NULL,
       "areaManagerId" = NULL WHERE id = ${unfrozen.sale.id}::uuid`;
     // A row that already has a post is never touched, even a different one.
     const elsewhere = await zone({ kind: 'CITY', communeCodes: [3101], responsibleUserId: null });
-    await tamper(t)`UPDATE sales SET "supervisorZoneId" = ${elsewhere.id}::uuid, "areaZoneId" = NULL
+    await ownerTamper`UPDATE sales SET "supervisorZoneId" = ${elsewhere.id}::uuid, "areaZoneId" = NULL
       WHERE id = ${kept.sale.id}::uuid`;
 
     const backfill = t.app.get(PostsBackfillService);
@@ -439,7 +440,7 @@ describe('posts frozen on sales and visits (phase 41a)', () => {
       supervisorZoneId: cityO.id,
       areaZoneId: areaO.id,
     });
-    await tamper(t)`UPDATE sales SET "supervisorZoneId" = NULL, "areaZoneId" = NULL
+    await ownerTamper`UPDATE sales SET "supervisorZoneId" = NULL, "areaZoneId" = NULL
       WHERE id = ${sale.sale.id}::uuid`;
 
     const backfill = t.app.get(PostsBackfillService);

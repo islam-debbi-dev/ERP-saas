@@ -41,6 +41,7 @@ import {
   uniqueEmail,
   withoutGeoCheck,
 } from './helpers';
+import { ownerTamper } from './owner-fixture';
 
 const errorOf = (res: { body: unknown }) => res.body as ApiError;
 type Who = { auth: { accessToken: string } };
@@ -693,12 +694,8 @@ describe('tournées, orders and seller sessions (phase 16)', () => {
         id: string;
       };
       const midnight = new Date(`${today()}T00:00:00.000Z`).getTime() - 3600_000;
-      await tamper(
-        t,
-      )`UPDATE payments SET "receivedAt" = ${new Date(midnight - 60_000)} WHERE id = ${v1.id}::uuid`;
-      await tamper(
-        t,
-      )`UPDATE payments SET "receivedAt" = ${new Date(midnight + 60_000)} WHERE id = ${v2.id}::uuid`;
+      await ownerTamper`UPDATE payments SET "receivedAt" = ${new Date(midnight - 60_000)} WHERE id = ${v1.id}::uuid`;
+      await ownerTamper`UPDATE payments SET "receivedAt" = ${new Date(midnight + 60_000)} WHERE id = ${v2.id}::uuid`;
 
       const days = (await as(d).get(`/seller-sessions?date=${today()}`).expect(200))
         .body as SellerDayDto[];

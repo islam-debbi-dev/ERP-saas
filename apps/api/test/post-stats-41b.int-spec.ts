@@ -31,6 +31,7 @@ import {
   uniqueEmail,
   withoutGeoCheck,
 } from './helpers';
+import { ownerTamper } from './owner-fixture';
 
 /** 10:00 in Algiers on the day it is set to; the real time until then. */
 class SetClock extends ClockService {
@@ -595,7 +596,7 @@ describe('statistics by post (phase 41b)', () => {
 
   it('a row frozen with no post stays visible to a lead only through the trucks of his team', async () => {
     const sale = (await sell(sM, t28, cM.id)).body as { sale: { id: string } };
-    await tamper(t)`UPDATE sales SET "supervisorZoneId" = NULL, "areaZoneId" = NULL
+    await ownerTamper`UPDATE sales SET "supervisorZoneId" = NULL, "areaZoneId" = NULL
       WHERE id = ${sale.sale.id}::uuid`;
     // The company sees it in the "Sans poste" bucket.
     expect(ca(rowOf(await byDimension(d, 'supervisorPost'), null)!.cells)).toBe('238.00');
