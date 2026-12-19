@@ -34,6 +34,7 @@ import {
   uniqueEmail,
   withoutGeoCheck,
 } from './helpers';
+import { ownerTamper } from './owner-fixture';
 
 class SetClock extends ClockService {
   private at: Date | null = null;
@@ -311,7 +312,8 @@ describe('objectives figures (phase 40e)', () => {
     today = TODAY,
   ): Promise<ObjectivesDto> => {
     clock.set(today);
-    return (await as(who).get(`/stats/objectives?${query}&by=person`).expect(200)).body as ObjectivesDto;
+    return (await as(who).get(`/stats/objectives?${query}&by=person`).expect(200))
+      .body as ObjectivesDto;
   };
   const q = (extra = '') => `period=${PERIOD}${extra}`;
   const rowOf = (dto: ObjectivesDto, id: string) => dto.members.find((m) => m.id === id)!;
@@ -413,7 +415,7 @@ describe('objectives figures (phase 40e)', () => {
         lines: [{ saleLineId: line.id, qty: '1' }],
       })
       .expect(201);
-    await tamper(t)`UPDATE sale_returns SET "createdAt" = ${new Date(`${D2}T09:00:00.000Z`)}
+    await ownerTamper`UPDATE sale_returns SET "createdAt" = ${new Date(`${D2}T09:00:00.000Z`)}
       WHERE "saleId" = ${s1.sale.id}::uuid`;
 
     // ---- visits
@@ -766,7 +768,7 @@ describe('objectives figures (phase 40e)', () => {
   describe('caisses of an old line', () => {
     it('falls back on the current caisse unit and says estimated; the frozen value is not moved by a unit change', async () => {
       const lineId = s2.sale.lines[0]!.id;
-      await tamper(t)`UPDATE sale_lines SET caisses = NULL WHERE id = ${lineId}::uuid`;
+      await ownerTamper`UPDATE sale_lines SET caisses = NULL WHERE id = ${lineId}::uuid`;
       try {
         const dto = await objectives(supB, q());
         // 3 cartons of 24 pieces: 72 / 24 = 3 caisses, now marked estimated.
@@ -776,7 +778,7 @@ describe('objectives figures (phase 40e)', () => {
         // v4 has no estimated line.
         expect(rowOf(dto, v4.id).caisses.estimated).toBe(false);
       } finally {
-        await tamper(t)`UPDATE sale_lines SET caisses = 3 WHERE id = ${lineId}::uuid`;
+        await ownerTamper`UPDATE sale_lines SET caisses = 3 WHERE id = ${lineId}::uuid`;
       }
       const again = await objectives(supB, q());
       expect(again.totals.caisses.estimated).toBe(false);
@@ -853,9 +855,7 @@ describe('objectives figures (phase 40e)', () => {
         expect(v2row.caisses.realisation).toBe('2.000');
         expect(v2row.daysWorked).toBe('1');
       } finally {
-        await tamper(
-          t,
-        )`UPDATE sales SET status = 'CANCELLED', "cancelledAt" = now() WHERE id = ${friday.sale.id}::uuid`;
+        await ownerTamper`UPDATE sales SET status = 'CANCELLED', "cancelledAt" = now() WHERE id = ${friday.sale.id}::uuid`;
       }
     });
 
@@ -1040,7 +1040,7 @@ describe('objectives figures (phase 40e)', () => {
       const frozen = await sell('2027-03-02', vm.id, c3.id, [[p1, carton, '1']]);
       const old = await sell('2027-03-03', vm.id, c3.id, [[p1, carton, '1']]);
       // A sale from before phase 40e: nothing frozen, so today's hierarchy decides.
-      await tamper(t)`UPDATE sales SET "teamFrozenAt" = NULL, "supervisorId" = NULL,
+      await ownerTamper`UPDATE sales SET "teamFrozenAt" = NULL, "supervisorId" = NULL,
         "areaManagerId" = NULL WHERE id = ${old.sale.id}::uuid`;
       void frozen;
       const teamA = async () => (await objectives(supA, qm(), MAR_TODAY)).totals.da.realisation;
@@ -1362,7 +1362,7 @@ describe('objectives figures (phase 40e)', () => {
         // The commande was taken on Sunday; its BL is validated on the day it is delivered.
         await tamper(t)`UPDATE orders SET "createdAt" = ${at('2027-05-02')},
           "confirmedAt" = ${at('2027-05-02')} WHERE id = ${order.id}::uuid`;
-        await tamper(t)`UPDATE sales SET "validatedAt" = ${at(day)}
+        await ownerTamper`UPDATE sales SET "validatedAt" = ${at(day)}
           WHERE id = (SELECT "saleId" FROM orders WHERE id = ${order.id}::uuid)`;
       }
       // A van seller's own BL on Monday.

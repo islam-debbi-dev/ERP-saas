@@ -79,6 +79,16 @@ export function isNumericOverflowError(e: unknown): boolean {
   );
 }
 
+/**
+ * The fiscal lock (phase 45): a trigger refused a change to a validated document. Raised with
+ * SQLSTATE FL001 by the `*_fiscal_lock` and append-only triggers of the `fiscal_lock` migration.
+ * A bug that reaches it must show a clean 409, not a 500; the transaction has rolled back.
+ */
+export function isDocumentLockedError(e: unknown): boolean {
+  const { codes, messages } = dbFacts(e);
+  return codes.includes('FL001') || messages.some((m) => /Fiscal lock:/.test(m));
+}
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('ExceptionFilter');
@@ -132,6 +142,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return [
         HttpStatus.CONFLICT,
         { code: ErrorCode.CONFLICT, message: 'Unique constraint violated' },
+      ];
+    }
+    if (isDocumentLockedError(exception)) {
+      return [
+        HttpStatus.CONFLICT,
+        { code: ErrorCode.DOCUMENT_LOCKED, message: 'This document is validated and locked' },
       ];
     }
     // A net under the schemas: a field that let a NUL byte through is a 400, not a page.

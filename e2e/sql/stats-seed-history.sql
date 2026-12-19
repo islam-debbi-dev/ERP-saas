@@ -15,6 +15,15 @@
 -- scratch database switches those three triggers off and on again in the same transaction.
 -- Never do this on a database that is not a throwaway test one.
 
+-- Phase 45 F1: the fiscal lock refuses these rewrites of validated rows. They are made here, on
+-- the owner connection of the scratch database, with the five lock triggers off until the end
+-- of the file (same transaction; a ROLLBACK restores them). The app role cannot do this.
+ALTER TABLE sales DISABLE TRIGGER sales_fiscal_lock;
+ALTER TABLE sale_lines DISABLE TRIGGER sale_lines_fiscal_lock;
+ALTER TABLE sale_returns DISABLE TRIGGER sale_returns_no_update_delete;
+ALTER TABLE sale_return_lines DISABLE TRIGGER sale_return_lines_no_update_delete;
+ALTER TABLE payments DISABLE TRIGGER payments_fiscal_lock;
+
 -- ---------------------------------------------------------------- sales and avoirs
 UPDATE sales s SET
   "validatedAt" = a.at,
@@ -106,3 +115,9 @@ UPDATE sale_return_lines l SET "weightKg" = NULL
 FROM t37_at a WHERE a.kind = 'return_no_weight' AND l."returnId" = a.id;
 UPDATE stock_transfer_lines l SET "weightKg" = NULL
 FROM t37_at a WHERE a.kind = 'transfer_no_weight' AND l."transferId" = a.id;
+
+ALTER TABLE sales ENABLE TRIGGER sales_fiscal_lock;
+ALTER TABLE sale_lines ENABLE TRIGGER sale_lines_fiscal_lock;
+ALTER TABLE sale_returns ENABLE TRIGGER sale_returns_no_update_delete;
+ALTER TABLE sale_return_lines ENABLE TRIGGER sale_return_lines_no_update_delete;
+ALTER TABLE payments ENABLE TRIGGER payments_fiscal_lock;

@@ -29,6 +29,7 @@ import {
   weekday,
 } from '../../lib/audit.ts';
 import { db, query } from '../../lib/db.ts';
+import { fixtureQuery } from '../../lib/fiscal-fixture.ts';
 
 interface Run {
   id: string;
@@ -63,7 +64,7 @@ export async function primesChain(): Promise<void> {
     })
   ).sale;
   // backdate: the sale was validated one month ago.
-  await db().query(
+  await fixtureQuery(
     `UPDATE sales SET "validatedAt" = "validatedAt" - interval '1 month', "documentDate" = "documentDate" - interval '1 month'
       WHERE id = $1::uuid AND "tenantId" = $2::uuid`,
     [sale.id, t],

@@ -66,6 +66,7 @@ import {
   uniqueEmail,
   withoutGeoCheck,
 } from './helpers';
+import { ownerTamper } from './owner-fixture';
 
 const MSILA_TOWN = findCommune("M'Sila", 28)[0]!.commune;
 const BATNA_TOWN = findCommune('Batna', 5)[0]!.commune;
@@ -454,7 +455,7 @@ describe('statistiques distribution (phase 37)', () => {
     await as(d).post(`/payments/${cheque.id}/bounce`, { reason: 'sans provision' }).expect(200);
     // Recorded at the dépôt, collected by S5: it counts for the truck S5 drove then (V2).
     const collected = await pay(s5, { clientId: c2.id, amount: '500' });
-    await tamper(t)`UPDATE payments SET "warehouseId" = ${msila.id}::uuid
+    await ownerTamper`UPDATE payments SET "warehouseId" = ${msila.id}::uuid
       WHERE id = ${collected.id}::uuid`;
 
     // ---- prévente (V3) and livraison (V4)
@@ -485,7 +486,7 @@ describe('statistiques distribution (phase 37)', () => {
 
     // ---- one sale of the day before, for comparisons and timelines
     const old = await sell(d, c3.id, [[pa, '1']], { warehouseId: main.id });
-    await tamper(t)`UPDATE sales SET "validatedAt" = "validatedAt" - interval '1 day'
+    await ownerTamper`UPDATE sales SET "validatedAt" = "validatedAt" - interval '1 day'
       WHERE id = ${old.id}::uuid`;
   }, 120_000);
   afterAll(() => t.close());
@@ -794,7 +795,7 @@ describe('statistiques distribution (phase 37)', () => {
 
     it('marks a weight estimated when the line has no frozen weight', async () => {
       // A line written before phase 37.
-      await tamper(t)`UPDATE sale_lines l SET "weightKg" = NULL FROM sales s
+      await ownerTamper`UPDATE sale_lines l SET "weightKg" = NULL FROM sales s
         WHERE s.id = l."saleId" AND s."tenantId" = ${d.tenantId}::uuid
           AND s."warehouseId" = ${main.id}::uuid`;
       try {
@@ -807,7 +808,7 @@ describe('statistiques distribution (phase 37)', () => {
         ).toBe(false);
         expect(cell(dto.totals, 'weightT')).toMatchObject({ value: '0.084000', estimated: true });
       } finally {
-        await tamper(t)`UPDATE sale_lines l SET "weightKg" = 12 FROM sales s
+        await ownerTamper`UPDATE sale_lines l SET "weightKg" = 12 FROM sales s
           WHERE s.id = l."saleId" AND s."tenantId" = ${d.tenantId}::uuid
             AND s."warehouseId" = ${main.id}::uuid`;
       }
@@ -922,7 +923,7 @@ describe('statistiques distribution (phase 37)', () => {
           .expect(201)
       ).body as ClientDto;
       const old = await sell(d, lonely.id, [[pa, '1']], { warehouseId: main.id });
-      await tamper(t)`UPDATE sales SET "validatedAt" = "validatedAt" - interval '1 day'
+      await ownerTamper`UPDATE sales SET "validatedAt" = "validatedAt" - interval '1 day'
         WHERE id = ${old.id}::uuid`;
       try {
         const dto = await stats<StatsLostClientsDto>(d, 'lost-clients');
@@ -938,7 +939,7 @@ describe('statistiques distribution (phase 37)', () => {
         ]);
       } finally {
         // Out of the other tests' figures.
-        await tamper(t)`UPDATE sales SET "validatedAt" = "validatedAt" - interval '40 days'
+        await ownerTamper`UPDATE sales SET "validatedAt" = "validatedAt" - interval '40 days'
           WHERE id = ${old.id}::uuid`;
       }
     });

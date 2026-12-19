@@ -30,6 +30,7 @@ import {
   uniqueEmail,
   withoutGeoCheck,
 } from './helpers';
+import { ownerTamper } from './owner-fixture';
 
 /** The real time, or a fixed instant once `set`. */
 class FixedClock extends ClockService {
@@ -533,7 +534,7 @@ describe('posts QA (phase 41a)', () => {
       area.id,
       area.id,
     ]);
-    await tamper(t)`UPDATE sales SET "supervisorZoneId" = NULL, "areaZoneId" = NULL
+    await ownerTamper`UPDATE sales SET "supervisorZoneId" = NULL, "areaZoneId" = NULL
       WHERE "tenantId" = ${t3.tenantId}::uuid`;
 
     // The crash: the third row read throws, inside the second batch of 2.

@@ -24,6 +24,7 @@ import {
   type TestApp,
   uniqueEmail,
 } from './helpers';
+import { ownerTamper } from './owner-fixture';
 
 const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date());
 
@@ -325,12 +326,8 @@ describe('versements', () => {
     expect(twice.body).toMatchObject({ code: ErrorCode.PAYMENT_NOT_VALID });
 
     // Yesterday's versement: the seller can no longer cancel it, a manager can.
-    await asTenant(a.tenantId, () =>
-      t.prisma.db.payment.update({
-        where: { id: old.id },
-        data: { receivedAt: new Date(Date.now() - 2 * 24 * 3600 * 1000) },
-      }),
-    );
+    await ownerTamper`UPDATE payments SET "receivedAt" = ${new Date(Date.now() - 2 * 24 * 3600 * 1000)}
+      WHERE id = ${old.id}::uuid`;
     const late = await as(seller)
       .post(`/payments/${old.id}/cancel`, { reason: 'erreur' })
       .expect(403);

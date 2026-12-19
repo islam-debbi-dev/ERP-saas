@@ -13,6 +13,7 @@ import {
   type TestApp,
 } from './helpers';
 import { loadTestEnv } from './load-test-env';
+import { disableFiscalLocks } from './owner-fixture';
 
 const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date());
 const MIGRATIONS = path.join(__dirname, '..', 'prisma', 'migrations');
@@ -67,6 +68,8 @@ describe('contract migrations 15 and 24', () => {
   const rolledBack = async (fn: () => Promise<void>) => {
     await db.query('BEGIN');
     try {
+      // Owner connection, fiscal locks off for this rolled-back transaction (fixtures only).
+      await disableFiscalLocks(db);
       await fn();
     } finally {
       await db.query('ROLLBACK');
@@ -178,9 +181,16 @@ describe('contract migrations 15 and 24', () => {
   );
 
   it('refuses a validated sale or bon de réception without a dépôt', async () => {
-    await expect(
-      db.query(`UPDATE sales SET "warehouseId" = NULL WHERE id = $1::uuid`, [sale.id]),
-    ).rejects.toMatchObject({ code: '23514', constraint: 'sales_warehouse_when_not_draft_check' });
+    // The fiscal lock would refuse first; switch it off in a rolled-back transaction so the
+    // CHECK constraint is what answers.
+    await rolledBack(async () => {
+      await expect(
+        db.query(`UPDATE sales SET "warehouseId" = NULL WHERE id = $1::uuid`, [sale.id]),
+      ).rejects.toMatchObject({
+        code: '23514',
+        constraint: 'sales_warehouse_when_not_draft_check',
+      });
+    });
     await expect(
       db.query(`UPDATE purchases SET "warehouseId" = NULL WHERE id = $1::uuid`, [purchase.id]),
     ).rejects.toMatchObject({

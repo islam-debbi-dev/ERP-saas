@@ -32,6 +32,7 @@ import {
   uniqueEmail,
   withoutGeoCheck,
 } from './helpers';
+import { ownerTamper } from './owner-fixture';
 
 /** The independent QA of phase 40f: one company per spec, on a clock moved by hand. */
 export class SetClock extends ClockService {
@@ -220,7 +221,7 @@ export async function createKit(name: string, ip: number) {
         lines: [{ saleLineId: sale.lines[0]!.id, qty }],
       })
       .expect(201);
-    await tamper(t)`UPDATE sale_returns SET "createdAt" = ${new Date(`${day}T09:00:00.000Z`)}
+    await ownerTamper`UPDATE sale_returns SET "createdAt" = ${new Date(`${day}T09:00:00.000Z`)}
       WHERE "saleId" = ${sale.id}::uuid`;
     return res.body as { id: string };
   };

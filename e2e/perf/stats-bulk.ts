@@ -16,12 +16,15 @@ import { fileURLToPath } from 'node:url';
 import { Api, invite, patchSettings, PASSWORD, type Company, type Staff } from '../lib/audit.ts';
 import { communesOf } from '../../packages/shared/src/communes.ts';
 import { API, ARTIFACTS } from '../lib/config.ts';
+import { assertThrowawayTarget } from '../lib/fiscal-fixture.ts';
 import { call, register } from '../lib/http.ts';
 import { freshTotp } from '../lib/totp.ts';
 
 const CONTAINER = 't37-perf-db';
 const DBNAME = 'erp_test37_perf';
 const OWNER_URL = `postgresql://erp:erp@127.0.0.1:5442/${DBNAME}?schema=public`;
+// The load turns the sale_lines lock off in its own transactions: throwaway database only.
+assertThrowawayTarget(OWNER_URL, true);
 const MIN_FREE_MB = 1536;
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 /** The first ten real ONS commune codes of a wilaya (an area only covers real communes). */

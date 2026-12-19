@@ -142,6 +142,10 @@ SELECT 'trucks ' || count(*) FROM perf.truck WHERE tenant = :'tenant';
 
 \if :is_month
 BEGIN;
+-- Phase 45 F1: a line cannot be inserted under a validated sale. This bulk load inserts the
+-- validated BL first, then its lines, so the lines lock is off for this transaction only and on
+-- again before COMMIT (throwaway erp_test37* database, owner role; the app role cannot do this).
+ALTER TABLE sale_lines DISABLE TRIGGER sale_lines_fiscal_lock;
 SET LOCAL synchronous_commit = off;
 SELECT setseed(:seed) \g /dev/null
 
@@ -317,6 +321,7 @@ SELECT gen_random_uuid(), :'tenant', seller, day, truck, 'CLOSED', 100000, 10000
        -(rn % 7) * 50, seller, at + interval '11 hours', at, at
 FROM t_day;
 SELECT 'BL ' || count(*) || ', lines ' || (SELECT count(*) FROM t_l) FROM t_s;
+ALTER TABLE sale_lines ENABLE TRIGGER sale_lines_fiscal_lock;
 COMMIT;
 \endif
 

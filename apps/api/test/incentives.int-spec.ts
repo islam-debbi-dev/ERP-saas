@@ -31,6 +31,7 @@ import {
   type TestApp,
   withoutGeoCheck,
 } from './helpers';
+import { ownerTamper } from './owner-fixture';
 
 const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date());
 const CUR = TODAY.slice(0, 7);
@@ -607,7 +608,7 @@ describe('objectifs & primes (phase 18)', () => {
       const c = await client(d);
       const sale = await sell(d, item, '10', { clientId: c.id, sellerId: a.user.id });
       const lastMonth = new Date(`${PREV}-15T10:00:00+01:00`);
-      await tamper(t)`UPDATE sales SET "validatedAt" = ${lastMonth} WHERE id = ${sale.id}::uuid`;
+      await ownerTamper`UPDATE sales SET "validatedAt" = ${lastMonth} WHERE id = ${sale.id}::uuid`;
 
       const prev = (await preview(d, p.id, PREV).expect(200)).body as IncentiveRunDetailDto;
       expect(prev.total).toBe('100.00');

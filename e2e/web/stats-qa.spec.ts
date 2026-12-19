@@ -8,6 +8,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { closeDb, query } from '../lib/db.ts';
+import { fixtureQuery } from '../lib/fiscal-fixture.ts';
 import { type Homes, PASSWORD, seedHomes } from '../lib/homes-fixture.ts';
 import { call, idemKey } from '../lib/http.ts';
 import { expectNoHorizontalOverflow } from './mobile-helpers.ts';
@@ -151,7 +152,7 @@ test.beforeAll(async ({ browser }, info) => {
     paymentMode: 'ESPECES',
     forceCredit: false,
   });
-  const moved = await query(
+  const moved = await fixtureQuery(
     `UPDATE sales SET "validatedAt" = $1::timestamptz, "documentDate" = ($1::timestamptz)::date
      WHERE id = $2::uuid AND "tenantId" = $3::uuid RETURNING id`,
     [first.toISOString(), sale.id, fixture.session.tenantId],

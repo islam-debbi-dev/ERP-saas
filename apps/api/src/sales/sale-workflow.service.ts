@@ -923,7 +923,8 @@ export class SaleWorkflowService {
           tenantId,
           type: SaleType.FACTURE,
           number,
-          status: SaleStatus.VALIDATED,
+          // DRAFT while the lines are inserted: the DB lock refuses lines on a validated sale.
+          status: SaleStatus.DRAFT,
           clientId,
           clientSnapshot: {
             code: client.code,
@@ -956,8 +957,6 @@ export class SaleWorkflowService {
           routeId: sharedBy(bls, (b) => b.routeId),
           // No stock effect (the BLs moved it): their dépôt when they share one, else MAIN.
           warehouseId: factureWarehouseId,
-          validatedBy: user.id,
-          validatedAt: new Date(),
         },
       });
       // A free line points to its paid line by position: positions change on the facture.
@@ -1002,6 +1001,11 @@ export class SaleWorkflowService {
               ? null
               : (newPosition.get(`${l.saleId}:${l.freeOfPosition}`) ?? null),
         })),
+      });
+      // Lines are in: validate (same transaction, number already taken).
+      await tx.sale.update({
+        where: { id: facture.id },
+        data: { status: SaleStatus.VALIDATED, validatedBy: user.id, validatedAt: new Date() },
       });
       await tx.sale.updateMany({ where: { id: { in: ids } }, data: { invoiceId: facture.id } });
       if (!diff.isZero()) {
