@@ -507,6 +507,7 @@
     "CLIENT_MODIFIED": "Someone else changed this customer. Reload the page and make your changes again.",
     "CLIENT_OPENING_ALREADY_SET": "This customer's opening balance is already set. Use an adjustment to correct it.",
     "CREDIT_LIMIT_EXCEEDED": "This customer's credit limit would be exceeded.",
+    "DOCUMENT_LOCKED": "This document is validated: it can no longer be changed or deleted. Make an avoir or a cancellation.",
     "SALE_NOT_DRAFT": "This sale is already validated or cancelled.",
     "SALE_NOT_VALIDATED": "Only a validated sale allows this action.",
     "SALE_EMPTY": "Add at least one line before validating.",

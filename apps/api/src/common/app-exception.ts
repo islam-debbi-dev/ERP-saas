@@ -10,6 +10,7 @@ const STATUS_BY_CODE: Record<ErrorCode, HttpStatus> = {
   [ErrorCode.NOT_FOUND]: HttpStatus.NOT_FOUND,
   [ErrorCode.PRODUCT_NOT_FOUND]: HttpStatus.NOT_FOUND,
   [ErrorCode.CONFLICT]: HttpStatus.CONFLICT,
+  [ErrorCode.DOCUMENT_LOCKED]: HttpStatus.CONFLICT,
   [ErrorCode.IMPORT_FILE_INVALID]: HttpStatus.BAD_REQUEST,
   [ErrorCode.IMPORT_FILE_TOO_LARGE]: HttpStatus.PAYLOAD_TOO_LARGE,
   [ErrorCode.IMPORT_TOO_MANY_ROWS]: HttpStatus.BAD_REQUEST,

@@ -1252,6 +1252,12 @@ enum ReturnDisposition {
   DAMAGED
 }
 
+/// FISCAL LOCK (phase 45, migration `fiscal_lock`): once VALIDATED, a DB trigger refuses every
+/// change except an allow-list (cancel, invoiceId, seller and team columns, warehouseId
+/// null -> set, version, updatedAt). The check compares to_jsonb(OLD) and to_jsonb(NEW) minus
+/// the allow-list, so a column added here is LOCKED BY DEFAULT: to let a new column change
+/// after validation, add it to `sales_fiscal_lock()` in a new migration, on purpose.
+/// Same for `SaleLine`, `SaleReturn`, `SaleReturnLine` and `Payment`.
 /// A sale document: bon de livraison or facture. A facture either sells directly
 /// (stock + ledger effects) or groups validated BLs (`sourceBls`, no stock effect).
 model Sale {
