@@ -110,67 +110,67 @@ function RankRow({
   const body = (
     <>
       <span
-        className="num flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium"
+        className="num row-span-3 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium"
         aria-label={t('rank', { rank: row.rank })}
         data-testid="rank-number"
       >
         {row.rank}
       </span>
-      <span className="min-w-0 flex-1 space-y-1">
-        <span className="flex items-start gap-2">
-          <span className="min-w-0 flex-1">
-            <RowLabel board={board} row={row} />
-          </span>
-          {row.kind ? (
-            <span
-              className="shrink-0 rounded-full border px-2 text-xs text-muted-foreground"
-              data-testid="rank-kind"
-            >
-              {t(row.kind === 'truck' ? 'kindTruck' : 'kindPost')}
-            </span>
-          ) : null}
+      <span className="col-start-2 flex min-w-0 items-start gap-2">
+        <span className="min-w-0 flex-1">
+          <RowLabel board={board} row={row} />
         </span>
-        <span
-          className="block h-1.5 overflow-hidden rounded-full bg-muted"
-          aria-hidden
-          data-testid="rank-bar-track"
-        >
+        {row.kind ? (
           <span
-            className="block h-full rounded-full bg-primary"
-            style={{ width: `${bar}%` }}
-            data-testid="rank-bar"
-          />
-        </span>
-        {extras.length > 0 || row.percent !== null ? (
-          <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
-            {row.percent !== null ? (
-              <span>
-                {t('objective')}{' '}
-                <bdi dir="ltr" className="num">
-                  {formatStat(row.percent, StatUnit.PERCENT)}
-                </bdi>
-              </span>
-            ) : null}
-            {extras.map((f) => (
-              <span key={f}>
-                {t(`figure_${f}`)}{' '}
-                <bdi dir="ltr" className="num">
-                  {figureText(f, row.figures[f])}
-                </bdi>
-              </span>
-            ))}
+            className="shrink-0 rounded-full border px-2 text-xs text-muted-foreground"
+            data-testid="rank-kind"
+          >
+            {t(row.kind === 'truck' ? 'kindTruck' : 'kindPost')}
           </span>
         ) : null}
       </span>
-      <span className="flex shrink-0 flex-col items-end gap-0.5 text-end">
+      <span className="col-start-3 flex shrink-0 flex-col items-end gap-0.5 text-end">
         <bdi dir="ltr" className="num font-semibold" data-testid="rank-value">
           {figureText('caTtc', row.figures.caTtc)}
         </bdi>
         <Change value={row.change} />
       </span>
+      {/* The bar spans the whole row, so every bar of a board has the same track. */}
+      <span
+        className="col-span-2 col-start-2 block h-1.5 overflow-hidden rounded-full bg-muted"
+        aria-hidden
+        data-testid="rank-bar-track"
+      >
+        <span
+          className="block h-full rounded-full bg-primary"
+          style={{ width: `${bar}%` }}
+          data-testid="rank-bar"
+        />
+      </span>
+      {extras.length > 0 || row.percent !== null ? (
+        <span className="col-span-2 col-start-2 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
+          {row.percent !== null ? (
+            <span>
+              {t('objective')}{' '}
+              <bdi dir="ltr" className="num">
+                {formatStat(row.percent, StatUnit.PERCENT)}
+              </bdi>
+            </span>
+          ) : null}
+          {extras.map((f) => (
+            <span key={f}>
+              {t(`figure_${f}`)}{' '}
+              <bdi dir="ltr" className="num">
+                {figureText(f, row.figures[f])}
+              </bdi>
+            </span>
+          ))}
+        </span>
+      ) : null}
     </>
   );
-  const cls = 'flex min-h-11 items-start gap-3 px-3 py-2.5';
+  const cls =
+    'grid min-h-11 grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-3 py-2.5';
   return (
     <li data-testid="rank-row" className="border-t first:border-t-0">
       {row.href ? (
@@ -231,6 +231,7 @@ export function BoardCard({
         {more ? (
           <button
             type="button"
+            data-see-all={board.board}
             onClick={() => onSeeAll(board.board)}
             className="min-h-11 rounded-md px-2 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
