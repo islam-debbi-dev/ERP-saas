@@ -75,6 +75,7 @@
     "clientsMap": "Client map",
     "vehicles": "Vehicles",
     "statistics": "Statistics",
+    "rankings": "Rankings",
     "zones": "Zones",
     "objectives": "Targets"
   },
@@ -5187,5 +5188,35 @@
     "noDrivers": "No driver in these 12 months.",
     "span": "From {from} to {to}",
     "spanOpen": "Since {from}"
+  },
+  "rankings": {
+    "title": "Rankings",
+    "subtitle": "The tops of the period, each row opens its detail.",
+    "board_trucks": "Trucks",
+    "board_supervisorPosts": "Supervisor posts",
+    "board_areaPosts": "Area manager posts",
+    "board_products": "Products",
+    "board_families": "Families",
+    "board_communes": "Communes",
+    "board_wilayas": "Wilayas",
+    "board_toHelp": "To help",
+    "board_clients": "Clients",
+    "figure_caTtc": "Sales (TTC)",
+    "figure_caisses": "Cases",
+    "figure_activeClients": "Active clients",
+    "figure_successRate": "Productive visits",
+    "figure_dropSize": "Average basket",
+    "objective": "% of target",
+    "kindTruck": "Truck",
+    "kindPost": "Post",
+    "seeAll": "See all",
+    "seeAllTitle": "{board}, full list",
+    "shownOf": "{shown} of {total}",
+    "loadMore": "Show more",
+    "rank": "Rank {rank}",
+    "up": "Up {value}",
+    "down": "Down {value}",
+    "empty": "No rows in this period.",
+    "periodRange": "Period shown"
   }
 }

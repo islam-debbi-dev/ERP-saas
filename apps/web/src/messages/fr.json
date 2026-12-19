@@ -75,6 +75,7 @@
     "clientsMap": "Carte des clients",
     "vehicles": "Véhicules",
     "statistics": "Statistiques",
+    "rankings": "Classements",
     "zones": "Zones",
     "objectives": "Objectifs"
   },
@@ -5187,5 +5188,35 @@
     "noDrivers": "Aucun chauffeur sur ces 12 mois.",
     "span": "Du {from} au {to}",
     "spanOpen": "Depuis le {from}"
+  },
+  "rankings": {
+    "title": "Classements",
+    "subtitle": "Les tops de la période, chaque ligne ouvre son détail.",
+    "board_trucks": "Camions",
+    "board_supervisorPosts": "Postes superviseur",
+    "board_areaPosts": "Postes chef de zone",
+    "board_products": "Produits",
+    "board_families": "Familles",
+    "board_communes": "Communes",
+    "board_wilayas": "Wilayas",
+    "board_toHelp": "À aider",
+    "board_clients": "Clients",
+    "figure_caTtc": "CA TTC",
+    "figure_caisses": "Caisses",
+    "figure_activeClients": "Clients actifs",
+    "figure_successRate": "Visites productives",
+    "figure_dropSize": "Panier moyen",
+    "objective": "% objectif",
+    "kindTruck": "Camion",
+    "kindPost": "Poste",
+    "seeAll": "Voir tout",
+    "seeAllTitle": "{board}, liste complète",
+    "shownOf": "{shown} sur {total}",
+    "loadMore": "Afficher plus",
+    "rank": "Rang {rank}",
+    "up": "En hausse de {value}",
+    "down": "En baisse de {value}",
+    "empty": "Aucune ligne sur cette période.",
+    "periodRange": "Période affichée"
   }
 }

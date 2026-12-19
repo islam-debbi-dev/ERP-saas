@@ -4,7 +4,9 @@ import ar from '@/messages/ar.json';
 import fr from '@/messages/fr.json';
 import { filterNavItems, normalizeSearch } from './nav-search';
 import {
+  currentNavItem,
   groupOfPath,
+  isActive,
   initialOpenGroups,
   NAV_FOOTER_ITEM,
   NAV_GROUPS,
@@ -197,7 +199,7 @@ describe('menu sections', () => {
         .filter((key) => NAV_ITEMS.some((i) => i.key === key))
         .sort(),
     );
-    expect(placed).toHaveLength(28);
+    expect(placed).toHaveLength(29);
   });
 
   it('keeps the sections and their items in order', () => {
@@ -205,7 +207,7 @@ describe('menu sections', () => {
       ['groupHome', ['overview', 'dashboard']],
       ['groupSales', ['sales', 'versements', 'clients', 'clientsMap', 'promotions']],
       ['groupField', ['today', 'tournees', 'orders', 'deliveries', 'zones', 'flagged']],
-      ['groupStats', ['statistics', 'objectives', 'reports']],
+      ['groupStats', ['statistics', 'rankings', 'objectives', 'reports']],
       ['groupStock', ['products', 'purchases', 'importFiles', 'stock', 'vehicles']],
       ['groupFinance', ['treasury', 'expenses', 'incentives']],
       ['groupTeam', ['hr', 'myAttendance', 'myPayslips']],
@@ -283,5 +285,41 @@ describe('page search', () => {
   it('returns every item for an empty query', () => {
     expect(find('')).toHaveLength(items.length);
     expect(find('   ')).toHaveLength(items.length);
+  });
+});
+
+describe('rankings item (phase 42b)', () => {
+  const urls = (role: Role, features: readonly Feature[], perms: readonly Permission[]) =>
+    visibleNavGroups(features, NAV_GROUPS, role, perms).flatMap((g) => g.items.map((i) => i.url));
+  const URL = '/statistiques/classements';
+
+  it('follows the statistics item: planners and storekeeper see it', () => {
+    for (const role of [
+      Role.OWNER,
+      Role.MANAGER,
+      Role.AREA_MANAGER,
+      Role.SUPERVISOR,
+      Role.STOREKEEPER,
+    ]) {
+      expect(urls(role, ALL, ROLE_PERMISSIONS[role]), role).toContain(URL);
+    }
+  });
+
+  it('is hidden without the module or the reports permission, and for the road roles', () => {
+    expect(urls(Role.OWNER, [], ROLE_PERMISSIONS[Role.OWNER])).not.toContain(URL);
+    const noReports = ROLE_PERMISSIONS[Role.OWNER].filter((p) => p !== Permission.REPORTS_VIEW);
+    expect(urls(Role.OWNER, ALL, noReports)).not.toContain(URL);
+    for (const role of [Role.SELLER, Role.LIVREUR, Role.PREVENDEUR]) {
+      expect(urls(role, ALL, ROLE_PERMISSIONS[role]), role).not.toContain(URL);
+    }
+  });
+
+  it('sits right after the statistics and highlights itself, not the statistics', () => {
+    const stats = NAV_GROUPS.find((g) => g.key === 'groupStats')!;
+    expect(stats.items.map((i) => i.key).slice(0, 2)).toEqual(['statistics', 'rankings']);
+    expect(isActive(URL, URL)).toBe(true);
+    expect(isActive(URL, '/statistiques')).toBe(false);
+    expect(isActive('/statistiques', '/statistiques')).toBe(true);
+    expect(currentNavItem(URL)?.key).toBe('rankings');
   });
 });
