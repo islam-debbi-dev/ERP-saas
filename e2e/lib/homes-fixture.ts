@@ -6,8 +6,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildFixture, uniq, type Fixture } from '../api/fixture.ts';
-import { DB } from './config.ts';
 import { query } from './db.ts';
+import { assertThrowawayTarget, fixtureQuery } from './fiscal-fixture.ts';
 import { call, idemKey } from './http.ts';
 import { freshTotp } from './totp.ts';
 
@@ -75,9 +75,8 @@ async function liftLimits(tenantId: string): Promise<void> {
 
 export async function seedHomes(): Promise<Homes> {
   // Last month's sales are dated by SQL: only ever on a database named on purpose.
-  if (!process.env['DB'] || /:(5432|5433)\//.test(DB)) {
-    throw new Error('homes: set DB to a throwaway database, never the default one');
-  }
+  // Refuses an unset DB, a production-looking host and the default databases (erp, erp_test).
+  assertThrowawayTarget();
   const fixture = await buildFixture('Homes audit', 'DISTRIBUTEUR');
   await liftLimits(fixture.session.tenantId);
   const api = async <T>(path: string, method = 'GET', body?: unknown) =>
@@ -138,7 +137,13 @@ export async function seedHomes(): Promise<Homes> {
       tvaRate: '19',
       minStock: '0',
       units: [
-        { ...unit, unitId: fixture.baseUnitId, factorToBase: '1', isDefaultSale: true, isDefaultPurchase: true },
+        {
+          ...unit,
+          unitId: fixture.baseUnitId,
+          factorToBase: '1',
+          isDefaultSale: true,
+          isDefaultPurchase: true,
+        },
         { ...unit, unitId: carton, factorToBase: '12' },
       ],
       statsUnitId: carton,
@@ -166,7 +171,11 @@ export async function seedHomes(): Promise<Homes> {
       assignedSellerId: alpha.id,
     });
     if (point) {
-      await api(`/clients/${c.id}/location`, 'PATCH', { lat: point.lat, lng: point.lng, accuracyM: 8 });
+      await api(`/clients/${c.id}/location`, 'PATCH', {
+        lat: point.lat,
+        lng: point.lng,
+        accuracyM: 8,
+      });
     }
     return c.id;
   };
@@ -185,7 +194,12 @@ export async function seedHomes(): Promise<Homes> {
       sellerId: seller.id,
       documentDate: today,
       lines: [
-        { productId: products[product], unitId: fixture.baseUnitId, qty: String(qty), unitPriceHt: '1000' },
+        {
+          productId: products[product],
+          unitId: fixture.baseUnitId,
+          qty: String(qty),
+          unitPriceHt: '1000',
+        },
       ],
     });
     await api(`/sales/${sale.id}/validate`, 'POST', {
@@ -210,7 +224,7 @@ export async function seedHomes(): Promise<Homes> {
   // The API dates a validation "now": last month can only be written by hand, for this tenant.
   const first = new Date(`${period}-01T11:00:00Z`);
   first.setUTCMonth(first.getUTCMonth() - 1);
-  const moved = await query<{ id: string }>(
+  const moved = await fixtureQuery<{ id: string }>(
     `UPDATE sales SET "validatedAt" = $1::timestamptz, "documentDate" = ($1::timestamptz)::date
      WHERE id = ANY($2::uuid[]) AND "tenantId" = $3::uuid RETURNING id`,
     [first.toISOString(), before, fixture.session.tenantId],
@@ -244,7 +258,9 @@ export async function seedHomes(): Promise<Homes> {
   });
   const betaLanding = await landing(beta);
   if (betaLanding) {
-    await api(`/targets?period=${period}`, 'PUT', { cells: [cell(beta, betaLanding.split('.')[0]!)] });
+    await api(`/targets?period=${period}`, 'PUT', {
+      cells: [cell(beta, betaLanding.split('.')[0]!)],
+    });
   }
 
   // His route of every day, and one visit of today.
@@ -271,7 +287,18 @@ export async function seedHomes(): Promise<Homes> {
   await api(`/orders/${order.id}/confirm`, 'POST', {});
 
   return {
-    fixture, period, today, chef, supervisor, other, alpha, beta, gamma, delta, direct, alone,
+    fixture,
+    period,
+    today,
+    chef,
+    supervisor,
+    other,
+    alpha,
+    beta,
+    gamma,
+    delta,
+    direct,
+    alone,
     points: [...POINTS],
   };
 }

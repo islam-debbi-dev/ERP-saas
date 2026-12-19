@@ -33,6 +33,7 @@ import {
 } from '../lib/audit.ts';
 import { API, ARTIFACTS, DB } from '../lib/config.ts';
 import { closeDb, db, query } from '../lib/db.ts';
+import { assertThrowawayTarget } from '../lib/fiscal-fixture.ts';
 import { assert } from '../lib/harness.ts';
 import { call, register } from '../lib/http.ts';
 import {
@@ -974,7 +975,8 @@ await call(`/admin/tenants/${revoked.tenantId}/subscription`, {
   body: { featureRevokes: ['DISTRIBUTION_STATS'] },
 });
 
-// ---- the rows written by SQL (see the file)
+// ---- the rows written by SQL (see the file): they switch the fiscal lock off, throwaway DB only
+assertThrowawayTarget();
 const pg = await db().connect();
 try {
   await pg.query('BEGIN');
