@@ -22,6 +22,14 @@ import {
   Feature,
   Permission,
   type PutVehicleTargetsInput,
+  type RankingBoard,
+  type RankingBoardDto,
+  type RankingBoardQuery,
+  rankingBoardParamSchema,
+  rankingBoardQuerySchema,
+  type RankingsDto,
+  type RankingsQuery,
+  rankingsQuerySchema,
   putVehicleTargetsSchema,
   type StatsByDimensionDto,
   type StatsByDimensionQuery,
@@ -54,6 +62,7 @@ import { AppException } from '../common/app-exception';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { type XlsxTable } from '../reports/report-xlsx';
 import { DistributionStatsService } from './distribution-stats.service';
+import { RankingsService } from './rankings.service';
 import { StatsQueueInterceptor } from './stats-limiter';
 import {
   buildTableXlsx,
@@ -80,7 +89,10 @@ const CACHE = 'private, max-age=60';
 @RequireFeature(Feature.DISTRIBUTION_STATS)
 @RequirePermission(Permission.REPORTS_VIEW)
 export class DistributionStatsController {
-  constructor(private readonly stats: DistributionStatsService) {}
+  constructor(
+    private readonly stats: DistributionStatsService,
+    private readonly rankings: RankingsService,
+  ) {}
 
   @Get('overview')
   @UseInterceptors(StatsQueueInterceptor)
@@ -90,6 +102,29 @@ export class DistributionStatsController {
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<StatsOverviewDto> {
     return this.stats.overview(query, user);
+  }
+
+  /** The top 10 of every board the user may see (phase 42b). */
+  @Get('rankings')
+  @UseInterceptors(StatsQueueInterceptor)
+  @Header('Cache-Control', CACHE)
+  rankingsOverview(
+    @Query(new ZodValidationPipe(rankingsQuerySchema)) query: RankingsQuery,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<RankingsDto> {
+    return this.rankings.overview(query, user);
+  }
+
+  /** One board in full, a page at a time ("Voir tout"). */
+  @Get('rankings/:board')
+  @UseInterceptors(StatsQueueInterceptor)
+  @Header('Cache-Control', CACHE)
+  rankingsBoard(
+    @Param('board', new ZodValidationPipe(rankingBoardParamSchema)) board: RankingBoard,
+    @Query(new ZodValidationPipe(rankingBoardQuerySchema)) query: RankingBoardQuery,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<RankingBoardDto> {
+    return this.rankings.board(board, query, user);
   }
 
   @Get('by-vehicle')

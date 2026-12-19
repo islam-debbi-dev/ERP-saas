@@ -75,6 +75,7 @@
     "clientsMap": "خريطة الزبائن",
     "vehicles": "المركبات",
     "statistics": "الإحصائيات",
+    "rankings": "الترتيب",
     "zones": "المناطق",
     "objectives": "الأهداف"
   },
@@ -5187,5 +5188,35 @@
     "noDrivers": "لا سائق خلال هذه الأشهر الـ12.",
     "span": "من {from} إلى {to}",
     "spanOpen": "منذ {from}"
+  },
+  "rankings": {
+    "title": "الترتيب",
+    "subtitle": "أفضل النتائج في الفترة، وكل سطر يفتح تفاصيله.",
+    "board_trucks": "الشاحنات",
+    "board_supervisorPosts": "مناصب المشرفين",
+    "board_areaPosts": "مناصب رؤساء المناطق",
+    "board_products": "المنتجات",
+    "board_families": "العائلات",
+    "board_communes": "البلديات",
+    "board_wilayas": "الولايات",
+    "board_toHelp": "يحتاجون دعما",
+    "board_clients": "الزبائن",
+    "figure_caTtc": "رقم الأعمال",
+    "figure_caisses": "الصناديق",
+    "figure_activeClients": "الزبائن النشطون",
+    "figure_successRate": "الزيارات المنتجة",
+    "figure_dropSize": "متوسط الطلبية",
+    "objective": "% الهدف",
+    "kindTruck": "شاحنة",
+    "kindPost": "منصب",
+    "seeAll": "عرض الكل",
+    "seeAllTitle": "{board}، القائمة الكاملة",
+    "shownOf": "{shown} من {total}",
+    "loadMore": "عرض المزيد",
+    "rank": "المرتبة {rank}",
+    "up": "ارتفاع بنسبة {value}",
+    "down": "انخفاض بنسبة {value}",
+    "empty": "لا توجد أسطر في هذه الفترة.",
+    "periodRange": "الفترة المعروضة"
   }
 }

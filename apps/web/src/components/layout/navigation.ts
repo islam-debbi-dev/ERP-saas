@@ -30,6 +30,7 @@ import {
   Trophy,
   Truck,
   type LucideIcon,
+  Medal,
   UserCheck,
   Users,
   Wallet,
@@ -64,6 +65,7 @@ export type NavKey =
   | 'myAttendance'
   | 'myPayslips'
   | 'statistics'
+  | 'rankings'
   | 'reports'
   | 'settings';
 
@@ -208,6 +210,15 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         key: 'statistics',
         url: '/statistiques',
         icon: ChartPie,
+        feature: Feature.DISTRIBUTION_STATS,
+        roles: [...PLANNERS, Role.STOREKEEPER],
+        permission: Permission.REPORTS_VIEW,
+      },
+      // Phase 42b: the tops, same rule as the statistics.
+      {
+        key: 'rankings',
+        url: '/statistiques/classements',
+        icon: Medal,
         feature: Feature.DISTRIBUTION_STATS,
         roles: [...PLANNERS, Role.STOREKEEPER],
         permission: Permission.REPORTS_VIEW,

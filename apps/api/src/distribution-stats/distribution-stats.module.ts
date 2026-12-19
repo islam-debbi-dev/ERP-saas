@@ -14,6 +14,7 @@ import { KpiStatsService } from './kpi-stats.service';
 import { ObjectivesStatsController } from './objectives-stats.controller';
 import { ObjectivesStatsService } from './objectives-stats.service';
 import { PostTopsService } from './post-tops.service';
+import { RankingsService } from './rankings.service';
 import { StatsLimiter, StatsQueueInterceptor } from './stats-limiter';
 import { StatsQueryService } from './stats-query.service';
 import { StatsScopeService } from './stats-scope.service';
@@ -38,6 +39,7 @@ import { VehicleTargetsService } from './vehicle-targets.service';
     KpiStatsService,
     ObjectivesStatsService,
     PostTopsService,
+    RankingsService,
     StatsLimiter,
     StatsQueueInterceptor,
     StatsQueryService,

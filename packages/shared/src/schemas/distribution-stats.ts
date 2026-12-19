@@ -17,6 +17,7 @@ import { type NoSaleReason, VEHICLE_ACTIVITIES, type VehicleActivity } from '../
 import { parseDA } from '../money';
 import { type DayRange, rangeLength } from '../periods';
 import { WILAYA_MAX, WILAYA_MIN } from '../wilayas';
+import { RANKING_BOARDS, RANKING_MAX_LIMIT } from '../rankings';
 import { areDays, isoDay, normalizeDecimal } from './common';
 import { MAX_REPORT_DAYS } from './reports';
 
@@ -129,6 +130,28 @@ const ranged = <T extends z.ZodType<Ranged>>(schema: T) =>
 export const distributionStatsQuerySchema = ranged(z.object(baseFields));
 export type DistributionStatsQuery = z.infer<typeof distributionStatsQuerySchema>;
 export type StatFilters = Pick<DistributionStatsQuery, StatFilterKey>;
+
+/**
+ * The query of `GET /stats/distribution/rankings` (phase 42b): the usual filters and the
+ * period. The change is always read against the previous period, so `compare` and
+ * `groupBy` do not exist here.
+ */
+const { compare: _compare, groupBy: _groupBy, ...rankingFields } = baseFields;
+export const rankingsQuerySchema = ranged(z.object(rankingFields));
+export type RankingsQuery = z.infer<typeof rankingsQuerySchema>;
+
+/** `GET /stats/distribution/rankings/:board`: one board, a page at a time. */
+export const rankingBoardQuerySchema = ranged(
+  z.object({
+    ...rankingFields,
+    /** The `nextCursor` of the previous page. */
+    cursor: z.string().min(1).max(500).optional(),
+    limit: z.coerce.number().int().min(1).max(RANKING_MAX_LIMIT).default(25),
+  }),
+);
+export type RankingBoardQuery = z.infer<typeof rankingBoardQuerySchema>;
+
+export const rankingBoardParamSchema = z.enum(RANKING_BOARDS);
 
 export const statsByDimensionQuerySchema = ranged(
   z.object({

@@ -19,7 +19,7 @@ const SECTIONS = {
   groupHome: ['/vue-ensemble', '/tableau-de-bord'],
   groupSales: ['/ventes', '/versements', '/clients', '/clients/carte', '/promotions'],
   groupField: ['/tournees', '/commandes', '/zones', '/operations-signalees'],
-  groupStats: ['/statistiques', '/objectifs', '/rapports'],
+  groupStats: ['/statistiques', '/statistiques/classements', '/objectifs', '/rapports'],
   groupStock: ['/produits', '/achats', '/achats/dossiers', '/stock', '/stock/vehicules'],
   groupFinance: ['/tresorerie', '/depenses', '/primes'],
   groupTeam: ['/rh', '/mon-pointage', '/mes-bulletins'],

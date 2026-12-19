@@ -15,6 +15,7 @@ type TitleKey =
   | 'nav.treasury'
   | 'nav.overview'
   | 'nav.statistics'
+  | 'nav.rankings'
   | 'nav.dashboard'
   | 'nav.products'
   | 'nav.purchases'
