@@ -1,32 +1,55 @@
 import { Injectable } from '@nestjs/common';
 import {
-  ErrorCode,
   type FiscalBreakDto,
   type FiscalClosingContent,
   type FiscalClosingDto,
   type FiscalVerifyResultDto,
 } from '@erp/shared';
-import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { ClockService } from '../clock/clock.service';
 import { fiscalHash, GENESIS_HASH } from '../documents/fiscal-canonical';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService, type Tx } from '../prisma/prisma.service';
 import {
   buildContent,
+  type ChainHead,
   closingHash,
   type GrandTotal,
   stableJson,
   ZERO_GRAND_TOTAL,
 } from './fiscal-closing-content';
-import { chainHeadsUpTo, chainSummary, journalGroups, missingCounts } from './fiscal-queries';
+import { chainHeadsByDay, chainSummary, journalGroups, missingCounts } from './fiscal-queries';
 import { FiscalSigningService } from './fiscal-signing';
 
-const BATCH = 1000;
+/** Rows read per batch, one short read each (keyset on `seq`). */
+const BATCH = 2000;
+/** A batch read that takes longer than this is cut by Postgres (a stuck read never piles up). */
+const BATCH_TIMEOUT_MS = 5_000;
+/** The whole-table checks of the documents (anti-joins) get more room than a batch. */
+const WIDE_TIMEOUT_MS = 30_000;
 const MAX_BREAKS = 50;
 
 type ClosingRow = Awaited<ReturnType<PrismaService['db']['fiscalClosing']['findFirst']>> & object;
 
 const day = (d: Date): string => d.toISOString().slice(0, 10);
+
+/** Per chain, the highest seq of the lines dated up to each day that has lines (ascending). */
+type HeadsByDay = Awaited<ReturnType<typeof chainHeadsByDay>>;
+
+/** Same answer as `chainHeadsUpTo` (max seq of the lines dated up to `to`), from memory. */
+function headsUpTo(heads: HeadsByDay, to: string): ChainHead[] {
+  const out: ChainHead[] = [];
+  for (const h of heads.values()) {
+    let lo = 0;
+    let hi = h.days.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (h.days[mid]![0] <= to) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo > 0) out.push({ docType: h.docType, year: h.year, lastSeq: h.days[lo - 1]![1] });
+  }
+  return out;
+}
 
 export function toClosingDto(c: ClosingRow): FiscalClosingDto {
   return {
@@ -52,8 +75,10 @@ export function toClosingDto(c: ClosingRow): FiscalClosingDto {
 
 /**
  * Recomputes the fiscal chains and closings of one tenant and reports the breaks (phase 45,
- * F3). Rows are read in batches of 1000 by `seq`, never a whole table at once. One verification
- * per tenant at a time in this process: a second one answers FISCAL_VERIFY_BUSY.
+ * F3). Rows are read in keyset batches of 2000 by `seq`, each in its own short transaction with a
+ * low `statement_timeout`, never a whole table at once, so memory stays flat and no read holds a
+ * connection for long. This class only computes; "one run at a time" and the stored result are
+ * the job's business (`FiscalVerifyJob`).
  *
  * Checks: every journal chain (gap, link to the previous line, own hash recomputed from the
  * stored fields); every document hash and totals against its line; every document has its line;
@@ -62,28 +87,26 @@ export function toClosingDto(c: ClosingRow): FiscalClosingDto {
  */
 @Injectable()
 export class FiscalVerifyService {
-  private readonly running = new Set<string>();
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly clock: ClockService,
     private readonly signing: FiscalSigningService,
   ) {}
 
+  /** Recomputes everything for the tenant of the current context (no lock, no storage). */
   async verify(): Promise<FiscalVerifyResultDto> {
-    const tenantId = tenantContext.requireTenantId();
-    if (this.running.has(tenantId)) {
-      throw new AppException(
-        ErrorCode.FISCAL_VERIFY_BUSY,
-        'A verification is already running for this company',
-      );
-    }
-    this.running.add(tenantId);
-    try {
-      return await this.run(tenantId);
-    } finally {
-      this.running.delete(tenantId);
-    }
+    return this.run(tenantContext.requireTenantId());
+  }
+
+  /** One short read: its own transaction, `statement_timeout` set for it only. */
+  private short<T>(ms: number, fn: (tx: Tx) => Promise<T>): Promise<T> {
+    return this.prisma.db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT set_config('statement_timeout', ${String(ms)}, true)`;
+        return fn(tx);
+      },
+      { timeout: ms * 4 },
+    );
   }
 
   private async run(tenantId: string): Promise<FiscalVerifyResultDto> {
@@ -94,7 +117,7 @@ export class FiscalVerifyService {
 
     // 1. Journal chains.
     const chains = [];
-    for (const c of await chainSummary(this.prisma.db, tenantId)) {
+    for (const c of await this.short(WIDE_TIMEOUT_MS, (tx) => chainSummary(tx, tenantId))) {
       const name = `${c.docType}-${c.year}`;
       const broken = await this.scanChain(c.docType, c.year, name, add);
       chains.push({
@@ -135,11 +158,13 @@ export class FiscalVerifyService {
     let expectedSeq = 1;
     let prev = GENESIS_HASH;
     for (;;) {
-      const rows = await this.prisma.db.fiscalJournal.findMany({
-        where: { docType: docType as never, year, seq: { gt: cursor } },
-        orderBy: { seq: 'asc' },
-        take: BATCH,
-      });
+      const rows = await this.short(BATCH_TIMEOUT_MS, (tx) =>
+        tx.fiscalJournal.findMany({
+          where: { docType: docType as never, year, seq: { gt: cursor } },
+          orderBy: { seq: 'asc' },
+          take: BATCH,
+        }),
+      );
       if (rows.length === 0) return false;
       for (const row of rows) {
         const base = { chain: name, seq: row.seq, ref: row.number };
@@ -168,11 +193,19 @@ export class FiscalVerifyService {
     }
   }
 
-  private async checkDocuments(
+  private checkDocuments(
     tenantId: string,
     add: (b: FiscalBreakDto) => void,
   ): Promise<FiscalVerifyResultDto['documents']> {
-    const db = this.prisma.db;
+    // Each statement of the transaction has its own `statement_timeout`.
+    return this.short(WIDE_TIMEOUT_MS, (tx) => this.checkDocumentsIn(tx, tenantId, add));
+  }
+
+  private async checkDocumentsIn(
+    db: Tx,
+    tenantId: string,
+    add: (b: FiscalBreakDto) => void,
+  ): Promise<FiscalVerifyResultDto['documents']> {
     const missing = await missingCounts(db, tenantId);
     if (missing.total > 0) {
       const first = await db.$queryRaw<Array<{ number: string }>>`
@@ -305,7 +338,8 @@ export class FiscalVerifyService {
     tenantId: string,
     add: (b: FiscalBreakDto) => void,
   ): Promise<FiscalVerifyResultDto['closings']> {
-    const db = this.prisma.db;
+    // Chain heads by day, read once: the head of a closing is a lookup, not a scan of the journal.
+    const heads = await this.short(WIDE_TIMEOUT_MS, (tx) => chainHeadsByDay(tx, tenantId));
     let cursor = 0;
     let expectedSeq = 1;
     let prev = GENESIS_HASH;
@@ -316,11 +350,13 @@ export class FiscalVerifyService {
     const previousGrand = new Map<string, GrandTotal>();
 
     scan: for (;;) {
-      const rows = await db.fiscalClosing.findMany({
-        where: { seq: { gt: cursor } },
-        orderBy: { seq: 'asc' },
-        take: BATCH,
-      });
+      const rows = await this.short(BATCH_TIMEOUT_MS, (tx) =>
+        tx.fiscalClosing.findMany({
+          where: { seq: { gt: cursor } },
+          orderBy: { seq: 'asc' },
+          take: BATCH,
+        }),
+      );
       if (rows.length === 0) break;
       for (const row of rows) {
         const base = {
@@ -390,10 +426,11 @@ export class FiscalVerifyService {
         // Content against the journal, and the grand total against the previous one.
         const startDay = day(row.periodStart);
         const endDay = day(row.periodEnd);
-        const groups = await journalGroups(db, tenantId, startDay, endDay);
-        const heads = await chainHeadsUpTo(db, tenantId, endDay);
+        const groups = await this.short(BATCH_TIMEOUT_MS, (tx) =>
+          journalGroups(tx, tenantId, startDay, endDay),
+        );
         const previous = previousGrand.get(row.period) ?? ZERO_GRAND_TOTAL;
-        const fresh = buildContent(groups, heads, previous);
+        const fresh = buildContent(groups, headsUpTo(heads, endDay), previous);
         const pick = (c: FiscalClosingContent) => ({
           totals: c.totals,
           cancellationsTotal: c.cancellationsTotal,

@@ -1,15 +1,21 @@
 'use client';
 
 import { CircleCheck, CircleHelp, CircleX, Copy, Loader2, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import type { FiscalPublicKeyDto, FiscalStatusDto, FiscalVerifyResultDto } from '@erp/shared';
+import type {
+  FiscalPublicKeyDto,
+  FiscalStatusDto,
+  FiscalVerifyResultDto,
+  FiscalVerifyRunDto,
+} from '@erp/shared';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { shortHash, useFiscalStatus, useLastVerification, useVerifyNow } from '@/lib/fiscal';
+import { shortHash, useFiscalStatus, useStartVerify, useVerifyState } from '@/lib/fiscal';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { BreakList } from './break-list';
 
@@ -47,10 +53,10 @@ function KeyBlock({ k }: { k: FiscalPublicKeyDto }) {
   );
 }
 
-function Verdict({ result }: { result: FiscalVerifyResultDto | null | undefined }) {
+function Verdict({ run }: { run: FiscalVerifyRunDto | null | undefined }) {
   const t = useTranslations('integrity');
   const format = useFormatter();
-  if (!result) {
+  if (!run) {
     return (
       <p
         className="flex items-center gap-2 text-sm text-muted-foreground"
@@ -61,29 +67,54 @@ function Verdict({ result }: { result: FiscalVerifyResultDto | null | undefined 
       </p>
     );
   }
-  const Icon = result.ok ? CircleCheck : CircleX;
+  const ok = run.status === 'OK';
+  const Icon = ok ? CircleCheck : CircleX;
+  const label =
+    run.status === 'OK'
+      ? t('verifiedOk')
+      : run.status === 'BROKEN'
+        ? t('verifiedBroken')
+        : t('verifiedFailed');
   return (
-    <div className="space-y-0.5" data-testid={result.ok ? 'verdict-ok' : 'verdict-broken'}>
+    <div className="space-y-0.5" data-testid={`verdict-${run.status.toLowerCase()}`}>
       <p
         className={
-          result.ok
+          ok
             ? 'flex items-center gap-2 font-medium text-green-700 dark:text-green-400'
             : 'flex items-center gap-2 font-medium text-destructive'
         }
       >
         <Icon className="size-5 shrink-0" aria-hidden />
-        {result.ok ? t('verifiedOk') : t('verifiedBroken')}
+        {label}
       </p>
       <p className="text-xs text-muted-foreground">
         {t('verifiedAt', {
-          date: format.dateTime(new Date(result.checkedAt), {
+          date: format.dateTime(new Date(run.finishedAt), {
             dateStyle: 'medium',
             timeStyle: 'short',
           }),
         })}
+        {run.startedBy ? ` ${t('verifiedBy', { name: run.startedBy.name })}` : ''}
       </p>
+      {run.status !== 'FAILED' ? (
+        <p className="num text-xs text-muted-foreground">
+          {t('verifySummary', { chains: run.chains, lines: run.lines, closings: run.closings })}
+        </p>
+      ) : null}
     </div>
   );
+}
+
+/** Seconds since the run started: the server's figure when we got it, then our own clock. */
+function useElapsedSeconds(elapsedMs: number | undefined, receivedAt: number): number | null {
+  const [now, setNow] = useState(() => Date.now());
+  const active = elapsedMs !== undefined;
+  useEffect(() => {
+    if (!active) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [active]);
+  return active ? Math.max(0, Math.round((elapsedMs + (now - receivedAt)) / 1000)) : null;
 }
 
 function LastClosing({ status }: { status: FiscalStatusDto }) {
@@ -118,11 +149,15 @@ function LastClosing({ status }: { status: FiscalStatusDto }) {
 /** Status of the chains, the signing keys and the "Vérifier maintenant" button. */
 export function StatusCard() {
   const t = useTranslations('integrity');
+  const te = useTranslations('errors');
   const errorMessage = useErrorMessage();
   const status = useFiscalStatus();
-  const last = useLastVerification();
-  const verify = useVerifyNow();
-  const result = verify.data ?? last.data ?? null;
+  const state = useVerifyState();
+  const start = useStartVerify();
+  const running = state.data?.running ?? null;
+  const last = state.data?.last ?? null;
+  const result = last?.result ?? null;
+  const seconds = useElapsedSeconds(running?.elapsedMs, state.dataUpdatedAt);
   const s = status.data;
   const old = s?.knownKeys.filter((k) => !k.current) ?? [];
 
@@ -135,29 +170,44 @@ export function StatusCard() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Verdict result={result} />
+        {state.isPending ? <Skeleton className="h-10 w-full" aria-busy /> : <Verdict run={last} />}
         <div className="space-y-2">
           <Button
             type="button"
             className="min-h-11 w-full sm:w-auto"
-            disabled={verify.isPending}
-            onClick={() => verify.mutate()}
+            disabled={start.isPending || running !== null || state.isPending}
+            onClick={() => start.mutate()}
           >
-            {verify.isPending ? (
+            {start.isPending || running ? (
               <Loader2 className="animate-spin" aria-hidden />
             ) : (
               <ShieldCheck aria-hidden />
             )}
-            {verify.isPending ? t('verifying') : t('verifyNow')}
+            {start.isPending || running ? t('verifying') : t('verifyNow')}
           </Button>
           <p className="text-xs text-muted-foreground">{t('verifyHelp')}</p>
         </div>
-        {verify.isError ? (
+        {running ? (
+          <p className="num text-sm" role="status" data-testid="verify-running">
+            {t('verifyElapsed', { seconds: seconds ?? 0 })}
+          </p>
+        ) : null}
+        {start.isError || state.isError ? (
           <Alert variant="destructive" role="alert">
-            <AlertDescription>{errorMessage(verify.error)}</AlertDescription>
+            <AlertDescription>{errorMessage(start.error ?? state.error)}</AlertDescription>
           </Alert>
         ) : null}
-        {result ? <VerifyResult result={result} /> : null}
+        {last?.status === 'FAILED' && !running ? (
+          <Alert variant="destructive" role="alert">
+            <AlertDescription>
+              {te('FISCAL_VERIFY_FAILED')}{' '}
+              <bdi dir="ltr" className="font-mono text-xs">
+                {last.errorCode}
+              </bdi>
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        {result && !running ? <VerifyResult result={result} /> : null}
 
         {status.isPending ? (
           <Skeleton className="h-32 w-full" aria-busy />

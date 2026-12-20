@@ -1,17 +1,18 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
 import {
   type FiscalClosingsPageDto,
   type FiscalClosingsQuery,
   fiscalClosingsQuerySchema,
   type FiscalOpenDaysDto,
   type FiscalStatusDto,
-  type FiscalVerifyResultDto,
+  type FiscalVerifyStateDto,
   Permission,
 } from '@erp/shared';
-import { RequirePermission } from '../auth/decorators';
+import { CurrentUser, RequirePermission } from '../auth/decorators';
+import type { CurrentUserInfo } from '../auth/auth.types';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { FiscalStatusService } from './fiscal-status.service';
-import { FiscalVerifyService } from './fiscal-verify.service';
+import { FiscalVerifyJob } from './fiscal-verify.job';
 
 /**
  * Integrity of the fiscal journal (phase 45, F3), for Paramètres > Intégrité des données.
@@ -22,14 +23,24 @@ import { FiscalVerifyService } from './fiscal-verify.service';
 @RequirePermission(Permission.REPORTS_FINANCE)
 export class FiscalController {
   constructor(
-    private readonly verify: FiscalVerifyService,
+    private readonly verify: FiscalVerifyJob,
     private readonly status: FiscalStatusService,
   ) {}
 
-  /** Recomputes every chain and closing of the company. One at a time (429 otherwise). */
+  /**
+   * Starts a verification in the background, or answers with the one already running (200 both
+   * ways, never an error). Poll `GET /fiscal/verify` for the result.
+   */
+  @Post('verify')
+  @HttpCode(200)
+  startVerify(@CurrentUser() user: CurrentUserInfo): Promise<FiscalVerifyStateDto> {
+    return this.verify.start(user.id);
+  }
+
+  /** The verification in progress, and the last stored result (no recomputation). */
   @Get('verify')
-  verifyAll(): Promise<FiscalVerifyResultDto> {
-    return this.verify.verify();
+  verifyState(): Promise<FiscalVerifyStateDto> {
+    return this.verify.state();
   }
 
   /** The last closing, the chains and the public keys, without recomputing. */

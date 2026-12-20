@@ -52,6 +52,9 @@ export function ProductsList() {
   const debounced = useDebouncedValue(search.trim(), 300);
 
   const pages = useProductPages(debounced, archived);
+  // The spinner covers the debounce wait and the request, not only the Enter lookup.
+  const searching =
+    scanning || search.trim() !== debounced || (pages.isFetching && !pages.isFetchingNextPage);
   const categories = useCategories();
   const levels = usePriceLevels();
   const items = useMemo(() => pages.data?.pages.flatMap((p) => p.items) ?? [], [pages.data]);
@@ -205,7 +208,7 @@ export function ProductsList() {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-md">
-          {scanning ? (
+          {searching ? (
             <Loader2
               className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground"
               aria-hidden
@@ -224,6 +227,7 @@ export function ProductsList() {
             className="ps-9"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-busy={searching}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
@@ -231,6 +235,9 @@ export function ProductsList() {
               }
             }}
           />
+          <span role="status" className="sr-only">
+            {searching ? t('searching') : ''}
+          </span>
         </div>
         <div className="flex items-center gap-2">
           <Switch id="show-archived" checked={archived} onCheckedChange={setArchived} />

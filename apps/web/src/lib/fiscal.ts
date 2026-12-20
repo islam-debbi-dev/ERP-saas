@@ -6,7 +6,7 @@ import type {
   FiscalOpenDaysDto,
   FiscalPeriod,
   FiscalStatusDto,
-  FiscalVerifyResultDto,
+  FiscalVerifyStateDto,
 } from '@erp/shared';
 import { api } from './api-client';
 
@@ -60,25 +60,30 @@ export function useFiscalClosings(filters: ClosingFilters) {
   });
 }
 
+/** How often the page asks again while a verification runs. */
+export const VERIFY_POLL_MS = 2000;
+
+/** Poll every 2 s while a run is in progress, stop otherwise. */
+export const verifyRefetchInterval = (state: FiscalVerifyStateDto | undefined): number | false =>
+  state?.running ? VERIFY_POLL_MS : false;
+
 /**
- * The last verification of this session. The API keeps no result, so it lives in the
- * query cache: it survives leaving the page, not a reload.
+ * The verification in progress and the last stored result. While one runs the query polls every
+ * 2 s; it stops by itself when the run is done or the page is left (the query has no observer).
  */
-export function useLastVerification() {
+export function useVerifyState() {
   return useQuery({
     queryKey: fiscalKeys.verify,
-    queryFn: () => Promise.resolve<FiscalVerifyResultDto | null>(null),
-    enabled: false,
-    staleTime: Infinity,
-    gcTime: Infinity,
+    queryFn: ({ signal }) => api.request<FiscalVerifyStateDto>('/fiscal/verify', { signal }),
+    refetchInterval: (query) => verifyRefetchInterval(query.state.data),
   });
 }
 
-/** `GET /fiscal/verify` can take seconds; a second call answers 429 FISCAL_VERIFY_BUSY. */
-export function useVerifyNow() {
+/** `POST /fiscal/verify`: starts a run, or answers with the one already running (never an error). */
+export function useStartVerify() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => api.request<FiscalVerifyResultDto>('/fiscal/verify'),
-    onSuccess: (result) => queryClient.setQueryData(fiscalKeys.verify, result),
+    mutationFn: () => api.request<FiscalVerifyStateDto>('/fiscal/verify', { method: 'POST' }),
+    onSuccess: (state) => queryClient.setQueryData(fiscalKeys.verify, state),
   });
 }

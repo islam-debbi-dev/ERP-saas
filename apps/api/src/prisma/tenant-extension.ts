@@ -13,6 +13,7 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'Cancellation',
   'FiscalJournal',
   'FiscalClosing',
+  'FiscalVerifyRun',
   'IdempotencyKey',
   'Category',
   'Unit',
@@ -142,6 +143,7 @@ const APPEND_ONLY_MODELS = new Set<string>([
   'Cancellation',
   'FiscalJournal',
   'FiscalClosing',
+  'FiscalVerifyRun',
 ]);
 
 /** Rows with a null tenantId belong to the platform: every company reads them. */

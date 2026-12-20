@@ -193,6 +193,7 @@ model Tenant {
   cancellations            Cancellation[]
   fiscalJournal            FiscalJournal[]
   fiscalClosings           FiscalClosing[]
+  fiscalVerifyRuns         FiscalVerifyRun[]
   idempotencyKeys          IdempotencyKey[]
   categories               Category[]
   units                    Unit[]
@@ -4314,4 +4315,37 @@ model FiscalClosing {
   @@unique([tenantId, period, periodStart])
   @@unique([tenantId, seq])
   @@map("fiscal_closings")
+}
+
+enum FiscalVerifyStatus {
+  OK
+  BROKEN
+  FAILED
+}
+
+/// One finished verification of the fiscal chains (phase 45, F3 fixes). Append-only: the page
+/// shows the latest row of the company.
+model FiscalVerifyRun {
+  id         String             @id @default(uuid()) @db.Uuid
+  tenantId   String             @db.Uuid
+  startedAt  DateTime           @db.Timestamptz(3)
+  finishedAt DateTime           @db.Timestamptz(3)
+  /// The user who started it; null for the CLI.
+  startedBy  String?            @db.Uuid
+  status     FiscalVerifyStatus
+  chains     Int
+  lines      Int
+  closings   Int
+  /// The first break (FiscalBreakDto), null when none.
+  firstBreak Json?
+  /// Set when status is FAILED: the error code of the exception.
+  errorCode  String?            @db.VarChar(60)
+  /// The full FiscalVerifyResultDto (at most 50 breaks), null when FAILED.
+  result     Json?
+  durationMs Int
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, startedAt])
+  @@map("fiscal_verify_runs")
 }

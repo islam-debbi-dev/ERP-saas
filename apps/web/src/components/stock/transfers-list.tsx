@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowLeftRight, Loader2, Plus, Warehouse } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Loader2, Plus, ShieldAlert, Warehouse } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import {
   Feature,
+  Permission,
   type StockTransferDto,
   type StockTransferStatus,
   StockTransferType,
@@ -31,6 +32,7 @@ import {
 } from '@/components/ui/responsive-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api-client';
+import { usePermission } from '@/lib/auth';
 import { stockKeys, useTransferPages, useWarehouses } from '@/lib/stock';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { WarehouseSelect } from './warehouse-select';
@@ -57,9 +59,25 @@ export function TransferStatusBadge({ status }: { status: StockTransferStatus })
 export function TransfersList() {
   return (
     <FeatureGate feature={Feature.WAREHOUSES}>
-      <Transfers />
+      <TransfersGuard />
     </FeatureGate>
   );
+}
+
+/** The whole transfers API needs STOCK_TRANSFER: without it, no call, no button, no raw error. */
+function TransfersGuard() {
+  const tn = useTranslations('nav');
+  const canTransfer = usePermission(Permission.STOCK_TRANSFER);
+  if (!canTransfer) {
+    return (
+      <EmptyState
+        icon={ShieldAlert}
+        title={tn('forbiddenTitle')}
+        description={tn('forbiddenBody')}
+      />
+    );
+  }
+  return <Transfers />;
 }
 
 function Transfers() {
@@ -80,6 +98,22 @@ function Transfers() {
   const fromW = list.find((w) => w.id === from);
   const toW = list.find((w) => w.id === to);
   const type = transferTypeOf(fromW, toW);
+
+  /** `to` for a new `from`: keep it when still valid, else the sensible other end. */
+  const pickTo = (nextFrom: string, current: string): string => {
+    const active = list.filter((w) => w.active && w.id !== nextFrom);
+    if (current && active.some((w) => w.id === current)) return current;
+    const fromTruck = list.find((w) => w.id === nextFrom)?.type === WarehouseType.VEHICLE;
+    const pick = fromTruck
+      ? (active.find((w) => w.isDefault) ?? active[0])
+      : (active.find((w) => w.type === WarehouseType.VEHICLE) ?? active[0]);
+    return pick?.id ?? '';
+  };
+
+  const changeFrom = (nextFrom: string) => {
+    setFrom(nextFrom);
+    setTo((current) => pickTo(nextFrom, current));
+  };
 
   const open = () => {
     // Most transfers are a chargement: main dépôt → first truck.
@@ -200,7 +234,12 @@ function Transfers() {
               <ResponsiveDialogTitle>{t('new')}</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>{t('newHelp')}</ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
-            <WarehouseSelect id="transfer-from" label={t('from')} value={from} onChange={setFrom} />
+            <WarehouseSelect
+              id="transfer-from"
+              label={t('from')}
+              value={from}
+              onChange={changeFrom}
+            />
             <WarehouseSelect
               id="transfer-to"
               label={t('to')}
