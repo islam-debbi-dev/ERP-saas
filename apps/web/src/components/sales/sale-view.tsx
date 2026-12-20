@@ -146,6 +146,19 @@ export function SaleView({ id }: { id: string }) {
           </AlertDescription>
         </Alert>
       ) : null}
+      {s.cancellation ? (
+        <Alert role="status" data-testid="ann-link">
+          <AlertDescription className="flex flex-wrap items-center gap-2">
+            <span>{t('cancelledBy', { number: s.cancellation.number })}</span>
+            <PrintButton
+              path={`/documents/ANN/${s.cancellation.id}/pdf`}
+              fileName={s.cancellation.number}
+              variant="ghost"
+              size="sm"
+            />
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {afterDay && !grouped && canCancel && !s.invoice ? (
         <Alert role="status">
           <AlertDescription>{t('cancelDayOver')}</AlertDescription>
@@ -253,6 +266,14 @@ export function SaleView({ id }: { id: string }) {
                 </div>
               ) : null}
             </dl>
+            {s.fiscalHash ? (
+              <p
+                className="num mt-3 text-start font-mono text-xs text-muted-foreground"
+                data-testid="fingerprint"
+              >
+                {t('fingerprint', { hash: `\u2066${s.fiscalHash.slice(0, 8)}\u2069` })}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
 
@@ -482,6 +503,14 @@ export function SaleView({ id }: { id: string }) {
                         <span className="text-muted-foreground">
                           · {t(`disposition${r.disposition}`)} · {r.reason}
                         </span>
+                        {r.fiscalHash ? (
+                          <span
+                            className="num block text-start font-mono text-xs text-muted-foreground"
+                            data-testid="avoir-fingerprint"
+                          >
+                            {t('fingerprint', { hash: `\u2066${r.fiscalHash.slice(0, 8)}\u2069` })}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="flex items-center gap-2">
                         <Amount value={r.totalTtc} />

@@ -203,6 +203,28 @@ export function PaymentDetailDialog({
                 </div>
               ))}
             </dl>
+            {p.cancellation ? (
+              <div
+                className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm"
+                data-testid="ann-link"
+              >
+                <span>{t('cancelledBy', { number: p.cancellation.number })}</span>
+                <PrintButton
+                  path={`/documents/ANN/${p.cancellation.id}/pdf`}
+                  fileName={p.cancellation.number}
+                  variant="ghost"
+                  size="sm"
+                />
+              </div>
+            ) : null}
+            {p.fiscalHash ? (
+              <p
+                className="num text-start font-mono text-xs text-muted-foreground"
+                data-testid="fingerprint"
+              >
+                {t('fingerprint', { hash: `\u2066${p.fiscalHash.slice(0, 8)}\u2069` })}
+              </p>
+            ) : null}
             {p.allocations.length > 0 ? (
               <div className="space-y-1">
                 <p className="text-sm font-medium">{t('allocations')}</p>
