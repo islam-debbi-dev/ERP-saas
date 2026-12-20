@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, Loader2, ScanBarcode, Trash2, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Check, Loader2, Trash2, Undo2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -14,6 +14,7 @@ import {
   type StockTransferDto,
   type StockTransferResultDto,
 } from '@erp/shared';
+import { ProductCodeSearch } from '@/components/products/product-code-search';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
 import { PrintButton } from '@/components/shared/print-button';
@@ -37,7 +38,7 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api-client';
-import { findProductByCode, useUnitLabel } from '@/lib/catalog';
+import { useUnitLabel } from '@/lib/catalog';
 import { formatQty, saveTransfer, stockKeys, useStockLevel, useTransfer } from '@/lib/stock';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { TransferStatusBadge } from './transfers-list';
@@ -49,12 +50,18 @@ interface Entry {
 }
 
 /** A barcode keeps the unit it belongs to; a reference counts in the biggest packaging. */
-function entryUnit(product: ProductDto, code: string, found: string): string {
-  if (product.units.some((u) => u.barcode === code)) return found;
+export function entryUnit(product: ProductDto, code: string, found: string): string {
+  if (code && product.units.some((u) => u.barcode === code)) return found;
   const biggest = [...product.units].sort((a, b) =>
     qty(b.factorToBase).cmp(qty(a.factorToBase)),
   )[0];
   return biggest?.unitId ?? found;
+}
+
+/** The unit of a picked product: the scanned barcode's unit, else the biggest packaging. */
+export function transferUnitFor(product: ProductDto, typed: string): string {
+  const byBarcode = typed ? product.units.find((u) => u.barcode === typed) : undefined;
+  return entryUnit(product, typed, byBarcode?.unitId ?? product.baseUnitId);
 }
 
 /** Stock > Transferts > one bon: scan, Enter, quantity in cartons, Enter. */
@@ -75,8 +82,6 @@ function Entry({ id }: { id: string }) {
   const transfer = useTransfer(id);
   const scanRef = useRef<HTMLInputElement>(null);
   const qtyRef = useRef<HTMLInputElement>(null);
-  const [code, setCode] = useState('');
-  const [looking, setLooking] = useState(false);
   const [entry, setEntry] = useState<Entry | null>(null);
   const [reason, setReason] = useState('');
   const [keys] = useState(() => ({ validate: crypto.randomUUID(), cancel: crypto.randomUUID() }));
@@ -111,7 +116,6 @@ function Entry({ id }: { id: string }) {
     onSuccess: (next) => {
       store(next);
       setEntry(null);
-      setCode('');
       scanRef.current?.focus();
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -137,24 +141,8 @@ function Entry({ id }: { id: string }) {
   const current = () =>
     (tr?.lines ?? []).map((l) => ({ productId: l.productId, unitId: l.unitId, qty: l.qty }));
 
-  async function onScan() {
-    const value = code.trim();
-    if (!value) return;
-    setLooking(true);
-    try {
-      const found = await findProductByCode(value);
-      if (!found) {
-        toast.error(t('notFound', { code: value }));
-        setCode('');
-        return;
-      }
-      const unitId = entryUnit(found.product, value, found.unitId);
-      setEntry({ product: found.product, unitId, qty: '1' });
-    } catch (err) {
-      toast.error(errorMessage(err));
-    } finally {
-      setLooking(false);
-    }
+  function onPick(product: ProductDto, typed: string) {
+    setEntry({ product, unitId: transferUnitFor(product, typed), qty: '1' });
   }
 
   /** Adds to the line of the same product and unit; another unit replaces the line. */
@@ -221,41 +209,17 @@ function Entry({ id }: { id: string }) {
       {draft ? (
         <Card className="py-4">
           <CardContent className="grid gap-4">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void onScan();
-              }}
-              className="space-y-2"
-            >
-              <Label htmlFor="transfer-scan">{t('scanLabel')}</Label>
-              <div className="relative">
-                {looking ? (
-                  <Loader2
-                    className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground"
-                    aria-hidden
-                  />
-                ) : (
-                  <ScanBarcode
-                    className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden
-                  />
-                )}
-                <Input
-                  id="transfer-scan"
-                  type="search"
-                  enterKeyHint="search"
-                  ref={scanRef}
-                  autoFocus
-                  autoComplete="off"
-                  dir="ltr"
-                  className="ps-9"
-                  placeholder={t('scanPlaceholder')}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                />
-              </div>
-            </form>
+            <ProductCodeSearch
+              id="transfer-scan"
+              label={t('scanLabel')}
+              placeholder={t('scanPlaceholder')}
+              resultsLabel={t('results')}
+              warehouseId={tr?.from.id}
+              notFound={(code) => t('notFound', { code })}
+              onPick={onPick}
+              inputRef={scanRef}
+              autoFocus
+            />
 
             {entry ? (
               <form

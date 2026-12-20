@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, Loader2, Save, ScanBarcode, Trash2, XCircle } from 'lucide-react';
+import { Check, Loader2, Save, Trash2, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useMemo, useRef, useState } from 'react';
@@ -45,14 +45,25 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { api } from '@/lib/api-client';
 import { useFeature } from '@/lib/auth';
-import { findProductByCode, useUnitLabel } from '@/lib/catalog';
+import { useUnitLabel } from '@/lib/catalog';
 import { useOpenImportFiles } from '@/lib/import-files';
 import { purchaseKeys, useSuppliers } from '@/lib/purchases';
 import { stockKeys, formatQty } from '@/lib/stock';
 import { useErrorMessage } from '@/lib/use-error-message';
+import { ProductCodeSearch } from '@/components/products/product-code-search';
 import { Amount } from '@/components/shared/amount';
 import { WarehouseSelect } from '@/components/stock/warehouse-select';
 import { CashAccountPicker } from '@/components/treasury/cash-account-picker';
+
+/** A scanned barcode keeps its unit; a reference or a name receives by the default purchase unit. */
+export function purchaseUnitFor(product: ProductDto, typed: string): string {
+  const byBarcode = typed ? product.units.find((u) => u.barcode === typed) : undefined;
+  return (
+    byBarcode?.unitId ??
+    product.units.find((u) => u.isDefaultPurchase)?.unitId ??
+    product.baseUnitId
+  );
+}
 
 export interface EditorLine {
   key: string;
@@ -114,8 +125,6 @@ export function PurchaseEditor({
   const rate = parseDA(header.exchangeRate);
   const rateValid = !foreign || (rate !== null && rate.gt(0) && rate.decimalPlaces() <= 6);
   const [lines, setLines] = useState<EditorLine[]>(initialLines);
-  const [code, setCode] = useState('');
-  const [looking, setLooking] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [keys] = useState(() => ({ create: crypto.randomUUID(), validate: crypto.randomUUID() }));
@@ -146,36 +155,16 @@ export function PurchaseEditor({
   );
   const paid = parseDA(header.paidAmount) ?? qty(0);
 
-  async function onScan() {
-    const value = code.trim();
-    if (!value) return;
-    setLooking(true);
-    try {
-      const found = await findProductByCode(value);
-      setCode('');
-      if (!found) {
-        toast.error(t('notFound', { code: value }));
-        return;
-      }
-      // A reference lookup returns the base unit; receiving usually happens by the purchase unit.
-      const unitId = found.product.units.some(
-        (u) => u.unitId === found.unitId && u.barcode === value,
-      )
-        ? found.unitId
-        : (found.product.units.find((u) => u.isDefaultPurchase)?.unitId ?? found.unitId);
-      const existing = lines.find((l) => l.product.id === found.product.id && l.unitId === unitId);
-      if (existing) {
-        focusQty(existing.key);
-        return;
-      }
-      const key = crypto.randomUUID();
-      pendingFocus.current = key;
-      setLines((ls) => [...ls, { key, product: found.product, unitId, qty: '1', unitCost: '' }]);
-    } catch (err) {
-      toast.error(errorMessage(err));
-    } finally {
-      setLooking(false);
+  function onPick(product: ProductDto, typed: string) {
+    const unitId = purchaseUnitFor(product, typed);
+    const existing = lines.find((l) => l.product.id === product.id && l.unitId === unitId);
+    if (existing) {
+      focusQty(existing.key);
+      return;
     }
+    const key = crypto.randomUUID();
+    pendingFocus.current = key;
+    setLines((ls) => [...ls, { key, product, unitId, qty: '1', unitCost: '' }]);
   }
 
   const update = (key: string, patch: Partial<EditorLine>) =>
@@ -394,45 +383,17 @@ export function PurchaseEditor({
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <form
-            className="space-y-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void onScan();
-            }}
-          >
-            <Label htmlFor="br-scan">{t('scanLabel')}</Label>
-            <div className="relative">
-              {looking ? (
-                <Loader2
-                  className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground"
-                  aria-hidden
-                />
-              ) : (
-                <ScanBarcode
-                  className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden
-                />
-              )}
-              <Input
-                id="br-scan"
-                type="search"
-                enterKeyHint="search"
-                ref={scanRef}
-                autoFocus={purchase !== null}
-                autoComplete="off"
-                dir="ltr"
-                className="ps-9"
-                placeholder={t('scanPlaceholder')}
-                aria-describedby="br-scan-hint"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-              />
-            </div>
-            <p id="br-scan-hint" className="text-xs text-muted-foreground">
-              {t('scanHint')}
-            </p>
-          </form>
+          <ProductCodeSearch
+            id="br-scan"
+            label={t('scanLabel')}
+            placeholder={t('scanPlaceholder')}
+            resultsLabel={t('results')}
+            hint={t('scanHint')}
+            notFound={(code) => t('notFound', { code })}
+            onPick={onPick}
+            inputRef={scanRef}
+            autoFocus={purchase !== null}
+          />
 
           <div className="overflow-x-auto rounded-lg border">
             <table className="stack-table w-full min-w-[46rem] text-sm">
