@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
+  ErrorCode,
   formatDA,
   parseDA,
   qty,
@@ -25,7 +26,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
-import { api } from '@/lib/api-client';
+import { api, ApiError } from '@/lib/api-client';
 import { useUnitLabel } from '@/lib/catalog';
 import { clientKeys } from '@/lib/clients';
 import { saleKeys } from '@/lib/sales';
@@ -34,14 +35,21 @@ import { useErrorMessage } from '@/lib/use-error-message';
 import { useIdempotencyKey } from '@/lib/use-idempotency-key';
 import { isolateLtr } from '@/lib/utils';
 import { WarehouseSelect } from '@/components/stock/warehouse-select';
+import { DocumentDayChoice, useDayChoice } from './document-day-choice';
 
 interface DialogProps {
   sale: SaleDto;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The API says the validation day is over (page left open past midnight). */
+  onDayPassed?: () => void;
 }
 
-function useSaleAction(sale: SaleDto, onDone: (r: SaleResultDto) => void) {
+function useSaleAction(
+  sale: SaleDto,
+  onDone: (r: SaleResultDto) => void,
+  onRefused?: (code: string) => void,
+) {
   const queryClient = useQueryClient();
   const errorMessage = useErrorMessage();
   return useMutation({
@@ -54,18 +62,31 @@ function useSaleAction(sale: SaleDto, onDone: (r: SaleResultDto) => void) {
       void queryClient.invalidateQueries({ queryKey: clientKeys.all });
       onDone(r);
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    onError: (err) => {
+      toast.error(errorMessage(err));
+      if (err instanceof ApiError) onRefused?.(err.code);
+    },
   });
 }
 
-export function CancelSaleDialog({ sale, open, onOpenChange }: DialogProps) {
+export function CancelSaleDialog({ sale, open, onOpenChange, onDayPassed }: DialogProps) {
   const t = useTranslations('sales');
   const key = useIdempotencyKey(open);
   const [reason, setReason] = useState('');
-  const action = useSaleAction(sale, () => {
-    toast.success(t('cancelled'));
-    onOpenChange(false);
-  });
+  const action = useSaleAction(
+    sale,
+    () => {
+      toast.success(t('cancelled'));
+      onOpenChange(false);
+    },
+    (code) => {
+      // The toast shows the message; the view switches "Annuler" to "Faire un avoir".
+      if (code === ErrorCode.SALE_CANCEL_DAY_PASSED) {
+        onOpenChange(false);
+        onDayPassed?.();
+      }
+    },
+  );
   const valid = reason.trim().length >= 3;
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
@@ -257,6 +278,68 @@ export function ReturnDialog({ sale, open, onOpenChange }: DialogProps) {
             <Button type="submit" disabled={!valid || action.isPending}>
               {action.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
               {t('confirmReturn')}
+            </Button>
+          </ResponsiveDialogFooter>
+        </form>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  );
+}
+
+/** Facture from one or more BLs: the document date is today or yesterday with a reason. */
+export function InvoiceFromBlsDialog({
+  saleIds,
+  open,
+  onOpenChange,
+  onDone,
+}: {
+  saleIds: string[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onDone: (r: SaleResultDto) => void;
+}) {
+  const t = useTranslations('sales');
+  const errorMessage = useErrorMessage();
+  const queryClient = useQueryClient();
+  const day = useDayChoice();
+  const key = useIdempotencyKey(open);
+  const invoice = useMutation({
+    mutationFn: () =>
+      api.request<SaleResultDto>('/invoices/from-bls', {
+        method: 'POST',
+        body: { saleIds, documentDate: day.documentDate, backdateReason: day.backdateReason },
+        idempotencyKey: `${key}:${day.documentDate}:${day.backdateReason ?? ''}`,
+      }),
+    onSuccess: (r) => {
+      void queryClient.invalidateQueries({ queryKey: saleKeys.all });
+      onDone(r);
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+  return (
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent>
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (day.check.ok && !invoice.isPending) invoice.mutate();
+          }}
+        >
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{t('invoiceDialogTitle')}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
+              {t('invoiceDialogHelp', { count: saleIds.length })}
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <DocumentDayChoice day={day} />
+          <ResponsiveDialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+              {t('keep')}
+            </Button>
+            <Button type="submit" disabled={!day.check.ok || invoice.isPending}>
+              {invoice.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+              {t('confirmInvoice')}
             </Button>
           </ResponsiveDialogFooter>
         </form>

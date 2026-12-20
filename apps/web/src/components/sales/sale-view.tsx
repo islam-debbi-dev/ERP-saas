@@ -1,13 +1,12 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Ban, FileText, Pencil, Share2, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { formatDA, money, Permission, qty, Role, type SaleResultDto } from '@erp/shared';
+import { algiersDay, formatDA, money, Permission, qty, Role } from '@erp/shared';
 import { PageHeader } from '@/components/shared/page-header';
 import { PrintButton } from '@/components/shared/print-button';
 import { ShareLinkDialog } from '@/components/shared/share-link-dialog';
@@ -24,21 +23,18 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { api } from '@/lib/api-client';
 import { useAuth, usePermission } from '@/lib/auth';
 import { useUnitLabel } from '@/lib/catalog';
 import { useCanManageCredit } from '@/lib/clients';
-import { todayInAlgiers } from '@/lib/purchases';
-import { saleKeys, useSale } from '@/lib/sales';
+import { useSale } from '@/lib/sales';
 import { formatQty } from '@/lib/stock';
 import { useTenantSettings } from '@/lib/settings';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { isolateLtr } from '@/lib/utils';
-import { useIdempotencyKey } from '@/lib/use-idempotency-key';
 import { PaymentDetailDialog } from '@/components/payments/payment-detail-dialog';
 import { ReassignDialog } from '@/components/sales-force/reassign-dialog';
 import { useReassignSeller } from '@/lib/sales-force';
-import { CancelSaleDialog, ReturnDialog } from './sale-dialogs';
+import { CancelSaleDialog, InvoiceFromBlsDialog, ReturnDialog } from './sale-dialogs';
 import { SaleStatusBadge } from './sale-status-badge';
 import { Amount } from '@/components/shared/amount';
 
@@ -50,35 +46,20 @@ export function SaleView({ id }: { id: string }) {
   const unitLabel = useUnitLabel();
   const errorMessage = useErrorMessage();
   const router = useRouter();
-  const queryClient = useQueryClient();
   const canManage = useCanManageCredit();
   const canCancel = usePermission(Permission.SALE_CANCEL);
   const canReassign = usePermission(Permission.SALE_REASSIGN_SELLER);
   const reassign = useReassignSeller();
   const [reassigning, setReassigning] = useState(false);
   const sale = useSale(id);
-  const [dialog, setDialog] = useState<'cancel' | 'return' | 'share' | null>(null);
+  const [dialog, setDialog] = useState<'cancel' | 'return' | 'share' | 'invoice' | null>(null);
+  // Set when the API refused a cancel because the validation day is over.
+  const [dayPassed, setDayPassed] = useState(false);
   const ts = useTranslations('share');
   const settings = useTenantSettings();
   // Storekeepers do not send documents to clients (the API refuses them too).
   const canShare = useAuth().state.user?.role !== Role.STOREKEEPER;
   const [paymentId, setPaymentId] = useState<string | null>(null);
-  const invoiceKey = useIdempotencyKey(true);
-
-  const invoice = useMutation({
-    mutationFn: () =>
-      api.request<SaleResultDto>('/invoices/from-bls', {
-        method: 'POST',
-        body: { saleIds: [id], documentDate: todayInAlgiers() },
-        idempotencyKey: invoiceKey,
-      }),
-    onSuccess: (r) => {
-      void queryClient.invalidateQueries({ queryKey: saleKeys.all });
-      toast.success(t('invoiced', { number: r.sale.number ?? '' }));
-      router.push(`/ventes/${r.sale.id}`);
-    },
-    onError: (err) => toast.error(errorMessage(err)),
-  });
 
   if (sale.isError) {
     return (
@@ -92,6 +73,10 @@ export function SaleView({ id }: { id: string }) {
 
   const validated = s.status === 'VALIDATED';
   const grouped = s.sourceBls.length > 0;
+  // A validated sale is cancelled on its validation day only; after that, an avoir.
+  const sameDay =
+    !dayPassed && s.validatedAt !== null && algiersDay(new Date(s.validatedAt)) === algiersDay();
+  const afterDay = validated && !sameDay;
   const returnsTtc = s.returns.reduce((sum, r) => sum.plus(r.totalTtc), money(0));
   const hasTimbre = money(s.timbre).gt(0);
   // A cash facture owes TTC + timbre (the timbre is not refunded by an avoir).
@@ -114,12 +99,15 @@ export function SaleView({ id }: { id: string }) {
             !s.invoice && {
               label: t('makeInvoice'),
               icon: FileText,
-              disabled: invoice.isPending,
-              onSelect: () => invoice.mutate(),
+              onSelect: () => setDialog('invoice'),
             },
           validated &&
             canManage &&
-            !grouped && { label: t('return'), icon: Undo2, onSelect: () => setDialog('return') },
+            !grouped && {
+              label: afterDay ? t('makeAvoir') : t('return'),
+              icon: Undo2,
+              onSelect: () => setDialog('return'),
+            },
           validated &&
             canShare &&
             s.type === 'FACTURE' && {
@@ -127,7 +115,7 @@ export function SaleView({ id }: { id: string }) {
               icon: Share2,
               onSelect: () => setDialog('share'),
             },
-          (s.status === 'DRAFT' || (validated && canCancel && !s.invoice)) && {
+          (s.status === 'DRAFT' || (validated && sameDay && canCancel && !s.invoice)) && {
             label: s.status === 'DRAFT' ? t('abandon') : t('cancel'),
             icon: Ban,
             tone: 'destructive',
@@ -156,6 +144,11 @@ export function SaleView({ id }: { id: string }) {
           <AlertDescription>
             {t('cancelledBanner', { reason: s.cancelReason ?? '' })}
           </AlertDescription>
+        </Alert>
+      ) : null}
+      {afterDay && !grouped && canCancel && !s.invoice ? (
+        <Alert role="status">
+          <AlertDescription>{t('cancelDayOver')}</AlertDescription>
         </Alert>
       ) : null}
       {s.invoice ? (
@@ -205,6 +198,18 @@ export function SaleView({ id }: { id: string }) {
                 <dt className="text-xs text-muted-foreground">{t('date')}</dt>
                 <dd>{day(s.documentDate)}</dd>
               </div>
+              {s.backdateReason && s.validatedAt ? (
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <dt className="text-xs text-muted-foreground">{t('backdated')}</dt>
+                  <dd>
+                    {t('backdatedLine', {
+                      date: day(s.documentDate),
+                      enteredOn: day(algiersDay(new Date(s.validatedAt))),
+                      reason: s.backdateReason,
+                    })}
+                  </dd>
+                </div>
+              ) : null}
               <div>
                 <dt className="text-xs text-muted-foreground">{t('seller')}</dt>
                 <dd className="flex flex-wrap items-center gap-x-2">
@@ -242,6 +247,9 @@ export function SaleView({ id }: { id: string }) {
                       </Link>
                     ))}
                   </dd>
+                  {afterDay ? (
+                    <p className="mt-1 text-sm text-muted-foreground">{t('avoirOnEachBl')}</p>
+                  ) : null}
                 </div>
               ) : null}
             </dl>
@@ -494,13 +502,29 @@ export function SaleView({ id }: { id: string }) {
       ) : null}
 
       {dialog === 'cancel' ? (
-        <CancelSaleDialog sale={s} open onOpenChange={(o) => !o && setDialog(null)} />
+        <CancelSaleDialog
+          sale={s}
+          open
+          onOpenChange={(o) => !o && setDialog(null)}
+          onDayPassed={() => setDayPassed(true)}
+        />
       ) : null}
       {paymentId ? (
         <PaymentDetailDialog id={paymentId} open onOpenChange={(o) => !o && setPaymentId(null)} />
       ) : null}
       {dialog === 'return' ? (
         <ReturnDialog sale={s} open onOpenChange={(o) => !o && setDialog(null)} />
+      ) : null}
+      {dialog === 'invoice' ? (
+        <InvoiceFromBlsDialog
+          saleIds={[id]}
+          open
+          onOpenChange={(o) => !o && setDialog(null)}
+          onDone={(r) => {
+            toast.success(t('invoiced', { number: r.sale.number ?? '' }));
+            router.push(`/ventes/${r.sale.id}`);
+          }}
+        />
       ) : null}
       {dialog === 'share' ? (
         <ShareLinkDialog

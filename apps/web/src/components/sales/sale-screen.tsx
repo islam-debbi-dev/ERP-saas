@@ -48,7 +48,6 @@ import { useFeature } from '@/lib/auth';
 import { findProductByCode, useUnitLabel } from '@/lib/catalog';
 import { clientKeys, useCanManageCredit, useClient } from '@/lib/clients';
 import { useIsOffice, useSellers } from '@/lib/sales-force';
-import { todayInAlgiers } from '@/lib/purchases';
 import { effectiveLevel, listPrice, saleKeys } from '@/lib/sales';
 import { formatQty, stockKeys } from '@/lib/stock';
 import { useErrorMessage } from '@/lib/use-error-message';
@@ -62,6 +61,7 @@ import {
   useSalePromotions,
 } from '@/components/distribution/sale-promotions';
 import { ClientPicker } from './client-picker';
+import { DocumentDayChoice, isOldDate, useDayChoice } from './document-day-choice';
 import { Kbd } from './kbd';
 import { Amount } from '@/components/shared/amount';
 import { StickyActions } from '@/components/shared/sticky-actions';
@@ -107,6 +107,8 @@ export function SaleScreen({
 
   const [draftRef, setDraftRef] = useState(draft ? { id: draft.id, version: draft.version } : null);
   const [type, setType] = useState<SaleType>(draft?.type ?? SaleType.BL);
+  const day = useDayChoice(draft ?? undefined);
+  const oldDate = isOldDate(day, draft?.documentDate) ? draft?.documentDate : undefined;
   const [picked, setPicked] = useState<ClientDto | null>(initialClient);
   const [lines, setLines] = useState<ScreenLine[]>(initialLines);
   const [selected, setSelected] = useState(Math.max(initialLines.length - 1, 0));
@@ -211,7 +213,8 @@ export function SaleScreen({
     !badQty &&
     !needsClient &&
     !blocked &&
-    parseDA(paidText) !== null;
+    parseDA(paidText) !== null &&
+    day.check.ok;
 
   const focusScan = () => scanRef.current?.focus();
 
@@ -315,7 +318,8 @@ export function SaleScreen({
   const header = () => ({
     type,
     clientId: client?.id ?? null,
-    documentDate: todayInAlgiers(),
+    documentDate: day.documentDate,
+    backdateReason: day.backdateReason,
     note: draft?.note ?? '',
     ...(office ? { sellerId: sellerId || null } : {}),
     ...(warehousesOn ? { warehouseId: warehouseId || null } : {}),
@@ -328,6 +332,12 @@ export function SaleScreen({
       ...(l.freeQty !== null ? { freeQty: normalized(l.freeQty) } : {}),
     })),
   });
+
+  // Saving a draft never moves an old date the user has not looked at and chosen.
+  const draftHeader = () =>
+    oldDate && !day.touched
+      ? { ...header(), documentDate: oldDate, backdateReason: null }
+      : header();
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: saleKeys.all });
@@ -414,7 +424,7 @@ export function SaleScreen({
       draftRef
         ? api.request<SaleDto>(`/sales/${draftRef.id}`, {
             method: 'PUT',
-            body: { ...header(), version: draftRef.version },
+            body: { ...draftHeader(), version: draftRef.version },
           })
         : api.request<SaleDto>('/sales', { method: 'POST', body: header() }),
     onSuccess: (saved) => {
@@ -1001,6 +1011,7 @@ export function SaleScreen({
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
+              <DocumentDayChoice day={day} oldDate={oldDate} />
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label htmlFor="paid" className="gap-1">

@@ -452,7 +452,9 @@
     "zoneIncludesAssigned": "إضافة الزبائن المسندين إليه",
     "zoneIncludesAssignedHint": "يرى أيضا الزبائن الذين هو بائعهم، حتى خارج منطقته.",
     "calendarLink": "تقويم العمل",
-    "calendarLinkHelp": "أيام الراحة الأسبوعية والعطل الرسمية للشركة."
+    "calendarLinkHelp": "أيام الراحة الأسبوعية والعطل الرسمية للشركة.",
+    "aboutLink": "حول",
+    "aboutLinkHelp": "إصدار البرنامج المطبوع على الوثائق."
   },
   "validation": {
     "required": "هذا الحقل إلزامي.",
@@ -1344,7 +1346,22 @@
     "chipValidated": "المصادق عليها من {from} إلى {to}",
     "chipWarehouse": "المستودع / المركبة من الإحصائيات",
     "chipSegment": "نوع الزبون",
-    "summaryLine": "{count} وثيقة محسوبة · رقم الأعمال الصافي من المرتجعات: <total></total>"
+    "summaryLine": "{count} وثيقة محسوبة · رقم الأعمال الصافي من المرتجعات: <total></total>",
+    "documentDay": "تاريخ الوثيقة",
+    "dayToday": "اليوم",
+    "dayYesterday": "أمس",
+    "oldDraftDate": "هذه المسودة مؤرخة في {date}. اختر تاريخ البيع.",
+    "backdateReason": "سبب تاريخ الأمس",
+    "backdateReasonHint": "أدخل سببًا من 3 إلى 255 حرفًا.",
+    "backdateHelp": "يحتفظ البيع بتاريخ الأمس وهذا السبب، ويُطبعان على الوثيقة.",
+    "makeAvoir": "إنشاء إشعار دائن",
+    "cancelDayOver": "لا يمكن إلغاء البيع إلا في يوم المصادقة عليه. أنشئ إشعار دائن.",
+    "avoirOnEachBl": "يُنشأ إشعار الدائن على كل وصل تسليم.",
+    "backdated": "تاريخ أُدخل لاحقًا",
+    "backdatedLine": "تاريخ الوثيقة: {date} (أُدخل في {enteredOn}، السبب: {reason})",
+    "invoiceDialogTitle": "إنشاء الفاتورة",
+    "invoiceDialogHelp": "{count, plural, one {فاتورة لوصل تسليم واحد.} other {فاتورة لـ # وصول تسليم.}}",
+    "confirmInvoice": "إنشاء الفاتورة"
   },
   "payments": {
     "title": "الدفعات",
@@ -5222,5 +5239,14 @@
     "down": "انخفاض بنسبة {value}",
     "empty": "لا توجد أسطر في هذه الفترة.",
     "periodRange": "الفترة المعروضة"
+  },
+  "about": {
+    "title": "حول",
+    "subtitle": "البرنامج وإصداره.",
+    "product": "البرنامج",
+    "productName": "Debvora",
+    "serverVersion": "إصدار الخادم",
+    "unknown": "غير معروف",
+    "printed": "يُطبع هذا الإصدار أسفل كل وصل تسليم وفاتورة وإشعار دائن ودفعة. يبيّن أي إصدار أنشأ الوثيقة."
   }
 }

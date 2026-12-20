@@ -452,7 +452,9 @@
     "zoneIncludesAssigned": "Add the clients assigned to them",
     "zoneIncludesAssignedHint": "They also see the clients they are the seller of, even outside their zone.",
     "calendarLink": "Work calendar",
-    "calendarLinkHelp": "Weekly rest days and the company's holidays."
+    "calendarLinkHelp": "Weekly rest days and the company's holidays.",
+    "aboutLink": "About",
+    "aboutLinkHelp": "Software version printed on documents."
   },
   "validation": {
     "required": "This field is required.",
@@ -1344,7 +1346,22 @@
     "chipValidated": "Validated {from} to {to}",
     "chipWarehouse": "Depot / truck from the statistics",
     "chipSegment": "Customer type",
-    "summaryLine": "{count, plural, one {# document counted} other {# documents counted}} · sales net of credit notes: <total></total>"
+    "summaryLine": "{count, plural, one {# document counted} other {# documents counted}} · sales net of credit notes: <total></total>",
+    "documentDay": "Document date",
+    "dayToday": "Today",
+    "dayYesterday": "Yesterday",
+    "oldDraftDate": "This draft is dated {date}. Choose the date of the sale.",
+    "backdateReason": "Reason for yesterday's date",
+    "backdateReasonHint": "Enter a reason of 3 to 255 characters.",
+    "backdateHelp": "The sale keeps yesterday's date and this reason, both printed on the document.",
+    "makeAvoir": "Make an avoir",
+    "cancelDayOver": "A sale can only be cancelled on the day it was validated. Make an avoir.",
+    "avoirOnEachBl": "The avoir is made on each BL.",
+    "backdated": "Date entered afterwards",
+    "backdatedLine": "Document date: {date} (entered on {enteredOn}, reason: {reason})",
+    "invoiceDialogTitle": "Create the invoice",
+    "invoiceDialogHelp": "{count, plural, one {Invoice for 1 delivery note.} other {Invoice for # delivery notes.}}",
+    "confirmInvoice": "Create the invoice"
   },
   "payments": {
     "title": "Payments",
@@ -5222,5 +5239,14 @@
     "down": "Down {value}",
     "empty": "No rows in this period.",
     "periodRange": "Period shown"
+  },
+  "about": {
+    "title": "About",
+    "subtitle": "The software and its version.",
+    "product": "Software",
+    "productName": "Debvora",
+    "serverVersion": "Server version",
+    "unknown": "unknown",
+    "printed": "This version is printed at the bottom of every delivery note, invoice, avoir and payment. It shows which version produced a document."
   }
 }
