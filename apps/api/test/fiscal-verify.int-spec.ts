@@ -3,7 +3,6 @@ import argon2 from 'argon2';
 import {
   Activity,
   type AuthResponse,
-  ErrorCode,
   type FiscalClosingsPageDto,
   type FiscalOpenDaysDto,
   type FiscalStatusDto,
@@ -353,16 +352,11 @@ describe('fiscal verify (phase 45 F3)', () => {
       }
     });
 
-    it('one verification at a time per company: the second answers FISCAL_VERIFY_BUSY', async () => {
-      const { who } = await closedTenant('Vérif une à la fois', '2026-07-07');
-      const other = await closedTenant('Vérif autre société', '2026-07-07');
-      const first = run(who);
-      await expect(run(who)).rejects.toMatchObject({ code: ErrorCode.FISCAL_VERIFY_BUSY });
-      // Another company is not held up by it.
-      expect((await run(other.who)).ok).toBe(true);
-      expect((await first).ok).toBe(true);
-      // And the next one runs once it is done.
-      expect((await run(who)).ok).toBe(true);
+    it('verify is a pure recomputation: two at once both finish with the same answer', async () => {
+      const { who } = await closedTenant('Vérif deux à la fois', '2026-07-07');
+      const [a, b] = await Promise.all([run(who), run(who)]);
+      expect(a.ok).toBe(true);
+      expect({ ...b, checkedAt: '' }).toEqual({ ...a, checkedAt: '' });
     });
   });
 });

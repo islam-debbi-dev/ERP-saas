@@ -133,3 +133,34 @@ export async function missingCounts(db: Db, tenantId: string): Promise<MissingCo
       r.sales + r.returns + r.payments + r.bounces + r.saleCancellations + r.paymentCancellations,
   };
 }
+
+/**
+ * Per chain and day, the highest seq of the lines dated that day, as a running maximum over the
+ * days (so the head up to any day is one binary search). The whole journal in one grouped read.
+ */
+export async function chainHeadsByDay(
+  db: Db,
+  tenantId: string,
+): Promise<Map<string, { docType: string; year: number; days: Array<[string, number]> }>> {
+  const rows = await db.$queryRaw<
+    Array<{ docType: string; year: number; day: string; maxSeq: number }>
+  >`
+    SELECT "docType"::text AS "docType", year::int AS year, "documentDate"::text AS day,
+           max(seq)::int AS "maxSeq"
+    FROM fiscal_journal
+    WHERE "tenantId" = ${tenantId}::uuid
+    GROUP BY 1, 2, 3
+    ORDER BY 1, 2, 3`;
+  const out = new Map<string, { docType: string; year: number; days: Array<[string, number]> }>();
+  for (const r of rows) {
+    const key = `${r.docType}-${r.year}`;
+    let chain = out.get(key);
+    if (!chain) {
+      chain = { docType: r.docType, year: r.year, days: [] };
+      out.set(key, chain);
+    }
+    const prev = chain.days[chain.days.length - 1]?.[1] ?? 0;
+    chain.days.push([r.day, Math.max(prev, r.maxSeq)]);
+  }
+  return out;
+}
