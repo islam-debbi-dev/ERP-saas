@@ -993,7 +993,7 @@
     "colTva": "VAT",
     "colLineHt": "Total excl. VAT",
     "remove": "Remove {product}",
-    "noLines": "No items. Scan or type a reference above.",
+    "noLines": "No items. Scan or type a reference or a name above.",
     "totals": "Totals",
     "totalHt": "Total excl. VAT",
     "tvaAt": "VAT {rate} %",

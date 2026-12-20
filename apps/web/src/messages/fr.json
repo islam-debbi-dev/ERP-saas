@@ -993,7 +993,7 @@
     "colTva": "TVA",
     "colLineHt": "Total HT",
     "remove": "Retirer {product}",
-    "noLines": "Aucun article. Scannez ou tapez une référence ci-dessus.",
+    "noLines": "Aucun article. Scannez ou tapez une référence ou un nom ci-dessus.",
     "totals": "Totaux",
     "totalHt": "Total HT",
     "tvaAt": "TVA {rate} %",

@@ -2,7 +2,7 @@
 
 import type { ProductDto, ProductPage } from '@erp/shared';
 import { Loader2, ScanBarcode } from 'lucide-react';
-import { useImperativeHandle, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -55,6 +55,11 @@ export function ProductCodeSearch({
   const own = useRef<HTMLInputElement>(null);
   // The screen keeps its own ref to refocus the field after a save.
   useImperativeHandle(inputRef, () => own.current as HTMLInputElement);
+  const list = useRef<HTMLUListElement>(null);
+  // On a phone the list can open under the fixed action bar: bring it into view above it.
+  useEffect(() => {
+    if (results) list.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [results]);
 
   function pick(product: ProductDto, typed: string) {
     setResults(null);
@@ -155,10 +160,11 @@ export function ProductCodeSearch({
       ) : null}
       {results ? (
         <ul
+          ref={list}
           id={`${id}-results`}
           role="listbox"
           aria-label={resultsLabel}
-          className="w-full rounded-md border"
+          className="w-full scroll-mb-28 rounded-md border"
         >
           {results.map((p, i) => (
             <li
