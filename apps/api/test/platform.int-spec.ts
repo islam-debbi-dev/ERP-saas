@@ -42,7 +42,11 @@ describe('health, errors, roles and tenant settings', () => {
 
   it('GET /health checks the database', async () => {
     const res = await t.http().get('/health').expect(200);
-    expect(res.body).toEqual({ status: 'ok', db: 'up', version: 'dev' });
+    expect(res.body).toEqual({
+      status: 'ok',
+      db: 'up',
+      version: expect.stringMatching(/^dev-/) as string,
+    });
   });
 
   it('unknown routes return the standard error shape', async () => {
