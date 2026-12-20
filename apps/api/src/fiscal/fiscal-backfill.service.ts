@@ -86,6 +86,14 @@ interface ReturnRow {
 
 const CHUNK = 1000;
 
+/**
+ * One chain of one tenant is written in one transaction, so a chain is never left half done.
+ * A real tenant has tens of thousands of old documents (staging: 37 529), far past Prisma's
+ * default 5 s for an interactive transaction. The backfill runs while the api is stopped
+ * (deploy.sh) or by hand, and it only holds the chain's numbering row, so a long limit is safe.
+ */
+export const BACKFILL_TX = { maxWait: 30_000, timeout: 15 * 60_000 } as const;
+
 const SALE_SELECT = `
   s.id, s.type::text AS type, s.number, s.status::text AS status,
   s."documentDate"::text AS "documentDate", s."clientId",
@@ -246,7 +254,7 @@ export class FiscalBackfillService {
             WHERE s.id = u.id AND s."tenantId" = ${tenantId}::uuid
               AND s."fiscalHash" IS NULL AND s.status = 'VALIDATED'`;
         }
-      });
+      }, BACKFILL_TX);
     }
   }
 
@@ -299,7 +307,7 @@ export class FiscalBackfillService {
           })),
         );
         report.lines += written.length;
-      });
+      }, BACKFILL_TX);
     }
   }
 
@@ -397,7 +405,7 @@ export class FiscalBackfillService {
             FROM unnest(${part.map((x) => x.id)}::uuid[], ${part.map((x) => x.hash)}::text[]) AS u(id, h)
             WHERE p.id = u.id AND p."tenantId" = ${tenantId}::uuid AND p."fiscalHash" IS NULL`;
         }
-      });
+      }, BACKFILL_TX);
     }
   }
 
@@ -527,7 +535,7 @@ export class FiscalBackfillService {
             },
           });
         }
-      });
+      }, BACKFILL_TX);
     }
   }
 
