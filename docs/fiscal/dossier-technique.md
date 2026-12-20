@@ -24,6 +24,7 @@ Déclencheur `sales_fiscal_lock`, avant `UPDATE` ou `DELETE`, fonction `sales_fi
   - `invoiceId` : rattachement d'un BL à une facture, et détachement quand la facture est annulée.
   - `sellerId`, `supervisorId`, `areaManagerId`, `supervisorZoneId`, `areaZoneId`, `teamFrozenAt` : changement de vendeur et de son équipe (donnée commerciale, sans effet fiscal).
   - `warehouseId` : seulement de vide à renseigné (anciennes lignes, reprise de données). Une valeur déjà renseignée ne change plus.
+  - `fiscalHash` : empreinte de la ligne du journal fiscal (voir « Journal fiscal chaîné »), seulement de vide à renseigné, une fois. Une valeur déjà renseignée ne change plus et ne revient jamais à vide.
   - `version`, `updatedAt` : compteurs techniques.
 - `UPDATE` d'une vente `CANCELLED` : refusé, sauf une écriture qui ne change que `version` et `updatedAt`.
 - Ne sont donc jamais modifiables après validation : numéro, date du document, client, instantané du client, type, totaux HT, TVA, TTC, timbre, montant payé, mode de paiement, dates et auteur de validation.
@@ -42,6 +43,7 @@ Déclencheur `sale_lines_fiscal_lock`, avant `INSERT`, `UPDATE` ou `DELETE`, fon
 Déclencheurs `sale_returns_no_update_delete` et `sale_return_lines_no_update_delete`, avant `UPDATE` ou `DELETE`, fonction `sale_returns_append_only()`.
 
 - Tables en ajout seul : toute modification et toute suppression sont refusées, sans exception. Une erreur sur un avoir se corrige par un autre document.
+- La colonne `fiscalHash` d'un avoir est écrite par l'`INSERT`. Un avoir créé avant l'étape F3 la garde vide (la table est en ajout seul, on ne la complète pas) : son empreinte se lit alors dans sa ligne du journal fiscal, qui est la source.
 - Le même interdit existe aussi dans la couche applicative (liste des modèles en ajout seul).
 
 ### Table `payments` (versements)
@@ -53,6 +55,7 @@ Déclencheur `payments_fiscal_lock`, avant `UPDATE` ou `DELETE`, fonction `payme
   - `status` : seulement `VALID` vers `CANCELLED` (avec `cancelReason`, `cancelledBy`, `cancelledAt` qui passent de vide à renseigné) ou `VALID` vers `BOUNCED` (avec `bounceReason`, `bouncedBy`, `bouncedAt` de vide à renseigné). Un versement annulé ou impayé ne change plus de statut. Les colonnes d'annulation et d'impayé ne changent pas sans le changement de statut correspondant.
   - `collectedBy` : changement d'encaisseur (donnée commerciale).
   - `cashAccountId`, `warehouseId` : seulement de vide à renseigné (reprises de données).
+  - `fiscalHash` : seulement de vide à renseigné, une fois, comme pour `sales`.
   - `version`, `updatedAt` : compteurs techniques.
 - Ne sont jamais modifiables : numéro, client, vente liée, montant, mode, référence, banque, échéance, date de réception.
 
@@ -85,7 +88,86 @@ La date d'un bon de livraison, d'une facture ou d'une vente comptoir est contrô
   - Le timbre fiscal d'une facture réglée en espèces n'est pas repris par un avoir (l'avoir porte sur le TTC).
   - Un avoir total, fait le lendemain, laisse le stock, le compte client et les emballages comme une annulation faite le jour même. Pour une vente à un client payée en partie à la vente, la différence est le versement, qui reste en crédit sur le compte au lieu d'être remboursé.
   - Une facture qui regroupe des BL ne se retourne pas : l'avoir se fait sur chaque BL.
-- **Versements** : règle inchangée. Un versement saisi par erreur s'annule le jour même par son auteur ; au-delà, seule la permission `PAYMENT_CANCEL` permet l'annulation. Les versements pris avec une vente s'annulent avec la vente. Le document d'annulation numéroté `ANN-` viendra avec l'étape F3.
+- **Versements** : règle inchangée. Un versement saisi par erreur s'annule le jour même par son auteur ; au-delà, seule la permission `PAYMENT_CANCEL` permet l'annulation. Les versements pris avec une vente s'annulent avec la vente. Chaque annulation de versement produit un document `ANN-` (voir la section suivante).
+
+## Documents d'annulation ANN
+
+Chaque annulation d'une vente validée ou d'un versement produit un document numéroté `ANN-AAAA-000001` (séquence propre, par locataire et par année, sans trou : numéro attribué dans la transaction de l'annulation, rendu si elle échoue). Il est écrit dans la même transaction que l'annulation, son écriture au journal fiscal et le journal d'audit : tout ou rien.
+
+- **Un seul ANN par document annulé** (index unique sur le locataire, le type de cible et l'identifiant de la cible). Une annulation de vente qui annule aussi ses versements produit un ANN pour la vente et un ANN pour chaque versement. L'annulation d'une facture issue de BL produit un seul ANN, pour la facture (les BL sont dégroupés, pas annulés).
+- **Date** : le jour d'Alger de l'annulation, qui est toujours le jour de la validation (règle de la section « Annulation et avoir »).
+- **Table `cancellations`**, en ajout seul (déclencheur `cancellations_no_update_delete`, SQLSTATE `FL001`, et interdiction dans la couche applicative) : `id`, `tenantId`, `number`, `targetType` (`SALE` ou `PAYMENT`), `targetId`, `targetNumber`, `targetDocType` (`BL`, `FAC` ou `VER`), `documentDate`, `totalHt`, `totalTva`, `totalTtc`, `timbre` (vente), `amount` (versement), `reason`, `createdBy`, `createdAt`, `softwareVersion`, `backfilled`, `fiscalHash`. Tous les montants sont **négatifs** (un zéro reste `0.00`, jamais `-0.00`). Pour une vente, `amount` est vide ; pour un versement, les totaux et le timbre sont vides.
+- **Consultation** : `GET /cancellations/:id` (même droit que la lecture du document annulé : `SALES_VIEW` ou `PAYMENTS_VIEW`, avec le périmètre de l'utilisateur) et `GET /documents/ANN/:id/pdf`. La vente et le versement annulés exposent `cancellation: { id, number }`.
+- **Impression** : modèle français « ANNULATION » : numéro, date, document annulé (type et numéro), montants en négatif, motif, auteur, `Debvora v<version>` et `Empreinte : <8 premiers caractères>`. Le tampon « ANNULÉ » du document d'origine reste.
+
+## Journal fiscal chaîné
+
+Chaque événement fiscal ajoute une ligne à la table `fiscal_journal`, en ajout seul (déclencheur `fiscal_journal_no_update_delete`, SQLSTATE `FL001`). Les lignes d'une même chaîne (un locataire, un type de document, une année) sont numérotées `seq` = 1, 2, 3, ... sans trou et chaînées : l'empreinte de chaque ligne dépend de celle de la ligne précédente. Modifier ou retirer une ligne passée casse toutes les empreintes suivantes.
+
+### Chaînes et événements
+
+| Chaîne (`docType`) | Événements (`kind`) |
+|---|---|
+| `BL`, `FAC` | `SALE_VALIDATED` : validation d'une vente, vente rapide, BL issu d'une commande, facture issue de BL |
+| `AV` | `RETURN` : un avoir |
+| `VER` | `PAYMENT` : un versement (direct ou pris avec une vente) ; `PAYMENT_BOUNCED` : un chèque impayé |
+| `ANN` | `CANCELLATION` : un document d'annulation |
+
+- L'année de la chaîne est l'année lue dans le numéro du document (jamais recalculée à partir d'une autre date), sauf pour `PAYMENT_BOUNCED` : un impayé ne prend pas de nouveau numéro, il est ajouté à la chaîne `VER` de l'année d'Alger du jour de l'impayé, avec le numéro du versement d'origine et un montant négatif.
+- La ligne est écrite dans la transaction métier, juste après l'attribution du numéro, pendant que la ligne de la table `document_sequences` de cette chaîne est verrouillée (`SELECT ... FOR UPDATE`). Ce verrou sérialise les écrivains d'une chaîne : pas de bifurcation, pas de trou, même avec 20 ventes simultanées. Pour un impayé (pas de numéro), le même verrou est pris explicitement avant l'écriture.
+- Une facture issue de BL a sa propre ligne `FAC`. Elle se reconnaît par la colonne `invoiceId` des BL qu'elle regroupe (chaque BL regroupé pointe vers la facture) ; la ligne elle-même ne porte pas cette information (la chaîne canonique ne change pas).
+- Les clôtures (jour, mois, année) ont leur propre table `fiscal_closings` et leur propre chaîne : elles ne sont pas des lignes de ce journal.
+
+### Champs d'une ligne
+
+`id`, `tenantId`, `docType`, `year`, `seq`, `kind`, `refId` (identifiant du document : vente, avoir, versement ou annulation), `number`, `documentDate`, `businessDay` (jour d'Alger de `createdAt`), `clientId`, `totalHt`, `totalTva`, `totalTtc`, `timbre`, `amount`, `paymentMode`, `softwareVersion`, `createdAt`, `prevHash`, `hash`, `backfilled`.
+
+Vente et avoir : totaux et timbre renseignés (un avoir n'a pas de timbre, un BL a un timbre à `0.00`), `amount` et `paymentMode` vides. Versement : `amount` et `paymentMode` renseignés, totaux vides. Impayé : `amount` négatif. Annulation de vente : totaux et timbre négatifs. Annulation de versement : `amount` négatif.
+
+### Format canonique et empreinte
+
+La chaîne canonique est la suite de ces 18 champs, séparés par le caractère `|`, dans cet ordre exact :
+
+`tenantId|docType|year|seq|kind|refId|number|documentDate|businessDay|clientId|totalHt|totalTva|totalTtc|timbre|amount|paymentMode|softwareVersion|createdAt`
+
+Formats :
+
+- montants : deux décimales, point décimal, signe `-` conservé pour un montant négatif, aucun séparateur de milliers (`1190.00`, `-298.10`) ; un zéro s'écrit `0.00` (jamais `-0.00`) ;
+- dates (`documentDate`, `businessDay`) : `AAAA-MM-JJ` ;
+- `createdAt` : horodatage ISO 8601 en UTC avec les millisecondes et le `Z` final (`2026-12-20T09:15:30.123Z`) ;
+- `year` et `seq` : entiers en écriture décimale ;
+- champ vide, absent ou non applicable : chaîne vide (deux `|` côte à côte).
+
+Empreinte : `hash = SHA-256 en hexadécimal minuscule de (prevHash + '|' + chaîne canonique)`, encodé en UTF-8. `prevHash` est l'empreinte de la ligne précédente de la même chaîne ; pour la première ligne d'une chaîne (`seq` = 1), `prevHash` vaut 64 zéros (`0000...0000`).
+
+### Exemple calculé à la main
+
+Première ligne de la chaîne `BL` 2026 d'un locataire (les valeurs sont celles du test automatique `fiscal-canonical.spec.ts`). Chaîne canonique :
+
+```
+3f2b8c1e-5a47-4d0e-9c1b-7a6e2d4f8b10|BL|2026|1|SALE_VALIDATED|9d1c6a52-0b3e-4f7a-8e21-5c4d7b9a1e33|BL-2026-000001|2026-12-20|2026-12-20|c0a8e7b4-2d65-4a19-b3f0-6e8d1a2c9f47|1000.00|190.00|1190.00|0.00|||1.4.0|2026-12-20T09:15:30.123Z
+```
+
+On la précède de 64 zéros et d'un `|`, puis on calcule SHA-256 :
+
+```
+printf '%s' '0000000000000000000000000000000000000000000000000000000000000000|3f2b8c1e-5a47-4d0e-9c1b-7a6e2d4f8b10|BL|2026|1|SALE_VALIDATED|9d1c6a52-0b3e-4f7a-8e21-5c4d7b9a1e33|BL-2026-000001|2026-12-20|2026-12-20|c0a8e7b4-2d65-4a19-b3f0-6e8d1a2c9f47|1000.00|190.00|1190.00|0.00|||1.4.0|2026-12-20T09:15:30.123Z' | shasum -a 256
+ee0300e1a33057d08e1378b78623b64254d47ab5675b2b4c24e6dbdd2ea2d4a5
+```
+
+Deuxième ligne (un BL du 19 décembre saisi le 20, sans client ; `prevHash` = l'empreinte ci-dessus) :
+
+```
+printf '%s' 'ee0300e1a33057d08e1378b78623b64254d47ab5675b2b4c24e6dbdd2ea2d4a5|3f2b8c1e-5a47-4d0e-9c1b-7a6e2d4f8b10|BL|2026|2|SALE_VALIDATED|1e7f4b90-6c2d-4a85-9d03-8b5a3c6e2f71|BL-2026-000002|2026-12-19|2026-12-20||250.50|47.60|298.10|0.00|||1.4.0|2026-12-20T09:16:02.007Z' | shasum -a 256
+77ab7af23cdf6adba2c5d063717222af2d344e1ddbf9f1104c4a94dc3985367d
+```
+
+### Empreinte sur les documents
+
+- `sales.fiscalHash`, `payments.fiscalHash`, `sale_returns.fiscalHash` et `cancellations.fiscalHash` reçoivent l'empreinte de la ligne du journal du document. Elle est écrite avec le document : pour une vente, dans l'`UPDATE` qui la valide (ou à l'insertion du brouillon d'une facture issue de BL) ; pour un versement, un avoir et une annulation, dans l'`INSERT`.
+- Sur `sales` et `payments`, la colonne est la seule colonne fiscale que le déclencheur laisse remplir après coup, **de vide à renseigné, une seule fois** (reprise des documents antérieurs à cette étape). Une valeur renseignée ne change plus et ne revient jamais à vide : le déclencheur refuse l'`UPDATE` avec `FL001`.
+- Un avoir antérieur à F3 garde `fiscalHash` vide, car `sale_returns` est en ajout seul sans exception ; son empreinte se lit dans sa ligne du journal (`refId` = identifiant de l'avoir).
+- Impression : le pied de page des BL, factures, avoirs, reçus de versement et annulations affiche `Debvora v<version> · Empreinte : <8 premiers caractères de l'empreinte>`. Un document sans empreinte n'affiche rien de plus.
 
 ## Version du logiciel
 
@@ -96,4 +178,4 @@ La date d'un bon de livraison, d'une facture ou d'une vente comptoir est contrô
 
 ### Ce qui n'est pas encore couvert
 
-Les étapes suivantes de la phase 45 ajoutent : les documents d'annulation numérotés `ANN-` et le journal fiscal chaîné par empreintes (F3), l'export et l'archivage sur 10 ans (F4). Les sections correspondantes seront ajoutées ici. Reste hors périmètre : les règles de date des achats, le certificat d'un organisme habilité, et le remboursement en espèces d'un avoir sur une vente à un client (aujourd'hui porté au crédit du compte).
+Livré par l'étape F3 en cours : les documents d'annulation `ANN-` et le journal fiscal chaîné (sections ci-dessus). Les étapes suivantes de la phase 45 ajoutent : les clôtures journalières, mensuelles et annuelles signées, la reprise des documents antérieurs au journal (les lignes `backfilled`), la vérification de la chaîne (`fiscal:verify`, page Intégrité des données) et la chaîne du journal d'audit (F3), puis l'export et l'archivage sur 10 ans (F4). Les sections correspondantes seront ajoutées ici. Tant que la reprise n'est pas faite, les documents créés avant le journal n'ont ni ligne de journal ni ANN (les ventes annulées avant F3 n'ont pas de document `ANN-`). Reste hors périmètre : les règles de date des achats, le certificat d'un organisme habilité, et le remboursement en espèces d'un avoir sur une vente à un client (aujourd'hui porté au crédit du compte).
