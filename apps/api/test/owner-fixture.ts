@@ -91,3 +91,12 @@ export async function ownerTamper(
   );
   return withOwnerFixture(async (db) => (await db.query(text, values)).rowCount ?? 0);
 }
+
+/**
+ * Phase 45 F2: the API only validates a sale dated today (or yesterday with a reason), so a
+ * test that needs an old document validates it today and dates it back here, on the owner
+ * connection. `validatedAt` stays "now", as the old fixtures had it.
+ */
+export async function backdateSale(saleId: string, day: string): Promise<void> {
+  await ownerTamper`UPDATE sales SET "documentDate" = ${day}::date WHERE id = ${saleId}::uuid`;
+}

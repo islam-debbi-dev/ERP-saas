@@ -32,6 +32,7 @@ import {
   uniqueEmail,
   withoutGeoCheck,
 } from './helpers';
+import { ownerTamper } from './owner-fixture';
 
 // The Algiers day, as the API counts it.
 const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date());
@@ -245,7 +246,11 @@ describe("vue d'ensemble (phase 26)", () => {
     await as(d).post(`/purchases/${purchase.id}/validate`).expect(200);
 
     // Sales: A (100 days old, on credit), A's truck (paid), B (on credit), the dépôt principal.
-    await sell(depotA.id, '1', { documentDate: addDays(TODAY, -100) });
+    // Validated today (the API refuses an old date), then dated 100 days back on the owner
+    // connection (phase 45 F2 fixture): a document old enough to leave the month.
+    const old = await sell(depotA.id, '1');
+    await ownerTamper`UPDATE sales SET "documentDate" = ${addDays(TODAY, -100)}::date
+      WHERE id = ${old.sale.id}::uuid`;
     await sell(truckA.id, '1', { paidAmount: '2380' });
     saleB = await sell(depotB.id, '2');
     await sell(undefined, '1');

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import ExcelJS from 'exceljs';
 import {
+  algiersDay,
   type AuthResponse,
   type ClientDto,
   type DashboardDto,
@@ -19,6 +20,7 @@ import {
   catalogOf,
   createProduct,
   createTestApp,
+  FixedClock,
   registerTenant,
   tamper,
   type RegisteredTenant,
@@ -49,6 +51,7 @@ import { ownerTamper } from './owner-fixture';
  *   S13   C1      1        2026-01-31 22:30        31 Jan        outside both periods
  */
 const DATE = '2026-03-31';
+const clock = new FixedClock();
 const at = (iso: string) => new Date(`${iso}Z`);
 
 describe('dashboard and reports', () => {
@@ -116,15 +119,17 @@ describe('dashboard and reports', () => {
   ): Promise<SaleDto> => {
     const res = await as(who)
       .post('/sales/quick', {
-        documentDate: DATE,
+        documentDate: algiersDay(),
         clientId,
         lines: [{ productId: productP, unitId: carton, qty: cartons }],
         ...extra,
       })
       .expect(201);
     const sale = (res.body as SaleResultDto).sale;
+    // The API validates on today only (phase 45 F2): the fixture dates it back by SQL.
     await ownerTamper`
-      UPDATE sales SET "validatedAt" = ${at(validatedAt)} WHERE id = ${sale.id}::uuid`;
+      UPDATE sales SET "validatedAt" = ${at(validatedAt)}, "documentDate" = ${DATE}::date
+      WHERE id = ${sale.id}::uuid`;
     await ownerTamper`
       UPDATE payments SET "receivedAt" = ${at(validatedAt)} WHERE "saleId" = ${sale.id}::uuid`;
     return sale;
@@ -159,7 +164,7 @@ describe('dashboard and reports', () => {
   const row = (r: ReportDto, key: string | null) => r.rows.find((x) => x.key === key)?.values;
 
   beforeAll(async () => {
-    t = await createTestApp();
+    t = await createTestApp([], { clock });
     a = await registerTenant(t, 'Rapports A');
     b = await registerTenant(t, 'Rapports B');
     seller = await loginAs(a, 'SELLER');
@@ -262,15 +267,19 @@ describe('dashboard and reports', () => {
     const facture = (
       (
         await as(a)
-          .post('/invoices/from-bls', { saleIds: [s5.id, s6.id], documentDate: '2026-03-07' })
+          .post('/invoices/from-bls', { saleIds: [s5.id, s6.id], documentDate: algiersDay() })
           .expect(201)
       ).body as SaleResultDto
     ).sale;
     await ownerTamper`
-      UPDATE sales SET "validatedAt" = ${at('2026-03-07T10:00:00')} WHERE id = ${facture.id}::uuid`;
+      UPDATE sales SET "validatedAt" = ${at('2026-03-07T10:00:00')},
+        "documentDate" = '2026-03-07'::date WHERE id = ${facture.id}::uuid`;
     const s7 = await sell(a, c1.id, '3', '2026-03-12T10:00:00');
     await avoir(s7, 'RESTOCK', '2026-03-13T10:00:00');
+    // A sale is cancelled on its own day only (phase 45 F2): the clock is on S7's day.
+    clock.set(at('2026-03-12T10:00:00'));
     await as(a).post(`/sales/${s7.id}/cancel`, { reason: 'erreur de saisie' }).expect(200);
+    clock.set(null);
     const s8 = await sell(a, c2.id, '2', '2026-03-15T10:00:00');
     await avoir(s8, 'RESTOCK', '2026-03-16T10:00:00');
     await sell(a, c1.id, '1', '2026-02-28T22:30:00'); // S9

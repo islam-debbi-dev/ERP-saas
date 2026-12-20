@@ -3,6 +3,7 @@ import * as argon2 from 'argon2';
 import pg from 'pg';
 import {
   Activity,
+  algiersDay,
   type AuthResponse,
   type ClientDto,
   type ProductDto,
@@ -207,7 +208,7 @@ describe('the post freeze, round trips and locks (phase 41a fixes)', () => {
     const { result, sql } = await statementsOf(() =>
       as(d)
         .post('/sales/quick', {
-          documentDate: new Date().toISOString().slice(0, 10),
+          documentDate: algiersDay(),
           clientId: client.id,
           sellerId: seller.id,
           lines: [{ productId, unitId: piece, qty: '1' }],

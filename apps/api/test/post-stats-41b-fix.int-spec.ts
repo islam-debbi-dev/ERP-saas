@@ -3,6 +3,7 @@ import * as argon2 from 'argon2';
 import pg from 'pg';
 import {
   Activity,
+  algiersDay,
   type AuthResponse,
   type ClientDto,
   type ObjectivesDto,
@@ -197,7 +198,7 @@ describe('statistics by post, fixes (phase 41b, task 04)', () => {
   const sell = (seller: Member, truck: WarehouseDto) =>
     as(d)
       .post('/sales/quick', {
-        documentDate: clock.now().toISOString().slice(0, 10),
+        documentDate: algiersDay(clock.now()),
         clientId,
         sellerId: seller.id,
         warehouseId: truck.id,

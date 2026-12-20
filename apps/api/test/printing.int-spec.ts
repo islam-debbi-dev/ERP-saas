@@ -20,6 +20,7 @@ import {
   catalogOf,
   createProduct,
   createTestApp,
+  FixedClock,
   registerTenant,
   type RegisteredTenant,
   type TenantCatalog,
@@ -28,6 +29,8 @@ import {
 } from './helpers';
 
 const TODAY = '2026-10-19';
+// The API's today is the day of the snapshots (validation date rule, phase 45 F2).
+const clock = new FixedClock(new Date('2026-10-19T09:00:00Z'));
 
 /** Collects a binary body (supertest only buffers text and JSON by itself). */
 function binary(res: unknown, done: (err: Error | null, body: Buffer) => void) {
@@ -126,8 +129,12 @@ describe('printing', () => {
     ).sale;
   };
 
+  const previousVersion = process.env['APP_VERSION'];
+
   beforeAll(async () => {
-    t = await createTestApp();
+    // The footer prints the release id: pin it so the snapshot never depends on the environment.
+    process.env['APP_VERSION'] = '2026.10.19-abcdef0';
+    t = await createTestApp([], { clock });
     a = await registerTenant(t, 'Impression A');
     b = await registerTenant(t, 'Impression B');
     catA = await catalogOf(t, a);
@@ -141,7 +148,11 @@ describe('printing', () => {
       })
       .expect(200);
   });
-  afterAll(() => t.close());
+  afterAll(async () => {
+    await t.close();
+    if (previousVersion === undefined) delete process.env['APP_VERSION'];
+    else process.env['APP_VERSION'] = previousVersion;
+  });
 
   it('prints a BL and a facture as PDF in A4 and A5; a reprint is a DUPLICATA', async () => {
     const c = await client(a);

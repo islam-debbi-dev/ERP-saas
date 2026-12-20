@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import {
   Activity,
+  algiersDay,
   type ApiError,
   type AuthResponse,
   type ClientDto,
@@ -9,9 +10,9 @@ import {
   type ProductDto,
   type Role,
   type SaleResultDto,
-  ZoneKind,
   type ZoneDto,
   type ZoneHolderChangeDto,
+  ZoneKind,
 } from '@erp/shared';
 import { ClockService } from '../src/clock/clock.service';
 import { PostsBackfillService } from '../src/sales-force/posts-backfill.service';
@@ -202,7 +203,7 @@ describe('posts QA (phase 41a)', () => {
       (
         await as(who)
           .post('/sales/quick', {
-            documentDate: clock.now().toISOString().slice(0, 10),
+            documentDate: algiersDay(clock.now()),
             clientId: c.id,
             sellerId,
             lines: [{ productId: stock.productId, unitId: stock.piece, qty: '1' }],

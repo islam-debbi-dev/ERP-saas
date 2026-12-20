@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   Activity,
+  algiersDay,
   type ApiError,
   type AuthResponse,
   ErrorCode,
@@ -33,7 +34,7 @@ import {
   uniqueEmail,
 } from './helpers';
 
-const TODAY = '2026-10-29';
+const TODAY = algiersDay();
 const errorOf = (res: { body: unknown }) => res.body as ApiError;
 type Who = { auth: { accessToken: string } };
 interface Item {

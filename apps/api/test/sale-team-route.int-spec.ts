@@ -131,7 +131,8 @@ describe('sale: frozen team and route (phase 40e)', () => {
     (
       await as(d)
         .post('/sales/quick', {
-          documentDate: WEDNESDAY,
+          // The API validates on its own today (phase 45 F2): the day the clock shows.
+          documentDate: algiersDay(clock.now()),
           clientId: clientId ?? (await client()).id,
           sellerId,
           lines: [{ productId, unitId: piece, qty: '1' }],

@@ -36,6 +36,25 @@ export class FakeClock extends ClockService {
   }
 }
 
+/**
+ * A clock frozen at one instant: the API's "today" is that Algiers day (phase 45 F2: a sale
+ * is validated and cancelled on its own day). Pass an ISO instant, e.g. '2026-10-19T09:00:00Z'.
+ * `set(null)` goes back to the real time.
+ */
+export class FixedClock extends ClockService {
+  constructor(private at: Date | null = null) {
+    super();
+  }
+
+  override now(): Date {
+    return this.at ? new Date(this.at) : new Date();
+  }
+
+  set(at: Date | null): void {
+    this.at = at;
+  }
+}
+
 /** Boots the real AppModule (plus optional test-only modules) against the test database. */
 export async function createTestApp(
   extraModules: Type[] = [],

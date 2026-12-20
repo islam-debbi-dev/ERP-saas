@@ -30,6 +30,7 @@ import {
   type TestApp,
   withoutGeoCheck,
 } from './helpers';
+import { backdateSale } from './owner-fixture';
 import { ownerTamper } from './owner-fixture';
 
 const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date());
@@ -128,17 +129,20 @@ describe('dashboard todo', () => {
     product?: { id: string; cartonUnitId: string },
   ) => {
     const p = product ?? (await createProduct(t, d, cat));
-    return (
+    const sale = (
       (
         await as(d)
           .post('/sales/quick', {
-            documentDate: addDays(TODAY, -daysAgo),
+            documentDate: TODAY,
             clientId,
             lines: [{ productId: p.id, unitId: p.cartonUnitId, qty: '2', unitPriceHt: '2300' }],
           })
           .expect(201)
       ).body as SaleResultDto
     ).sale;
+    // The API validates on today only (phase 45 F2): date it back on the owner connection.
+    if (daysAgo !== 0) await backdateSale(sale.id, addDays(TODAY, -daysAgo));
+    return sale;
   };
 
   const cheque = async (clientId: string, dueDate: string, amount: string) =>

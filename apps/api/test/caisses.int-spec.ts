@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  algiersDay,
   type ApiError,
   type ClientDto,
   ErrorCode,
@@ -22,7 +23,7 @@ const expectStatus = <R extends { status: number }>(res: R, status: number): R =
   return res;
 };
 const errorOf = (res: { body: unknown }) => res.body as ApiError;
-const TODAY = '2027-03-10';
+const TODAY = algiersDay();
 
 interface Item {
   id: string;

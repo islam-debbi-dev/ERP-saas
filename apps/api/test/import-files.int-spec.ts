@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   Activity,
+  algiersDay,
   type ApiError,
   ErrorCode,
   type ImportFileDto,
@@ -357,8 +358,7 @@ describe('import files and landed cost (phase 22)', () => {
     });
 
     it('the margin report shows the écart de coût and takes it off the margin', async () => {
-      const day = (offset: number) =>
-        new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+      const day = (offset: number) => algiersDay(new Date(Date.now() + offset * 86_400_000));
       const range = `from=${day(-2)}&to=${day(2)}&groupBy=product`;
       const report = (await as(imp).get(`/reports/margin?${range}`).expect(200)).body as ReportDto;
       expect(report.columns.map((c) => c.key)).toContain('ecart');

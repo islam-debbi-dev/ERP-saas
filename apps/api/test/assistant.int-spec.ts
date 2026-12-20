@@ -3,8 +3,9 @@ import * as argon2 from 'argon2';
 import {
   Activity,
   type AdminAuthResponse,
-  type AiProviderConfigDto,
   AI_QUESTIONS_PER_DAY,
+  type AiProviderConfigDto,
+  algiersDay,
   type AssistantStreamEvent,
   type AuthResponse,
   type ClientDto,
@@ -46,7 +47,7 @@ import {
   withoutGeoCheck,
 } from './helpers';
 
-const TODAY = new Date(Date.now() + 3_600_000).toISOString().slice(0, 10);
+const TODAY = algiersDay();
 const KEY = 'sk-test-super-secret-1a2b';
 const usage = { inputTokens: 1000, cachedTokens: 800, outputTokens: 50 };
 
