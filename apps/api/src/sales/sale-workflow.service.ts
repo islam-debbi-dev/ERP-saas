@@ -564,12 +564,19 @@ export class SaleWorkflowService {
         // Last: the cash balance comes after the client balance, as for a versement.
         await this.payments.reverseCashInTx(tx, paymentIds, reason);
       }
+      // A draft has no dépôt until validation, and a cancelled sale needs one (CHECK
+      // sales_warehouse_when_not_draft_check): give it the default one, as old rows get.
+      const draftWarehouse =
+        current.status === SaleStatus.DRAFT && !sale.warehouseId
+          ? await this.warehouses.defaultId(tx)
+          : null;
       await tx.sale.update({
         where: { id },
         data: {
           status: SaleStatus.CANCELLED,
           cancelReason: reason,
           cancelledAt: new Date(),
+          ...(draftWarehouse ? { warehouseId: draftWarehouse } : {}),
           cancelledBy: user.id,
           version: { increment: 1 },
         },
