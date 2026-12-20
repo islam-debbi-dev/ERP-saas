@@ -46,6 +46,7 @@ describe('health, errors, roles and tenant settings', () => {
       status: 'ok',
       db: 'up',
       version: expect.stringMatching(/^dev-/) as string,
+      commit: expect.any(String) as string,
     });
   });
 
