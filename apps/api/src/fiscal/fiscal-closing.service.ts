@@ -58,6 +58,13 @@ export interface TenantCloseResult {
 const LOCK_PREFIX = 'fiscal-closing:';
 
 /**
+ * A closing totals a whole day, month or year of a tenant's journal in one transaction; a
+ * month or a year of a busy tenant can pass Prisma's default 5 s. Closings run in the
+ * background job or a CLI, never in a request.
+ */
+const CLOSING_TX = { maxWait: 30_000, timeout: 2 * 60_000 } as const;
+
+/**
  * Closes the days, months and years of the fiscal journal (phase 45, F3).
  *
  * - Day D closes on D+2 at 00:10 Algiers: a document can still be backdated to D during D+1.
@@ -244,7 +251,7 @@ export class FiscalClosingService {
         },
       });
       return true;
-    });
+    }, CLOSING_TX);
   }
 
   /** The content of a period computed from the journal now (verify and open days use it). */

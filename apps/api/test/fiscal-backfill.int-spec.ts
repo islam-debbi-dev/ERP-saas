@@ -1,4 +1,5 @@
 import { Activity, type PaymentDto, type SaleDto } from '@erp/shared';
+import { FiscalJournalService } from '../src/documents/fiscal-journal.service';
 import { FiscalBackfillService } from '../src/fiscal/fiscal-backfill.service';
 import { FiscalClosingService } from '../src/fiscal/fiscal-closing.service';
 import { FiscalVerifyService } from '../src/fiscal/fiscal-verify.service';
@@ -355,6 +356,36 @@ describe('fiscal backfill (phase 45 F3)', () => {
     const r = await verifyOf(who);
     expect(r.ok).toBe(true);
   });
+
+  // Staging, first F3 deploy: 37 529 old documents, one chain took 7.3 s and Prisma's default
+  // 5 s interactive transaction ended the backfill (P2028). A chain longer than 5 s must pass.
+  it('a chain that takes longer than 5 s to write still completes', async () => {
+    const { who, kit } = await company('Reprise lente');
+    clock.set(at('2026-02-02'));
+    const p = await kit.product();
+    const c = await kit.client();
+    const old = await kit.bl(p, c);
+    await ownerTamper`DELETE FROM fiscal_journal WHERE "refId" = ${old.id}::uuid`;
+    await ownerTamper`UPDATE sales SET "fiscalHash" = NULL WHERE id = ${old.id}::uuid`;
+    clock.set(null);
+    const journalService = t.app.get(FiscalJournalService);
+    const real = journalService.appendManyInTx.bind(journalService);
+    const slow = jest
+      .spyOn(journalService, 'appendManyInTx')
+      .mockImplementation(async (...args: Parameters<typeof real>) => {
+        await new Promise((r) => setTimeout(r, 6_000));
+        return real(...args);
+      });
+    try {
+      const report = await backfill.run({ tenantId: who.tenantId, close: false });
+      expect(report.lines).toBe(1);
+    } finally {
+      slow.mockRestore();
+    }
+    const lines = (await journal(who)).filter((l) => l.docType === 'BL');
+    expect(lines.map((l) => [l.number, l.backfilled])).toEqual([[old.number, true]]);
+    expect((await verifyOf(who)).ok).toBe(true);
+  }, 30_000);
 
   it('the CLI check line: the last line of --check output is the total', async () => {
     const { who, kit } = await company('Reprise check');
