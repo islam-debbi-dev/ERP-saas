@@ -1,0 +1,29 @@
+{
+  "label": "A2",
+  "at": "2026-12-20T14:28:15.870Z",
+  "warmup": 50,
+  "clients": 10,
+  "concurrent": {
+    "n": 300,
+    "failures": 0,
+    "p50": 280,
+    "p95": 685,
+    "p99": 1043,
+    "max": 1074,
+    "wallMs": 10170
+  },
+  "sequential": {
+    "n": 100,
+    "failures": 0,
+    "p50": 41,
+    "p95": 88,
+    "p99": 154,
+    "max": 212,
+    "wallMs": 4893
+  },
+  "firstFailure": "",
+  "load": {
+    "before": 13.4,
+    "after": 12.9
+  }
+}

@@ -14,6 +14,7 @@ import {
   type SupplierStatementQuery,
   ShareDocType,
 } from '@erp/shared';
+import { CancellationsService } from '../cancellations/cancellations.service';
 import { AuditService } from '../audit/audit.service';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { requirePermission } from '../auth/permissions';
@@ -32,6 +33,7 @@ import { StockTransfersService } from '../stock/stock-transfers.service';
 import { TenantsService } from '../tenants/tenants.service';
 import { OrdersService } from '../tournees/orders.service';
 import {
+  annulationDocument,
   avoirDocument,
   orderDocument,
   type PrintContext,
@@ -80,6 +82,7 @@ export class PrintingService {
     private readonly orders: OrdersService,
     private readonly importFiles: ImportFilesService,
     private readonly packaging: PackagingService,
+    private readonly cancellations: CancellationsService,
   ) {}
 
   async document(
@@ -103,6 +106,12 @@ export class PrintingService {
       const duplicate = await this.recordPrint(DocType.AV, id, fmt, user);
       const number = sale.returns.find((r) => r.id === id)?.number ?? null;
       return done(avoirDocument(sale, id, ctx(duplicate)), number);
+    }
+    if (type === DocType.ANN) {
+      // Same right as reading the cancelled document (checked by CancellationsService.get).
+      const cancellation = await this.cancellations.get(id, user);
+      const duplicate = await this.recordPrint(DocType.ANN, id, fmt, user);
+      return done(annulationDocument(cancellation, ctx(duplicate)), cancellation.number);
     }
     if (type === DocType.TR) {
       const transfer = await this.transfers.get(id);

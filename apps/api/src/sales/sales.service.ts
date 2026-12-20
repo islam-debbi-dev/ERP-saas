@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
+  CancellationTargetType,
+  FiscalJournalKind,
   type CreateSaleInput,
   ErrorCode,
   money,
@@ -32,6 +34,7 @@ import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
 import { WarehousesService } from '../stock/warehouses.service';
 import { teamOf } from '../sales-force/team-of';
+import { cancellationRefs } from '../documents/cancellation-writer.service';
 import { fromIsoDate, saleInclude, toIsoDate, toSaleDto } from './sale.mapper';
 import { PackagingLedgerService } from '../packaging/packaging-ledger.service';
 import { PricingService } from '../promotions/pricing.service';
@@ -257,7 +260,25 @@ export class SalesService {
           select: { id: true, fullName: true },
         })
       : null;
-    return toSaleDto(s, seller, await this.packaging.ofSale(this.prisma.db, s.id));
+    const cancellation =
+      s.status === SaleStatus.CANCELLED
+        ? ((await cancellationRefs(this.prisma.db, CancellationTargetType.SALE, [s.id])).get(
+            s.id,
+          ) ?? null)
+        : null;
+    // An avoir made before phase 45 F3 has no hash on its row: its journal line has it.
+    const missing = s.returns.filter((r) => !r.fiscalHash).map((r) => r.id);
+    const lines =
+      missing.length > 0
+        ? await this.prisma.db.fiscalJournal.findMany({
+            where: { refId: { in: missing }, kind: FiscalJournalKind.RETURN },
+            select: { refId: true, hash: true },
+          })
+        : [];
+    return toSaleDto(s, seller, await this.packaging.ofSale(this.prisma.db, s.id), {
+      cancellation,
+      returnHashes: new Map(lines.map((l) => [l.refId, l.hash])),
+    });
   }
 
   /**

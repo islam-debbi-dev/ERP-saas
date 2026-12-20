@@ -1,6 +1,6 @@
 'use client';
 
-import { Bot, CalendarDays, History, Info, Laptop, Tags, Users } from 'lucide-react';
+import { Bot, CalendarDays, History, Info, Laptop, ShieldCheck, Tags, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Feature, Permission, Role } from '@erp/shared';
@@ -16,6 +16,7 @@ export function AdminLinksCard() {
   // Phase 36: the company's own kinds of trucks.
   const warehouses = useFeature(Feature.WAREHOUSES);
   const editor = usePermission(Permission.SETTINGS_EDIT);
+  const finance = usePermission(Permission.REPORTS_FINANCE);
   const vehicleTypes = warehouses && editor;
   const links = [
     ...(manager ? [{ href: '/parametres/utilisateurs', icon: Users, key: 'users' as const }] : []),
@@ -30,6 +31,10 @@ export function AdminLinksCard() {
     // Phase 40e: the weekly rest days and the holidays of the company.
     ...(editor
       ? [{ href: '/parametres/calendrier', icon: CalendarDays, key: 'calendar' as const }]
+      : []),
+    // Phase 45 F3: fiscal chain status, verification and closings.
+    ...(finance
+      ? [{ href: '/parametres/integrite', icon: ShieldCheck, key: 'integrity' as const }]
       : []),
     // Phase 45: the software version, for every user.
     { href: '/parametres/a-propos', icon: Info, key: 'about' as const },

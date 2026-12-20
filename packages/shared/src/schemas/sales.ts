@@ -220,6 +220,12 @@ export interface SalePackagingDto {
   returned: number;
 }
 
+/** The ANN document of a cancelled sale or versement. */
+export interface CancellationRefDto {
+  id: string;
+  number: string;
+}
+
 export interface SaleReturnDto {
   id: string;
   number: string;
@@ -231,6 +237,8 @@ export interface SaleReturnDto {
   createdAt: string;
   /** The release that created it; null before phase 45. */
   softwareVersion: string | null;
+  /** Hash of its fiscal journal line (64 hex); null on an avoir with no journal line. */
+  fiscalHash: string | null;
   lines: {
     saleLineId: string;
     qty: string;
@@ -284,6 +292,10 @@ export interface SaleDto {
   backdateReason: string | null;
   /** The release that validated it; null on a draft and on sales before phase 45. */
   softwareVersion: string | null;
+  /** Hash of its fiscal journal line (64 hex; the print shows the first 8); null on a draft. */
+  fiscalHash: string | null;
+  /** The ANN document that cancelled it (phase 45, F3); null when not cancelled. */
+  cancellation: CancellationRefDto | null;
   note: string | null;
   priceLevelId: string | null;
   assujettiTva: boolean;
