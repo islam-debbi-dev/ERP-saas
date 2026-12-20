@@ -705,6 +705,7 @@
     "categories": "Categories",
     "searchPlaceholder": "Search or scan a barcode…",
     "searchLabel": "Search for a product",
+    "searching": "Searching…",
     "showArchived": "Show archived",
     "colReference": "Reference",
     "colDesignation": "Name",
