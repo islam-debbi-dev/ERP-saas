@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowLeftRight, Loader2, Plus, Warehouse } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Loader2, Plus, ShieldAlert, Warehouse } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import {
   Feature,
+  Permission,
   type StockTransferDto,
   type StockTransferStatus,
   StockTransferType,
@@ -31,6 +32,7 @@ import {
 } from '@/components/ui/responsive-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api-client';
+import { usePermission } from '@/lib/auth';
 import { stockKeys, useTransferPages, useWarehouses } from '@/lib/stock';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { WarehouseSelect } from './warehouse-select';
@@ -57,9 +59,25 @@ export function TransferStatusBadge({ status }: { status: StockTransferStatus })
 export function TransfersList() {
   return (
     <FeatureGate feature={Feature.WAREHOUSES}>
-      <Transfers />
+      <TransfersGuard />
     </FeatureGate>
   );
+}
+
+/** The whole transfers API needs STOCK_TRANSFER: without it, no call, no button, no raw error. */
+function TransfersGuard() {
+  const tn = useTranslations('nav');
+  const canTransfer = usePermission(Permission.STOCK_TRANSFER);
+  if (!canTransfer) {
+    return (
+      <EmptyState
+        icon={ShieldAlert}
+        title={tn('forbiddenTitle')}
+        description={tn('forbiddenBody')}
+      />
+    );
+  }
+  return <Transfers />;
 }
 
 function Transfers() {
