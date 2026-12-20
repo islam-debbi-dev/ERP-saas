@@ -1,12 +1,13 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, Loader2, ScanBarcode, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, Loader2, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { type InventoryDto, parseDA, Permission, type ProductDto, qty } from '@erp/shared';
+import { ProductCodeSearch } from '@/components/products/product-code-search';
 import { PageHeader } from '@/components/shared/page-header';
 import { StickyActions } from '@/components/shared/sticky-actions';
 import {
@@ -29,7 +30,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api-client';
 import { usePermission } from '@/lib/auth';
-import { findProductByCode, useUnitLabel } from '@/lib/catalog';
+import { useUnitLabel } from '@/lib/catalog';
 import { formatQty, stockKeys, useInventory } from '@/lib/stock';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { cn } from '@/lib/utils';
@@ -39,6 +40,26 @@ interface Entry {
   product: ProductDto;
   unitId: string;
   qty: string;
+}
+
+/**
+ * A scanned barcode counts in its unit, else the base unit. A product already counted shows its
+ * count in that unit.
+ */
+export function inventoryEntryFor(
+  product: ProductDto,
+  typed: string,
+  countedQtyBase?: string | null,
+): Entry {
+  const unitId =
+    (typed ? product.units.find((u) => u.barcode === typed)?.unitId : undefined) ??
+    product.baseUnitId;
+  const factor = product.units.find((u) => u.unitId === unitId)?.factorToBase ?? '1';
+  return {
+    product,
+    unitId,
+    qty: countedQtyBase ? qty(countedQtyBase).div(factor).toDecimalPlaces(3).toString() : '',
+  };
 }
 
 export function InventoryCount({ id }: { id: string }) {
@@ -53,8 +74,6 @@ export function InventoryCount({ id }: { id: string }) {
   const inventory = useInventory(id);
   const scanRef = useRef<HTMLInputElement>(null);
   const qtyRef = useRef<HTMLInputElement>(null);
-  const [code, setCode] = useState('');
-  const [looking, setLooking] = useState(false);
   const [entry, setEntry] = useState<Entry | null>(null);
   const [closeKeys] = useState(() => ({
     validate: crypto.randomUUID(),
@@ -84,7 +103,6 @@ export function InventoryCount({ id }: { id: string }) {
       setInventory(next);
       if (line.qty !== null) toast.success(t('saved'));
       setEntry(null);
-      setCode('');
       scanRef.current?.focus();
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -104,31 +122,9 @@ export function InventoryCount({ id }: { id: string }) {
     onError: (err) => toast.error(errorMessage(err)),
   });
 
-  async function onScan() {
-    const value = code.trim();
-    if (!value) return;
-    setLooking(true);
-    try {
-      const found = await findProductByCode(value);
-      if (!found) {
-        toast.error(t('notFound', { code: value }));
-        setCode('');
-        return;
-      }
-      const counted = inv?.lines.find((l) => l.productId === found.product.id);
-      const factor =
-        found.product.units.find((u) => u.unitId === found.unitId)?.factorToBase ?? '1';
-      setEntry({
-        product: found.product,
-        unitId: found.unitId,
-        // Re-scanning a counted product shows its count in the scanned unit.
-        qty: counted ? qty(counted.countedQtyBase).div(factor).toDecimalPlaces(3).toString() : '',
-      });
-    } catch (err) {
-      toast.error(errorMessage(err));
-    } finally {
-      setLooking(false);
-    }
+  function onPick(product: ProductDto, typed: string) {
+    const counted = inv?.lines.find((l) => l.productId === product.id);
+    setEntry(inventoryEntryFor(product, typed, counted?.countedQtyBase));
   }
 
   function saveEntry() {
@@ -176,41 +172,16 @@ export function InventoryCount({ id }: { id: string }) {
       {open ? (
         <Card className="py-4">
           <CardContent className="grid gap-4">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void onScan();
-              }}
-              className="space-y-2"
-            >
-              <Label htmlFor="scan">{t('scanLabel')}</Label>
-              <div className="relative">
-                {looking ? (
-                  <Loader2
-                    className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground"
-                    aria-hidden
-                  />
-                ) : (
-                  <ScanBarcode
-                    className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden
-                  />
-                )}
-                <Input
-                  id="scan"
-                  type="search"
-                  enterKeyHint="search"
-                  ref={scanRef}
-                  autoFocus
-                  autoComplete="off"
-                  dir="ltr"
-                  className="ps-9"
-                  placeholder={t('scanPlaceholder')}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                />
-              </div>
-            </form>
+            <ProductCodeSearch
+              id="scan"
+              label={t('scanLabel')}
+              placeholder={t('scanPlaceholder')}
+              resultsLabel={t('results')}
+              notFound={(code) => t('notFound', { code })}
+              onPick={onPick}
+              inputRef={scanRef}
+              autoFocus
+            />
 
             {entry ? (
               <form

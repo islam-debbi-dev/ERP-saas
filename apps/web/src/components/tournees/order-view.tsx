@@ -6,7 +6,6 @@ import {
   Check,
   Loader2,
   PackageCheck,
-  ScanBarcode,
   Trash2,
   TriangleAlert,
   X,
@@ -26,6 +25,7 @@ import {
   qty,
   type SaleLineInput,
 } from '@erp/shared';
+import { ProductCodeSearch } from '@/components/products/product-code-search';
 import { Amount } from '@/components/shared/amount';
 import { FeatureGate } from '@/components/shared/feature-gate';
 import { PageHeader } from '@/components/shared/page-header';
@@ -52,7 +52,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api-client';
 import { useAuth, useFeature } from '@/lib/auth';
-import { findProductByCode, useUnitLabel } from '@/lib/catalog';
+import { useUnitLabel } from '@/lib/catalog';
 import { formatQty } from '@/lib/stock';
 import { todoKeys } from '@/lib/todo';
 import { saveOrder, tourneeKeys, useDeliverers, useOrder } from '@/lib/tournees';
@@ -67,6 +67,14 @@ interface Entry {
   product: ProductDto;
   unitId: string;
   qty: string;
+}
+
+/** A scanned barcode keeps its unit; a reference or a name is ordered by the default sale unit. */
+export function orderUnitFor(product: ProductDto, typed: string): string {
+  const byBarcode = typed ? product.units.find((u) => u.barcode === typed) : undefined;
+  return (
+    byBarcode?.unitId ?? product.units.find((u) => u.isDefaultSale)?.unitId ?? product.baseUnitId
+  );
 }
 
 /** Bon de commande: a draft to fill, then confirm, put on a livreur, deliver. */
@@ -95,8 +103,6 @@ function View({ id, backHref }: { id: string; backHref: string }) {
   const vehicles = useVehicles();
   const scanRef = useRef<HTMLInputElement>(null);
   const qtyRef = useRef<HTMLInputElement>(null);
-  const [code, setCode] = useState('');
-  const [looking, setLooking] = useState(false);
   const [entry, setEntry] = useState<Entry | null>(null);
   const [reason, setReason] = useState('');
   const [delivering, setDelivering] = useState(false);
@@ -166,7 +172,6 @@ function View({ id, backHref }: { id: string; backHref: string }) {
     onSuccess: (next) => {
       store(next);
       setEntry(null);
-      setCode('');
       scanRef.current?.focus();
     },
     onError: (err) => {
@@ -201,23 +206,8 @@ function View({ id, backHref }: { id: string; backHref: string }) {
     onError: (err) => toast.error(errorMessage(err)),
   });
 
-  async function onScan() {
-    const value = code.trim();
-    if (!value) return;
-    setLooking(true);
-    try {
-      const found = await findProductByCode(value);
-      if (!found) {
-        toast.error(t('notFound', { code: value }));
-        setCode('');
-        return;
-      }
-      setEntry({ product: found.product, unitId: found.unitId, qty: '1' });
-    } catch (err) {
-      toast.error(errorMessage(err));
-    } finally {
-      setLooking(false);
-    }
+  function onPick(product: ProductDto, typed: string) {
+    setEntry({ product, unitId: orderUnitFor(product, typed), qty: '1' });
   }
 
   function addEntry() {
@@ -395,40 +385,16 @@ function View({ id, backHref }: { id: string; backHref: string }) {
       {draft ? (
         <Card className="py-4">
           <CardContent className="grid gap-4">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void onScan();
-              }}
-              className="space-y-2"
-            >
-              <Label htmlFor="order-scan">{t('scanLabel')}</Label>
-              <div className="relative">
-                {looking ? (
-                  <Loader2
-                    className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground"
-                    aria-hidden
-                  />
-                ) : (
-                  <ScanBarcode
-                    className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden
-                  />
-                )}
-                <Input
-                  id="order-scan"
-                  type="search"
-                  enterKeyHint="search"
-                  ref={scanRef}
-                  autoComplete="off"
-                  dir="ltr"
-                  className="ps-9"
-                  placeholder={t('scanPlaceholder')}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                />
-              </div>
-            </form>
+            <ProductCodeSearch
+              id="order-scan"
+              label={t('scanLabel')}
+              placeholder={t('scanPlaceholder')}
+              resultsLabel={t('results')}
+              warehouseId={o.warehouse?.id}
+              notFound={(code) => t('notFound', { code })}
+              onPick={onPick}
+              inputRef={scanRef}
+            />
             {entry ? (
               <form
                 className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-[minmax(0,1fr)_10rem_9rem_auto] sm:items-end"
