@@ -33,15 +33,17 @@ The rule behind everything here: **losing a client's credit book is not acceptab
 12. [Postgres shared memory and the stats queue](#postgres-shared-memory-and-the-stats-queue)
 13. [Slow queries](#slow-queries)
     - [Memory per stack](#memory-per-stack)
-14. [Rotate secrets](#rotate-secrets)
-15. [Move from Neon to the VPS](#move-from-neon-to-the-vps)
+14. [Fiscal closings, signing keys and the backfill](#fiscal-closings-signing-keys-and-the-backfill)
+    - [Signing keys](#signing-keys), [the deploy step](#the-deploy-step), [CLIs by hand](#clis-by-hand)
+15. [Rotate secrets](#rotate-secrets)
+16. [Move from Neon to the VPS](#move-from-neon-to-the-vps)
     - [What the script does](#what-the-script-does)
     - [Two days before (D-2)](#two-days-before-d-2)
     - [The night (D-0)](#the-night-d-0)
     - [Rollback of the night](#rollback-of-the-night)
     - [After the cut-over](#after-the-cut-over)
     - [Cut-over night, commands only](#cut-over-night-commands-only)
-16. [Incidents](#incidents)
+17. [Incidents](#incidents)
 
 ## Layout
 
@@ -162,6 +164,7 @@ A merge to `main` (a push) deploys **staging only**:
    - pull
    - database up
    - **`prisma migrate deploy` as the owner**
+   - **fiscal backfill check** (phase 45): journals old documents when some are missing, see [Fiscal closings, signing keys and the backfill](#fiscal-closings-signing-keys-and-the-backfill)
    - api + web up
    - wait until healthy
 
@@ -1168,6 +1171,64 @@ The extension is created on a database's first start (`infra/postgres/init/20-pg
 ```bash
 dc exec db psql -U erp -d erp -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements"
 ```
+
+## Fiscal closings, signing keys and the backfill
+
+Phase 45 (F3). The API closes every day, month and year of the fiscal journal (day D at 00:10 Algiers on D+2, month on day 2 of the next month, year on January 2), signs each closing, and can check every chain. The rules are in `docs/fiscal/dossier-technique.md` (sections "Clôtures", "Vérification", "Reprise des données existantes").
+
+### Signing keys
+
+One Ed25519 key per environment, made **on your own machine** (never on the server, never pasted in a chat). Staging and production never share a key. Run each step once for staging and once for production, and write the results in the table "Clés de signature" of the dossier (identifier, public key, date in service).
+
+1. Make the key and keep it in the shell variable `K` (nothing is printed):
+
+   ```bash
+   K="$(node -e "const k=require('crypto').generateKeyPairSync('ed25519');console.log(k.privateKey.export({type:'pkcs8',format:'der'}).toString('base64'))")"; export K
+   ```
+
+2. Put it in the password manager, then in the environment file on the server, line `FISCAL_SIGNING_KEY=` of `/srv/erp/staging.env` or `/srv/erp/production.env` (`chmod 600`). `printf '%s' "$K"` shows it when you need to copy it.
+3. Compute the public key and the key identifier (what `signingKeyId` shows on every closing):
+
+   ```bash
+   PUB="$(node -e "const c=require('crypto');const k=c.createPrivateKey({key:Buffer.from(process.env.K,'base64'),format:'der',type:'pkcs8'});console.log(c.createPublicKey(k).export({type:'spki',format:'der'}).toString('base64'))")"
+   echo "$PUB"
+   printf '%s' "$PUB" | openssl base64 -d -A | shasum -a 256 | cut -c1-16
+   unset K
+   ```
+
+4. Deploy. The API refuses to start when the key is not valid (it names `FISCAL_SIGNING_KEY`); without a key closings are written unsigned and the log says so at boot. After the first closing, **Paramètres > Intégrité des données** shows the key identifier and the public key: they must equal step 3.
+
+**Rotation.** Make a new key (step 1), then append the **public key of the old one** (`$PUB` of the old key) to `FISCAL_PUBLIC_KEYS` in the same env file (comma separated), set the new `FISCAL_SIGNING_KEY`, deploy. Old closings keep their old `signingKeyId` and still verify. Never delete a retired public key from `FISCAL_PUBLIC_KEYS` or from the dossier table: fill its "Retrait" date instead. A lost private key cannot be recovered: the closings it signed stay verifiable with its public key, new ones need a new key.
+
+### The deploy step
+
+`deploy.sh` runs, after the migrations and before the new API starts, `fiscal-backfill --check` (a one-shot compose service, same image and `erp_app` role as the API; it writes nothing) and reads its last line `FISCAL_BACKFILL_MISSING=<n>`:
+
+- **0**: nothing else. The API is not stopped. This is every deploy after the first F3 one.
+- **above 0** (the first F3 deploy on an environment, with the 2026 documents): it stops the `api` service (the container is kept), runs the backfill so the old documents enter the journal **in number order**, then starts the new version. About a minute for thousands of documents. The old API would otherwise keep writing live lines in the same chains.
+- **the backfill fails**: the old `api` container is started again, the deploy fails, and the error is in the deploy log. Fix the cause, deploy again (the backfill is idempotent: it skips what is already journaled).
+- **the check fails or prints no count**: the deploy stops before touching the API.
+
+Before the first F3 deploy on **production**, take a base backup (`dc exec backup backup-loop.sh --now`, see [Backups](#backups)): the backfill only adds rows, but no write to production without a backup. Run the first F3 deploy on staging first, then check it with `fiscal:verify` below.
+
+`infra/deploy/scripts/deploy-backfill.test.sh` rehearses this step with a stubbed `docker` (nothing missing, something missing, backfill failure, check failure). Run it with `bash infra/deploy/scripts/deploy-backfill.test.sh`.
+
+### CLIs by hand
+
+On the VPS as `deploy`, with `dc` set up as in [Running compose by hand](#running-compose-by-hand). They run as `erp_app` in the one-shot service, so they work while the stack is stopped:
+
+```bash
+# Close what is due now (the job does this every 10 minutes; use it to catch up):
+dc --profile migrate run --rm -T fiscal-backfill node dist/fiscal/fiscal-close.cli.js
+# How many documents have no journal line (writes nothing; last line FISCAL_BACKFILL_MISSING=<n>):
+dc --profile migrate run --rm -T fiscal-backfill node dist/fiscal/fiscal-backfill.cli.js --check
+# Check every chain and closing; exit code 1 and the first break of each chain when something differs:
+dc --profile migrate run --rm -T fiscal-backfill node dist/fiscal/fiscal-verify.cli.js
+```
+
+Add `--tenant <id>` to any of them for one company. The backfill without `--check` also closes the past due periods at its end (`--no-close` skips that).
+
+When `fiscal:verify` reports a break: do not change a row. The break names the chain, the `seq`, the expected and the stored value. Take a base backup, then restore the database to a copy (see [Restore](#restore)) to find when the row changed, and report it to the owner.
 
 ## Rotate secrets
 

@@ -95,6 +95,31 @@ services:
     restart: 'no'
     logging: *logging
 
+  # One-shot, run by deploy.sh after migrate (phase 45, F3): journals the documents made before
+  # the fiscal journal existed (`--check` first: it only runs for real when something is
+  # missing). Same image, same app role and same settings as the api: row-level security applies.
+  # It only adds rows. docs/runbook.md, "Fiscal backfill and the deploy step".
+  fiscal-backfill:
+    image: ${IMAGE_PREFIX:?}/api:${APP_TAG:?}
+    environment:
+      NODE_ENV: production
+      APP_ENV: ${APP_ENV:?}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?}
+      WEB_ORIGIN: ${WEB_ORIGIN:?}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      FISCAL_SIGNING_KEY: ${FISCAL_SIGNING_KEY:-}
+      FISCAL_PUBLIC_KEYS: ${FISCAL_PUBLIC_KEYS:-}
+      SENTRY_RELEASE: ${APP_TAG:?}
+      DATABASE_URL: postgresql://erp_app:${APP_DB_PASSWORD:?}@db:5432/erp?schema=public
+      COOKIE_SECURE: 'true'
+    command: ['node', 'dist/fiscal/fiscal-backfill.cli.js']
+    depends_on:
+      db: { condition: service_healthy }
+    profiles: ['migrate']
+    restart: 'no'
+    logging: *logging
+
   # Only what the API needs: the bucket keys and the backup encryption key stay out.
   api:
     image: ${IMAGE_PREFIX:?}/api:${APP_TAG:?}
@@ -126,6 +151,9 @@ services:
       REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-30}
       # Seconds during which a just-rotated refresh token is still accepted.
       REFRESH_REUSE_GRACE_SECONDS: ${REFRESH_REUSE_GRACE_SECONDS:-60}
+      # Fiscal closings: signing key (empty = unsigned) and retired public keys (phase 45, F3).
+      FISCAL_SIGNING_KEY: ${FISCAL_SIGNING_KEY:-}
+      FISCAL_PUBLIC_KEYS: ${FISCAL_PUBLIC_KEYS:-}
       # Git sha of this deploy (deploy.sh exports it as APP_TAG); tags Sentry events.
       SENTRY_RELEASE: ${APP_TAG:?}
       # APP_VERSION (release id printed on documents) comes from the api image, not from here.

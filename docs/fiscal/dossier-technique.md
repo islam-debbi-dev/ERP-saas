@@ -115,20 +115,20 @@ Chaque événement fiscal ajoute une ligne à la table `fiscal_journal`, en ajou
 
 - L'année de la chaîne est l'année lue dans le numéro du document (jamais recalculée à partir d'une autre date), sauf pour `PAYMENT_BOUNCED` : un impayé ne prend pas de nouveau numéro, il est ajouté à la chaîne `VER` de l'année d'Alger du jour de l'impayé, avec le numéro du versement d'origine et un montant négatif.
 - La ligne est écrite dans la transaction métier, juste après l'attribution du numéro, pendant que la ligne de la table `document_sequences` de cette chaîne est verrouillée (`SELECT ... FOR UPDATE`). Ce verrou sérialise les écrivains d'une chaîne : pas de bifurcation, pas de trou, même avec 20 ventes simultanées. Pour un impayé (pas de numéro), le même verrou est pris explicitement avant l'écriture.
-- Une facture issue de BL a sa propre ligne `FAC`. Elle se reconnaît par la colonne `invoiceId` des BL qu'elle regroupe (chaque BL regroupé pointe vers la facture) ; la ligne elle-même ne porte pas cette information (la chaîne canonique ne change pas).
+- Une facture issue de BL a sa propre ligne `FAC`. Elle est marquée `groupedFromBls = 1` (champ de la chaîne canonique), ainsi que l'annulation éventuelle de cette facture : le lien `invoiceId` des BL est effacé quand la facture est annulée, il ne peut donc pas servir de repère durable.
 - Les clôtures (jour, mois, année) ont leur propre table `fiscal_closings` et leur propre chaîne : elles ne sont pas des lignes de ce journal.
 
 ### Champs d'une ligne
 
-`id`, `tenantId`, `docType`, `year`, `seq`, `kind`, `refId` (identifiant du document : vente, avoir, versement ou annulation), `number`, `documentDate`, `businessDay` (jour d'Alger de `createdAt`), `clientId`, `totalHt`, `totalTva`, `totalTtc`, `timbre`, `amount`, `paymentMode`, `softwareVersion`, `createdAt`, `prevHash`, `hash`, `backfilled`.
+`id`, `tenantId`, `docType`, `year`, `seq`, `kind`, `refId` (identifiant du document : vente, avoir, versement ou annulation), `number`, `documentDate`, `businessDay` (jour d'Alger de `createdAt`), `clientId`, `totalHt`, `totalTva`, `totalTtc`, `timbre`, `amount`, `paymentMode`, `groupedFromBls`, `softwareVersion`, `createdAt`, `prevHash`, `hash`, `backfilled`.
 
 Vente et avoir : totaux et timbre renseignés (un avoir n'a pas de timbre, un BL a un timbre à `0.00`), `amount` et `paymentMode` vides. Versement : `amount` et `paymentMode` renseignés, totaux vides. Impayé : `amount` négatif. Annulation de vente : totaux et timbre négatifs. Annulation de versement : `amount` négatif.
 
 ### Format canonique et empreinte
 
-La chaîne canonique est la suite de ces 18 champs, séparés par le caractère `|`, dans cet ordre exact :
+La chaîne canonique est la suite de ces 19 champs, séparés par le caractère `|`, dans cet ordre exact :
 
-`tenantId|docType|year|seq|kind|refId|number|documentDate|businessDay|clientId|totalHt|totalTva|totalTtc|timbre|amount|paymentMode|softwareVersion|createdAt`
+`tenantId|docType|year|seq|kind|refId|number|documentDate|businessDay|clientId|totalHt|totalTva|totalTtc|timbre|amount|paymentMode|groupedFromBls|softwareVersion|createdAt`
 
 Formats :
 
@@ -136,6 +136,7 @@ Formats :
 - dates (`documentDate`, `businessDay`) : `AAAA-MM-JJ` ;
 - `createdAt` : horodatage ISO 8601 en UTC avec les millisecondes et le `Z` final (`2026-12-20T09:15:30.123Z`) ;
 - `year` et `seq` : entiers en écriture décimale ;
+- `groupedFromBls` : `1` pour la ligne `FAC` d'une facture issue de BL et pour son annulation, `0` sinon ;
 - champ vide, absent ou non applicable : chaîne vide (deux `|` côte à côte).
 
 Empreinte : `hash = SHA-256 en hexadécimal minuscule de (prevHash + '|' + chaîne canonique)`, encodé en UTF-8. `prevHash` est l'empreinte de la ligne précédente de la même chaîne ; pour la première ligne d'une chaîne (`seq` = 1), `prevHash` vaut 64 zéros (`0000...0000`).
@@ -145,21 +146,21 @@ Empreinte : `hash = SHA-256 en hexadécimal minuscule de (prevHash + '|' + chaî
 Première ligne de la chaîne `BL` 2026 d'un locataire (les valeurs sont celles du test automatique `fiscal-canonical.spec.ts`). Chaîne canonique :
 
 ```
-3f2b8c1e-5a47-4d0e-9c1b-7a6e2d4f8b10|BL|2026|1|SALE_VALIDATED|9d1c6a52-0b3e-4f7a-8e21-5c4d7b9a1e33|BL-2026-000001|2026-12-20|2026-12-20|c0a8e7b4-2d65-4a19-b3f0-6e8d1a2c9f47|1000.00|190.00|1190.00|0.00|||1.4.0|2026-12-20T09:15:30.123Z
+3f2b8c1e-5a47-4d0e-9c1b-7a6e2d4f8b10|BL|2026|1|SALE_VALIDATED|9d1c6a52-0b3e-4f7a-8e21-5c4d7b9a1e33|BL-2026-000001|2026-12-20|2026-12-20|c0a8e7b4-2d65-4a19-b3f0-6e8d1a2c9f47|1000.00|190.00|1190.00|0.00|||0|1.4.0|2026-12-20T09:15:30.123Z
 ```
 
 On la précède de 64 zéros et d'un `|`, puis on calcule SHA-256 :
 
 ```
-printf '%s' '0000000000000000000000000000000000000000000000000000000000000000|3f2b8c1e-5a47-4d0e-9c1b-7a6e2d4f8b10|BL|2026|1|SALE_VALIDATED|9d1c6a52-0b3e-4f7a-8e21-5c4d7b9a1e33|BL-2026-000001|2026-12-20|2026-12-20|c0a8e7b4-2d65-4a19-b3f0-6e8d1a2c9f47|1000.00|190.00|1190.00|0.00|||1.4.0|2026-12-20T09:15:30.123Z' | shasum -a 256
-ee0300e1a33057d08e1378b78623b64254d47ab5675b2b4c24e6dbdd2ea2d4a5
+printf '%s' '0000000000000000000000000000000000000000000000000000000000000000|3f2b8c1e-5a47-4d0e-9c1b-7a6e2d4f8b10|BL|2026|1|SALE_VALIDATED|9d1c6a52-0b3e-4f7a-8e21-5c4d7b9a1e33|BL-2026-000001|2026-12-20|2026-12-20|c0a8e7b4-2d65-4a19-b3f0-6e8d1a2c9f47|1000.00|190.00|1190.00|0.00|||0|1.4.0|2026-12-20T09:15:30.123Z' | shasum -a 256
+795001d6072b50b92116885264e714611628f9e1e0b2ba45b52e6d4bcf3e9883
 ```
 
 Deuxième ligne (un BL du 19 décembre saisi le 20, sans client ; `prevHash` = l'empreinte ci-dessus) :
 
 ```
-printf '%s' 'ee0300e1a33057d08e1378b78623b64254d47ab5675b2b4c24e6dbdd2ea2d4a5|3f2b8c1e-5a47-4d0e-9c1b-7a6e2d4f8b10|BL|2026|2|SALE_VALIDATED|1e7f4b90-6c2d-4a85-9d03-8b5a3c6e2f71|BL-2026-000002|2026-12-19|2026-12-20||250.50|47.60|298.10|0.00|||1.4.0|2026-12-20T09:16:02.007Z' | shasum -a 256
-77ab7af23cdf6adba2c5d063717222af2d344e1ddbf9f1104c4a94dc3985367d
+printf '%s' '795001d6072b50b92116885264e714611628f9e1e0b2ba45b52e6d4bcf3e9883|3f2b8c1e-5a47-4d0e-9c1b-7a6e2d4f8b10|BL|2026|2|SALE_VALIDATED|1e7f4b90-6c2d-4a85-9d03-8b5a3c6e2f71|BL-2026-000002|2026-12-19|2026-12-20||250.50|47.60|298.10|0.00|||0|1.4.0|2026-12-20T09:16:02.007Z' | shasum -a 256
+acdc9f4e3905310923b426cbc0090e6b27a9ab25b9545cfcf69825902097a70b
 ```
 
 ### Empreinte sur les documents
@@ -167,7 +168,119 @@ printf '%s' 'ee0300e1a33057d08e1378b78623b64254d47ab5675b2b4c24e6dbdd2ea2d4a5|3f
 - `sales.fiscalHash`, `payments.fiscalHash`, `sale_returns.fiscalHash` et `cancellations.fiscalHash` reçoivent l'empreinte de la ligne du journal du document. Elle est écrite avec le document : pour une vente, dans l'`UPDATE` qui la valide (ou à l'insertion du brouillon d'une facture issue de BL) ; pour un versement, un avoir et une annulation, dans l'`INSERT`.
 - Sur `sales` et `payments`, la colonne est la seule colonne fiscale que le déclencheur laisse remplir après coup, **de vide à renseigné, une seule fois** (reprise des documents antérieurs à cette étape). Une valeur renseignée ne change plus et ne revient jamais à vide : le déclencheur refuse l'`UPDATE` avec `FL001`.
 - Un avoir antérieur à F3 garde `fiscalHash` vide, car `sale_returns` est en ajout seul sans exception ; son empreinte se lit dans sa ligne du journal (`refId` = identifiant de l'avoir).
+- Une vente **annulée avant F3** garde `fiscalHash` vide pour toujours : le déclencheur `sales_fiscal_lock` verrouille toutes les colonnes d'une vente au statut `CANCELLED`, la reprise ne peut donc plus y écrire. Son empreinte se lit dans sa ligne du journal (`refId` = identifiant de la vente, `kind` = `SALE_VALIDATED`). Un versement annulé avant F3, lui, reçoit son empreinte : le déclencheur de `payments` laisse remplir la colonne quel que soit le statut.
 - Impression : le pied de page des BL, factures, avoirs, reçus de versement et annulations affiche `Debvora v<version> · Empreinte : <8 premiers caractères de l'empreinte>`. Un document sans empreinte n'affiche rien de plus.
+
+## Clôtures
+
+Une clôture fige les chiffres d'une période. Elle est écrite dans la table `fiscal_closings`, en ajout seul (déclencheur `fiscal_closings_no_update_delete`, SQLSTATE `FL001`).
+
+### Périodes et règle du jour J+2
+
+- **Jour** J : clôturé le **jour J+2 à 00:10, heure d'Alger**. Pourquoi deux jours : pendant le jour J+1, un document peut encore être daté du jour J (antidatage d'un jour avec motif, règle de la section « Date des documents »). À J+2 00:10 plus aucun document ne peut porter la date J.
+- **Mois** M : clôturé le **2 du mois suivant à 00:10**, après la clôture de tous ses jours (le dernier jour du mois est clôturé à ce même instant).
+- **Année** A : clôturée le **2 janvier de A+1 à 00:10**, après la clôture de ses douze mois.
+- La clé de regroupement est la **date du document** (`documentDate` des lignes du journal), jamais l'heure d'écriture : une vente datée de la veille et saisie aujourd'hui entre dans la clôture de la veille.
+- Un jour sans aucun document est clôturé aussi (chiffres à zéro) : la suite des jours n'a pas de trou. Le premier jour clôturé est le jour du premier document du journal.
+- Chaque clôture est écrite dans sa propre transaction, dans l'ordre, et une clôture manquante est faite avant les suivantes. Elle est **idempotente** : la clé unique (locataire, période, début) fait qu'un second passage n'écrit rien.
+- Un locataire n'est clôturé que si **aucun document n'est sans ligne de journal** (voir « Reprise des données existantes ») ; sinon il est ignoré avec un avertissement dans le journal du serveur.
+- Exécution : une tâche de l'API (toutes les 10 minutes, une seule instance à la fois grâce à un verrou consultatif PostgreSQL) et la commande `pnpm --filter @erp/api fiscal:close [--tenant <id>]` qui rattrape le retard de la même façon.
+
+### Contenu d'une clôture
+
+| Champ | Contenu |
+|---|---|
+| `totals` | par type de document (`BL`, `FAC`) : `count`, `ht`, `tva`, `ttc`, `timbre`, à partir des lignes `SALE_VALIDATED`. Une facture issue de BL est comptée dans `FAC`. |
+| `cancellationsTotal` | lignes `CANCELLATION` : `count`, `ht`, `tva`, `ttc`, `timbre` (annulations de ventes, négatifs) et `amount` (annulations de versements, négatif) |
+| `returnsTotal` | lignes `RETURN` (avoirs) : `count`, `ht`, `tva`, `ttc` (positifs) |
+| `paymentsByMode` | par mode de paiement : `PAYMENT` en positif, `PAYMENT_BOUNCED` en négatif. Un versement annulé reste dans son mode ; son annulation est dans `cancellationsTotal.amount`. |
+| `lastSeq` | par chaîne `<type>-<année>` : dernier `seq` des lignes datées au plus tard du dernier jour de la période |
+| `grandTotal` | **cumul perpétuel** `ht`, `tva`, `ttc`, `timbre` : grand total de la clôture précédente **du même type de période** plus le net de la période |
+
+Le net d'une période est : ventes validées, plus les annulations (négatives), moins les avoirs. **Une facture issue de BL est comptée dans les totaux `FAC` mais exclue du grand total, ainsi que son annulation** : ses BL y figurent déjà (marqueur `groupedFromBls`, voir « Journal fiscal chaîné »). Les montants sont des chaînes décimales à deux décimales (`decimal.js`, jamais de nombre flottant).
+
+### Chaîne des clôtures
+
+Chaque locataire a une seule chaîne de clôtures, tous types de période confondus : `seq` = 1, 2, 3, ..., `prevHash`, `hash`. La première clôture a un `prevHash` de 64 zéros.
+
+Chaîne canonique (un seul texte, sans espace, séparateur `|`) :
+
+`tenantId|seq|period|periodStart|periodEnd|createdAt|contenu`
+
+- `period` : `DAY`, `MONTH` ou `YEAR` ; `periodStart` et `periodEnd` : `AAAA-MM-JJ` ; `createdAt` : ISO 8601 UTC avec millisecondes et `Z`.
+- `contenu` : le JSON des six champs `totals`, `cancellationsTotal`, `returnsTotal`, `paymentsByMode`, `lastSeq`, `grandTotal`, **clés triées par ordre alphabétique à tous les niveaux**, sans espace, chaque montant écrit avec deux décimales (`0.00`, `-110.00`), les compteurs et `lastSeq` en entiers.
+- `hash = SHA-256 hexadécimal minuscule de (prevHash + '|' + chaîne canonique)`, en UTF-8.
+
+Exemple calculé à la main : première clôture (jour 2026-12-20) d'un locataire qui a deux BL ce jour-là (les valeurs sont celles du test `fiscal-closing-content.spec.ts`) :
+
+```
+printf '%s' '0000000000000000000000000000000000000000000000000000000000000000|3f2b8c1e-5a47-4d0e-9c1b-7a6e2d4f8b10|1|DAY|2026-12-20|2026-12-20|2026-12-22T00:10:05.000Z|{"cancellationsTotal":{"amount":"0.00","count":0,"ht":"0.00","timbre":"0.00","ttc":"0.00","tva":"0.00"},"grandTotal":{"ht":"1250.50","timbre":"0.00","ttc":"1488.10","tva":"237.60"},"lastSeq":{"BL-2026":2},"paymentsByMode":{},"returnsTotal":{"count":0,"ht":"0.00","ttc":"0.00","tva":"0.00"},"totals":{"BL":{"count":2,"ht":"1250.50","timbre":"0.00","ttc":"1488.10","tva":"237.60"},"FAC":{"count":0,"ht":"0.00","timbre":"0.00","ttc":"0.00","tva":"0.00"}}}' | shasum -a 256
+c3d90022fc1c49318f3c4ff64ecd4aceb43efc3061e4e2cebbe76c86b592a215
+```
+
+### Signature
+
+- Avec la variable d'environnement `FISCAL_SIGNING_KEY` (clé privée Ed25519, format PKCS8 DER, encodée en base64), le `hash` de chaque clôture est signé. Les octets signés sont le texte UTF-8 des 64 caractères hexadécimaux du `hash`. `signature` est la signature en base64.
+- `signingKeyId` : les **16 premiers caractères hexadécimaux du SHA-256 de la clé publique** (format SPKI DER). Chaque clôture dit ainsi avec quelle clé elle a été signée : après un changement de clé, les anciennes clôtures se vérifient avec l'ancienne clé publique.
+- Sans clé (développement, tests) : `signature` et `signingKeyId` sont vides et le serveur écrit un avertissement au démarrage. Une clé invalide empêche le démarrage du serveur, avec un message qui nomme la variable.
+- La clé privée ne quitte jamais l'environnement du serveur ; la clé publique (et son identifiant) est affichée dans Paramètres > Intégrité des données.
+
+## Clés de signature
+
+Une clé par environnement (préproduction et production ne partagent jamais la même). La liste des clés publiques ne s'efface jamais : une clé retirée reste dans la liste, avec sa date de retrait, pour que les anciennes clôtures restent vérifiables. Le serveur reçoit les clés retirées dans la variable `FISCAL_PUBLIC_KEYS` (clés publiques en base64 SPKI, séparées par des virgules).
+
+| Environnement | Identifiant (`signingKeyId`) | Clé publique (base64 SPKI) | Mise en service | Retrait |
+|---|---|---|---|---|
+| Préproduction | à compléter | à compléter | à compléter | à compléter |
+| Production | à compléter | à compléter | à compléter | à compléter |
+
+Pour calculer l'identifiant à partir de la clé publique :
+
+```
+printf '%s' '<clé publique en base64>' | openssl base64 -d -A | shasum -a 256 | cut -c1-16
+```
+
+La génération des clés, le calcul de la clé publique et la rotation sont décrits dans `docs/runbook.md`, section « Fiscal signing keys ».
+
+## Vérification
+
+Le service de vérification recalcule, pour un locataire, tout ce qui précède, en lisant les lignes par lots de 1000 (jamais une table entière en mémoire). Il rapporte la **première rupture** de chaque chaîne.
+
+| Contrôle | Rupture signalée |
+|---|---|
+| Chaque chaîne du journal : suite des `seq` | `CHAIN_GAP` (trou ou doublon) |
+| Chaque ligne : `prevHash` égal à l'empreinte de la ligne précédente | `CHAIN_PREV_HASH` |
+| Chaque ligne : empreinte recalculée à partir des champs stockés | `CHAIN_HASH` (champ modifié, par exemple un `totalTtc`) |
+| Chaque document a sa ligne de journal (et son ANN s'il est annulé) | `DOCUMENT_WITHOUT_LINE` |
+| `fiscalHash` d'un document égal à l'empreinte de sa ligne | `DOCUMENT_HASH` |
+| Totaux, date et mode d'un document égaux à ceux de sa ligne | `DOCUMENT_FIELDS` |
+| Chaîne des clôtures : `seq`, `prevHash`, empreinte recalculée | `CLOSING_GAP`, `CLOSING_PREV_HASH`, `CLOSING_HASH` |
+| Contenu d'une clôture égal à ce que donne le journal pour sa période | `CLOSING_TOTALS` |
+| Grand total égal à celui de la clôture précédente du même type plus le net de la période | `CLOSING_GRAND_TOTAL` |
+| Signature valable avec la clé publique de `signingKeyId` | `SIGNATURE_INVALID`, `SIGNATURE_UNKNOWN_KEY` |
+
+Chaque rupture donne la chaîne, le `seq`, la valeur attendue et la valeur stockée.
+
+Accès : `GET /fiscal/verify` (droit `REPORTS_FINANCE`, que le propriétaire a toujours ; une seule vérification à la fois par société, sinon `429 FISCAL_VERIFY_BUSY`), `GET /fiscal/status` (dernière clôture, chaînes, clés publiques, sans recalcul), `GET /fiscal/closings?period=&from=&to=` (liste des clôtures, pour la page « Clôtures ») et `GET /fiscal/open-days` (jours non encore clôturés, calculés dans le journal). En ligne de commande : `pnpm --filter @erp/api fiscal:verify [--tenant <id>]`, code de sortie 1 à la moindre rupture.
+
+## Reprise des données existantes
+
+Les documents créés avant le journal (ventes, avoirs, versements) n'ont ni ligne de journal ni `ANN`. La reprise (`pnpm --filter @erp/api fiscal:backfill [--tenant <id>] [--check] [--no-close]`) les ajoute. Elle n'écrit que des lignes nouvelles.
+
+- **Ce qui est repris** : chaque vente validée ou annulée (ligne `SALE_VALIDATED`), chaque avoir (`RETURN`), chaque versement quel que soit son statut (`PAYMENT`), chaque chèque impayé (`PAYMENT_BOUNCED`, à la date de l'impayé, dans la chaîne `VER` de l'année de l'impayé), et, pour chaque vente et chaque versement **annulés avant F3**, un document `ANN-` (colonne `backfilled` à vrai) suivi de sa ligne `CANCELLATION`.
+- **Indicateur `backfilled`** : toutes les lignes et tous les ANN écrits par la reprise portent `backfilled = true`. Leur `createdAt` est l'heure d'origine du document (validation, création, annulation, impayé) et leur `businessDay` en est le jour d'Alger. Leur `softwareVersion` est celle du document (vide pour un document plus ancien) ; vide pour un ANN de reprise.
+- **Ordre** : dans une chaîne, l'ordre d'origine des documents (numéro croissant). Les ANN de reprise sont numérotés dans l'année de l'ancienne date d'annulation, dans l'ordre des dates d'annulation (à date égale, les ANN de versements avant celui de leur vente). Dans la chaîne `VER` d'une année, les versements d'abord, puis les impayés par date.
+- **Facture issue de BL** : reconnue par le lien des BL qu'elle regroupe, par l'action `INVOICE_CREATED_FROM_BLS` du journal d'audit, ou par des lignes copiées d'un BL (`sourceLineId`) ; elle reçoit `groupedFromBls = 1`, ainsi que son ANN. Une facture annulée sans aucun de ces indices et sans mouvement de stock est signalée en fin de reprise (« à vérifier à la main »).
+- **Empreinte sur les documents** : `sales.fiscalHash` et `payments.fiscalHash` sont remplis (de vide à renseigné, une seule fois) ; jamais sur `sale_returns`, ni sur une vente annulée (voir « Empreinte sur les documents »).
+- **Sûreté** : la reprise tourne avec le compte de l'application (jamais le propriétaire), dans le contexte de chaque locataire, sans contourner un déclencheur. Chaque chaîne est verrouillée comme pour une écriture normale. Elle est **idempotente** : un document qui a déjà sa ligne est ignoré, un second passage n'écrit rien. Si une chaîne a déjà des lignes réelles et qu'un ancien document manque (ce que l'étape de déploiement évite), il est ajouté après, marqué `backfilled`, et un avertissement le nomme.
+- **`--check`** : n'écrit rien ; affiche le nombre de documents sans ligne par locataire puis le total, la dernière ligne étant `FISCAL_BACKFILL_MISSING=<n>`.
+- **À la fin** de la reprise, les périodes échues sont clôturées (sauf avec `--no-close`).
+- **Déploiement** : `deploy.sh` exécute la migration, puis `fiscal:backfill --check`. Si le nombre est supérieur à zéro, il arrête le service `api` (son conteneur est conservé), exécute la reprise, puis démarre la nouvelle version. Si la reprise échoue, l'ancien `api` est redémarré et le déploiement échoue. Quand tout est repris, la vérification trouve zéro et l'API n'est jamais arrêtée. Ainsi les chaînes de l'année en cours sont dans l'ordre des numéros et aucun document réel n'est écrit pendant la reprise.
+
+## Rapports
+
+- Les chiffres fiscaux d'une période viennent des **clôtures** (périodes closes) et de la page Paramètres > Intégrité des données (jours non encore clôturés, calculés dans le journal).
+- Les tableaux de bord, les statistiques et les rapports existants (chiffre d'affaires, marges, classements, objectifs) **ne sont pas des documents fiscaux** : ils sont calculés à partir des ventes, restent inchangés, et ne remplacent pas les clôtures.
 
 ## Version du logiciel
 
@@ -178,4 +291,4 @@ printf '%s' 'ee0300e1a33057d08e1378b78623b64254d47ab5675b2b4c24e6dbdd2ea2d4a5|3f
 
 ### Ce qui n'est pas encore couvert
 
-Livré par l'étape F3 en cours : les documents d'annulation `ANN-` et le journal fiscal chaîné (sections ci-dessus). Les étapes suivantes de la phase 45 ajoutent : les clôtures journalières, mensuelles et annuelles signées, la reprise des documents antérieurs au journal (les lignes `backfilled`), la vérification de la chaîne (`fiscal:verify`, page Intégrité des données) et la chaîne du journal d'audit (F3), puis l'export et l'archivage sur 10 ans (F4). Les sections correspondantes seront ajoutées ici. Tant que la reprise n'est pas faite, les documents créés avant le journal n'ont ni ligne de journal ni ANN (les ventes annulées avant F3 n'ont pas de document `ANN-`). Reste hors périmètre : les règles de date des achats, le certificat d'un organisme habilité, et le remboursement en espèces d'un avoir sur une vente à un client (aujourd'hui porté au crédit du compte).
+Livré par l'étape F3 : les documents d'annulation `ANN-`, le journal fiscal chaîné, les clôtures signées, la reprise des documents antérieurs, la vérification (API et commande). Les étapes suivantes de la phase 45 ajoutent : la page Intégrité des données (F3, partie web), la chaîne du journal d'audit (F3), puis l'export et l'archivage sur 10 ans (F4). Les sections correspondantes seront ajoutées ici. Reste hors périmètre : les règles de date des achats, le certificat d'un organisme habilité, le remboursement en espèces d'un avoir sur une vente à un client (aujourd'hui porté au crédit du compte), et l'ordre exact de la chaîne `VER` d'une année reprise (versements puis impayés, et non l'ordre chronologique d'origine).
