@@ -231,8 +231,8 @@ Une clé par environnement (préproduction et production ne partagent jamais la 
 
 | Environnement | Identifiant (`signingKeyId`) | Clé publique (base64 SPKI) | Mise en service | Retrait |
 |---|---|---|---|---|
-| Préproduction | à compléter | à compléter | à compléter | à compléter |
-| Production | à compléter | à compléter | à compléter | à compléter |
+| Préproduction | `f16ca238a721f03e` | `MCowBQYDK2VwAyEAnQa0nZrYb1lzz3ayXPl1HZXsp98ka1B8ukXgDs9s4y4=` | à compléter (premier déploiement F3) | en service |
+| Production | `134b78c4b1c24c40` | `MCowBQYDK2VwAyEAeKxvAYChWddMch7ZzEhNBn49R0X/AbbSiNVr9mVoEDI=` | à compléter (premier déploiement F3) | en service |
 
 Pour calculer l'identifiant à partir de la clé publique :
 
