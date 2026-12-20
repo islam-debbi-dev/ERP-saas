@@ -675,7 +675,7 @@
     "CALENDAR_NO_WORKING_DAY": "The work calendar has no working day left in the coming year. Remove some holidays or off days in the settings.",
     "STATS_UNIT_NOT_ON_PRODUCT": "The caisse unit must be one of the product's units.",
     "STATS_BUSY": "Statistics are busy right now. Try again in a moment.",
-    "FISCAL_VERIFY_BUSY": "A verification is already running for your company. Try again in a moment.",
+    "FISCAL_VERIFY_FAILED": "The verification failed. Try again; if it keeps failing, contact support.",
     "CASH_ACCOUNT_NOT_FOUND": "This account does not exist or is out of your reach.",
     "CASH_ACCOUNT_NAME_TAKEN": "This account name already exists.",
     "CASH_ACCOUNT_NOT_EMPTY": "The balance must be zero to archive this account.",

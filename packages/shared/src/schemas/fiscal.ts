@@ -143,6 +143,44 @@ export interface FiscalVerifyResultDto {
   breaks: FiscalBreakDto[];
 }
 
+export type FiscalVerifyRunStatus = 'OK' | 'BROKEN' | 'FAILED';
+
+/** One finished verification, as stored (phase 45, F3 fixes). */
+export interface FiscalVerifyRunDto {
+  id: string;
+  startedAt: string;
+  finishedAt: string;
+  /** Who started it; null for the CLI or when the user no longer exists. */
+  startedBy: { id: string; name: string } | null;
+  status: FiscalVerifyRunStatus;
+  chains: number;
+  lines: number;
+  closings: number;
+  firstBreak: FiscalBreakDto | null;
+  /** Set when status is FAILED: the error code of the exception. */
+  errorCode: string | null;
+  durationMs: number;
+  /** The full detail (chains, breaks), null when FAILED. */
+  result: FiscalVerifyResultDto | null;
+}
+
+/** A verification in progress. */
+export interface FiscalVerifyRunningDto {
+  startedAt: string;
+  /** Server-side time since it started, so the page needs no synchronized clock. */
+  elapsedMs: number;
+  startedBy: { id: string; name: string } | null;
+}
+
+/**
+ * `GET` and `POST /fiscal/verify`: the run in progress (if any) and the last stored result.
+ * POST starts a run, or answers with the one already running (never an error).
+ */
+export interface FiscalVerifyStateDto {
+  running: FiscalVerifyRunningDto | null;
+  last: FiscalVerifyRunDto | null;
+}
+
 export const fiscalClosingsQuerySchema = z.object({
   period: z.enum(['DAY', 'MONTH', 'YEAR']).optional(),
   from: isoDay.optional(),

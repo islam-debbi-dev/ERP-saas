@@ -675,7 +675,7 @@
     "CALENDAR_NO_WORKING_DAY": "Le calendrier de travail n'a aucun jour ouvrable dans l'année à venir. Retirez des jours fériés ou des jours de repos dans les paramètres.",
     "STATS_UNIT_NOT_ON_PRODUCT": "L'unité caisse doit être l'une des unités du produit.",
     "STATS_BUSY": "Les statistiques sont très demandées. Réessayez dans un instant.",
-    "FISCAL_VERIFY_BUSY": "Une vérification est déjà en cours pour votre société. Réessayez dans un instant.",
+    "FISCAL_VERIFY_FAILED": "La vérification a échoué. Réessayez ; si cela continue, contactez le support.",
     "CASH_ACCOUNT_NOT_FOUND": "Ce compte n’existe pas ou n’est pas accessible.",
     "CASH_ACCOUNT_NAME_TAKEN": "Ce nom de compte existe déjà.",
     "CASH_ACCOUNT_NOT_EMPTY": "Le solde doit être à zéro pour archiver ce compte.",

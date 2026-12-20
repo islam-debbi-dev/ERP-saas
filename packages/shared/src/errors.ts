@@ -321,8 +321,8 @@ export const ErrorCode = {
   STATS_UNIT_NOT_ON_PRODUCT: 'STATS_UNIT_NOT_ON_PRODUCT',
   /** Too many statistics requests at once: this one waited too long (503, retry later). */
   STATS_BUSY: 'STATS_BUSY',
-  /** A verification of this company's fiscal chains is already running (429, retry later). */
-  FISCAL_VERIFY_BUSY: 'FISCAL_VERIFY_BUSY',
+  /** A fiscal verification run ended on an error (stored on the run, never an HTTP answer). */
+  FISCAL_VERIFY_FAILED: 'FISCAL_VERIFY_FAILED',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 

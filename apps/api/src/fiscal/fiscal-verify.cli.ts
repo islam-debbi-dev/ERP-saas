@@ -11,7 +11,7 @@ import { AppModule } from '../app.module';
 import { tenantContext } from '../common/tenant-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { tenantArg } from './args';
-import { FiscalVerifyService } from './fiscal-verify.service';
+import { FiscalVerifyJob } from './fiscal-verify.job';
 
 async function main(): Promise<void> {
   const only = tenantArg(process.argv);
@@ -26,13 +26,20 @@ async function main(): Promise<void> {
         orderBy: { id: 'asc' },
       }),
     );
-    const verify = app.get(FiscalVerifyService);
+    const job = app.get(FiscalVerifyJob);
     let broken = 0;
     for (const t of tenants) {
-      const r = await tenantContext.run({ tenantId: t.id }, () => verify.verify());
-      const lines = r.chains.reduce((s, c) => s + c.count, 0);
+      // Same code path as the page (the batched verify), and the result is stored too
+      // (startedBy null: nobody at a keyboard in the app).
+      const run = await tenantContext.run({ tenantId: t.id }, () => job.runAndStore(null));
+      const r = run.result;
+      if (!r) {
+        broken += 1;
+        console.log(`${t.id}: FAILED (${run.errorCode ?? 'unknown error'})`);
+        continue;
+      }
       console.log(
-        `${t.id}: ${r.ok ? 'OK' : 'BROKEN'} (${r.chains.length} chains, ${lines} lines, ${r.closings.count} closings)`,
+        `${t.id}: ${r.ok ? 'OK' : 'BROKEN'} (${run.chains} chains, ${run.lines} lines, ${run.closings} closings, ${run.durationMs} ms)`,
       );
       for (const b of r.breaks) {
         broken += 1;
