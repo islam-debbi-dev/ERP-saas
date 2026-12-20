@@ -62,6 +62,7 @@ describe('enums', () => {
       'EMP',
       'PAIE',
       'TRF',
+      'ANN',
     ]);
   });
 });
