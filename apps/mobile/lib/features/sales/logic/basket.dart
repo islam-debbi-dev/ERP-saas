@@ -109,11 +109,11 @@ extension PaymentModeApi on PaymentModeValue {
   };
 }
 
-/// The body of `POST /sales/quick` (`quickSaleSchema`).
+/// The body of `POST /sales/quick` (`quickSaleSchema`). No `documentDate`: the
+/// server dates the sale with its own Algiers day (phase 45).
 Map<String, dynamic> quickSaleBody({
   required BasketClient? client,
   required List<BasketLine> lines,
-  required String documentDate,
   required String? truckId,
   required Decimal paid,
   required PaymentModeValue mode,
@@ -122,7 +122,6 @@ Map<String, dynamic> quickSaleBody({
 }) => {
   'type': 'BL',
   'clientId': client?.id,
-  'documentDate': documentDate,
   'lines': [for (final l in lines) l.toJson()],
   // The truck the goods leave from; null lets the API pick the seller's.
   'warehouseId': truckId,

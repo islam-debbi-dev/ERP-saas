@@ -452,7 +452,9 @@
     "zoneIncludesAssigned": "Ajouter les clients qui lui sont attribués",
     "zoneIncludesAssignedHint": "Il voit aussi les clients dont il est le vendeur, même hors de sa zone.",
     "calendarLink": "Calendrier de travail",
-    "calendarLinkHelp": "Jours de repos de la semaine et jours fériés de l'entreprise."
+    "calendarLinkHelp": "Jours de repos de la semaine et jours fériés de l'entreprise.",
+    "aboutLink": "À propos",
+    "aboutLinkHelp": "Version du logiciel imprimée sur les documents."
   },
   "validation": {
     "required": "Ce champ est obligatoire.",
@@ -1344,7 +1346,22 @@
     "chipValidated": "Validés du {from} au {to}",
     "chipWarehouse": "Dépôt / véhicule des statistiques",
     "chipSegment": "Type de client",
-    "summaryLine": "{count, plural, one {# document compté} other {# documents comptés}} · CA TTC net des avoirs : <total></total>"
+    "summaryLine": "{count, plural, one {# document compté} other {# documents comptés}} · CA TTC net des avoirs : <total></total>",
+    "documentDay": "Date du document",
+    "dayToday": "Aujourd'hui",
+    "dayYesterday": "Hier",
+    "oldDraftDate": "Ce brouillon est daté du {date}. Choisissez la date de la vente.",
+    "backdateReason": "Motif de la date d'hier",
+    "backdateReasonHint": "Saisissez un motif de 3 à 255 caractères.",
+    "backdateHelp": "La vente gardera la date d'hier et ce motif, imprimés sur le document.",
+    "makeAvoir": "Faire un avoir",
+    "cancelDayOver": "Une vente ne s'annule que le jour de sa validation. Faites un avoir.",
+    "avoirOnEachBl": "L'avoir se fait sur chaque BL.",
+    "backdated": "Date saisie après coup",
+    "backdatedLine": "Date du document : {date} (saisie le {enteredOn}, motif : {reason})",
+    "invoiceDialogTitle": "Créer la facture",
+    "invoiceDialogHelp": "{count, plural, one {Facture pour 1 bon de livraison.} other {Facture pour # bons de livraison.}}",
+    "confirmInvoice": "Créer la facture"
   },
   "payments": {
     "title": "Versements",
@@ -5222,5 +5239,14 @@
     "down": "En baisse de {value}",
     "empty": "Aucune ligne sur cette période.",
     "periodRange": "Période affichée"
+  },
+  "about": {
+    "title": "À propos",
+    "subtitle": "Le logiciel et sa version.",
+    "product": "Logiciel",
+    "productName": "Debvora",
+    "serverVersion": "Version du serveur",
+    "unknown": "inconnue",
+    "printed": "Cette version est imprimée en bas de chaque bon de livraison, facture, avoir et versement. Elle permet de savoir avec quelle version un document a été établi."
   }
 }

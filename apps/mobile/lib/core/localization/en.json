@@ -8,7 +8,10 @@
     "privacy": "Privacy policy",
     "logout": "Sign out",
     "logout_confirm_title": "Sign out?",
-    "logout_confirm_message": "You will need your password to sign in again."
+    "logout_confirm_message": "You will need your password to sign in again.",
+    "app_version": "App version {version}",
+    "server_version": "Server version {version}",
+    "version_unknown": "unknown"
   },
   "auth": {
     "login_title": "Sign in",
@@ -127,7 +130,10 @@
     "CLIENT_OUT_OF_ZONE": "This client is outside the zone of the person doing this route.",
     "ROUTE_NOT_FOUND": "Route not found.",
     "TARGETS_CHANGED": "Someone else saved these targets at the same moment. Reload the page and make your changes again.",
-    "ZONE_OUTSIDE_SCOPE": "Some of these communes are outside your own zones."
+    "ZONE_OUTSIDE_SCOPE": "Some of these communes are outside your own zones.",
+    "BACKDATE_REASON_REQUIRED": "Yesterday's date needs a reason. Sell with today's date.",
+    "DOCUMENT_DATE_NOT_ALLOWED": "Date refused: a sale takes today's date.",
+    "SALE_CANCEL_DAY_PASSED": "A sale can only be cancelled on the day it was validated. Ask the office for an avoir."
   },
   "help": {
     "title": "Help center",

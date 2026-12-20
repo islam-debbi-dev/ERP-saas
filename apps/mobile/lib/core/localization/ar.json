@@ -8,7 +8,10 @@
     "privacy": "سياسة الخصوصية",
     "logout": "تسجيل الخروج",
     "logout_confirm_title": "تسجيل الخروج؟",
-    "logout_confirm_message": "ستحتاج كلمة المرور للدخول من جديد."
+    "logout_confirm_message": "ستحتاج كلمة المرور للدخول من جديد.",
+    "app_version": "إصدار التطبيق {version}",
+    "server_version": "إصدار الخادم {version}",
+    "version_unknown": "غير معروف"
   },
   "auth": {
     "login_title": "تسجيل الدخول",
@@ -127,7 +130,10 @@
     "CLIENT_OUT_OF_ZONE": "هذا الزبون خارج منطقة الشخص الذي يقوم بهذه الجولة.",
     "ROUTE_NOT_FOUND": "الجولة غير موجودة.",
     "TARGETS_CHANGED": "حفظ شخص آخر هذه الأهداف في نفس الوقت. أعد تحميل الصفحة ثم أعد تغييراتك.",
-    "ZONE_OUTSIDE_SCOPE": "بعض هذه البلديات خارج مناطقك."
+    "ZONE_OUTSIDE_SCOPE": "بعض هذه البلديات خارج مناطقك.",
+    "BACKDATE_REASON_REQUIRED": "تاريخ الأمس يتطلب سببًا. بع بتاريخ اليوم.",
+    "DOCUMENT_DATE_NOT_ALLOWED": "التاريخ مرفوض: يأخذ البيع تاريخ اليوم.",
+    "SALE_CANCEL_DAY_PASSED": "لا يمكن إلغاء البيع إلا في يوم المصادقة عليه. اطلب إشعار دائن من المكتب."
   },
   "help": {
     "title": "مركز المساعدة",

@@ -8,7 +8,10 @@
     "privacy": "Politique de confidentialité",
     "logout": "Se déconnecter",
     "logout_confirm_title": "Se déconnecter ?",
-    "logout_confirm_message": "Il faudra votre mot de passe pour revenir."
+    "logout_confirm_message": "Il faudra votre mot de passe pour revenir.",
+    "app_version": "Version de l'application {version}",
+    "server_version": "Version du serveur {version}",
+    "version_unknown": "inconnue"
   },
   "auth": {
     "login_title": "Connexion",
@@ -127,7 +130,10 @@
     "CLIENT_OUT_OF_ZONE": "Ce client est hors de la zone de la personne qui fait cette tournée.",
     "ROUTE_NOT_FOUND": "Tournée introuvable.",
     "TARGETS_CHANGED": "Quelqu'un d'autre a enregistré ces objectifs au même moment. Rechargez la page puis refaites vos changements.",
-    "ZONE_OUTSIDE_SCOPE": "Certaines de ces communes sont hors de vos zones."
+    "ZONE_OUTSIDE_SCOPE": "Certaines de ces communes sont hors de vos zones.",
+    "BACKDATE_REASON_REQUIRED": "La date d'hier demande un motif. Vendez avec la date du jour.",
+    "DOCUMENT_DATE_NOT_ALLOWED": "Date refusée : une vente prend la date du jour.",
+    "SALE_CANCEL_DAY_PASSED": "Une vente ne s'annule que le jour de sa validation. Demandez un avoir au bureau."
   },
   "help": {
     "title": "Centre d'aide",
