@@ -8,8 +8,16 @@ import { shortHash } from '@/lib/fiscal';
 const short = (v: string | null) => {
   if (v === null) return '';
   if (/^[0-9a-f]{64}$/.test(v)) return shortHash(v);
-  return v.length > 100 ? `${v.slice(0, 100)}...` : v;
+  return v;
 };
+
+/**
+ * Only short machine values (a hash, a seq, a day, a key id) are shown. Closing totals (JSON)
+ * and the API's English explanation of a field mismatch stay out of the page: the translated
+ * break type already says what is wrong, and the full values are in the API answer and the CLI.
+ */
+const isShortValue = (v: string | null) =>
+  v === null || /^[0-9a-f]{64}$/.test(v) || /^[\w.:-]{1,40}$/.test(v);
 
 /** The breaks of a verification: type, chain, seq, and expected against stored. */
 export function BreakList({ breaks }: { breaks: FiscalBreakDto[] }) {
@@ -31,7 +39,9 @@ export function BreakList({ breaks }: { breaks: FiscalBreakDto[] }) {
               .filter(Boolean)
               .join(' | ')}
           </p>
-          {b.expected !== null || b.stored !== null ? (
+          {(b.expected !== null || b.stored !== null) &&
+          isShortValue(b.expected) &&
+          isShortValue(b.stored) ? (
             <p className="break-all font-mono text-xs">
               {t('expected')}: <bdi dir="ltr">{short(b.expected)}</bdi> | {t('stored')}:{' '}
               <bdi dir="ltr">{short(b.stored)}</bdi>
