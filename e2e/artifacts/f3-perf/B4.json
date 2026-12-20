@@ -1,0 +1,29 @@
+{
+  "label": "B4",
+  "at": "2026-12-20T14:30:57.294Z",
+  "warmup": 50,
+  "clients": 10,
+  "concurrent": {
+    "n": 296,
+    "failures": 4,
+    "p50": 505,
+    "p95": 2508,
+    "p99": 4382,
+    "max": 4581,
+    "wallMs": 26545
+  },
+  "sequential": {
+    "n": 100,
+    "failures": 0,
+    "p50": 49,
+    "p95": 226,
+    "p99": 307,
+    "max": 330,
+    "wallMs": 7501
+  },
+  "firstFailure": "{\"code\":\"INTERNAL_ERROR\",\"message\":\"Internal server error\",\"requestId\":\"94addb4e-62d5-4155-96e9-bda8dfad2b51\"}",
+  "load": {
+    "before": 12.1,
+    "after": 26.3
+  }
+}

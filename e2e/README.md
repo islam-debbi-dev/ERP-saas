@@ -80,6 +80,13 @@ The new suites refuse any database that is not a local `erp_audit02*` (`lib/audi
 are not overwritten. `sql/invariants.sql` now holds 52 blocks, and the runner also tries a
 real `UPDATE` and `DELETE` on every ledger (rolled back).
 
+## Sale p95 (phase 45 F3)
+
+`e2e/perf/sale-p95.sh <label>` times `POST /sales/quick` (50 warm-up, 300 sales with 10 concurrent
+clients of one company, 100 in sequence) on a scratch database `erp_f3_perf` inside the local test
+container (port 5433), with the built API as `erp_app`, then drops that database. `CHAIN=off` drops
+the audit chain trigger first. Results go to `artifacts/f3-perf/<label>.json`.
+
 ## Notes
 
 - This folder is **not** part of the pnpm workspace: it has its own `package.json` and lockfile, so

@@ -1,0 +1,29 @@
+{
+  "label": "B3",
+  "at": "2026-12-20T14:29:39.027Z",
+  "warmup": 50,
+  "clients": 10,
+  "concurrent": {
+    "n": 300,
+    "failures": 0,
+    "p50": 467,
+    "p95": 1675,
+    "p99": 2499,
+    "max": 3465,
+    "wallMs": 19002
+  },
+  "sequential": {
+    "n": 100,
+    "failures": 0,
+    "p50": 57,
+    "p95": 106,
+    "p99": 156,
+    "max": 197,
+    "wallMs": 6461
+  },
+  "firstFailure": "",
+  "load": {
+    "before": 7.7,
+    "after": 7.7
+  }
+}
