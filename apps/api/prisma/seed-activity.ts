@@ -12,13 +12,15 @@
  *   pnpm db:seed:activity      # API_URL defaults to http://localhost:3001
  */
 import 'dotenv/config';
+import { algiersDay } from '@erp/shared';
 
 const API = (process.env['API_URL'] ?? 'http://localhost:3001').replace(/\/$/, '');
 const EMAIL = 'demo@grossiste.dz';
 const PASSWORD = process.env['SEED_OWNER_PASSWORD'] ?? 'Demo1234!';
 const PRODUCT_REF = 'DEMO-HUILE-5L';
 
-const today = new Date(Date.now() + 3_600_000).toISOString().slice(0, 10);
+// The API validates a sale on its own today, the Algiers day (phase 45 F2).
+const today = algiersDay();
 const addDays = (day: string, n: number) => {
   const d = new Date(`${day}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);

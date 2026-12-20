@@ -4,6 +4,7 @@
  * (scratch database only; the API stamps `now()` and has no backdating). Every user is
  * invited with POST /users/invite.
  */
+import { algiersToday } from '../lib/audit.ts';
 import { call, register } from '../lib/http.ts';
 import { freshTotp } from '../lib/totp.ts';
 import { Api, closeSql, type Fixture, loginApi, PASSWORD, saveFixture, sql } from './part-d-lib.ts';
@@ -160,6 +161,9 @@ const columns = await sql<{ t: string; c: string }>(
   [BUSINESS],
 );
 
+/** The API's today (Algiers). */
+const TODAY = algiersToday();
+
 /** Runs `work` through the API, then moves everything it wrote to 10:00 UTC of `day`. */
 async function on(day: string, work: () => Promise<void>): Promise<void> {
   const [{ t0 }] = await sql<{ t0: string }>(`SELECT clock_timestamp()::text AS t0`);
@@ -170,6 +174,11 @@ async function on(day: string, work: () => Promise<void>): Promise<void> {
       [`${day}T10:00:00Z`, t0],
     );
   }
+  // Phase 45 F2: the API validates a sale on today only, so `work` dated it today; date it back.
+  await sql(`UPDATE sales SET "documentDate" = $1::date WHERE "documentDate" = $2::date`, [
+    day,
+    TODAY,
+  ]);
 }
 
 const lines = (q: Partial<Record<Key, string>>) =>
@@ -191,7 +200,7 @@ async function transfer(
   return d.id as string;
 }
 async function sale(
-  day: string,
+  _day: string, // kept for the reader: `on(day)` dates the sale back after the API validated it today
   o: {
     type?: string;
     wh: string;
@@ -204,7 +213,7 @@ async function sale(
   const r = await owner.post('/sales/quick', {
     type: o.type ?? 'BL',
     clientId: o.client,
-    documentDate: day,
+    documentDate: TODAY,
     warehouseId: o.wh,
     ...(o.seller ? { sellerId: o.seller } : {}),
     lines: lines(o.q),
@@ -317,7 +326,7 @@ await on('2026-11-04', async () => {
   });
 });
 await on('2026-11-05', async () => {
-  await owner.post('/invoices/from-bls', { saleIds: [bl5, bl6], documentDate: '2026-11-05' });
+  await owner.post('/invoices/from-bls', { saleIds: [bl5, bl6], documentDate: TODAY });
 });
 await on('2026-11-10', async () => {
   bl7 = await sale('2026-11-10', {
@@ -349,7 +358,7 @@ await on('2026-11-12', async () => {
 const draft = await owner.post('/sales', {
   type: 'BL',
   clientId: clients.C1,
-  documentDate: '2026-12-09',
+  documentDate: TODAY,
   warehouseId: trucks.T1,
   sellerId: sellers.S1.id,
   lines: lines({ P4: '10', P1: '2' }),

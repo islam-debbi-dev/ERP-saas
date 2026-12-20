@@ -5,7 +5,7 @@
 import { call, idemKey, register, request, type Session } from '../lib/http.ts';
 import { query } from '../lib/db.ts';
 import { DB } from '../lib/config.ts';
-import { adminToken } from '../lib/audit.ts';
+import { adminToken, algiersToday } from '../lib/audit.ts';
 
 export interface Fixture {
   session: Session;
@@ -20,21 +20,28 @@ export interface Fixture {
   stockQty: string;
 }
 
-export const today = (): string => new Date().toISOString().slice(0, 10);
+export const today = (): string => algiersToday();
 
 /** Normalizes a numeric column ('98.000') to a plain number ('98'). */
 export const num = (v: string | number | undefined | null): number =>
   v === undefined || v === null ? NaN : Number(String(v));
 
 let seq = 0;
-export const uniq = (prefix: string): string => `${prefix}${Date.now().toString(36)}${(seq += 1).toString(36)}`;
+export const uniq = (prefix: string): string =>
+  `${prefix}${Date.now().toString(36)}${(seq += 1).toString(36)}`;
 
 export async function makeTenant(
   label = 'Audit',
   activity?: 'GROSSISTE' | 'IMPORTATEUR' | 'DISTRIBUTEUR',
 ): Promise<Session> {
   const tag = uniq('e2e');
-  const session = await register(`${label} ${tag}`, `Owner ${tag}`, `${tag}@audit.local`, 'Audit1234!', activity);
+  const session = await register(
+    `${label} ${tag}`,
+    `Owner ${tag}`,
+    `${tag}@audit.local`,
+    'Audit1234!',
+    activity,
+  );
   await liftPlanLimits(session.tenantId);
   return session;
 }
@@ -64,7 +71,9 @@ export async function buildFixture(
   const { token, tenantId } = session;
 
   const units = (await call<{ id: string; code: string }[]>('/units', { token })).body;
-  const priceLevels = (await call<{ id: string; position: number; name: string }[]>('/price-levels', { token })).body;
+  const priceLevels = (
+    await call<{ id: string; position: number; name: string }[]>('/price-levels', { token })
+  ).body;
   const baseUnit = units.find((u) => u.code === 'PIECE') ?? units[0];
   const level = priceLevels[0];
 

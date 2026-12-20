@@ -23,6 +23,7 @@ import {
   supplier,
 } from '../../lib/audit.ts';
 import { query } from '../../lib/db.ts';
+import { fixtureQuery } from '../../lib/fiscal-fixture.ts';
 
 interface Aging {
   rows: { party: { id: string }; balance: string; buckets: Record<string, string> }[];
@@ -135,7 +136,12 @@ export async function creditChain(): Promise<void> {
         paidAmount: '0',
       })
     ).sale.id;
-  await sell(addDays(today, -45), '1');
+  // Phase 45 F2: the API validates on today only; the old BL is dated back on the owner connection.
+  const oldBl = await sell(today, '1');
+  await fixtureQuery(`UPDATE sales SET "documentDate" = $1::date WHERE id = $2::uuid`, [
+    addDays(today, -45),
+    oldBl,
+  ]);
   await sell(today, '2');
   await c.owner.post('/payments', { clientId: cl, amount: '500', mode: 'ESPECES' });
   await check(

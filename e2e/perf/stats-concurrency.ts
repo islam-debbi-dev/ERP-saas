@@ -8,12 +8,13 @@
  * in a loop while each load scenario runs.
  */
 import { writeFileSync } from 'node:fs';
+import { algiersToday } from '../lib/audit.ts';
 import { API } from '../lib/config.ts';
 import { idemKey } from '../lib/http.ts';
 import { fixture, load, OUT, pct, startApi, stopApi, timed, ownerToken } from './lib.ts';
 import { MONTH, type PerfTenant, YEAR } from './stats-endpoints.ts';
 
-const today = new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
+const today = algiersToday();
 
 async function post(
   path: string,

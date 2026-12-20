@@ -4,6 +4,7 @@
  * Every expected weight is computed by hand in the comments. PASS / FAIL lines decide the
  * exit code; FINDING lines are gaps this run proves.
  */
+import { algiersToday } from '../lib/audit.ts';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
@@ -16,7 +17,7 @@ const owner = await loginApi(f.ownerEmail);
 const D = (v: string | number) => new Decimal(v);
 const kg = (tonnes: string) => D(tonnes).times(1000);
 const PRE = 'from=2026-10-01&to=2026-11-30';
-const today = new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
+const today = algiersToday();
 const NOW = `from=${today}&to=${today}`;
 
 let failed = 0;
@@ -341,6 +342,11 @@ const giveBack = async (saleId: string, ref: 'P4', qty: string) => {
   });
 };
 
+// Phase 45 F2: a sale validates on today only; the draft may be a day old if the seed ran earlier.
+await sql(`UPDATE sales SET "documentDate" = $1::date WHERE id = $2::uuid AND status = 'DRAFT'`, [
+  today,
+  f.old.draftSale,
+]);
 await owner.post(`/sales/${f.old.draftSale}/validate`, { paidAmount: '0', paymentMode: 'ESPECES' }); // P4 10, P1 2 on T1
 await owner.post(`/stock-transfers/${f.old.draftLoad}/validate`); // P4 6 to T1
 const n1 = await sale('BL', f.trucks.T1, f.clients.C1, { P4: '5', P2: '2', P3: '1' });

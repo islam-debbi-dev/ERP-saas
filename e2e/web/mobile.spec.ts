@@ -464,7 +464,7 @@ async function prepareIds(f: Fixture): Promise<Ids> {
     idempotencyKey: idemKey('geo'),
     body: {
       clientId: client.id,
-      documentDate: new Date().toISOString().slice(0, 10),
+      documentDate: today(),
       lines: [{ productId: f.productId, unitId: f.baseUnitId, qty: '1' }],
       geo: {
         lat: 36.7628,
