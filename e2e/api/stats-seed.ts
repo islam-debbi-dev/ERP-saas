@@ -32,6 +32,7 @@ import {
   uniq,
 } from '../lib/audit.ts';
 import { API, ARTIFACTS, DB } from '../lib/config.ts';
+import { algiersToday } from '../lib/audit.ts';
 import { closeDb, db, query } from '../lib/db.ts';
 import { assertThrowawayTarget } from '../lib/fiscal-fixture.ts';
 import { assert } from '../lib/harness.ts';
@@ -52,7 +53,7 @@ const dated: { kind: string; id: string; at: string }[] = [];
 const AT = (kind: string, id: string, local: string): void => {
   dated.push({ kind, id, at: `${local.replace(' ', 'T')}:00+01:00` });
 };
-const today = new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
+const today = algiersToday();
 
 // ---------------------------------------------------------------- company and catalogue
 

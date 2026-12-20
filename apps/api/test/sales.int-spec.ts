@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import {
+  algiersDay,
   type AuthResponse,
   type ClientDto,
   type ClientReconcileReport,
@@ -26,7 +27,7 @@ import {
   uniqueEmail,
 } from './helpers';
 
-const TODAY = '2026-10-19';
+const TODAY = algiersDay();
 
 describe('sales', () => {
   let t: TestApp;
@@ -656,8 +657,9 @@ describe('sales', () => {
         }).expect(201)
       ).body as SaleResultDto;
       const moved = () =>
-        tenantContext.runAsSystem(() =>
-          t.prisma.db.$queryRaw<{ type: string; amount: string }[]>`
+        tenantContext.runAsSystem(
+          () =>
+            t.prisma.db.$queryRaw<{ type: string; amount: string }[]>`
             SELECT m.type, m.amount::text FROM cash_movements m
             JOIN payments p ON p.id = m."refId" AND m."refType" = 'Payment'
             WHERE p."saleId" = ${r.sale.id}::uuid ORDER BY m."createdAt"`,

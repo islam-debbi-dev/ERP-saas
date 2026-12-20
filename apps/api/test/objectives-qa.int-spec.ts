@@ -590,6 +590,8 @@ describe('objectives QA (phase 40e)', () => {
       expect(Number(mid.totals.caisses.realisation)).toBe(
         Number(before.totals.caisses.realisation) + 2,
       );
+      // A sale is cancelled on its validation day only (phase 45 F2): back to 8 November.
+      clock.set('2027-11-08');
       await as(d).post(`/sales/${s.sale.id}/cancel`, { reason: 'annulée' }).expect(200);
       const after = await mine(v1);
       expect(after.totals.caisses.realisation).toBe(before.totals.caisses.realisation);

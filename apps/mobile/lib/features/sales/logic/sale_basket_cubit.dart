@@ -4,7 +4,6 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/geo/geo_fix.dart';
-import '../../../core/helpers/algiers_day.dart';
 import '../../../core/models/product_unit.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/network/api_result.dart';
@@ -136,16 +135,13 @@ class SaleBasketCubit extends Cubit<SaleBasketState> {
     BasketClient? client,
     this.policy = const DiscountPolicy.none(),
     this.debounce = const Duration(milliseconds: 350),
-    DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now,
-       _orders = orders == null ? null : OrderSubmitter(orders),
+  }) : _orders = orders == null ? null : OrderSubmitter(orders),
        super(SaleBasketState(client: client));
 
   final OrderSubmitter? _orders;
 
   final SalesRepository _repo;
   final Duration debounce;
-  final DateTime Function() _clock;
   DiscountPolicy policy;
 
   /// The Idempotency-Key of the sale being built.
@@ -314,7 +310,6 @@ class SaleBasketCubit extends Cubit<SaleBasketState> {
   }) => quickSaleBody(
     client: state.client,
     lines: state.lines,
-    documentDate: AlgiersDay.of(_clock()),
     truckId: truckId,
     paid: state.paidOrZero,
     mode: state.mode,

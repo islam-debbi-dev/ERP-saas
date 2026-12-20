@@ -13,6 +13,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { algiersToday } from '../lib/audit.ts';
 import { loadStatsFixture, type StatsTenant } from '../lib/stats-fixture.ts';
 
 const API = process.env['API'] ?? 'http://localhost:3003';
@@ -113,7 +114,7 @@ export async function prepareRankingsData(): Promise<RankingsData> {
     await call(owner, 'POST', '/sales/quick', {
       type: 'BL',
       clientId: client.id,
-      documentDate: new Date(Date.now() + 3600_000).toISOString().slice(0, 10),
+      documentDate: algiersToday(),
       // Distinct amounts so the order is stable: client NN buys NN pieces.
       lines: [{ productId: a.products['T37-P1']!, unitId: unit.id, qty: String(i) }],
     });

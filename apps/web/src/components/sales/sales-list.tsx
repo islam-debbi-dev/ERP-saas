@@ -1,6 +1,5 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type ColumnDef, getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import { FileText, Loader2, Plus, ReceiptText } from 'lucide-react';
 import Link from 'next/link';
@@ -8,12 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import {
-  type ClientDto,
-  saleListQuerySchema,
-  type SaleResultDto,
-  type SaleSummaryDto,
-} from '@erp/shared';
+import { type ClientDto, saleListQuerySchema, type SaleSummaryDto } from '@erp/shared';
 import { EmptyState } from '@/components/shared/empty-state';
 import { type FilterChip, FilterChips } from '@/components/shared/filter-chips';
 import { PageHeader } from '@/components/shared/page-header';
@@ -23,13 +17,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
-import { api } from '@/lib/api-client';
 import { useClientPages } from '@/lib/clients';
-import { todayInAlgiers } from '@/lib/purchases';
-import { type SaleFilters, saleKeys, useSalePages } from '@/lib/sales';
+import { type SaleFilters, useSalePages } from '@/lib/sales';
 import { useBrands, useSellers } from '@/lib/sales-force';
 import { type UrlFilters, useUrlFilters } from '@/lib/url-filters';
-import { useErrorMessage } from '@/lib/use-error-message';
+import { InvoiceFromBlsDialog } from './sale-dialogs';
 import { SaleStatusBadge } from './sale-status-badge';
 import { Amount } from '@/components/shared/amount';
 
@@ -133,8 +125,6 @@ export function SalesList() {
   const t = useTranslations('sales');
   const format = useFormatter();
   const router = useRouter();
-  const errorMessage = useErrorMessage();
-  const queryClient = useQueryClient();
   // Phase 33: the filters live in the URL (the dashboard links here already filtered).
   const [url, set] = useUrlFilters(SALE_URL_FILTERS);
   const filters: SaleFilters = {
@@ -151,20 +141,7 @@ export function SalesList() {
   const picked = [...selected.values()];
   const sameClient = new Set(picked.map((s) => s.client?.id)).size === 1;
 
-  const invoice = useMutation({
-    mutationFn: () =>
-      api.request<SaleResultDto>('/invoices/from-bls', {
-        method: 'POST',
-        body: { saleIds: picked.map((s) => s.id), documentDate: todayInAlgiers() },
-        idempotencyKey: crypto.randomUUID(),
-      }),
-    onSuccess: (r) => {
-      void queryClient.invalidateQueries({ queryKey: saleKeys.all });
-      toast.success(t('invoiced', { number: r.sale.number ?? '' }));
-      router.push(`/ventes/${r.sale.id}`);
-    },
-    onError: (err) => toast.error(errorMessage(err)),
-  });
+  const [invoicing, setInvoicing] = useState(false);
 
   const columns = useMemo<ColumnDef<SaleSummaryDto>[]>(
     () => [
@@ -277,16 +254,8 @@ export function SalesList() {
         actions={
           <>
             {picked.length > 0 ? (
-              <Button
-                variant="outline"
-                disabled={!sameClient || invoice.isPending}
-                onClick={() => invoice.mutate()}
-              >
-                {invoice.isPending ? (
-                  <Loader2 className="animate-spin" aria-hidden />
-                ) : (
-                  <FileText aria-hidden />
-                )}
+              <Button variant="outline" disabled={!sameClient} onClick={() => setInvoicing(true)}>
+                <FileText aria-hidden />
                 {t('invoiceSelection', { count: picked.length })}
               </Button>
             ) : null}
@@ -375,6 +344,17 @@ export function SalesList() {
           />
         </div>
       </div>
+      {invoicing ? (
+        <InvoiceFromBlsDialog
+          saleIds={picked.map((x) => x.id)}
+          open
+          onOpenChange={setInvoicing}
+          onDone={(r) => {
+            toast.success(t('invoiced', { number: r.sale.number ?? '' }));
+            router.push(`/ventes/${r.sale.id}`);
+          }}
+        />
+      ) : null}
       <DataTable
         table={table}
         caption={t('title')}

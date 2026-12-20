@@ -26,6 +26,14 @@ export interface DocumentPage {
   /** Label replacing ANNULÉ for a bounced cheque. */
   cancelledLabel?: string;
   duplicate: boolean;
+  /** Replaces the plain "Date : …" line (a backdated sale says when it was entered). */
+  dateLine?: string;
+  /**
+   * Footer "Debvora v<version>" of the fiscal documents (sale, avoir, versement). `undefined` =
+   * not a fiscal document, no footer; `null` = a document made before the version was stored,
+   * the footer says "Debvora" alone (the current version is never printed on an old document).
+   */
+  softwareVersion?: string | null;
 }
 
 /** Client legal IDs are printed for professionals (old snapshots have no type: print if set). */
@@ -104,6 +112,7 @@ table.lines.packaging { width: auto; min-width: 45%; margin-top: 4mm; }
 .note { margin-top: 2mm; font-size: var(--fs-small); }
 .signatures { display: flex; justify-content: space-between; margin-top: 8mm; break-inside: avoid; }
 .signatures div { width: 40%; text-align: center; border-top: 0.6pt dashed #666; padding-top: 1mm; font-size: var(--fs-small); }
+.software { margin-top: 4mm; text-align: end; font-size: 7pt; color: #666; }
 .big { font-size: calc(var(--fs) * 1.6); font-weight: 700; }
 .watermark {
   position: fixed; top: 45%; left: 0; right: 0; text-align: center;
@@ -139,7 +148,7 @@ export function layout(p: DocumentPage): string {
           <div class="doc">
             <div class="title">${p.title}</div>
             ${p.number ? html`<div class="number">N° ${p.number}</div>` : ''}
-            <div>Date : ${p.date}</div>
+            <div>${p.dateLine ?? `Date : ${p.date}`}</div>
             ${p.duplicate ? html`<div class="dup">DUPLICATA</div>` : ''}
           </div>
         </header>
@@ -171,6 +180,13 @@ export function layout(p: DocumentPage): string {
           }
         </div>
         ${p.body}
+        ${
+          p.softwareVersion === undefined
+            ? ''
+            : html`<footer class="software">
+                ${p.softwareVersion ? `Debvora v${p.softwareVersion}` : 'Debvora'}
+              </footer>`
+        }
       </body>
     </html>`.value;
 }

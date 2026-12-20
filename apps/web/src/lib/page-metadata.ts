@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
 type TitleKey =
+  | 'about.title'
   | 'zones.title'
   | 'memberPage.title'
   | 'withoutCommune.title'

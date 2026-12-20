@@ -54,7 +54,7 @@ export async function primesChain(): Promise<void> {
 
   // 10 pièces at 1 000 HT by the seller: CA HT 10 000.
   const sale = (
-    await seller.api.post<{ sale: { id: string } }>('/sales/quick', {
+    await seller.api.post<{ sale: { id: string; lines: { id: string }[] } }>('/sales/quick', {
       type: 'BL',
       clientId: cl,
       documentDate: today,
@@ -110,10 +110,14 @@ export async function primesChain(): Promise<void> {
     assert(again.status === 409, `second approval answered ${again.status}`);
   });
 
-  await c.owner.post(`/sales/${sale.id}/cancel`, {
-    reason: 'Audit: vente annulée le mois suivant',
+  // Phase 45 F2: a sale is cancelled on its validation day only, so a reversal the month after
+  // is an avoir (all the goods back), which is the same later change to an approved month.
+  await c.owner.post(`/sales/${sale.id}/returns`, {
+    disposition: 'RESTOCK',
+    reason: 'Audit: retour le mois suivant',
+    lines: [{ saleLineId: sale.lines[0]!.id, qty: '10' }],
   });
-  await check('the approved month is not rewritten by the cancellation', async () => {
+  await check('the approved month is not rewritten by the avoir of the month after', async () => {
     const after = await c.owner.read<Run>(`/incentive-runs/${preview.id}`);
     same(after.total, '200', 'approved run total');
     same(mine(after)!.total, '200', "the seller's approved prime");
@@ -127,7 +131,7 @@ export async function primesChain(): Promise<void> {
     same(lines[0]!.amount, '200', 'frozen line');
   });
   await check(
-    'this month takes the cancelled sale back: CA HT -10 000, prime -200 or 0, never +',
+    'this month takes the returned sale back: CA HT -10 000, prime -200 or 0, never +',
     async () => {
       const now = await c.owner.post<Run>(
         '/incentive-runs',
@@ -153,7 +157,7 @@ export async function primesChain(): Promise<void> {
       );
     assert(res !== 'updated', 'an approved incentive run was updated by plain SQL');
   });
-  await check('stock and client account are back after the cancellation', async () => {
+  await check('stock and client account are back after the avoir', async () => {
     same(await dbRead.stock(t, p.id), '100', 'stock');
     same(await dbRead.clientBalance(t, cl), '0', 'client balance');
   });

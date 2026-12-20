@@ -35,6 +35,10 @@ ENV CHROMIUM_PATH=/usr/bin/chromium-browser
 # Git sha of this build: /health reports it and Sentry tags events with it.
 ARG SENTRY_RELEASE=dev
 ENV SENTRY_RELEASE=$SENTRY_RELEASE
+# Release id of this build (YYYY.MM.DD-sha, Algiers day): stored on validated documents,
+# printed in their footer and shown by /health. Unset = dev-<sha>.
+ARG APP_VERSION=
+ENV APP_VERSION=$APP_VERSION
 WORKDIR /app
 COPY --from=build /out .
 # Root owns the code; the server runs as the unprivileged node user.

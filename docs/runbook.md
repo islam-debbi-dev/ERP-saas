@@ -96,6 +96,7 @@ Not passed to the production api (dev only, or already set by the image):
 - `AI_BASE_URL`: same as `AI_PROVIDER`.
 - `VERCEL`: set by Vercel in its functions; it switches PDFs to the serverless Chromium.
 - `CHROMIUM_PATH`: the api image sets it to its own Chromium, so compose does not.
+- `APP_VERSION`: the api image sets it (build arg of the deploy workflow), so compose does not.
 <!-- dev-only-env:end -->
 
 ### Steps

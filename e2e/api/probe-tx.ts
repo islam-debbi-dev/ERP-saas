@@ -5,6 +5,7 @@
  */
 import { call, idemKey, register } from '../lib/http.ts';
 import { query } from '../lib/db.ts';
+import { algiersToday } from '../lib/audit.ts';
 
 const ts = Date.now();
 
@@ -29,7 +30,13 @@ async function main(): Promise<void> {
       tvaRate: '19',
       minStock: '0',
       units: [
-        { unitId: baseUnit.id, factorToBase: '1', barcode: null, isDefaultSale: true, isDefaultPurchase: true },
+        {
+          unitId: baseUnit.id,
+          factorToBase: '1',
+          barcode: null,
+          isDefaultSale: true,
+          isDefaultPurchase: true,
+        },
       ],
       prices: [{ unitId: baseUnit.id, priceLevelId: level.id, priceHt: '1000' }],
     },
@@ -60,7 +67,7 @@ async function main(): Promise<void> {
     body: {
       type: 'BL',
       clientId: client.body.id,
-      documentDate: new Date().toISOString().slice(0, 10),
+      documentDate: algiersToday(),
       lines: [{ productId: product.body.id, unitId: baseUnit.id, qty: '2', unitPriceHt: '1000' }],
     },
   });

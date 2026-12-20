@@ -1,6 +1,6 @@
 'use client';
 
-import { Bot, CalendarDays, History, Laptop, Tags, Users } from 'lucide-react';
+import { Bot, CalendarDays, History, Info, Laptop, Tags, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Feature, Permission, Role } from '@erp/shared';
@@ -31,6 +31,8 @@ export function AdminLinksCard() {
     ...(editor
       ? [{ href: '/parametres/calendrier', icon: CalendarDays, key: 'calendar' as const }]
       : []),
+    // Phase 45: the software version, for every user.
+    { href: '/parametres/a-propos', icon: Info, key: 'about' as const },
     // { href: '/parametres/abonnement', icon: CreditCard, key: 'subscription' as const },
   ];
   return (

@@ -5,6 +5,21 @@ const uuid = '0b6c5a8e-6f4a-4a52-9d1c-2f6c1e1d9a10';
 const line = { productId: uuid, unitId: uuid, qty: '2' };
 
 describe('sale schemas', () => {
+  it('a quick sale may omit the date (the server day) and carries an optional backdate reason', () => {
+    const noDate = quickSaleSchema.parse({ lines: [line] });
+    expect(noDate.documentDate).toBeUndefined();
+    expect(noDate.backdateReason).toBeNull();
+    const reason = quickSaleSchema.parse({
+      documentDate: '2026-10-18',
+      backdateReason: '  panne  ',
+      lines: [line],
+    });
+    expect(reason.backdateReason).toBe('panne');
+    expect(
+      quickSaleSchema.safeParse({ lines: [line], backdateReason: 'x'.repeat(256) }).success,
+    ).toBe(false);
+  });
+
   it('a quick sale needs a line and defaults to a cash BL with no discount', () => {
     expect(quickSaleSchema.safeParse({ documentDate: '2026-10-19', lines: [] }).success).toBe(
       false,

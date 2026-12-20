@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import {
   Activity,
+  algiersDay,
   type AuthResponse,
   type ClientDto,
   type ProductDto,
@@ -173,7 +174,7 @@ describe('posts frozen on sales and visits (phase 41a)', () => {
     (
       await as(who)
         .post('/sales/quick', {
-          documentDate: clock.now().toISOString().slice(0, 10),
+          documentDate: algiersDay(clock.now()),
           clientId: (await client(who)).id,
           sellerId,
           lines: [{ productId: stock.productId, unitId: stock.piece, qty: '1' }],

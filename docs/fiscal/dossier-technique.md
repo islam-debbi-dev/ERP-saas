@@ -60,6 +60,40 @@ Déclencheur `payments_fiscal_lock`, avant `UPDATE` ou `DELETE`, fonction `payme
 
 Les écritures de l'application suivantes ont été relevées une par une et respectent les listes ci-dessus : modification et validation d'un brouillon, vente rapide, bon de livraison issu d'une commande, facture issue de BL et son annulation (détachement des BL), annulation, avoir, changement de vendeur, changement d'encaisseur, annulation et impayé d'un versement, reprises de trésorerie et d'unités.
 
+## Date des documents
+
+La date d'un bon de livraison, d'une facture ou d'une vente comptoir est contrôlée par le serveur au moment de la validation, jamais par l'appareil de l'utilisateur. Le jour de référence est le jour calendaire d'Alger (fuseau `Africa/Algiers`, sans changement d'heure) de l'horloge du serveur.
+
+- Un brouillon peut porter n'importe quelle date : il n'a pas de numéro et rien n'est encore comptabilisé.
+- À la validation (validation d'un brouillon, vente rapide, bon de livraison issu d'une commande, facture issue de BL) :
+  - date du jour : acceptée ;
+  - date d'hier, dans la même année civile : acceptée seulement avec un motif de 3 à 255 caractères (erreur `BACKDATE_REASON_REQUIRED` sinon) ;
+  - toute autre date (plus ancienne, future, ou hier d'une autre année, par exemple le 31 décembre le 1er janvier) : refusée (erreur `DOCUMENT_DATE_NOT_ALLOWED`, avec la date demandée et le jour du serveur). Le refus annule toute la validation : rien n'est enregistré.
+- Une vente rapide envoyée sans date prend le jour du serveur. Un bon de livraison issu d'une commande prend toujours le jour de la livraison.
+- Quand la date est celle d'hier, le motif est enregistré sur le document (`backdateReason`), avec l'auteur de la validation (`backdatedBy`), et une ligne `SALE_BACKDATED` est écrite dans le journal d'audit dans la même transaction (date du document, jour du serveur, motif). Quand la date est celle du jour, aucun motif n'est conservé.
+- Le document imprimé affiche « Date du document : JJ/MM/AAAA (saisie le JJ/MM/AAAA, motif : ...) » : le jour de saisie est le jour d'Alger de la validation.
+- Les colonnes `backdateReason`, `backdatedBy` et `softwareVersion` de `sales` sont écrites pendant que la vente est au statut `DRAFT` ou dans l'`UPDATE` qui la passe à `VALIDATED`. Elles ne figurent pas dans la liste des colonnes modifiables après validation : le verrouillage de la base les refuse ensuite, comme toute colonne ajoutée plus tard.
+
+## Annulation et avoir
+
+- **Annulation d'une vente validée** : possible uniquement le jour d'Alger de sa validation (comparaison du jour de `validatedAt` et du jour du serveur). Après ce jour, l'API répond `SALE_CANCEL_DAY_PASSED` avec l'indication `AVOIR` : la correction se fait par un avoir daté du jour. Cela vaut pour un bon de livraison, une facture, une vente comptoir et une facture qui regroupe des BL. L'abandon d'un brouillon reste possible à tout moment (il n'a pas de numéro).
+- **Avoir** : un document numéroté `AV-AAAA-000001`, daté du jour, qui reprend les lignes, les prix et les taxes figés de la vente. Les chiffres des jours passés ne changent jamais.
+  - Stock : les marchandises reviennent au coût de sortie (ou sont passées en casse).
+  - Vente à un client : l'avoir est porté au crédit du compte du client (écriture `RETURN`). Un versement pris au moment de la vente reste sur le compte du client ; aucun remboursement en espèces n'est généré.
+  - Vente comptoir (sans client) : l'argent ressort de la caisse ou du compte où le versement de la vente est entré. Le montant est le TTC de l'avoir, plafonné à ce que la vente détient encore (versements valides moins les remboursements des avoirs précédents, compte par compte). C'est un mouvement de caisse de type `REVERSAL` lié à l'avoir (référence `SaleReturn`), dans la même transaction. La ligne du versement n'est pas modifiée (elle est verrouillée). Un règlement par chèque ou virement ressort du compte bancaire où il est entré.
+  - Emballages consignés (module Emballages, vente à un client) : chaque avoir rend une part des emballages, proportionnelle aux quantités rendues. Pour chaque type d'emballage, le solde laissé par la vente (livrés moins repris à la vente) est réparti entre les lignes selon leur quantité de base divisée par la contenance de l'emballage. Le total rendu après l'avoir est `arrondi(solde × part rendue)` (arrondi à l'entier le plus proche, moitié vers le haut), cumulé avec les avoirs précédents : l'avoir enregistre la différence. Le total ne dépasse donc jamais le solde, ne baisse jamais, et l'avoir qui complète toutes les lignes rend exactement le reste. Un avoir total équivaut à une annulation.
+  - Le timbre fiscal d'une facture réglée en espèces n'est pas repris par un avoir (l'avoir porte sur le TTC).
+  - Un avoir total, fait le lendemain, laisse le stock, le compte client et les emballages comme une annulation faite le jour même. Pour une vente à un client payée en partie à la vente, la différence est le versement, qui reste en crédit sur le compte au lieu d'être remboursé.
+  - Une facture qui regroupe des BL ne se retourne pas : l'avoir se fait sur chaque BL.
+- **Versements** : règle inchangée. Un versement saisi par erreur s'annule le jour même par son auteur ; au-delà, seule la permission `PAYMENT_CANCEL` permet l'annulation. Les versements pris avec une vente s'annulent avec la vente. Le document d'annulation numéroté `ANN-` viendra avec l'étape F3.
+
+## Version du logiciel
+
+- **Format** : `AAAA.MM.JJ-xxxxxxx`, la date de construction (jour d'Alger) suivie des 7 premiers caractères du commit Git (par exemple `2026.12.20-0b1d183`). Elle est calculée par le workflow de déploiement et incorporée dans l'image du serveur (variable `APP_VERSION`). Hors production (développement, tests) : `dev-` suivi des 7 premiers caractères de `SENTRY_RELEASE`, ou `dev-unknown`.
+- **Enregistrement** : colonne `softwareVersion` (40 caractères) sur chaque vente au moment de sa validation (validation, vente rapide, BL issu d'une commande, facture issue de BL), sur chaque avoir et chaque versement au moment de l'insertion. La version de l'enregistrement n'est jamais recalculée : une ligne ancienne garde la version qui l'a créée.
+- **Impression** : le pied de page de chaque vente (BL, facture), avoir et reçu de versement affiche `Debvora v<version du document>`. Un document créé avant l'ajout de cette colonne n'a pas de version : le pied de page affiche `Debvora` seul (la version actuelle du logiciel n'est jamais imprimée sur un ancien document).
+- **Consultation** : le point d'accès public `GET /health` renvoie la version en cours d'exécution dans le champ `version`.
+
 ### Ce qui n'est pas encore couvert
 
-Les étapes suivantes de la phase 45 ajoutent : la règle de date des documents (F2), les documents d'annulation numérotés `ANN-` et le journal fiscal chaîné par empreintes (F3), l'export et l'archivage sur 10 ans (F4). Les sections correspondantes seront ajoutées ici.
+Les étapes suivantes de la phase 45 ajoutent : les documents d'annulation numérotés `ANN-` et le journal fiscal chaîné par empreintes (F3), l'export et l'archivage sur 10 ans (F4). Les sections correspondantes seront ajoutées ici. Reste hors périmètre : les règles de date des achats, le certificat d'un organisme habilité, et le remboursement en espèces d'un avoir sur une vente à un client (aujourd'hui porté au crédit du compte).

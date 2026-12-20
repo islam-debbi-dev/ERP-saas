@@ -110,6 +110,9 @@ exports[`printing renders the facture HTML from frozen data (assujetti and non-a
       <div>Cachet et signature</div>
     </div>
   
+        <footer class="software">
+                Debvora v2026.10.19-abcdef0
+              </footer>
       </body>
     </html>"
 `;
@@ -218,6 +221,9 @@ exports[`printing renders the facture HTML from frozen data (assujetti and non-a
       <div>Cachet et signature</div>
     </div>
   
+        <footer class="software">
+                Debvora v2026.10.19-abcdef0
+              </footer>
       </body>
     </html>"
 `;

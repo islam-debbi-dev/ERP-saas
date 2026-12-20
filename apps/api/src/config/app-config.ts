@@ -21,8 +21,14 @@ const envSchema = z.object({
     .transform((v) => v === 'true'),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'silent']).default('info'),
   SENTRY_DSN: z.string().optional(),
-  /** Git sha of the build, baked into the image; tags Sentry events and /health. */
+  /** Git sha of the build, baked into the image; tags Sentry events. */
   SENTRY_RELEASE: z.string().optional(),
+  /**
+   * Release id of the build, `YYYY.MM.DD-<7 char sha>` (Algiers build day), baked into the
+   * image by the deploy workflow. Stored on validated documents and printed in their footer
+   * (phase 45, F2). Unset in dev and CI: see `softwareVersion`.
+   */
+  APP_VERSION: z.preprocess(emptyIsUnset, z.string().max(40).optional()),
   /** Requests per minute per IP, all routes; and for the auth routes (register, refresh…). */
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
   RATE_LIMIT_AUTH_PER_MINUTE: z.coerce.number().int().positive().default(30),
@@ -125,4 +131,17 @@ export const APP_CONFIG = Symbol('APP_CONFIG');
 /** The one test for single-company mode (phase 29). */
 export function isSingle(config: Pick<AppConfig, 'DEPLOYMENT_MODE'>): boolean {
   return config.DEPLOYMENT_MODE === 'single';
+}
+
+/**
+ * The version of the running software, one place for the stored value, the printed footer,
+ * /health and the About page. `APP_VERSION` when set (production images), else
+ * `dev-<first 7 characters of SENTRY_RELEASE>`, else `dev-unknown`. Never longer than 40.
+ */
+export function softwareVersion(config: Pick<AppConfig, 'APP_VERSION' | 'SENTRY_RELEASE'>): string {
+  const explicit = config.APP_VERSION?.trim();
+  if (explicit) return explicit.slice(0, 40);
+  const sha = config.SENTRY_RELEASE?.trim().slice(0, 7);
+  // The image default `dev` is no sha.
+  return `dev-${sha && sha !== 'dev' ? sha : 'unknown'}`;
 }

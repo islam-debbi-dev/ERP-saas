@@ -122,6 +122,8 @@ export interface PaymentDto {
   bouncedAt: string | null;
   allocations: PaymentAllocationDto[];
   version: number;
+  /** The release that created it; null before phase 45. */
+  softwareVersion: string | null;
   /** Only on the create response (phase 17). */
   geoCheck?: GeoCheckResultDto | null;
 }

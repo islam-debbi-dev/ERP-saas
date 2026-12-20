@@ -26,6 +26,7 @@ import {
   type TenantCatalog,
   type TestApp,
 } from './helpers';
+import { backdateSale } from './owner-fixture';
 
 const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date());
 
@@ -93,11 +94,11 @@ describe('crédit avancé', () => {
     extra: object = {},
   ) => {
     const p = await createProduct(t, who, cat);
-    return (
+    const sale = (
       (
         await as(who)
           .post('/sales/quick', {
-            documentDate: addDays(TODAY, -daysAgo),
+            documentDate: TODAY,
             clientId,
             lines: [{ productId: p.id, unitId: p.cartonUnitId, qty: '2', unitPriceHt: '2300' }],
             ...extra,
@@ -105,6 +106,9 @@ describe('crédit avancé', () => {
           .expect(201)
       ).body as SaleResultDto
     ).sale;
+    // The API validates on today only (phase 45 F2): date it back on the owner connection.
+    if (daysAgo !== 0) await backdateSale(sale.id, addDays(TODAY, -daysAgo));
+    return sale;
   };
 
   const sumOfBuckets = (buckets: Record<string, string>) =>

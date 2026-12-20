@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import {
   Activity,
+  algiersDay,
   type AuthResponse,
   type ClientDto,
   type ObjectivesDto,
@@ -170,7 +171,7 @@ describe('QA of statistics by post (phase 41b, task 03q)', () => {
   const sell = (seller: Member, truck: WarehouseDto | null, clientId: string) =>
     as(d)
       .post('/sales/quick', {
-        documentDate: clock.now().toISOString().slice(0, 10),
+        documentDate: algiersDay(clock.now()),
         clientId,
         sellerId: seller.id,
         ...(truck ? { warehouseId: truck.id } : {}),
