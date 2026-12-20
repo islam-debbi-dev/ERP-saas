@@ -636,6 +636,7 @@ export class SaleWorkflowService {
             totalTtc: sale.totalTtc.toString(),
             timbre: sale.timbre.toString(),
           },
+          groupedFromBls: grouped,
           reason,
           createdBy: user.id,
         });
@@ -1091,6 +1092,7 @@ export class SaleWorkflowService {
         totalTva: toMoneyString(totals.totalTva),
         totalTtc: toMoneyString(totals.totalTtc),
         timbre: '0.00',
+        groupedFromBls: true,
         createdAt: now,
       });
       const factureWarehouseId =

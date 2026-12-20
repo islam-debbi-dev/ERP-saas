@@ -35,6 +35,7 @@ CREATE TABLE "cancellations" (
   "createdAt" TIMESTAMPTZ(3) NOT NULL,
   "softwareVersion" VARCHAR(40),
   "backfilled" BOOLEAN NOT NULL DEFAULT false,
+  "groupedFromBls" BOOLEAN NOT NULL DEFAULT false,
   "fiscalHash" CHAR(64),
   CONSTRAINT "cancellations_pkey" PRIMARY KEY ("id")
 );
@@ -67,6 +68,7 @@ CREATE TABLE "fiscal_journal" (
   "prevHash" CHAR(64) NOT NULL,
   "hash" CHAR(64) NOT NULL,
   "backfilled" BOOLEAN NOT NULL DEFAULT false,
+  "groupedFromBls" BOOLEAN NOT NULL DEFAULT false,
   CONSTRAINT "fiscal_journal_pkey" PRIMARY KEY ("id")
 );
 CREATE UNIQUE INDEX "fiscal_journal_tenantId_docType_year_seq_key" ON "fiscal_journal"("tenantId", "docType", "year", "seq");

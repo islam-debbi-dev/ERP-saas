@@ -4236,6 +4236,8 @@ model Cancellation {
   createdAt      DateTime               @db.Timestamptz(3)
   softwareVersion String?               @db.VarChar(40)
   backfilled     Boolean                @default(false)
+  /// The ANN of a facture made from BLs (left out of the grand total).
+  groupedFromBls Boolean                @default(false)
   fiscalHash     String?                @db.Char(64)
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
@@ -4272,6 +4274,8 @@ model FiscalJournal {
   prevHash        String            @db.Char(64)
   hash            String            @db.Char(64)
   backfilled      Boolean           @default(false)
+  /// A facture made from BLs, or its cancellation: counted in FAC totals, not in the grand total.
+  groupedFromBls  Boolean           @default(false)
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 

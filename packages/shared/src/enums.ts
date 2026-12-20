@@ -795,3 +795,11 @@ export const FiscalJournalKind = {
   CANCELLATION: 'CANCELLATION',
 } as const;
 export type FiscalJournalKind = (typeof FiscalJournalKind)[keyof typeof FiscalJournalKind];
+
+/** The length of a fiscal closing (phase 45, F3). */
+export const FiscalPeriod = {
+  DAY: 'DAY',
+  MONTH: 'MONTH',
+  YEAR: 'YEAR',
+} as const;
+export type FiscalPeriod = (typeof FiscalPeriod)[keyof typeof FiscalPeriod];

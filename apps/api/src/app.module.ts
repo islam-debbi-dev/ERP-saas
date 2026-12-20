@@ -15,6 +15,7 @@ import { ClockModule } from './clock/clock.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { ClientsModule } from './clients/clients.module';
 import { CancellationsModule } from './cancellations/cancellations.module';
+import { FiscalModule } from './fiscal/fiscal.module';
 import { PaymentsModule } from './payments/payments.module';
 import { SalesModule } from './sales/sales.module';
 import { SalesForceModule } from './sales-force/sales-force.module';
@@ -107,6 +108,7 @@ import { UsersModule } from './users/users.module';
     SalesModule,
     PaymentsModule,
     CancellationsModule,
+    FiscalModule,
     PrintingModule,
     ImportsModule,
     ReportsModule,

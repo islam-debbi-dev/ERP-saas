@@ -8,6 +8,7 @@ export * from './tenant-settings';
 export * from './sales';
 export * from './payments';
 export * from './cancellations';
+export * from './fiscal';
 export * from './printing';
 export * from './imports';
 export * from './reports';

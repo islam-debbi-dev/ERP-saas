@@ -3,6 +3,7 @@ import { algiersDay, type DocType, type FiscalJournalKind, type PaymentMode } fr
 import { ClockService } from '../clock/clock.service';
 import { tenantContext } from '../common/tenant-context';
 import { APP_CONFIG, type AppConfig, softwareVersion } from '../config/app-config';
+import { type Prisma } from '../generated/prisma/client';
 import { type Tx } from '../prisma/prisma.service';
 import { fiscalHash, GENESIS_HASH } from './fiscal-canonical';
 
@@ -22,8 +23,14 @@ export interface FiscalLineInput {
   timbre?: string | null;
   amount?: string | null;
   paymentMode?: PaymentMode | null;
+  /** A facture made from BLs, or its cancellation. */
+  groupedFromBls?: boolean;
+  /** Written by the backfill only: the line was made after the fact. */
+  backfilled?: boolean;
   /** Defaults to the clock; the caller may pass the instant it already read. */
   createdAt?: Date;
+  /** Stored version; the backfill passes null (no release made those documents). */
+  softwareVersion?: string | null;
   /** The chain's year when it is not the number's (a bounce books into the bounce year). */
   year?: number;
 }
@@ -68,52 +75,79 @@ export class FiscalJournalService {
   }
 
   async appendInTx(tx: Tx, line: FiscalLineInput): Promise<FiscalLineResult> {
+    const [one] = await this.appendManyInTx(tx, [line]);
+    if (!one) throw new Error('FiscalJournalService.appendInTx: no line written');
+    return one;
+  }
+
+  /**
+   * Several lines of ONE chain, in order, with the head read once. Same lock rule as
+   * `appendInTx`. The backfill uses it to write a whole chain of old documents.
+   */
+  async appendManyInTx(tx: Tx, lines: FiscalLineInput[]): Promise<FiscalLineResult[]> {
     const ctx = tenantContext.get();
     if (!ctx || ctx.system) {
       throw new Error('FiscalJournalService.appendInTx: needs a request tenant');
     }
     const tenantId = tenantContext.requireTenantId();
-    const year = line.year ?? yearOfNumber(line.number);
-    const createdAt = line.createdAt ?? this.clock.now();
+    const first = lines[0];
+    if (!first) return [];
+    const docType = first.docType;
+    const year = first.year ?? yearOfNumber(first.number);
 
     const head = await tx.fiscalJournal.findFirst({
-      where: { docType: line.docType, year },
+      where: { docType, year },
       orderBy: { seq: 'desc' },
       select: { seq: true, hash: true },
     });
-    const seq = (head?.seq ?? 0) + 1;
-    const prevHash = head?.hash ?? GENESIS_HASH;
+    let seq = head?.seq ?? 0;
+    let prevHash = head?.hash ?? GENESIS_HASH;
 
-    const row = {
-      tenantId,
-      docType: line.docType,
-      year,
-      seq,
-      kind: line.kind,
-      refId: line.refId,
-      number: line.number,
-      documentDate: line.documentDate,
-      businessDay: algiersDay(createdAt),
-      clientId: line.clientId ?? null,
-      totalHt: line.totalHt ?? null,
-      totalTva: line.totalTva ?? null,
-      totalTtc: line.totalTtc ?? null,
-      timbre: line.timbre ?? null,
-      amount: line.amount ?? null,
-      paymentMode: line.paymentMode ?? null,
-      softwareVersion: this.version,
-      createdAt,
-    };
-    const hash = fiscalHash(prevHash, row);
-    await tx.fiscalJournal.create({
-      data: {
+    const results: FiscalLineResult[] = [];
+    const data: Prisma.FiscalJournalCreateManyInput[] = [];
+    for (const line of lines) {
+      const lineYear = line.year ?? yearOfNumber(line.number);
+      if (line.docType !== docType || lineYear !== year) {
+        throw new Error('FiscalJournalService.appendManyInTx: lines of one chain only');
+      }
+      const createdAt = line.createdAt ?? this.clock.now();
+      seq += 1;
+      const row = {
+        tenantId,
+        docType,
+        year,
+        seq,
+        kind: line.kind,
+        refId: line.refId,
+        number: line.number,
+        documentDate: line.documentDate,
+        businessDay: algiersDay(createdAt),
+        clientId: line.clientId ?? null,
+        totalHt: line.totalHt ?? null,
+        totalTva: line.totalTva ?? null,
+        totalTtc: line.totalTtc ?? null,
+        timbre: line.timbre ?? null,
+        amount: line.amount ?? null,
+        paymentMode: line.paymentMode ?? null,
+        groupedFromBls: line.groupedFromBls ?? false,
+        softwareVersion: line.softwareVersion === undefined ? this.version : line.softwareVersion,
+        createdAt,
+      };
+      const hash = fiscalHash(prevHash, row);
+      data.push({
         ...row,
         documentDate: fromDay(row.documentDate),
         businessDay: fromDay(row.businessDay),
         prevHash,
         hash,
-      },
-    });
-    return { hash, seq, year };
+        backfilled: line.backfilled ?? false,
+      });
+      results.push({ hash, seq, year });
+      prevHash = hash;
+    }
+    for (let i = 0; i < data.length; i += 500) {
+      await tx.fiscalJournal.createMany({ data: data.slice(i, i + 500) });
+    }
+    return results;
   }
 }

@@ -30,6 +30,8 @@ export interface FiscalCanonicalInput {
   timbre: string | { toString(): string } | null | undefined;
   amount: string | { toString(): string } | null | undefined;
   paymentMode: string | null | undefined;
+  /** A facture made from BLs (and its cancellation): left out of the grand total. */
+  groupedFromBls?: boolean | null | undefined;
   softwareVersion: string | null | undefined;
   createdAt: Date;
 }
@@ -51,7 +53,7 @@ const text = (v: string | number | null | undefined): string =>
 
 /**
  * `tenantId|docType|year|seq|kind|refId|number|documentDate|businessDay|clientId|totalHt|
- * totalTva|totalTtc|timbre|amount|paymentMode|softwareVersion|createdAt` (one line, no spaces).
+ * totalTva|totalTtc|timbre|amount|paymentMode|groupedFromBls|softwareVersion|createdAt` (one line, no spaces).
  */
 export function canonicalString(l: FiscalCanonicalInput): string {
   return [
@@ -71,6 +73,7 @@ export function canonicalString(l: FiscalCanonicalInput): string {
     canonicalAmount(l.timbre),
     canonicalAmount(l.amount),
     text(l.paymentMode),
+    l.groupedFromBls ? '1' : '0',
     text(l.softwareVersion),
     l.createdAt.toISOString(),
   ].join('|');

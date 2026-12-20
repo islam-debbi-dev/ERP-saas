@@ -81,6 +81,16 @@ const envSchema = z.object({
   AI_MODEL: z.preprocess(emptyIsUnset, z.string().optional()),
   AI_API_KEY: z.preprocess(emptyIsUnset, z.string().optional()),
   AI_BASE_URL: z.preprocess(emptyIsUnset, z.url().optional()),
+  /**
+   * Ed25519 private key, PKCS8 DER in base64, that signs each fiscal closing (phase 45, F3).
+   * Unset: closings are not signed (dev, CI). Set and invalid: the API refuses to start.
+   */
+  FISCAL_SIGNING_KEY: z.preprocess(emptyIsUnset, z.string().optional()),
+  /**
+   * Comma list of base64 SPKI DER public keys of retired signing keys, so a closing signed
+   * before a rotation still verifies. The current key's own public key is always known.
+   */
+  FISCAL_PUBLIC_KEYS: z.preprocess(emptyIsUnset, z.string().optional()),
 });
 
 /** Every key the schema reads; the env drift test checks each reaches production. */

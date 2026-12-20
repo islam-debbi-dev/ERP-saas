@@ -25,6 +25,8 @@ export interface CancellationInput {
   totals?: { totalHt: string; totalTva: string; totalTtc: string; timbre: string };
   /** Payment: the cancelled amount (positive). */
   amount?: string;
+  /** The facture was made from BLs: its ANN is left out of the grand total. */
+  groupedFromBls?: boolean;
   reason: string;
   createdBy: string;
 }
@@ -79,6 +81,7 @@ export class CancellationWriter {
       documentDate,
       clientId: input.clientId,
       createdAt: now,
+      groupedFromBls: input.groupedFromBls ?? false,
       ...figures,
     });
     await tx.cancellation.create({
@@ -96,6 +99,7 @@ export class CancellationWriter {
         createdBy: input.createdBy,
         createdAt: now,
         softwareVersion: this.journal.softwareVersion,
+        groupedFromBls: input.groupedFromBls ?? false,
         fiscalHash: line.hash,
       },
     });

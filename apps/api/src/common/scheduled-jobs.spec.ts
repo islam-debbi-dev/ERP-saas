@@ -1,3 +1,4 @@
+import { FiscalClosingJob } from '../fiscal/fiscal-closing.job';
 import { ImportFilesJanitor } from '../imports/import-files.janitor';
 import { AssistantRetentionService } from '../assistant/assistant-retention.service';
 import { MonthCloseService } from '../hr/month-close.service';
@@ -21,6 +22,11 @@ describe('scheduled jobs use runExclusive', () => {
       'job:import-files-janitor',
       (l: JobLockService) => new ImportFilesJanitor(any, l),
       'scheduledPurge',
+    ],
+    [
+      'job:fiscal-closing',
+      (l: JobLockService) => new FiscalClosingJob(any, l, any),
+      'scheduledClose',
     ],
     [
       'job:reconcile',

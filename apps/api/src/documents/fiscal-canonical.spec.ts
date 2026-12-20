@@ -23,9 +23,9 @@ const LINE_1 = {
 } as const;
 
 const CANONICAL_1 =
-  '3f2b8c1e-5a47-4d0e-9c1b-7a6e2d4f8b10|BL|2026|1|SALE_VALIDATED|9d1c6a52-0b3e-4f7a-8e21-5c4d7b9a1e33|BL-2026-000001|2026-12-20|2026-12-20|c0a8e7b4-2d65-4a19-b3f0-6e8d1a2c9f47|1000.00|190.00|1190.00|0.00|||1.4.0|2026-12-20T09:15:30.123Z';
-const HASH_1 = 'ee0300e1a33057d08e1378b78623b64254d47ab5675b2b4c24e6dbdd2ea2d4a5';
-const HASH_2 = '77ab7af23cdf6adba2c5d063717222af2d344e1ddbf9f1104c4a94dc3985367d';
+  '3f2b8c1e-5a47-4d0e-9c1b-7a6e2d4f8b10|BL|2026|1|SALE_VALIDATED|9d1c6a52-0b3e-4f7a-8e21-5c4d7b9a1e33|BL-2026-000001|2026-12-20|2026-12-20|c0a8e7b4-2d65-4a19-b3f0-6e8d1a2c9f47|1000.00|190.00|1190.00|0.00|||0|1.4.0|2026-12-20T09:15:30.123Z';
+const HASH_1 = '795001d6072b50b92116885264e714611628f9e1e0b2ba45b52e6d4bcf3e9883';
+const HASH_2 = 'acdc9f4e3905310923b426cbc0090e6b27a9ab25b9545cfcf69825902097a70b';
 
 describe('fiscal canonical string and hash', () => {
   it('builds the documented canonical string', () => {
@@ -51,7 +51,7 @@ describe('fiscal canonical string and hash', () => {
       createdAt: new Date('2026-12-20T09:16:02.007Z'),
     };
     expect(canonicalString(line2)).toBe(
-      '3f2b8c1e-5a47-4d0e-9c1b-7a6e2d4f8b10|BL|2026|2|SALE_VALIDATED|1e7f4b90-6c2d-4a85-9d03-8b5a3c6e2f71|BL-2026-000002|2026-12-19|2026-12-20||250.50|47.60|298.10|0.00|||1.4.0|2026-12-20T09:16:02.007Z',
+      '3f2b8c1e-5a47-4d0e-9c1b-7a6e2d4f8b10|BL|2026|2|SALE_VALIDATED|1e7f4b90-6c2d-4a85-9d03-8b5a3c6e2f71|BL-2026-000002|2026-12-19|2026-12-20||250.50|47.60|298.10|0.00|||0|1.4.0|2026-12-20T09:16:02.007Z',
     );
     expect(fiscalHash(HASH_1, line2)).toBe(HASH_2);
     expect(fiscalHash(GENESIS_HASH, line2)).not.toBe(HASH_2);
@@ -73,6 +73,14 @@ describe('fiscal canonical string and hash', () => {
     expect(b).toBe(CANONICAL_1);
   });
 
+  it('groupedFromBls is 1 for a facture made from BLs, else 0', () => {
+    expect(canonicalString({ ...LINE_1, groupedFromBls: true })).toBe(
+      CANONICAL_1.replace('|0.00|||0|1.4.0|', '|0.00|||1|1.4.0|'),
+    );
+    expect(canonicalString({ ...LINE_1, groupedFromBls: false })).toBe(CANONICAL_1);
+    expect(canonicalString({ ...LINE_1, groupedFromBls: null })).toBe(CANONICAL_1);
+  });
+
   it('a payment line: amount and mode filled, totals empty', () => {
     const s = canonicalString({
       ...LINE_1,
@@ -85,6 +93,6 @@ describe('fiscal canonical string and hash', () => {
       amount: '-500',
       paymentMode: 'CHEQUE',
     });
-    expect(s).toContain('|||||-500.00|CHEQUE|1.4.0|');
+    expect(s).toContain('|||||-500.00|CHEQUE|0|1.4.0|');
   });
 });
