@@ -18,6 +18,8 @@ import {
   PaymentMode,
   PaymentStatus,
   PurchaseStatus,
+  type CancellationDto,
+  CancellationTargetType,
   type PaymentDto,
   type PurchaseDto,
   type SaleDto,
@@ -297,6 +299,7 @@ export function saleDocument(sale: SaleDto, ctx: PrintContext): string {
         }
       : {}),
     softwareVersion: sale.softwareVersion,
+    fiscalHash: sale.fiscalHash,
   });
 }
 
@@ -375,6 +378,61 @@ export function avoirDocument(sale: SaleDto, returnId: string, ctx: PrintContext
     cancelled: false,
     duplicate: ctx.duplicate,
     softwareVersion: avoir.softwareVersion,
+    fiscalHash: avoir.fiscalHash,
+  });
+}
+
+// ---------------------------------------------------------------- annulation
+
+const ANN_TARGETS: Record<string, string> = {
+  BL: 'Bon de livraison',
+  FAC: 'Facture',
+  VER: 'Reçu de versement',
+};
+
+/** The ANN document: the cancelled document's figures, negated, and the reason. */
+export function annulationDocument(c: CancellationDto, ctx: PrintContext): string {
+  const isSale = c.targetType === CancellationTargetType.SALE;
+  const rows: TotalRow[] = isSale
+    ? [
+        ['Total HT', c.totalHt ?? '0.00'],
+        ['TVA', c.totalTva ?? '0.00'],
+        ...(c.timbre && Number(c.timbre) !== 0 ? [['Timbre', c.timbre] as TotalRow] : []),
+        ['Total TTC annulé', c.totalTtc ?? '0.00', true],
+      ]
+    : [['Montant annulé', c.amount ?? '0.00', true]];
+  const body = html`
+    <p>
+      Annulation du ${ANN_TARGETS[c.targetDocType] ?? c.targetDocType}
+      <b>${c.targetNumber}</b>. Les montants ci-dessous sont portés en négatif.
+    </p>
+    <div class="after">
+      <div></div>
+      ${totalsTable(rows)}
+    </div>
+    ${words('Arrêtée la présente annulation à la somme de', ((isSale ? c.totalTtc : c.amount) ?? '0.00').replace('-', ''))}
+    <div class="signatures">
+      <div>Le responsable</div>
+      <div>Cachet et signature</div>
+    </div>
+  `;
+  return layout({
+    format: ctx.format,
+    title: 'ANNULATION',
+    number: c.number,
+    date: day(c.documentDate),
+    seller: ctx.seller,
+    party: null,
+    meta: [
+      ['Document annulé', `${ANN_TARGETS[c.targetDocType] ?? c.targetDocType} ${c.targetNumber}`],
+      ['Motif', c.reason],
+      ...(c.createdBy ? [['Par', c.createdBy.fullName] as [string, string]] : []),
+    ],
+    body,
+    cancelled: false,
+    duplicate: ctx.duplicate,
+    softwareVersion: c.softwareVersion,
+    fiscalHash: c.fiscalHash,
   });
 }
 
@@ -888,5 +946,6 @@ export function receiptDocument(p: PaymentDto, ctx: PrintContext): string {
     cancelledLabel: p.status === PaymentStatus.BOUNCED ? 'IMPAYÉ' : undefined,
     duplicate: ctx.duplicate,
     softwareVersion: p.softwareVersion,
+    fiscalHash: p.fiscalHash,
   });
 }

@@ -34,6 +34,8 @@ export interface DocumentPage {
    * the footer says "Debvora" alone (the current version is never printed on an old document).
    */
   softwareVersion?: string | null;
+  /** Hash of the document's fiscal journal line; the footer prints its first 8 characters. */
+  fiscalHash?: string | null;
 }
 
 /** Client legal IDs are printed for professionals (old snapshots have no type: print if set). */
@@ -113,6 +115,7 @@ table.lines.packaging { width: auto; min-width: 45%; margin-top: 4mm; }
 .signatures { display: flex; justify-content: space-between; margin-top: 8mm; break-inside: avoid; }
 .signatures div { width: 40%; text-align: center; border-top: 0.6pt dashed #666; padding-top: 1mm; font-size: var(--fs-small); }
 .software { margin-top: 4mm; text-align: end; font-size: 7pt; color: #666; }
+.software.fingerprint { margin-top: 0.5mm; }
 .big { font-size: calc(var(--fs) * 1.6); font-weight: 700; }
 .watermark {
   position: fixed; top: 45%; left: 0; right: 0; text-align: center;
@@ -186,6 +189,11 @@ export function layout(p: DocumentPage): string {
             : html`<footer class="software">
                 ${p.softwareVersion ? `Debvora v${p.softwareVersion}` : 'Debvora'}
               </footer>`
+        }
+        ${
+          p.softwareVersion !== undefined && p.fiscalHash
+            ? html`<div class="software fingerprint">Empreinte : ${p.fiscalHash.slice(0, 8)}</div>`
+            : ''
         }
       </body>
     </html>`.value;

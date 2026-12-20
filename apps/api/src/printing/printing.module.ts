@@ -2,6 +2,7 @@ import { SalesForceModule } from '../sales-force/sales-force.module';
 import { Module } from '@nestjs/common';
 import { ImportFilesModule } from '../import-files/import-files.module';
 import { StockModule } from '../stock/stock.module';
+import { CancellationsModule } from '../cancellations/cancellations.module';
 import { ClientsModule } from '../clients/clients.module';
 import { PackagingModule } from '../packaging/packaging.module';
 import { PaymentsModule } from '../payments/payments.module';
@@ -37,6 +38,7 @@ import { ShareLinksService } from './share-links.service';
     TourneesModule,
     ImportFilesModule,
     PackagingModule,
+    CancellationsModule,
   ],
   controllers: [
     DocumentsPrintController,

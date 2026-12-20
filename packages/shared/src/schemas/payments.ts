@@ -3,6 +3,7 @@ import { PAYMENT_MODES, type PaymentMode, type PaymentStatus, type SaleType } fr
 import { parseDA } from '../money';
 import { amountString, normalizeDecimal, fitsMoney } from './common';
 import { type GeoCheckResultDto, geoInputSchema } from './geo';
+import type { CancellationRefDto } from './sales';
 
 const id = z.uuid();
 const optionalText = (max: number) =>
@@ -124,6 +125,10 @@ export interface PaymentDto {
   version: number;
   /** The release that created it; null before phase 45. */
   softwareVersion: string | null;
+  /** Hash of its fiscal journal line (64 hex; the print shows the first 8). */
+  fiscalHash: string | null;
+  /** The ANN document that cancelled it (phase 45, F3); null when not cancelled. */
+  cancellation: CancellationRefDto | null;
   /** Only on the create response (phase 17). */
   geoCheck?: GeoCheckResultDto | null;
 }

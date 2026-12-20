@@ -10,6 +10,9 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'Session',
   'AuditLog',
   'DocumentSequence',
+  'Cancellation',
+  'FiscalJournal',
+  'FiscalClosing',
   'IdempotencyKey',
   'Category',
   'Unit',
@@ -136,6 +139,9 @@ const APPEND_ONLY_MODELS = new Set<string>([
   'PayrollRateConfirmation',
   'VehicleAssignment',
   'ZoneResponsibleAssignment',
+  'Cancellation',
+  'FiscalJournal',
+  'FiscalClosing',
 ]);
 
 /** Rows with a null tenantId belong to the platform: every company reads them. */

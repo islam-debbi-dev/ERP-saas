@@ -1,13 +1,16 @@
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   AdjustmentReason,
   algiersDay,
+  CancellationTargetType,
   checkDocumentDate,
   type CreateSaleInput,
   ClientLedgerType,
   computeTotals,
   DocType,
   ErrorCode,
+  FiscalJournalKind,
   type InvoiceFromBlsInput,
   isWholeQuantity,
   money,
@@ -43,7 +46,9 @@ import { ClientAccountService, type LedgerEntryInput } from '../clients/client-a
 import { AppException } from '../common/app-exception';
 import { freezeLineWeights } from '../common/line-weight';
 import { tenantContext } from '../common/tenant-context';
+import { CancellationWriter } from '../documents/cancellation-writer.service';
 import { DocumentNumberingService } from '../documents/document-numbering.service';
+import { FiscalJournalService } from '../documents/fiscal-journal.service';
 import { GeoCheckService } from '../geo/geo-check.service';
 import { Prisma } from '../generated/prisma/client';
 import { PaymentsService } from '../payments/payments.service';
@@ -111,6 +116,8 @@ export class SaleWorkflowService {
     private readonly scope: ScopeService,
     private readonly clock: ClockService,
     private readonly routePlan: RoutePlanService,
+    private readonly journal: FiscalJournalService,
+    private readonly cancellations: CancellationWriter,
     @Inject(APP_CONFIG) config: AppConfig,
   ) {
     this.version = softwareVersion(config);
@@ -361,6 +368,21 @@ export class SaleWorkflowService {
       tenantId,
       sale.type === SaleType.FACTURE ? DocType.FAC : DocType.BL,
     );
+    // The fiscal journal line, right after the number (its sequence row is locked): the hash
+    // goes into the validating UPDATE below.
+    const fiscal = await this.journal.appendInTx(tx, {
+      docType: sale.type === SaleType.FACTURE ? DocType.FAC : DocType.BL,
+      kind: FiscalJournalKind.SALE_VALIDATED,
+      refId: id,
+      number,
+      documentDate: toIsoDate(sale.documentDate),
+      clientId: client?.id ?? null,
+      totalHt: toMoneyString(totals.totalHt),
+      totalTva: toMoneyString(totals.totalTva),
+      totalTtc: toMoneyString(ttc),
+      timbre: toMoneyString(timbre),
+      createdAt: now,
+    });
     const caisses = await freezeCaisses(tx, lines);
     await tx.saleLine.deleteMany({ where: { saleId: id } });
     await tx.saleLine.createMany({
@@ -486,6 +508,7 @@ export class SaleWorkflowService {
         backdateReason: dated.reason,
         backdatedBy: dated.backdated ? user.id : null,
         softwareVersion: this.version,
+        fiscalHash: fiscal.hash,
         version: { increment: 1 },
       },
     });
@@ -599,6 +622,23 @@ export class SaleWorkflowService {
           user,
           reason,
         );
+        // The ANN document of the sale, after those of its payments (same chain, one lock
+        // order), before the client balance.
+        await this.cancellations.recordInTx(tx, {
+          targetType: CancellationTargetType.SALE,
+          targetId: id,
+          targetNumber: sale.number ?? '',
+          targetDocType: sale.type === SaleType.FACTURE ? DocType.FAC : DocType.BL,
+          clientId: sale.clientId,
+          totals: {
+            totalHt: sale.totalHt.toString(),
+            totalTva: sale.totalTva.toString(),
+            totalTtc: sale.totalTtc.toString(),
+            timbre: sale.timbre.toString(),
+          },
+          reason,
+          createdBy: user.id,
+        });
         if (sale.clientId) {
           const saleNet = (
             await this.account.netOf(tx, {
@@ -746,8 +786,23 @@ export class SaleWorkflowService {
       );
       await this.scope.assertWarehouse(tx, user, warehouseId);
       const number = await this.numbering.next(tx, tenantId, DocType.AV);
+      const avoirId = randomUUID();
+      const avoirNow = this.clock.now();
+      const avoirFiscal = await this.journal.appendInTx(tx, {
+        docType: DocType.AV,
+        kind: FiscalJournalKind.RETURN,
+        refId: avoirId,
+        number,
+        documentDate: algiersDay(avoirNow),
+        clientId: sale.clientId,
+        totalHt: toMoneyString(totals.totalHt),
+        totalTva: toMoneyString(totals.totalTva),
+        totalTtc: toMoneyString(totals.totalTtc),
+        createdAt: avoirNow,
+      });
       const avoir = await tx.saleReturn.create({
         data: {
+          id: avoirId,
           tenantId,
           number,
           warehouseId,
@@ -760,6 +815,7 @@ export class SaleWorkflowService {
           totalTtc: totals.totalTtc.toString(),
           createdBy: user.id,
           softwareVersion: this.version,
+          fiscalHash: avoirFiscal.hash,
         },
       });
       await tx.saleReturnLine.createMany({
@@ -1021,12 +1077,29 @@ export class SaleWorkflowService {
       const blPaid = bls.reduce((s, b) => s.plus(b.paidAmount.toString()), money(0));
       const diff = totals.totalTtc.minus(blTtc);
       const number = await this.numbering.next(tx, tenantId, DocType.FAC);
+      // One instant for the journal line and the validation (the facture is validated below).
+      const now = this.clock.now();
+      const factureId = randomUUID();
+      const factureFiscal = await this.journal.appendInTx(tx, {
+        docType: DocType.FAC,
+        kind: FiscalJournalKind.SALE_VALIDATED,
+        refId: factureId,
+        number,
+        documentDate: input.documentDate,
+        clientId,
+        totalHt: toMoneyString(totals.totalHt),
+        totalTva: toMoneyString(totals.totalTva),
+        totalTtc: toMoneyString(totals.totalTtc),
+        timbre: '0.00',
+        createdAt: now,
+      });
       const factureWarehouseId =
         new Set(bls.map((b) => b.warehouseId)).size === 1 && first.warehouseId
           ? first.warehouseId
           : await this.warehouses.defaultId(tx);
       const facture = await tx.sale.create({
         data: {
+          id: factureId,
           tenantId,
           type: SaleType.FACTURE,
           number,
@@ -1115,10 +1188,11 @@ export class SaleWorkflowService {
         data: {
           status: SaleStatus.VALIDATED,
           validatedBy: user.id,
-          validatedAt: this.clock.now(),
+          validatedAt: now,
           backdateReason: dated.reason,
           backdatedBy: dated.backdated ? user.id : null,
           softwareVersion: this.version,
+          fiscalHash: factureFiscal.hash,
         },
       });
       if (dated.backdated) {

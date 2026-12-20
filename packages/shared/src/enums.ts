@@ -131,6 +131,8 @@ export const DocType = {
   PAIE: 'PAIE',
   /** Transfert de trésorerie: from one account to another (phase 34). */
   TRF: 'TRF',
+  /** Annulation: the document of a cancelled sale or versement (phase 45, F3). */
+  ANN: 'ANN',
 } as const;
 export type DocType = (typeof DocType)[keyof typeof DocType];
 export const DOC_TYPES = Object.values(DocType);
@@ -435,6 +437,8 @@ export const PrintableDocType = {
   BC: 'BC',
   /** Fiche de coût de revient of a dossier d'importation (phase 22). */
   DI: 'DI',
+  /** Annulation (phase 45, F3). */
+  ANN: 'ANN',
 } as const;
 export type PrintableDocType = (typeof PrintableDocType)[keyof typeof PrintableDocType];
 
@@ -773,3 +777,21 @@ export const PayLineCode = {
 } as const;
 export type PayLineCode = (typeof PayLineCode)[keyof typeof PayLineCode];
 export const PAY_LINE_CODES = Object.values(PayLineCode);
+
+/** What an ANN document cancels (phase 45, F3). */
+export const CancellationTargetType = {
+  SALE: 'SALE',
+  PAYMENT: 'PAYMENT',
+} as const;
+export type CancellationTargetType =
+  (typeof CancellationTargetType)[keyof typeof CancellationTargetType];
+
+/** The kind of a fiscal journal line (phase 45, F3). */
+export const FiscalJournalKind = {
+  SALE_VALIDATED: 'SALE_VALIDATED',
+  RETURN: 'RETURN',
+  PAYMENT: 'PAYMENT',
+  PAYMENT_BOUNCED: 'PAYMENT_BOUNCED',
+  CANCELLATION: 'CANCELLATION',
+} as const;
+export type FiscalJournalKind = (typeof FiscalJournalKind)[keyof typeof FiscalJournalKind];

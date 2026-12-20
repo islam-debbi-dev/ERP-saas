@@ -95,6 +95,10 @@ describe('printing', () => {
   });
 
   /** HTML of a document as the PDF gets it, minus the constant stylesheet. */
+  /** The fingerprint footer line (phase 45 F3) is random per run: snapshots keep its shape. */
+  const mask = (html: string): string =>
+    html.replace(/Empreinte : [0-9a-f]{8}/, 'Empreinte : xxxxxxxx');
+
   const htmlOf = async (
     who: RegisteredTenant,
     type: 'BL' | 'FAC' | 'AV' | 'BR',
@@ -345,13 +349,16 @@ describe('printing', () => {
     expect(assujetti).toContain('Timbre fiscal');
     expect(assujetti).toContain('Arrêtée la présente facture à la somme de');
     expect(assujetti).not.toContain('Non assujetti');
-    expect(assujetti).toMatchSnapshot('facture assujetti');
+    // The fingerprint depends on random ids and the clock: checked here, masked in the snapshot.
+    expect(assujetti).toMatch(/Empreinte : [0-9a-f]{8}</);
+    expect(mask(assujetti)).toMatchSnapshot('facture assujetti');
 
     const forfait = await snap('Snapshot IFU', false);
     expect(forfait).not.toContain('TVA %');
     expect(forfait).not.toContain('TTC');
     expect(forfait).toContain('Non assujetti à la TVA');
-    expect(forfait).toMatchSnapshot('facture non assujetti');
+    expect(forfait).toMatch(/Empreinte : [0-9a-f]{8}</);
+    expect(mask(forfait)).toMatchSnapshot('facture non assujetti');
   });
 
   it('renders a facture in under 2 s with a warm browser', async () => {

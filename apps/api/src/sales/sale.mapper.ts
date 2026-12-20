@@ -30,6 +30,11 @@ export function toSaleDto(
   s: SaleWithRelations,
   seller: { id: string; fullName: string } | null,
   packaging: SalePackagingDto[] = [],
+  /** The ANN of this sale, and the journal hash of avoirs that have none on their row. */
+  fiscal: {
+    cancellation?: { id: string; number: string } | null;
+    returnHashes?: Map<string, string>;
+  } = {},
 ): SaleDto {
   const totals = computeTotals(
     s.lines.map((l) => ({
@@ -50,6 +55,8 @@ export function toSaleDto(
     documentDate: toIsoDate(s.documentDate),
     backdateReason: s.backdateReason,
     softwareVersion: s.softwareVersion,
+    fiscalHash: s.fiscalHash,
+    cancellation: fiscal.cancellation ?? null,
     note: s.note,
     priceLevelId: s.priceLevelId,
     assujettiTva: s.assujettiTva,
@@ -108,6 +115,7 @@ export function toSaleDto(
       totalTtc: toMoneyString(r.totalTtc.toString()),
       createdAt: r.createdAt.toISOString(),
       softwareVersion: r.softwareVersion,
+      fiscalHash: r.fiscalHash ?? fiscal.returnHashes?.get(r.id) ?? null,
       lines: r.lines.map((rl) => ({
         saleLineId: rl.saleLineId,
         qty: toQtyString(rl.qty.toString()),

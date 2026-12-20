@@ -79,6 +79,8 @@ enum DocType {
   PAIE
   /// Transfert de trésorerie (phase 34).
   TRF
+  /// Annulation: the document that records a cancelled sale or versement (phase 45, F3).
+  ANN
 }
 
 enum PrintFormat {
@@ -188,6 +190,9 @@ model Tenant {
   auditLogs                AuditLog[]
   userInvitations          UserInvitation[]
   documentSequences        DocumentSequence[]
+  cancellations            Cancellation[]
+  fiscalJournal            FiscalJournal[]
+  fiscalClosings           FiscalClosing[]
   idempotencyKeys          IdempotencyKey[]
   categories               Category[]
   units                    Unit[]
@@ -1320,6 +1325,9 @@ model Sale {
   backdatedBy      String?      @db.Uuid
   /// The release that validated it (`APP_VERSION`), printed in the footer.
   softwareVersion  String?      @db.VarChar(40)
+  /// Phase 45 (F3): the hash of its fiscal journal line, written with the validation. null on
+  /// a draft, a cancelled draft and a sale made before F3 until the backfill sets it (once).
+  fiscalHash       String?      @db.Char(64)
   createdAt        DateTime     @default(dbgenerated("now()")) @db.Timestamptz(3)
   updatedAt        DateTime     @updatedAt @db.Timestamptz(3)
 
@@ -1423,6 +1431,9 @@ model SaleReturn {
   createdBy   String?           @db.Uuid
   /// The release that created it (`APP_VERSION`), printed in the footer (phase 45, F2).
   softwareVersion String?       @db.VarChar(40)
+  /// Phase 45 (F3): the hash of its fiscal journal line, written by the INSERT. null on an avoir
+  /// made before F3 (its hash is read from the journal line).
+  fiscalHash  String?           @db.Char(64)
   createdAt   DateTime          @default(now()) @db.Timestamptz(3)
 
   tenant    Tenant           @relation(fields: [tenantId], references: [id])
@@ -1496,6 +1507,9 @@ model Payment {
   cashAccountId String?       @db.Uuid
   /// The release that created it (`APP_VERSION`), printed in the footer (phase 45, F2).
   softwareVersion String?     @db.VarChar(40)
+  /// Phase 45 (F3): the hash of its fiscal journal line, written by the INSERT (null before F3
+  /// until the backfill sets it, once).
+  fiscalHash    String?       @db.Char(64)
   version       Int           @default(1)
   createdAt     DateTime      @default(dbgenerated("now()")) @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
@@ -4175,4 +4189,125 @@ model ZoneResponsibleAssignment {
   @@index([tenantId, zoneId, fromAt(sort: Desc)])
   @@index([tenantId, userId, fromAt(sort: Desc)])
   @@map("zone_responsible_assignments")
+}
+
+// ---------------------------------------------------------------- fiscal journal (phase 45, F3)
+
+enum FiscalJournalKind {
+  SALE_VALIDATED
+  RETURN
+  PAYMENT
+  /// A cheque that bounced: one negative line in the VER chain, no new number.
+  PAYMENT_BOUNCED
+  CANCELLATION
+}
+
+enum CancellationTargetType {
+  SALE
+  PAYMENT
+}
+
+enum FiscalPeriod {
+  DAY
+  MONTH
+  YEAR
+}
+
+/// Annulation (ANN-YYYY-000001): the document of a cancelled sale or versement. Append-only,
+/// every amount negative. One per target document.
+model Cancellation {
+  id             String                 @id @default(uuid()) @db.Uuid
+  tenantId       String                 @db.Uuid
+  number         String                 @db.VarChar(20)
+  targetType     CancellationTargetType
+  targetId       String                 @db.Uuid
+  targetNumber   String                 @db.VarChar(20)
+  targetDocType  DocType
+  documentDate   DateTime               @db.Date
+  /// Sale: the cancelled totals, negated. Payment: null.
+  totalHt        Decimal?               @db.Decimal(14, 2)
+  totalTva       Decimal?               @db.Decimal(14, 2)
+  totalTtc       Decimal?               @db.Decimal(14, 2)
+  timbre         Decimal?               @db.Decimal(14, 2)
+  /// Payment: the cancelled amount, negated. Sale: null.
+  amount         Decimal?               @db.Decimal(14, 2)
+  reason         String                 @db.VarChar(255)
+  createdBy      String?                @db.Uuid
+  createdAt      DateTime               @db.Timestamptz(3)
+  softwareVersion String?               @db.VarChar(40)
+  backfilled     Boolean                @default(false)
+  fiscalHash     String?                @db.Char(64)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, targetType, targetId])
+  @@index([tenantId, documentDate])
+  @@map("cancellations")
+}
+
+/// One hash-chained line per fiscal event, one chain per (tenant, docType, year). Append-only.
+/// The canonical string and the hash rule are in docs/fiscal/dossier-technique.md.
+model FiscalJournal {
+  id              String            @id @default(uuid()) @db.Uuid
+  tenantId        String            @db.Uuid
+  docType         DocType
+  year            Int               @db.SmallInt
+  seq             Int
+  kind            FiscalJournalKind
+  refId           String            @db.Uuid
+  number          String            @db.VarChar(20)
+  documentDate    DateTime          @db.Date
+  /// Algiers day of createdAt.
+  businessDay     DateTime          @db.Date
+  clientId        String?           @db.Uuid
+  totalHt         Decimal?          @db.Decimal(14, 2)
+  totalTva        Decimal?          @db.Decimal(14, 2)
+  totalTtc        Decimal?          @db.Decimal(14, 2)
+  timbre          Decimal?          @db.Decimal(14, 2)
+  amount          Decimal?          @db.Decimal(14, 2)
+  paymentMode     PaymentMode?
+  softwareVersion String?           @db.VarChar(40)
+  createdAt       DateTime          @db.Timestamptz(3)
+  prevHash        String            @db.Char(64)
+  hash            String            @db.Char(64)
+  backfilled      Boolean           @default(false)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, docType, year, seq])
+  @@index([tenantId, refId])
+  @@index([tenantId, documentDate])
+  @@map("fiscal_journal")
+}
+
+/// A closed day, month or year (run 3 fills it). Own hash chain per tenant (`seq`).
+/// The json columns are documented in docs/fiscal/dossier-technique.md.
+model FiscalClosing {
+  id                 String       @id @default(uuid()) @db.Uuid
+  tenantId           String       @db.Uuid
+  period             FiscalPeriod
+  periodStart        DateTime     @db.Date
+  periodEnd          DateTime     @db.Date
+  /// Per docType: { count, ht, tva, ttc, timbre }.
+  totals             Json
+  cancellationsTotal Json
+  returnsTotal       Json
+  paymentsByMode     Json
+  /// Per chain "<docType>-<year>": last seq covered.
+  lastSeq            Json
+  /// Perpetual cumulative grand total since the start.
+  grandTotal         Json
+  seq                Int
+  prevHash           String       @db.Char(64)
+  hash               String       @db.Char(64)
+  signature          String?
+  signingKeyId       String?      @db.VarChar(32)
+  createdAt          DateTime     @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, period, periodStart])
+  @@unique([tenantId, seq])
+  @@map("fiscal_closings")
 }

@@ -16,6 +16,7 @@ export const printableDocTypeSchema = z.enum([
   PrintableDocType.TR,
   PrintableDocType.BC,
   PrintableDocType.DI,
+  PrintableDocType.ANN,
 ]);
 
 /** Relevé de compte PDF: the statement range plus the paper format. */

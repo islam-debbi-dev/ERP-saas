@@ -40,7 +40,21 @@ export class DocumentNumberingService {
     return `${docType}-${String(n).padStart(6, '0')}`;
   }
 
-  private async bump(tx: Tx, tenantId: string, docType: DocType, year: number): Promise<number> {
+  /**
+   * Locks the sequence row of (tenant, docType, year) until the transaction ends, creating it
+   * (at 0) if missing, without taking a number. For a fiscal journal line that has no new
+   * number (a bounced cheque): the chain head is read and extended under this lock.
+   */
+  async lockChainInTx(tx: Tx, tenantId: string, docType: DocType, year: number): Promise<void> {
+    await this.lockRow(tx, tenantId, docType, year);
+  }
+
+  private async lockRow(
+    tx: Tx,
+    tenantId: string,
+    docType: DocType,
+    year: number,
+  ): Promise<{ lastNumber: number }> {
     const ctxTenant = tenantContext.get();
     if (!ctxTenant?.system && ctxTenant?.tenantId !== tenantId) {
       // Raw SQL bypasses the tenant extension, so check the argument against the token.
@@ -60,7 +74,11 @@ export class DocumentNumberingService {
       FOR UPDATE`;
     const current = rows[0];
     if (!current) throw new Error('Document sequence row missing after insert');
+    return current;
+  }
 
+  private async bump(tx: Tx, tenantId: string, docType: DocType, year: number): Promise<number> {
+    const current = await this.lockRow(tx, tenantId, docType, year);
     const next = current.lastNumber + 1;
     await tx.$executeRaw`
       UPDATE document_sequences SET "lastNumber" = ${next}

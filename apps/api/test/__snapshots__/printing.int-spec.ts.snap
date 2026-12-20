@@ -113,6 +113,7 @@ exports[`printing renders the facture HTML from frozen data (assujetti and non-a
         <footer class="software">
                 Debvora v2026.10.19-abcdef0
               </footer>
+        <div class="software fingerprint">Empreinte : xxxxxxxx</div>
       </body>
     </html>"
 `;
@@ -224,6 +225,7 @@ exports[`printing renders the facture HTML from frozen data (assujetti and non-a
         <footer class="software">
                 Debvora v2026.10.19-abcdef0
               </footer>
+        <div class="software fingerprint">Empreinte : xxxxxxxx</div>
       </body>
     </html>"
 `;

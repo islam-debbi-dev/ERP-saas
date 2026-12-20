@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  CancellationTargetType,
+  FiscalJournalKind,
   type BouncePaymentInput,
   type CashSummaryDto,
   CashMovementType,
@@ -29,7 +32,13 @@ import { can, requirePermission } from '../auth/permissions';
 import { ClientAccountService } from '../clients/client-account.service';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
-import { DocumentNumberingService } from '../documents/document-numbering.service';
+import {
+  CancellationWriter,
+  cancellationRefs,
+  negated,
+} from '../documents/cancellation-writer.service';
+import { DocumentNumberingService, documentYear } from '../documents/document-numbering.service';
+import { FiscalJournalService } from '../documents/fiscal-journal.service';
 import { GeoCheckService } from '../geo/geo-check.service';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
@@ -66,6 +75,7 @@ export const algiersDay = (d: Date): string =>
 function toDto(
   p: PaymentWithRelations,
   users: Map<string, { id: string; fullName: string }>,
+  cancellations: Map<string, { id: string; number: string }> = new Map(),
 ): PaymentDto {
   return {
     id: p.id,
@@ -94,6 +104,8 @@ function toDto(
     })),
     version: p.version,
     softwareVersion: p.softwareVersion,
+    fiscalHash: p.fiscalHash,
+    cancellation: cancellations.get(p.id) ?? null,
   };
 }
 
@@ -115,6 +127,8 @@ export class PaymentsService {
     private readonly cash: CashLedgerService,
     private readonly vehicles: VehiclesService,
     private readonly clock: ClockService,
+    private readonly journal: FiscalJournalService,
+    private readonly cancellations: CancellationWriter,
     @Inject(APP_CONFIG) config: AppConfig,
   ) {
     this.version = softwareVersion(config);
@@ -122,6 +136,25 @@ export class PaymentsService {
 
   /** Stored on every versement at insert (phase 45, F2). */
   private readonly version: string;
+
+  /** The PAYMENT journal line of a new versement (its VER number was just taken). */
+  private async journalPayment(
+    tx: Tx,
+    p: { id: string; number: string; clientId: string | null; amount: string; mode: PaymentMode },
+  ): Promise<{ hash: string }> {
+    const now = this.clock.now();
+    return this.journal.appendInTx(tx, {
+      docType: DocType.VER,
+      kind: FiscalJournalKind.PAYMENT,
+      refId: p.id,
+      number: p.number,
+      documentDate: algiersDay(now),
+      clientId: p.clientId,
+      amount: toMoneyString(p.amount),
+      paymentMode: p.mode,
+      createdAt: now,
+    });
+  }
 
   // ---------------------------------------------------------------- used by sales
 
@@ -144,11 +177,21 @@ export class PaymentsService {
   ): Promise<void> {
     const tenantId = tenantContext.requireTenantId();
     const cashAccountId = await this.cash.defaultFor(tx, input);
+    const number = await this.numbering.next(tx, tenantId, DocType.VER);
+    const paymentId = randomUUID();
+    const fiscal = await this.journalPayment(tx, {
+      id: paymentId,
+      number,
+      clientId: input.clientId,
+      amount: input.amount,
+      mode: input.mode,
+    });
     const payment = await tx.payment.create({
       data: {
+        id: paymentId,
         tenantId,
         cashAccountId,
-        number: await this.numbering.next(tx, tenantId, DocType.VER),
+        number,
         clientId: input.clientId,
         saleId: input.saleId,
         amount: input.amount,
@@ -157,6 +200,7 @@ export class PaymentsService {
         collectedBy: input.collectedBy,
         warehouseId: input.warehouseId,
         softwareVersion: this.version,
+        fiscalHash: fiscal.hash,
       },
     });
     await tx.paymentAllocation.create({
@@ -185,8 +229,10 @@ export class PaymentsService {
     user: CurrentUserInfo,
     reason: string,
   ): Promise<{ total: Money; ids: string[] }> {
-    const rows = await tx.$queryRaw<{ id: string; amount: Prisma.Decimal }[]>`
-      SELECT id, amount FROM payments
+    const rows = await tx.$queryRaw<
+      { id: string; number: string; clientId: string | null; amount: Prisma.Decimal }[]
+    >`
+      SELECT id, number, "clientId", amount FROM payments
       WHERE "tenantId" = ${tenantContext.requireTenantId()}::uuid
         AND "saleId" = ${saleId}::uuid AND status = 'VALID'
       ORDER BY id
@@ -202,6 +248,19 @@ export class PaymentsService {
         version: { increment: 1 },
       },
     });
+    // One ANN per cancelled versement, in id order (the rows are locked in that order).
+    for (const r of rows) {
+      await this.cancellations.recordInTx(tx, {
+        targetType: CancellationTargetType.PAYMENT,
+        targetId: r.id,
+        targetNumber: r.number,
+        targetDocType: DocType.VER,
+        clientId: r.clientId,
+        amount: r.amount.toString(),
+        reason,
+        createdBy: user.id,
+      });
+    }
     return {
       total: rows.reduce((s, r) => s.plus(r.amount.toString()), money(0)),
       ids: rows.map((r) => r.id),
@@ -299,8 +358,17 @@ export class PaymentsService {
         user,
       );
       const number = await this.numbering.next(tx, tenantId, DocType.VER);
+      const paymentId = randomUUID();
+      const fiscal = await this.journalPayment(tx, {
+        id: paymentId,
+        number,
+        clientId: client.id,
+        amount: input.amount,
+        mode: input.mode,
+      });
       const payment = await tx.payment.create({
         data: {
+          id: paymentId,
           tenantId,
           number,
           clientId: client.id,
@@ -316,6 +384,7 @@ export class PaymentsService {
           warehouseId,
           cashAccountId,
           softwareVersion: this.version,
+          fiscalHash: fiscal.hash,
         },
       });
       // Posting first locks the client balance: concurrent versements of the same
@@ -415,6 +484,17 @@ export class PaymentsService {
           version: { increment: 1 },
         },
       });
+      // Payment row locked, ANN before the client balance: the same order as a sale cancel.
+      await this.cancellations.recordInTx(tx, {
+        targetType: CancellationTargetType.PAYMENT,
+        targetId: id,
+        targetNumber: p.number,
+        targetDocType: DocType.VER,
+        clientId: p.clientId,
+        amount: p.amount.toString(),
+        reason,
+        createdBy: user.id,
+      });
       if (p.clientId) {
         await this.account.post(tx, [
           {
@@ -458,6 +538,28 @@ export class PaymentsService {
           },
         );
       }
+      // A bounce takes no number: lock the VER chain of the bounce year, then add a negative
+      // line to it. Payment row first, chain second, client balance after (lock order).
+      const bouncedAt = this.clock.now();
+      const bounceYear = documentYear(bouncedAt);
+      await this.numbering.lockChainInTx(
+        tx,
+        tenantContext.requireTenantId(),
+        DocType.VER,
+        bounceYear,
+      );
+      await this.journal.appendInTx(tx, {
+        docType: DocType.VER,
+        kind: FiscalJournalKind.PAYMENT_BOUNCED,
+        refId: id,
+        number: p.number,
+        year: bounceYear,
+        documentDate: algiersDay(bouncedAt),
+        clientId: p.clientId,
+        amount: negated(p.amount.toString()),
+        paymentMode: p.mode,
+        createdAt: bouncedAt,
+      });
       await tx.payment.update({
         where: { id },
         data: {
@@ -523,7 +625,11 @@ export class PaymentsService {
       include: paymentInclude,
     });
     if (!p) throw new AppException(ErrorCode.NOT_FOUND, 'Payment not found');
-    return toDto(p, await this.users([p.receivedBy, p.collectedBy]));
+    return toDto(
+      p,
+      await this.users([p.receivedBy, p.collectedBy]),
+      await cancellationRefs(this.prisma.db, CancellationTargetType.PAYMENT, [p.id]),
+    );
   }
 
   /**
@@ -614,8 +720,13 @@ export class PaymentsService {
     });
     const page = rows.slice(0, query.limit);
     const users = await this.users(page.flatMap((p) => [p.receivedBy, p.collectedBy]));
+    const cancelled = await cancellationRefs(
+      this.prisma.db,
+      CancellationTargetType.PAYMENT,
+      page.filter((p) => p.status === PaymentStatus.CANCELLED).map((p) => p.id),
+    );
     return {
-      items: page.map((p) => toDto(p, users)),
+      items: page.map((p) => toDto(p, users, cancelled)),
       nextCursor: rows.length > query.limit ? (page.at(-1)?.id ?? null) : null,
     };
   }
