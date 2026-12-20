@@ -81,6 +81,22 @@ function Transfers() {
   const toW = list.find((w) => w.id === to);
   const type = transferTypeOf(fromW, toW);
 
+  /** `to` for a new `from`: keep it when still valid, else the sensible other end. */
+  const pickTo = (nextFrom: string, current: string): string => {
+    const active = list.filter((w) => w.active && w.id !== nextFrom);
+    if (current && active.some((w) => w.id === current)) return current;
+    const fromTruck = list.find((w) => w.id === nextFrom)?.type === WarehouseType.VEHICLE;
+    const pick = fromTruck
+      ? (active.find((w) => w.isDefault) ?? active[0])
+      : (active.find((w) => w.type === WarehouseType.VEHICLE) ?? active[0]);
+    return pick?.id ?? '';
+  };
+
+  const changeFrom = (nextFrom: string) => {
+    setFrom(nextFrom);
+    setTo((current) => pickTo(nextFrom, current));
+  };
+
   const open = () => {
     // Most transfers are a chargement: main dépôt → first truck.
     const main = list.find((w) => w.isDefault);
@@ -200,7 +216,12 @@ function Transfers() {
               <ResponsiveDialogTitle>{t('new')}</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>{t('newHelp')}</ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
-            <WarehouseSelect id="transfer-from" label={t('from')} value={from} onChange={setFrom} />
+            <WarehouseSelect
+              id="transfer-from"
+              label={t('from')}
+              value={from}
+              onChange={changeFrom}
+            />
             <WarehouseSelect
               id="transfer-to"
               label={t('to')}
