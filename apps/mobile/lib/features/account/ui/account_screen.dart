@@ -9,6 +9,7 @@ import '../../../core/localization/tr.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/session/session_cubit.dart';
 import 'widgets/user_card.dart';
+import 'widgets/version_rows.dart';
 import '../../main_screen/ui/widgets/custom_bottom_navigation.dart';
 
 /// An entry of the role's "Plus" menu (objectifs, mes ventes...).
@@ -97,6 +98,7 @@ class _AccountScreenState extends State<AccountScreen> {
               label: context.tr('account.logout'),
               onPressed: () => _logout(context),
             ),
+            const VersionRows(),
           ],
         ),
       ),

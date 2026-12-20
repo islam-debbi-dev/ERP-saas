@@ -212,8 +212,6 @@ void main() {
       repoWith(FakeAdapter((_) => const FakeReply(200, {}))),
       client: client,
       debounce: const Duration(hours: 1),
-      clock: () =>
-          DateTime.utc(2026, 11, 22, 23, 30), // already the 23rd in Algiers
     );
     cubit.add(product, carton, d('2'));
     cubit.setPaid(d('1000.5'));
@@ -222,7 +220,8 @@ void main() {
     final body = cubit.body(truckId: 'v1', geo: fix);
     expect(body['type'], 'BL');
     expect(body['clientId'], 'c1');
-    expect(body['documentDate'], '2026-11-23');
+    // The server dates the sale (its Algiers day), the phone sends no date.
+    expect(body.containsKey('documentDate'), isFalse);
     expect(body['warehouseId'], 'v1');
     expect(body['paidAmount'], '1000.50');
     expect(body['paymentMode'], 'CHEQUE');

@@ -57,6 +57,10 @@ class ErrorMessages {
     'ORDER_NOT_DRAFT',
     'ORDER_EMPTY',
     'SALE_EMPTY',
+    // Phase 45: the date and cancel rules of a sale.
+    'BACKDATE_REASON_REQUIRED',
+    'DOCUMENT_DATE_NOT_ALLOWED',
+    'SALE_CANCEL_DAY_PASSED',
     'GEO_NOTE_REQUIRED',
     'GEO_TOO_FAR',
     'GEO_MOCKED',
