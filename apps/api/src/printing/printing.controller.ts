@@ -59,7 +59,9 @@ export class DocumentsPrintController {
     @Query(new ZodValidationPipe(printQuerySchema)) query: PrintQuery,
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<StreamableFile> {
-    return pdf(this.renderer, await this.printing.document(type, id, query.format, user));
+    return this.printing.printing(async () =>
+      pdf(this.renderer, await this.printing.document(type, id, query.format, user)),
+    );
   }
 }
 
@@ -106,7 +108,9 @@ export class ReceiptPrintController {
     @Query(new ZodValidationPipe(printQuerySchema)) query: PrintQuery,
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<StreamableFile> {
-    return pdf(this.renderer, await this.printing.receipt(id, query.format, user));
+    return this.printing.printing(async () =>
+      pdf(this.renderer, await this.printing.receipt(id, query.format, user)),
+    );
   }
 }
 

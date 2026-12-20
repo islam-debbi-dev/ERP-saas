@@ -191,6 +191,32 @@ describe('printing', () => {
     expect(docs.filter((d) => !d.html.includes('DUPLICATA'))).toHaveLength(1);
   });
 
+  it('a print whose PDF failed to render does not use up the original', async () => {
+    const bl = await sell(a, catA, { clientId: (await client(a)).id });
+    const printing = t.app.get(PrintingService);
+    // Same path as the controller, with a renderer that dies (cold browser timeout).
+    await asTenant(a.tenantId, () =>
+      printing
+        .printing(async () => {
+          await printing.document('BL', bl.id, 'A4', userOf(a));
+          throw new Error('render failed');
+        })
+        .catch(() => undefined),
+    );
+    const logged = await asTenant(a.tenantId, () =>
+      t.prisma.db.documentPrint.count({ where: { docId: bl.id } }),
+    );
+    expect(logged).toBe(0);
+    // The retry is the first copy the user ever got: no DUPLICATA. The next one is.
+    const first = await as(a).pdf(`/documents/BL/${bl.id}/pdf`).expect(200);
+    expectPdf(first);
+    expect(await htmlOf(a, 'BL', bl.id)).toContain('DUPLICATA');
+    const prints = await asTenant(a.tenantId, () =>
+      t.prisma.db.documentPrint.count({ where: { docId: bl.id } }),
+    );
+    expect(prints).toBe(2);
+  });
+
   it('a cancelled document prints with an ANNULÉ watermark', async () => {
     const bl = await sell(a, catA, { clientId: (await client(a)).id });
     expect(await htmlOf(a, 'BL', bl.id)).not.toContain('ANNULÉ');

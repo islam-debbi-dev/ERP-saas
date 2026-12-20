@@ -2,7 +2,7 @@
 
 import { ChevronDown, Loader2, Printer } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { PrintFormat } from '@erp/shared';
 import { Button } from '@/components/ui/button';
@@ -45,6 +45,8 @@ export function usePrint() {
   const errorMessage = useErrorMessage();
   const settings = useTenantSettings();
   const [busy, setBusy] = useState(false);
+  // A double click fires twice before `busy` re-renders: the second copy would be a DUPLICATA.
+  const running = useRef(false);
   const defaultFormat = settings.data?.defaultPrintFormat ?? PrintFormat.A4;
 
   const print = async (
@@ -52,6 +54,8 @@ export function usePrint() {
     format: PrintFormat = defaultFormat,
     fileName = 'document.pdf',
   ) => {
+    if (running.current) return;
+    running.current = true;
     const phone = isTouchDevice();
     // Open the tab now, inside the click: a tab opened after an await is blocked.
     const tab = phone ? null : window.open('', '_blank');
@@ -87,6 +91,7 @@ export function usePrint() {
       tab?.close();
       toast.error(errorMessage(err));
     } finally {
+      running.current = false;
       setBusy(false);
     }
   };

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Injectable } from '@nestjs/common';
 import {
   DocType,
@@ -24,7 +25,7 @@ import { tenantContext } from '../common/tenant-context';
 import { ImportFilesService } from '../import-files/import-files.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PackagingService } from '../packaging/packaging.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
 import { PurchasesService } from '../purchases/purchases.service';
 import { SuppliersService } from '../purchases/suppliers.service';
@@ -55,6 +56,12 @@ export interface PreparedDocument {
   /** Tenant footer text, printed at the bottom of every page. */
   footer: string | null;
 }
+
+/** The transaction a print runs in (see `PrintingService.printing`). */
+const printScope = new AsyncLocalStorage<Tx>();
+
+/** A cold Chromium can take seconds: the print transaction must outlive the render. */
+const PRINT_TX_TIMEOUT_MS = 40_000;
 
 const SALE_TYPE_OF: Partial<Record<PrintableDocType, SaleType>> = {
   BL: SaleType.BL,
@@ -276,26 +283,57 @@ export class PrintingService {
    * of one document are serialized by a transaction-scoped advisory lock, so two
    * simultaneous first prints cannot both be the original.
    */
+  /**
+   * Runs `work` (build the document, render the PDF) so that the print is logged only
+   * if it all succeeds. Without this the log row was committed before the render: a
+   * render that failed or timed out (cold browser) still counted, and the user's retry
+   * came out as DUPLICATA on what was in fact the first copy they ever received.
+   * The advisory lock is held until the PDF exists, so two simultaneous first prints
+   * still make exactly one original.
+   */
+  printing<T>(work: () => Promise<T>): Promise<T> {
+    return this.prisma.db.$transaction((tx) => printScope.run(tx, work), {
+      timeout: PRINT_TX_TIMEOUT_MS,
+    });
+  }
+
+  /**
+   * Appends to the print log and says whether this print is a duplicata. Prints
+   * of one document are serialized by a transaction-scoped advisory lock, so two
+   * simultaneous first prints cannot both be the original. Inside `printing()` the
+   * row belongs to that transaction and is rolled back with it.
+   */
   private recordPrint(
     docType: DocType,
     docId: string,
     format: PrintFormat,
     user: CurrentUserInfo,
   ): Promise<boolean> {
+    const ambient = printScope.getStore();
+    return ambient
+      ? this.writePrint(ambient, docType, docId, format, user)
+      : this.prisma.db.$transaction((tx) => this.writePrint(tx, docType, docId, format, user));
+  }
+
+  private async writePrint(
+    tx: Tx,
+    docType: DocType,
+    docId: string,
+    format: PrintFormat,
+    user: CurrentUserInfo,
+  ): Promise<boolean> {
     const tenantId = tenantContext.requireTenantId();
-    return this.prisma.db.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${docId}, 0))`;
-      const earlier = await tx.documentPrint.count({ where: { docType, docId } });
-      await tx.documentPrint.create({
-        data: { tenantId, docType, docId, format, printedBy: user.id },
-      });
-      await this.audit.log(tx, {
-        action: 'DOCUMENT_PRINTED',
-        entity: docType,
-        entityId: docId,
-        after: { format, duplicate: earlier > 0 },
-      });
-      return earlier > 0;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${docId}, 0))`;
+    const earlier = await tx.documentPrint.count({ where: { docType, docId } });
+    await tx.documentPrint.create({
+      data: { tenantId, docType, docId, format, printedBy: user.id },
     });
+    await this.audit.log(tx, {
+      action: 'DOCUMENT_PRINTED',
+      entity: docType,
+      entityId: docId,
+      after: { format, duplicate: earlier > 0 },
+    });
+    return earlier > 0;
   }
 }
