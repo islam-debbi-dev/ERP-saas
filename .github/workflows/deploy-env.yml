@@ -86,7 +86,7 @@ jobs:
           for i in $(seq 1 30); do
             body=$(curl -fsS "https://$HOST/api/health" || true)
             echo "$body"
-            if echo "$body" | jq -e --arg v "$SHA" '.status == "ok" and .db == "up" and .version == $v' >/dev/null; then
+            if echo "$body" | jq -e --arg v "$SHA" '.status == "ok" and .db == "up" and ((.commit // .version) == $v)' >/dev/null; then
               exit 0
             fi
             sleep 5

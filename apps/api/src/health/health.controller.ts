@@ -17,12 +17,19 @@ export class HealthController {
 
   @Public()
   @Get()
-  async check(): Promise<{ status: 'ok'; db: 'up'; version: string }> {
+  async check(): Promise<{ status: 'ok'; db: 'up'; version: string; commit: string }> {
     try {
       await this.prisma.ping();
     } catch {
       throw new AppException(ErrorCode.DB_UNAVAILABLE, 'Database unreachable');
     }
-    return { status: 'ok', db: 'up', version: softwareVersion(this.config) };
+    // `version` is the readable release id (phase 45 F2); `commit` is the full git sha the
+    // image was built from, which the deploy smoke test compares with the sha it deployed.
+    return {
+      status: 'ok',
+      db: 'up',
+      version: softwareVersion(this.config),
+      commit: this.config.SENTRY_RELEASE?.trim() || 'unknown',
+    };
   }
 }
