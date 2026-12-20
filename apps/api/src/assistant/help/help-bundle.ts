@@ -603,6 +603,7 @@ export const WEB_ROUTES: readonly string[] = [
   "/parametres/assistant",
   "/parametres/calendrier",
   "/parametres/import",
+  "/parametres/integrite",
   "/parametres/journal",
   "/parametres/sessions",
   "/parametres/types-vehicules",
