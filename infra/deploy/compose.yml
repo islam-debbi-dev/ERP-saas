@@ -128,6 +128,7 @@ services:
       REFRESH_REUSE_GRACE_SECONDS: ${REFRESH_REUSE_GRACE_SECONDS:-60}
       # Git sha of this deploy (deploy.sh exports it as APP_TAG); tags Sentry events.
       SENTRY_RELEASE: ${APP_TAG:?}
+      # APP_VERSION (release id printed on documents) comes from the api image, not from here.
       PORT: 3001
       # erp_app: row-level security applies to it (apps/api/prisma/migrations/*_row_level_security).
       DATABASE_URL: postgresql://erp_app:${APP_DB_PASSWORD:?}@db:5432/erp?schema=public

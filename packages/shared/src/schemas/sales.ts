@@ -45,11 +45,20 @@ export const packagingReturnedSchema = z
   .default([]);
 export type PackagingReturnedInput = z.infer<typeof packagingReturnedSchema>;
 
+/**
+ * Why the document is dated yesterday (phase 45, F2). Optional everywhere: checked at
+ * validation only (3 to 255 characters, mandatory when the date is yesterday). On a draft
+ * it is stored with it; at validation it wins over the draft's value.
+ */
+const backdateReason = optionalText(255).optional();
+
 const saleFields = {
   type: z.enum([SaleType.BL, SaleType.FACTURE]).default(SaleType.BL),
   /** null = client comptoir (cash sale, nothing on credit). */
   clientId: id.nullable().default(null),
+  /** Any day on a draft; the day rule (today, or yesterday with a reason) applies at validation. */
   documentDate: dateString,
+  backdateReason,
   note: optionalText(255),
   lines: z.array(saleLineInputSchema).max(300),
   /**
@@ -82,11 +91,13 @@ const paymentFields = {
   packagingReturned: packagingReturnedSchema,
 };
 
-export const validateSaleSchema = z.object(paymentFields);
+export const validateSaleSchema = z.object({ ...paymentFields, backdateReason });
 export type ValidateSaleInput = z.infer<typeof validateSaleSchema>;
 
 export const quickSaleSchema = z.object({
   ...saleFields,
+  /** Omitted = today in Algiers (server clock). */
+  documentDate: dateString.optional(),
   lines: saleFields.lines.min(1),
   ...paymentFields,
 });
@@ -119,6 +130,7 @@ export const invoiceFromBlsSchema = z.object({
     .max(100)
     .refine((ids) => new Set(ids).size === ids.length, 'duplicate'),
   documentDate: dateString,
+  backdateReason,
 });
 export type InvoiceFromBlsInput = z.infer<typeof invoiceFromBlsSchema>;
 
@@ -217,6 +229,8 @@ export interface SaleReturnDto {
   totalTva: string;
   totalTtc: string;
   createdAt: string;
+  /** The release that created it; null before phase 45. */
+  softwareVersion: string | null;
   lines: {
     saleLineId: string;
     qty: string;
@@ -266,6 +280,10 @@ export interface SaleDto {
   client: SaleClientDto | null;
   clientSnapshot: SaleClientSnapshot | null;
   documentDate: string;
+  /** Why the document is dated yesterday (phase 45, F2); null when dated the validation day. */
+  backdateReason: string | null;
+  /** The release that validated it; null on a draft and on sales before phase 45. */
+  softwareVersion: string | null;
   note: string | null;
   priceLevelId: string | null;
   assujettiTva: boolean;

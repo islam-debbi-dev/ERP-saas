@@ -48,6 +48,8 @@ export function toSaleDto(
     client: s.client,
     clientSnapshot: (s.clientSnapshot as SaleClientSnapshot | null) ?? null,
     documentDate: toIsoDate(s.documentDate),
+    backdateReason: s.backdateReason,
+    softwareVersion: s.softwareVersion,
     note: s.note,
     priceLevelId: s.priceLevelId,
     assujettiTva: s.assujettiTva,
@@ -105,6 +107,7 @@ export function toSaleDto(
       totalTva: toMoneyString(r.totalTva.toString()),
       totalTtc: toMoneyString(r.totalTtc.toString()),
       createdAt: r.createdAt.toISOString(),
+      softwareVersion: r.softwareVersion,
       lines: r.lines.map((rl) => ({
         saleLineId: rl.saleLineId,
         qty: toQtyString(rl.qty.toString()),

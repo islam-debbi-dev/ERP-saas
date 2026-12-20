@@ -291,6 +291,12 @@ export function saleDocument(sale: SaleDto, ctx: PrintContext): string {
     body,
     cancelled: sale.status === SaleStatus.CANCELLED,
     duplicate: ctx.duplicate,
+    ...(sale.backdateReason && sale.validatedAt
+      ? {
+          dateLine: `Date du document : ${day(sale.documentDate)} (saisie le ${dayOf(sale.validatedAt)}, motif : ${sale.backdateReason})`,
+        }
+      : {}),
+    softwareVersion: sale.softwareVersion,
   });
 }
 
@@ -368,6 +374,7 @@ export function avoirDocument(sale: SaleDto, returnId: string, ctx: PrintContext
     body,
     cancelled: false,
     duplicate: ctx.duplicate,
+    softwareVersion: avoir.softwareVersion,
   });
 }
 
@@ -880,5 +887,6 @@ export function receiptDocument(p: PaymentDto, ctx: PrintContext): string {
     cancelled: p.status !== PaymentStatus.VALID,
     cancelledLabel: p.status === PaymentStatus.BOUNCED ? 'IMPAYÉ' : undefined,
     duplicate: ctx.duplicate,
+    softwareVersion: p.softwareVersion,
   });
 }

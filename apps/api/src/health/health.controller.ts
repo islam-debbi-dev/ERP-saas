@@ -3,7 +3,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { ErrorCode } from '@erp/shared';
 import { Public } from '../auth/decorators';
 import { AppException } from '../common/app-exception';
-import { APP_CONFIG, type AppConfig } from '../config/app-config';
+import { APP_CONFIG, type AppConfig, softwareVersion } from '../config/app-config';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Polled by the uptime monitor and the container healthcheck: never rate limited. */
@@ -23,6 +23,6 @@ export class HealthController {
     } catch {
       throw new AppException(ErrorCode.DB_UNAVAILABLE, 'Database unreachable');
     }
-    return { status: 'ok', db: 'up', version: this.config.SENTRY_RELEASE ?? 'dev' };
+    return { status: 'ok', db: 'up', version: softwareVersion(this.config) };
   }
 }

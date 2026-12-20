@@ -1313,6 +1313,13 @@ model Sale {
   validatedAt      DateTime?    @db.Timestamptz(3)
   cancelledBy      String?      @db.Uuid
   cancelledAt      DateTime?    @db.Timestamptz(3)
+  /// Phase 45 (F2): why the document date is yesterday, and who validated it so. Both are
+  /// set in the UPDATE that validates the draft (or on the draft for the reason), null when
+  /// the date is the validation day.
+  backdateReason   String?      @db.VarChar(255)
+  backdatedBy      String?      @db.Uuid
+  /// The release that validated it (`APP_VERSION`), printed in the footer.
+  softwareVersion  String?      @db.VarChar(40)
   createdAt        DateTime     @default(dbgenerated("now()")) @db.Timestamptz(3)
   updatedAt        DateTime     @updatedAt @db.Timestamptz(3)
 
@@ -1414,6 +1421,8 @@ model SaleReturn {
   totalTva    Decimal           @db.Decimal(14, 2)
   totalTtc    Decimal           @db.Decimal(14, 2)
   createdBy   String?           @db.Uuid
+  /// The release that created it (`APP_VERSION`), printed in the footer (phase 45, F2).
+  softwareVersion String?       @db.VarChar(40)
   createdAt   DateTime          @default(now()) @db.Timestamptz(3)
 
   tenant    Tenant           @relation(fields: [tenantId], references: [id])
@@ -1485,6 +1494,8 @@ model Payment {
   warehouseId   String        @db.Uuid
   /// The account it went into (phase 34). Nullable until the contract release.
   cashAccountId String?       @db.Uuid
+  /// The release that created it (`APP_VERSION`), printed in the footer (phase 45, F2).
+  softwareVersion String?     @db.VarChar(40)
   version       Int           @default(1)
   createdAt     DateTime      @default(dbgenerated("now()")) @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @db.Timestamptz(3)

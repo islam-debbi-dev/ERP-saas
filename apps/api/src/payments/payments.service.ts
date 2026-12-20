@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   type BouncePaymentInput,
   type CashSummaryDto,
@@ -22,6 +22,8 @@ import {
   GeoRefType,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
+import { ClockService } from '../clock/clock.service';
+import { APP_CONFIG, type AppConfig, softwareVersion } from '../config/app-config';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { can, requirePermission } from '../auth/permissions';
 import { ClientAccountService } from '../clients/client-account.service';
@@ -91,6 +93,7 @@ function toDto(
       amount: toMoneyString(a.amount.toString()),
     })),
     version: p.version,
+    softwareVersion: p.softwareVersion,
   };
 }
 
@@ -111,7 +114,14 @@ export class PaymentsService {
     private readonly warehouses: WarehousesService,
     private readonly cash: CashLedgerService,
     private readonly vehicles: VehiclesService,
-  ) {}
+    private readonly clock: ClockService,
+    @Inject(APP_CONFIG) config: AppConfig,
+  ) {
+    this.version = softwareVersion(config);
+  }
+
+  /** Stored on every versement at insert (phase 45, F2). */
+  private readonly version: string;
 
   // ---------------------------------------------------------------- used by sales
 
@@ -146,6 +156,7 @@ export class PaymentsService {
         receivedBy: input.receivedBy,
         collectedBy: input.collectedBy,
         warehouseId: input.warehouseId,
+        softwareVersion: this.version,
       },
     });
     await tx.paymentAllocation.create({
@@ -204,6 +215,71 @@ export class PaymentsService {
     }
   }
 
+  /**
+   * An avoir on a counter sale (no client account): the money goes back out of the
+   * account(s) the sale's versement went into (phase 45, F2). The amount is the avoir TTC,
+   * capped at what the sale still holds: the sale's valid versements minus what earlier
+   * avoirs already gave back, account by account. No versement row changes (they are
+   * locked); the refund is one REVERSAL movement per account, tied to the avoir. A cheque or
+   * transfer goes back the way it came (the account it was booked in). Cash balance last in
+   * the lock order, so call it after the stock, client and packaging writes.
+   * Returns what was refunded.
+   */
+  async refundCashForReturnInTx(
+    tx: Tx,
+    input: { saleId: string; avoirId: string; avoirNumber: string; amount: Money },
+  ): Promise<Money> {
+    const paid = await tx.payment.findMany({
+      where: { saleId: input.saleId, status: PaymentStatus.VALID },
+      select: { id: true, amount: true, cashAccountId: true, receivedAt: true },
+      orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
+    });
+    // Per account: what the sale put in, minus what earlier avoirs took back.
+    const left = new Map<string, Money>();
+    for (const p of paid) {
+      if (!p.cashAccountId) continue;
+      left.set(p.cashAccountId, (left.get(p.cashAccountId) ?? money(0)).plus(p.amount.toString()));
+    }
+    if (left.size === 0) return money(0);
+    const earlier = await tx.saleReturn.findMany({
+      where: { saleId: input.saleId, id: { not: input.avoirId } },
+      select: { id: true },
+    });
+    if (earlier.length > 0) {
+      const given = await tx.cashMovement.findMany({
+        where: { refType: 'SaleReturn', refId: { in: earlier.map((r) => r.id) } },
+        select: { cashAccountId: true, amount: true },
+      });
+      for (const g of given) {
+        const had = left.get(g.cashAccountId);
+        if (had) left.set(g.cashAccountId, had.plus(g.amount.toString()));
+      }
+    }
+    let rest = input.amount;
+    const entries: { cashAccountId: string; amount: string }[] = [];
+    for (const [cashAccountId, available] of left) {
+      if (rest.lte(0)) break;
+      if (available.lte(0)) continue;
+      const out = rest.gt(available) ? available : rest;
+      entries.push({ cashAccountId, amount: out.negated().toString() });
+      rest = rest.minus(out);
+    }
+    if (entries.length === 0) return money(0);
+    const day = algiersDay(this.clock.now());
+    await this.cash.post(
+      tx,
+      entries.map((e) => ({
+        ...e,
+        type: CashMovementType.REVERSAL,
+        refType: 'SaleReturn',
+        refId: input.avoirId,
+        date: day,
+        note: input.avoirNumber,
+      })),
+    );
+    return input.amount.minus(rest);
+  }
+
   // ---------------------------------------------------------------- versements
 
   async create(input: CreatePaymentInput, user: CurrentUserInfo): Promise<PaymentDto> {
@@ -239,6 +315,7 @@ export class PaymentsService {
           collectedBy: user.role === Role.SELLER ? user.id : null,
           warehouseId,
           cashAccountId,
+          softwareVersion: this.version,
         },
       });
       // Posting first locks the client balance: concurrent versements of the same
@@ -320,7 +397,7 @@ export class PaymentsService {
       }
       // Without PAYMENT_CANCEL: only your own versement, the same day (a typing mistake).
       if (!can(user, Permission.PAYMENT_CANCEL)) {
-        const sameDay = algiersDay(p.receivedAt) === algiersDay(new Date());
+        const sameDay = algiersDay(p.receivedAt) === algiersDay(this.clock.now());
         if (p.receivedBy !== user.id || !sameDay) {
           throw new AppException(ErrorCode.FORBIDDEN, 'You may not cancel this payment', {
             permission: Permission.PAYMENT_CANCEL,

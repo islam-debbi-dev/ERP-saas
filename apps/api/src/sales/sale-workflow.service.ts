@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   AdjustmentReason,
   algiersDay,
+  checkDocumentDate,
   type CreateSaleInput,
   ClientLedgerType,
   computeTotals,
@@ -35,6 +36,7 @@ import {
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
 import { ClockService } from '../clock/clock.service';
+import { APP_CONFIG, type AppConfig, softwareVersion } from '../config/app-config';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { requirePermission } from '../auth/permissions';
 import { ClientAccountService, type LedgerEntryInput } from '../clients/client-account.service';
@@ -49,7 +51,7 @@ import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
 import { StockService } from '../stock/stock.service';
 import { timbreRuleOf } from '../tenants/timbre-rule';
-import { fromIsoDate } from './sale.mapper';
+import { fromIsoDate, toIsoDate } from './sale.mapper';
 import { RoutePlanService } from '../tournees/route-plan.service';
 import { teamOf } from '../sales-force/team-of';
 import { PackagingLedgerService } from '../packaging/packaging-ledger.service';
@@ -109,7 +111,38 @@ export class SaleWorkflowService {
     private readonly scope: ScopeService,
     private readonly clock: ClockService,
     private readonly routePlan: RoutePlanService,
-  ) {}
+    @Inject(APP_CONFIG) config: AppConfig,
+  ) {
+    this.version = softwareVersion(config);
+  }
+
+  /** Stored on every sale at validation and on every avoir (phase 45, F2). */
+  private readonly version: string;
+
+  /**
+   * The date rule of a validated sale (phase 45, F2), checked at validation only: today
+   * (Algiers, server clock) is fine; yesterday of the same year needs a reason; anything
+   * else is refused. Returns the reason to store, null when the date is today.
+   */
+  private checkDate(
+    documentDate: string,
+    reason: string | null | undefined,
+  ): { backdated: boolean; reason: string | null; today: string } {
+    const today = algiersDay(this.clock.now());
+    const check = checkDocumentDate({ documentDate, today, reason });
+    if (!check.ok) {
+      throw new AppException(
+        ErrorCode[check.code],
+        check.code === 'BACKDATE_REASON_REQUIRED'
+          ? 'Yesterday needs a reason of 3 to 255 characters'
+          : 'The document date must be today, or yesterday with a reason',
+        { documentDate, today },
+      );
+    }
+    return check.backdated
+      ? { backdated: true, reason: check.reason, today }
+      : { backdated: false, reason: null, today };
+  }
 
   async validate(
     id: string,
@@ -127,7 +160,9 @@ export class SaleWorkflowService {
   /** Fast sale screen: create and validate in one transaction (refused = nothing saved). */
   async quick(input: QuickSaleInput, user: CurrentUserInfo): Promise<SaleResultDto> {
     const { id, result } = await this.prisma.db.$transaction(async (tx) => {
-      const saleId = await this.sales.createDraftInTx(tx, input, user);
+      // No date sent (the Debvora app): the server's day.
+      const documentDate = input.documentDate ?? algiersDay(this.clock.now());
+      const saleId = await this.sales.createDraftInTx(tx, { ...input, documentDate }, user);
       const validated = await this.validateInTx(tx, saleId, input, user);
       const geoCheck = await this.checkGeoInTx(tx, saleId, input, user);
       return { id: saleId, result: { ...validated, geoCheck } };
@@ -215,6 +250,11 @@ export class SaleWorkflowService {
       include: { lines: { orderBy: { position: 'asc' } } },
     });
     if (sale.lines.length === 0) throw new AppException(ErrorCode.SALE_EMPTY, 'No lines');
+    // The date rule: a draft may hold any date, a validated sale only today or yesterday.
+    const dated = this.checkDate(
+      toIsoDate(sale.documentDate),
+      input.backdateReason ?? sale.backdateReason,
+    );
     const tenantId = tenantContext.requireTenantId();
     const tenant = await tx.tenant.findUniqueOrThrow({
       where: { id: tenantId },
@@ -443,9 +483,13 @@ export class SaleWorkflowService {
         warehouseId,
         validatedAt: now,
         validatedBy: user.id,
+        backdateReason: dated.reason,
+        backdatedBy: dated.backdated ? user.id : null,
+        softwareVersion: this.version,
         version: { increment: 1 },
       },
     });
+    if (dated.backdated) await this.auditBackdated(tx, id, sale.documentDate, dated);
     await this.audit.log(tx, {
       action: 'SALE_VALIDATED',
       entity: 'Sale',
@@ -463,6 +507,20 @@ export class SaleWorkflowService {
       },
     });
     return { warnings, change: toMoneyString(handed.minus(paid)) };
+  }
+
+  private async auditBackdated(
+    tx: Tx,
+    saleId: string,
+    documentDate: Date,
+    dated: { reason: string | null; today: string },
+  ): Promise<void> {
+    await this.audit.log(tx, {
+      action: 'SALE_BACKDATED',
+      entity: 'Sale',
+      entityId: saleId,
+      after: { documentDate: toIsoDate(documentDate), today: dated.today, reason: dated.reason },
+    });
   }
 
   /**
@@ -489,6 +547,15 @@ export class SaleWorkflowService {
         requirePermission(user, Permission.SALE_CANCEL, {
           message: 'You may not cancel a validated sale',
         });
+        // Same Algiers day as the validation only; after that, an avoir (phase 45, F2).
+        const validatedDay = sale.validatedAt ? algiersDay(sale.validatedAt) : null;
+        if (validatedDay === null || validatedDay !== algiersDay(this.clock.now())) {
+          throw new AppException(
+            ErrorCode.SALE_CANCEL_DAY_PASSED,
+            'A sale can only be cancelled the day it was validated: make an avoir',
+            { hint: 'AVOIR', validatedDay },
+          );
+        }
         if (sale.invoiceId) {
           throw new AppException(ErrorCode.SALE_INVOICED, 'Cancel the facture first', {
             invoiceId: sale.invoiceId,
@@ -575,7 +642,7 @@ export class SaleWorkflowService {
         data: {
           status: SaleStatus.CANCELLED,
           cancelReason: reason,
-          cancelledAt: new Date(),
+          cancelledAt: this.clock.now(),
           ...(draftWarehouse ? { warehouseId: draftWarehouse } : {}),
           cancelledBy: user.id,
           version: { increment: 1 },
@@ -692,6 +759,7 @@ export class SaleWorkflowService {
           totalTva: totals.totalTva.toString(),
           totalTtc: totals.totalTtc.toString(),
           createdBy: user.id,
+          softwareVersion: this.version,
         },
       });
       await tx.saleReturnLine.createMany({
@@ -767,6 +835,35 @@ export class SaleWorkflowService {
           },
         ]);
       }
+      // Crates in proportion to what comes back (client sales, PACKAGING module), after the
+      // client balance like a cancel.
+      if (sale.clientId) {
+        const pickedBase = new Map(picked.map((p) => [p.line.id, p.qtyBase.toString()]));
+        await this.packaging.reverseForReturnInTx(tx, {
+          sale: { id, clientId: sale.clientId },
+          lines: sale.lines.map((l) => ({
+            productId: l.productId,
+            qtyBase: l.qtyBase.toString(),
+            returnedBase: l.returnLines
+              .reduce((s, r) => s.plus(r.qtyBase.toString()), qty(0))
+              .plus(pickedBase.get(l.id) ?? '0')
+              .toString(),
+          })),
+          avoir: { id: avoir.id, number },
+          reason: input.reason,
+        });
+      }
+      // A counter sale has no account to credit: the money goes back out of the account the
+      // sale's versement went into. Last, like the cash balance everywhere.
+      let refunded = money(0);
+      if (!sale.clientId && totals.totalTtc.gt(0)) {
+        refunded = await this.payments.refundCashForReturnInTx(tx, {
+          saleId: id,
+          avoirId: avoir.id,
+          avoirNumber: number,
+          amount: totals.totalTtc,
+        });
+      }
       await this.audit.log(tx, {
         action: 'SALE_RETURN_CREATED',
         entity: 'Sale',
@@ -776,6 +873,7 @@ export class SaleWorkflowService {
           disposition: input.disposition,
           lines: input.lines,
           totalTtc: totals.totalTtc.toString(),
+          ...(refunded.gt(0) ? { cashRefunded: refunded.toString() } : {}),
         },
       });
     });
@@ -881,6 +979,8 @@ export class SaleWorkflowService {
           },
         );
       }
+      // The facture's date follows the same rule as any sale (phase 45, F2).
+      const dated = this.checkDate(input.documentDate, input.backdateReason);
       const clientId = first.clientId;
       const client = await tx.client.findUniqueOrThrow({ where: { id: clientId } });
       // Bill what the client kept: returns already made on a BL are left out. Return
@@ -1012,8 +1112,18 @@ export class SaleWorkflowService {
       // Lines are in: validate (same transaction, number already taken).
       await tx.sale.update({
         where: { id: facture.id },
-        data: { status: SaleStatus.VALIDATED, validatedBy: user.id, validatedAt: new Date() },
+        data: {
+          status: SaleStatus.VALIDATED,
+          validatedBy: user.id,
+          validatedAt: this.clock.now(),
+          backdateReason: dated.reason,
+          backdatedBy: dated.backdated ? user.id : null,
+          softwareVersion: this.version,
+        },
       });
+      if (dated.backdated) {
+        await this.auditBackdated(tx, facture.id, facture.documentDate, dated);
+      }
       await tx.sale.updateMany({ where: { id: { in: ids } }, data: { invoiceId: facture.id } });
       if (!diff.isZero()) {
         await this.account.post(tx, [

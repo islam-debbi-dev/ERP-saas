@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EXAMPLE_SECRETS, loadConfig } from './app-config';
+import { EXAMPLE_SECRETS, loadConfig, softwareVersion } from './app-config';
 
 const EXAMPLE_JWT = 'change-me-local-only-secret-32chars-min';
 const production: NodeJS.ProcessEnv = {
@@ -65,5 +65,27 @@ describe('env example files', () => {
       .filter(({ key, value }) => value !== '' && EXAMPLE_SECRETS[key] !== value)
       .map(({ key }) => key);
     expect(unlisted).toEqual([]);
+  });
+});
+
+describe('softwareVersion', () => {
+  const base = { DATABASE_URL: 'postgresql://x', JWT_ACCESS_SECRET: 'x'.repeat(32) };
+  const of = (env: NodeJS.ProcessEnv) => softwareVersion(loadConfig({ ...base, ...env }));
+
+  it('is APP_VERSION when set', () => {
+    expect(of({ APP_VERSION: '2026.12.20-0b1d183', SENTRY_RELEASE: 'abcdef0123' })).toBe(
+      '2026.12.20-0b1d183',
+    );
+  });
+  it('is dev-<7 characters of the sha> without APP_VERSION, and an empty one counts as unset', () => {
+    expect(of({ SENTRY_RELEASE: '0b1d183ffee' })).toBe('dev-0b1d183');
+    expect(of({ APP_VERSION: '', SENTRY_RELEASE: '0b1d183ffee' })).toBe('dev-0b1d183');
+  });
+  it('is dev-unknown with nothing, or with the image default "dev"', () => {
+    expect(of({})).toBe('dev-unknown');
+    expect(of({ SENTRY_RELEASE: 'dev' })).toBe('dev-unknown');
+  });
+  it('never passes 40 characters', () => {
+    expect(() => of({ APP_VERSION: 'v'.repeat(41) })).toThrow();
   });
 });

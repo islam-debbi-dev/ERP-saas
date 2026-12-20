@@ -69,6 +69,9 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: release id
+        id: version
+        run: echo "app=$(TZ=Africa/Algiers date +%Y.%m.%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
       - name: api
         uses: docker/build-push-action@v6
         with:
@@ -76,7 +79,9 @@ jobs:
           file: apps/api/Dockerfile
           platforms: linux/amd64
           push: true
-          build-args: SENTRY_RELEASE=${{ github.sha }}
+          build-args: |
+            SENTRY_RELEASE=${{ github.sha }}
+            APP_VERSION=${{ steps.version.outputs.app }}
           tags: ${{ steps.names.outputs.prefix }}/api:${{ github.sha }}
           cache-from: type=gha,scope=api
           cache-to: type=gha,scope=api,mode=max

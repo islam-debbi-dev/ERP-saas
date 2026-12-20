@@ -2,9 +2,11 @@ import { Injectable } from '@nestjs/common';
 import {
   ErrorCode,
   Feature,
+  MoneyDecimal,
   packagingGiven,
   PackagingEntryType,
   type PackagingReturnedInput,
+  qty as decimalQty,
   type SalePackagingDto,
   type SaleWarning,
 } from '@erp/shared';
@@ -208,6 +210,96 @@ export class PackagingLedgerService {
           refId: sale.id,
         })),
     );
+  }
+
+  /**
+   * An avoir gives crates back in proportion to what it returns (phase 45, F2). Per packaging
+   * type, the sale left `net` on the client: its DELIVERY and RETURN entries, exactly what a
+   * cancel reverses. Each line carries a weight of `qtyBase / qtyBasePerPackaging` (the
+   * packaging rule of its product); the share returned so far, this avoir included, is
+   * `returnedWeight / totalWeight`. The crates given back in total are
+   * `round(net * share)` (half up), the first time and every time: this avoir posts the
+   * difference with what earlier avoirs already gave back. So the total never passes `net`,
+   * never goes down, and the avoir that completes every line gives back exactly the rest: a
+   * full avoir equals `reverseForSaleInTx`. Needs the module, a client and packaging entries.
+   */
+  async reverseForReturnInTx(
+    tx: Tx,
+    input: {
+      sale: { id: string; clientId: string | null };
+      /** Every line of the sale: its base quantity and what is returned of it so far, this avoir included. */
+      lines: { productId: string; qtyBase: string; returnedBase: string }[];
+      avoir: { id: string; number: string };
+      reason: string;
+    },
+  ): Promise<void> {
+    const { sale, avoir } = input;
+    if (!sale.clientId || !(await this.enabled())) return;
+    const clientId = sale.clientId;
+    const nets = await tx.clientPackagingEntry.groupBy({
+      by: ['packagingTypeId'],
+      where: { refType: 'Sale', refId: sale.id },
+      _sum: { qty: true },
+    });
+    const live = nets.filter((n) => (n._sum.qty ?? 0) !== 0);
+    if (live.length === 0) return;
+    const rules = await tx.productPackaging.findMany({
+      where: { productId: { in: [...new Set(input.lines.map((l) => l.productId))] } },
+      select: { productId: true, packagingTypeId: true, qtyBasePerPackaging: true },
+    });
+    const earlier = await tx.saleReturn.findMany({
+      where: { saleId: sale.id, id: { not: avoir.id } },
+      select: { id: true },
+    });
+    const back =
+      earlier.length === 0
+        ? []
+        : await tx.clientPackagingEntry.groupBy({
+            by: ['packagingTypeId'],
+            where: {
+              refType: 'SaleReturn',
+              refId: { in: earlier.map((r) => r.id) },
+              type: PackagingEntryType.REVERSAL,
+            },
+            _sum: { qty: true },
+          });
+    const gaveBack = new Map(back.map((b) => [b.packagingTypeId, -(b._sum.qty ?? 0)]));
+    const entries: PackagingEntryInput[] = [];
+    for (const n of live) {
+      const net = n._sum.qty ?? 0;
+      let total = decimalQty(0);
+      let returned = decimalQty(0);
+      for (const line of input.lines) {
+        for (const r of rules) {
+          if (r.productId !== line.productId || r.packagingTypeId !== n.packagingTypeId) continue;
+          const per = decimalQty(r.qtyBasePerPackaging.toString());
+          if (per.lte(0)) continue;
+          total = total.plus(decimalQty(line.qtyBase).div(per));
+          returned = returned.plus(decimalQty(line.returnedBase).div(per));
+        }
+      }
+      if (total.lte(0) || returned.lte(0)) continue;
+      const target = returned.gte(total)
+        ? net
+        : decimalQty(net)
+            .times(returned)
+            .div(total)
+            .toDecimalPlaces(0, MoneyDecimal.ROUND_HALF_UP)
+            .toNumber();
+      const delta = target - (gaveBack.get(n.packagingTypeId) ?? 0);
+      if (delta === 0) continue;
+      entries.push({
+        clientId,
+        packagingTypeId: n.packagingTypeId,
+        type: PackagingEntryType.REVERSAL,
+        qty: -delta,
+        label: avoir.number,
+        note: input.reason,
+        refType: 'SaleReturn',
+        refId: avoir.id,
+      });
+    }
+    if (entries.length > 0) await this.post(tx, entries);
   }
 
   /** Given and returned per packaging for one sale (sale view, printed BL). */
