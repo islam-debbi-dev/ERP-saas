@@ -33,6 +33,7 @@ import { api } from '@/lib/api-client';
 import { clientKeys, useClient } from '@/lib/clients';
 import { paymentKeys, useUnpaidDocuments } from '@/lib/payments';
 import { saleKeys } from '@/lib/sales';
+import { todoKeys } from '@/lib/todo';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { useIdempotencyKey } from '@/lib/use-idempotency-key';
 import { GeoPrivacyNotice, isGeoCancelled, useGeoSubmit } from '@/components/geo/use-geo-submit';
@@ -118,6 +119,8 @@ export function PaymentDialog({
       void queryClient.invalidateQueries({ queryKey: paymentKeys.all });
       void queryClient.invalidateQueries({ queryKey: clientKeys.all });
       void queryClient.invalidateQueries({ queryKey: saleKeys.all });
+      // A versement can settle a late client of the list.
+      void queryClient.invalidateQueries({ queryKey: todoKeys.all });
       toast.success(t('created', { number: p.number, amount: isolateLtr(formatDA(p.amount)) }));
       onOpenChange(false);
     },

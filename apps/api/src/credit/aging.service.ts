@@ -34,6 +34,14 @@ interface PartyAging {
   oldestDate: string | null;
 }
 
+interface SaleRow {
+  partyId: string;
+  date: Date;
+  total: Prisma.Decimal;
+  returned: Prisma.Decimal;
+  paid: Prisma.Decimal;
+}
+
 const day = (d: Date): string => d.toISOString().slice(0, 10);
 const bucketStrings = (b: Record<AgingBucket, Money>) =>
   Object.fromEntries(AGING_BUCKETS.map((k) => [k, toMoneyString(b[k])])) as Record<
@@ -283,38 +291,16 @@ export class AgingService {
       HAVING SUM(e.amount) <> 0`;
     if (balances.length === 0) return [];
 
-    // The documents that moved the account as of `asOf`, as PaymentsService.unpaid sees
-    // them today: a facture grouping BLs has no effect of its own, a document cancelled
-    // later still counted then, and so did a versement cancelled or bounced later.
-    const docs = await this.prisma.db.$queryRaw<
-      {
-        partyId: string;
-        date: Date;
-        total: Prisma.Decimal;
-        returned: Prisma.Decimal;
-        paid: Prisma.Decimal;
-      }[]
-    >`
-      SELECT s."clientId" AS "partyId", s."documentDate" AS date, s."totalTtc" + s.timbre AS total,
-        COALESCE((SELECT SUM(r."totalTtc") FROM sale_returns r
-                  WHERE r."tenantId" = s."tenantId" AND r."saleId" = s.id
-                    AND r."createdAt" < ${end}), 0) AS returned,
-        COALESCE((SELECT SUM(a.amount) FROM payment_allocations a
-                  JOIN payments p ON p.id = a."paymentId"
-                  WHERE a."tenantId" = s."tenantId" AND a."saleId" = s.id AND p."receivedAt" < ${end}
-                    AND (p.status = 'VALID'
-                         OR (p.status = 'CANCELLED' AND p."cancelledAt" >= ${end})
-                         OR (p.status = 'BOUNCED' AND p."bouncedAt" >= ${end}))), 0) AS paid
-      FROM sales s
-      WHERE s."tenantId" = ${tenantId}::uuid AND s."clientId" IS NOT NULL
-        AND s."validatedAt" < ${end}
-        AND (s.status = 'VALIDATED' OR (s.status = 'CANCELLED' AND s."cancelledAt" >= ${end}))
-        ${onlyClient(Prisma.sql`s."clientId"`)}
-        AND NOT EXISTS (SELECT 1 FROM sales b WHERE b."tenantId" = s."tenantId" AND b."invoiceId" = s.id)`;
-    const debits = await this.datedDebits('client_ledger_entries', 'clientId', end, [
-      'OPENING',
-      'ADJUSTMENT',
-    ]);
+    const docs = options.clientId
+      ? await this.clientDocuments(tenantId, end, options.clientId)
+      : await this.openDocuments(tenantId, end);
+    const debits = await this.datedDebits(
+      'client_ledger_entries',
+      'clientId',
+      end,
+      ['OPENING', 'ADJUSTMENT'],
+      options.clientId,
+    );
     return this.combine(
       balances.map((b) => ({
         party: { id: b.id, code: b.code, name: b.name, phone: b.phone },
@@ -324,6 +310,67 @@ export class AgingService {
       debits,
       asOf,
     );
+  }
+
+  // The documents that moved a client account as of `end`, as PaymentsService.unpaid sees
+  // them today: a facture grouping BLs has no effect of its own, a document cancelled
+  // later still counted then, and so did a versement cancelled or bounced later.
+
+  /** `sales s` rows that counted then. */
+  private countedSales(tenantId: string, end: Date): Prisma.Sql {
+    return Prisma.sql`s."tenantId" = ${tenantId}::uuid AND s."clientId" IS NOT NULL
+        AND s."validatedAt" < ${end}
+        AND (s.status = 'VALIDATED' OR (s.status = 'CANCELLED' AND s."cancelledAt" >= ${end}))
+        AND NOT EXISTS (SELECT 1 FROM sales b WHERE b."tenantId" = s."tenantId" AND b."invoiceId" = s.id)`;
+  }
+
+  /** `payments p` rows that counted then. */
+  private countedPayments(end: Date): Prisma.Sql {
+    return Prisma.sql`p."receivedAt" < ${end}
+          AND (p.status = 'VALID'
+               OR (p.status = 'CANCELLED' AND p."cancelledAt" >= ${end})
+               OR (p.status = 'BOUNCED' AND p."bouncedAt" >= ${end}))`;
+  }
+
+  /** One client's documents: subqueries per sale only read that client's rows. */
+  private clientDocuments(tenantId: string, end: Date, clientId: string): Promise<SaleRow[]> {
+    return this.prisma.db.$queryRaw<SaleRow[]>`
+      SELECT s."clientId" AS "partyId", s."documentDate" AS date, s."totalTtc" + s.timbre AS total,
+        COALESCE((SELECT SUM(r."totalTtc") FROM sale_returns r
+                  WHERE r."tenantId" = s."tenantId" AND r."saleId" = s.id
+                    AND r."createdAt" < ${end}), 0) AS returned,
+        COALESCE((SELECT SUM(a.amount) FROM payment_allocations a
+                  JOIN payments p ON p.id = a."paymentId"
+                  WHERE a."tenantId" = s."tenantId" AND a."saleId" = s.id
+                    AND ${this.countedPayments(end)}), 0) AS paid
+      FROM sales s
+      WHERE ${this.countedSales(tenantId, end)} AND s."clientId" = ${clientId}::uuid`;
+  }
+
+  /**
+   * Every client's documents with something left, summed in one pass. `computeAging`
+   * drops the others before it computes anything, so they are not sent.
+   */
+  private openDocuments(tenantId: string, end: Date): Promise<SaleRow[]> {
+    return this.prisma.db.$queryRaw<SaleRow[]>`
+      WITH returned AS (
+        SELECT r."saleId", SUM(r."totalTtc") AS amount FROM sale_returns r
+        WHERE r."tenantId" = ${tenantId}::uuid AND r."createdAt" < ${end}
+        GROUP BY 1
+      ),
+      paid AS (
+        SELECT a."saleId", SUM(a.amount) AS amount
+        FROM payment_allocations a JOIN payments p ON p.id = a."paymentId"
+        WHERE a."tenantId" = ${tenantId}::uuid AND ${this.countedPayments(end)}
+        GROUP BY 1
+      )
+      SELECT s."clientId" AS "partyId", s."documentDate" AS date, s."totalTtc" + s.timbre AS total,
+        COALESCE(ret.amount, 0) AS returned, COALESCE(pay.amount, 0) AS paid
+      FROM sales s
+      LEFT JOIN returned ret ON ret."saleId" = s.id
+      LEFT JOIN paid pay ON pay."saleId" = s.id
+      WHERE ${this.countedSales(tenantId, end)}
+        AND s."totalTtc" + s.timbre - COALESCE(ret.amount, 0) - COALESCE(pay.amount, 0) > 0`;
   }
 
   private async supplierAging(asOf: string): Promise<PartyAging[]> {
@@ -382,6 +429,7 @@ export class AgingService {
     partyColumn: 'clientId' | 'supplierId',
     end: Date,
     types: string[],
+    partyId?: string,
   ): Promise<{ partyId: string; date: string; total: Prisma.Decimal }[]> {
     const tenantId = tenantContext.requireTenantId();
     // Both identifiers come from the literal unions above, never from input.
@@ -391,10 +439,12 @@ export class AgingService {
               amount AS total
        FROM ${table}
        WHERE "tenantId" = $1::uuid AND "createdAt" < $2 AND amount > 0
-         AND type::text = ANY($3::text[])`,
+         AND type::text = ANY($3::text[])
+         ${partyId ? `AND "${partyColumn}" = $4::uuid` : ''}`,
       tenantId,
       end,
       types,
+      ...(partyId ? [partyId] : []),
     );
   }
 
