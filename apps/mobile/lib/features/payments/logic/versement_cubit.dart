@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/geo/geo_fix.dart';
+import '../../../core/helpers/client_changes.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/idempotency_key.dart';
@@ -21,6 +22,7 @@ class VersementState {
     this.showErrors = false,
     this.error,
     this.result,
+    this.doubt = MoneyDoubt.none,
   });
 
   final VersementForm form;
@@ -32,6 +34,13 @@ class VersementState {
   final ApiError? error;
   final Payment? result;
 
+  /// The last save's answer was lost (or must be checked): the form is
+  /// locked and only the same versement may be sent again.
+  final MoneyDoubt doubt;
+
+  /// Nothing in the form may change (saving, or the outcome is unknown).
+  bool get locked => submitting || doubt != MoneyDoubt.none;
+
   List<String> get errors => form.errors(unpaid);
 
   VersementState copyWith({
@@ -42,6 +51,7 @@ class VersementState {
     ApiError? error,
     bool clearError = false,
     Payment? result,
+    MoneyDoubt? doubt,
   }) => VersementState(
     form: form ?? this.form,
     unpaid: unpaid ?? this.unpaid,
@@ -49,6 +59,7 @@ class VersementState {
     showErrors: showErrors ?? this.showErrors,
     error: clearError ? null : (error ?? this.error),
     result: result ?? this.result,
+    doubt: doubt ?? this.doubt,
   );
 }
 
@@ -62,7 +73,10 @@ class VersementCubit extends Cubit<VersementState> {
   final PaymentsRepository _payments;
   final ClientsRepository _clients;
   final String clientId;
-  final IdempotencyKey key = IdempotencyKey();
+
+  /// The versement: its Idempotency-Key and, once sent, its frozen body.
+  final MoneyRequest request = MoneyRequest();
+  IdempotencyKey get key => request.key;
 
   Future<void> loadUnpaid() async {
     final r = await _clients.unpaidDocuments(clientId);
@@ -71,8 +85,10 @@ class VersementCubit extends Cubit<VersementState> {
     }
   }
 
-  void _form(VersementForm f) =>
-      emit(state.copyWith(form: f, clearError: true));
+  void _form(VersementForm f) {
+    if (state.locked) return;
+    emit(state.copyWith(form: f, clearError: true));
+  }
 
   void setAmount(Decimal? v) =>
       _form(state.form.copyWith(amount: v, clearAmount: v == null));
@@ -97,26 +113,33 @@ class VersementCubit extends Cubit<VersementState> {
     required GeoFix? geo,
     required MoneyActionRunner runner,
   }) async {
-    if (state.submitting) return null;
-    if (state.errors.isNotEmpty) {
+    if (state.submitting || state.doubt == MoneyDoubt.check) return null;
+    if (!request.frozen && state.errors.isNotEmpty) {
       emit(state.copyWith(showErrors: true));
       return null;
     }
     emit(state.copyWith(submitting: true, clearError: true, showErrors: true));
-    final result = await runner.run(
-      key,
-      (k, note) => _payments.create(
-        state.form.toJson(clientId: clientId, geo: geo, geoNote: note),
-        k,
-      ),
+    final result = await runner.send(
+      request,
+      () => state.form.toJson(clientId: clientId, geo: geo),
+      (k, b) => _payments.create(b, k),
     );
+    if (result is Success || request.inDoubt) ClientChanges.changed(clientId);
     if (isClosed) return null;
     switch (result) {
       case Success(:final data):
-        emit(state.copyWith(submitting: false, result: data));
+        emit(
+          state.copyWith(
+            submitting: false,
+            result: data,
+            doubt: MoneyDoubt.none,
+          ),
+        );
         return data;
       case Failure(:final error):
-        emit(state.copyWith(submitting: false, error: error));
+        emit(
+          state.copyWith(submitting: false, error: error, doubt: request.doubt),
+        );
         return null;
     }
   }

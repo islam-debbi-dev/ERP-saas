@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/geo/geo_fix.dart';
+import '../../../core/helpers/client_changes.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/idempotency_key.dart';
@@ -26,6 +27,7 @@ class DeliveryState {
     this.error,
     this.delivered,
     this.bl,
+    this.doubt = MoneyDoubt.none,
   });
 
   /// Null until the order is loaded.
@@ -51,6 +53,13 @@ class DeliveryState {
   /// when that read failed: the screen then shows [delivered]'s summary.
   final SaleResult? bl;
 
+  /// The last delivery's answer was lost (or must be checked): the form is
+  /// locked and only the same delivery may be sent again.
+  final MoneyDoubt doubt;
+
+  /// Nothing in the form may change (saving, or the outcome is unknown).
+  bool get locked => submitting || doubt != MoneyDoubt.none;
+
   Order? get order => form?.order;
   Decimal get paidOrZero => paid ?? Decimal.zero;
 
@@ -67,6 +76,7 @@ class DeliveryState {
       form!.order.isConfirmed &&
       form!.anyDelivered &&
       !submitting &&
+      doubt != MoneyDoubt.check &&
       delivered == null;
 
   DeliveryState copyWith({
@@ -83,6 +93,7 @@ class DeliveryState {
     bool clearError = false,
     DeliverResult? delivered,
     SaleResult? bl,
+    MoneyDoubt? doubt,
   }) => DeliveryState(
     form: form ?? this.form,
     loading: loading ?? this.loading,
@@ -94,6 +105,7 @@ class DeliveryState {
     error: clearError ? null : (error ?? this.error),
     delivered: delivered ?? this.delivered,
     bl: bl ?? this.bl,
+    doubt: doubt ?? this.doubt,
   );
 }
 
@@ -111,7 +123,9 @@ class DeliveryCubit extends Cubit<DeliveryState> {
   final SalesRepository _sales;
   final String orderId;
 
-  final IdempotencyKey key = IdempotencyKey();
+  /// The delivery: its Idempotency-Key and, once sent, its frozen body.
+  final MoneyRequest request = MoneyRequest();
+  IdempotencyKey get key => request.key;
 
   Future<void> load() async {
     emit(state.copyWith(loading: true, clearLoadError: true));
@@ -128,7 +142,7 @@ class DeliveryCubit extends Cubit<DeliveryState> {
   // ------------------------------------------------------------ quantities
 
   void _setForm(DeliveryForm form) {
-    if (state.submitting || state.delivered != null) return;
+    if (state.locked || state.delivered != null) return;
     emit(state.copyWith(form: form, clearError: true));
   }
 
@@ -141,9 +155,12 @@ class DeliveryCubit extends Cubit<DeliveryState> {
 
   // ------------------------------------------------------------ payment
 
-  void setPaid(Decimal? amount) => emit(
-    state.copyWith(paid: amount, clearPaid: amount == null, clearError: true),
-  );
+  void setPaid(Decimal? amount) {
+    if (state.locked) return;
+    emit(
+      state.copyWith(paid: amount, clearPaid: amount == null, clearError: true),
+    );
+  }
 
   /// "Tout payé": the previewed TTC of what is delivered.
   void payAll() {
@@ -151,9 +168,13 @@ class DeliveryCubit extends Cubit<DeliveryState> {
     if (ttc != null) setPaid(ttc);
   }
 
-  void setMode(PaymentModeValue mode) => emit(state.copyWith(mode: mode));
+  void setMode(PaymentModeValue mode) {
+    if (state.locked) return;
+    emit(state.copyWith(mode: mode));
+  }
 
   void setPackaging(String typeId, int count) {
+    if (state.locked) return;
     final next = {...state.packaging};
     if (count <= 0) {
       next.remove(typeId);
@@ -182,14 +203,20 @@ class DeliveryCubit extends Cubit<DeliveryState> {
   }) async {
     if (!state.canSubmit) return null;
     emit(state.copyWith(submitting: true, clearError: true));
-    final result = await runner.run(
-      key,
-      (k, note) => _orders.deliver(orderId, body(geo: geo, geoNote: note), k),
+    final result = await runner.send(
+      request,
+      () => body(geo: geo),
+      (k, b) => _orders.deliver(orderId, b, k),
     );
+    if (result is Success || request.inDoubt) {
+      ClientChanges.changed(state.order?.client.id);
+    }
     if (isClosed) return null;
     switch (result) {
       case Failure(:final error):
-        emit(state.copyWith(submitting: false, error: error));
+        emit(
+          state.copyWith(submitting: false, error: error, doubt: request.doubt),
+        );
         return null;
       case Success(:final data):
         key.renew();
@@ -198,6 +225,7 @@ class DeliveryCubit extends Cubit<DeliveryState> {
         emit(
           state.copyWith(
             submitting: false,
+            doubt: MoneyDoubt.none,
             delivered: data,
             form: DeliveryForm(data.order),
             bl: sale is Success<Sale>

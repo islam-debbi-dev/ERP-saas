@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/geo/geo_fix.dart';
+import '../../../core/helpers/client_changes.dart';
 import '../../../core/paging/paged_cubit.dart';
 import '../data/models/client.dart';
 import '../data/repo/clients_repository.dart';
@@ -30,12 +33,28 @@ class ClientFilter {
 /// The client list: search, debtors, near me. Each filter change reloads from
 /// the first page; stale pages are dropped by [PagedCubit].
 class ClientsListCubit extends PagedCubit<ClientRow> {
-  ClientsListCubit(this._repo) : super((_) => throw StateError('not started'));
+  ClientsListCubit(this._repo) : super((_) => throw StateError('not started')) {
+    // A money action on one of the clients: the balances are read again.
+    _changes = ClientChanges.stream.listen((_) {
+      if (_started) refresh();
+    });
+  }
 
   final ClientsRepository _repo;
   ClientFilter filter = const ClientFilter();
+  late final StreamSubscription<String> _changes;
+  bool _started = false;
 
-  Future<void> start() => apply(filter);
+  Future<void> start() {
+    _started = true;
+    return apply(filter);
+  }
+
+  @override
+  Future<void> close() {
+    _changes.cancel();
+    return super.close();
+  }
 
   Future<void> apply(ClientFilter next) {
     filter = next;

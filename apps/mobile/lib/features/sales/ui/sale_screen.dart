@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/components/widgets/amount_text.dart';
+import '../../../core/components/widgets/money_doubt.dart';
 import '../../../core/components/widgets/text_prompt.dart';
 import '../../../core/di/dependency_injection.dart';
 import '../../../core/design/design.dart';
@@ -143,21 +144,30 @@ class _SaleViewState extends State<_SaleView> {
 
   Future<void> _submit() async {
     final cubit = context.read<SaleBasketCubit>();
-    if (cubit.state.submitting) return;
+    if (cubit.state.submitting || _locating) return;
     if (_isOrder) {
       await cubit.submitOrder(requestedDate: _requestedDate, note: _note.text);
       return;
     }
+    FocusScope.of(context).unfocus();
+    // A retry after a lost answer sends the frozen request: no new position.
+    if (cubit.request.frozen) return _retry();
     setState(() => _locating = true);
     final geo = await captureGeo(context);
     if (!mounted) return;
     setState(() => _locating = false);
-    await cubit.submit(
-      truckId: _truckId,
-      geo: geo,
-      runner: MoneyActionRunner(askGeoNote: (error) => _askGeoNote(error)),
-    );
+    await cubit.submit(truckId: _truckId, geo: geo, runner: _runner);
   }
+
+  /// The same sale again, same key and same body.
+  Future<void> _retry() async {
+    final cubit = context.read<SaleBasketCubit>();
+    if (cubit.state.submitting) return;
+    await cubit.submit(truckId: _truckId, geo: null, runner: _runner);
+  }
+
+  MoneyActionRunner get _runner =>
+      MoneyActionRunner(askGeoNote: (error) => _askGeoNote(error));
 
   Future<String?> _askGeoNote(ApiError error) => askText(
     context,
@@ -209,224 +219,276 @@ class _SaleViewState extends State<_SaleView> {
             onDone: () => Navigator.of(context).pop(result),
           );
         }
-        return Scaffold(
-          appBar: AppBar(
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(context.tr(_isOrder ? 'order.title' : 'sale.title')),
-                Text(
-                  state.client?.name ?? context.tr('sale.counter'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-            actions: [
-              IconButton(
-                tooltip: context.tr('catalog.pick_title'),
-                onPressed: _pick,
-                icon: const Icon(Icons.add_box_outlined),
-              ),
-            ],
-          ),
-          bottomNavigationBar: _SubmitBar(
-            state: state,
-            busy: _locating || state.submitting,
-            label: context.tr(
-              !_isOrder
-                  ? 'sale.validate'
-                  : state.orderDraft != null
-                  ? 'order.confirm_again'
-                  : 'order.save',
-            ),
-            onSubmit: state.isEmpty ? null : _submit,
-          ),
-          body: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            children: [
-              if (state.error != null) ...[
-                SaleErrorCard(error: state.error!, lines: state.lines),
-                AppSpacing.gapLg,
-              ],
-              if (state.orderDraft != null) ...[
-                AppCard(child: Text(context.tr('order.draft_pending'))),
-                AppSpacing.gapLg,
-              ],
-              if (state.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                  child: AppEmptyState(
-                    icon: Icons.shopping_basket_outlined,
-                    title: context.tr('sale.empty_title'),
-                    message: context.tr('sale.empty_message'),
-                    actionLabel: context.tr('sale.add_products'),
-                    onAction: _pick,
-                  ),
-                )
-              else ...[
-                for (var i = 0; i < state.lines.length; i++) ...[
-                  BasketLineTile(
-                    index: i,
-                    line: state.lines[i],
-                    preview: state.preview,
-                  ),
-                  AppSpacing.gapSm,
-                ],
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(AppSpacing.minTouch),
-                  ),
-                  onPressed: _pick,
-                  icon: const Icon(Icons.add),
-                  label: Text(context.tr('sale.add_products')),
-                ),
-                if (state.pricingError != null) ...[
-                  AppSpacing.gapSm,
+        final locked = !_isOrder && (state.locked || _locating);
+        return MoneyLeaveGuard(
+          kind: MoneyKind.sale,
+          inDoubt:
+              !_isOrder && (state.submitting || state.doubt != MoneyDoubt.none),
+          canRetry: state.doubt == MoneyDoubt.unknown,
+          onRetry: _retry,
+          result: () => context.read<SaleBasketCubit>().state.result,
+          child: Scaffold(
+            appBar: AppBar(
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(context.tr(_isOrder ? 'order.title' : 'sale.title')),
                   Text(
-                    apiErrorText(context, state.pricingError!),
-                    style: TextStyle(color: AppColors.error),
+                    state.client?.name ?? context.tr('sale.counter'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
-                if (_isOrder) ...[
-                  AppSpacing.gapXl,
-                  AppSectionHeader(title: context.tr('order.details')),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.event_outlined),
-                    title: Text(context.tr('order.requested_date')),
-                    subtitle: Text(
-                      _requestedDate == null
-                          ? context.tr('order.no_date')
-                          : AlgiersDay.display(_requestedDate!),
-                    ),
-                    onTap: _pickDate,
-                  ),
-                  TextField(
-                    controller: _note,
-                    maxLength: 255,
-                    decoration: InputDecoration(
-                      labelText: context.tr('order.note'),
-                    ),
-                  ),
-                  if (state.preview != null)
-                    BasketSummary(
-                      totalHt: state.preview!.totalHt,
-                      totalTva: state.preview!.totalTva,
-                      totalTtc: state.preview!.totalTtc,
-                    ),
-                ],
-                if (!_isOrder && _packagingTypes.isNotEmpty) ...[
-                  AppSpacing.gapXl,
-                  AppSectionHeader(
-                    title: context.tr('sale.packaging_returned'),
-                  ),
-                  for (final t in _packagingTypes)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.xs,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text(t.name)),
-                          QtyStepper(
-                            label: '${state.packaging[t.id] ?? 0}',
-                            onDecrement: () =>
-                                context.read<SaleBasketCubit>().setPackaging(
-                                  t.id,
-                                  (state.packaging[t.id] ?? 0) - 1,
-                                ),
-                            onIncrement: () =>
-                                context.read<SaleBasketCubit>().setPackaging(
-                                  t.id,
-                                  (state.packaging[t.id] ?? 0) + 1,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-                if (!_isOrder) ...[
-                  AppSpacing.gapXl,
-                  AppSectionHeader(title: context.tr('sale.payment')),
-                  AppSpacing.gapSm,
-                  TextField(
-                    controller: _paidText,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    textDirection: TextDirection.ltr,
-                    decoration: InputDecoration(
-                      labelText: context.tr('sale.paid_now'),
-                      suffixText: 'DA',
-                      errorText:
-                          _paidText.text.isNotEmpty &&
-                              Money.parseInput(_paidText.text) == null
-                          ? context.tr('sale.invalid_amount')
-                          : null,
-                    ),
-                    onChanged: (v) {
-                      context.read<SaleBasketCubit>().setPaid(
-                        v.trim().isEmpty ? null : Money.parseInput(v),
-                      );
-                      setState(() {});
-                    },
-                  ),
-                  AppSpacing.gapSm,
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      ActionChip(
-                        avatar: const Icon(Icons.done_all, size: 18),
-                        label: Text(context.tr('sale.pay_all')),
-                        onPressed: state.estimatedTtc == null
-                            ? null
-                            : () {
-                                context.read<SaleBasketCubit>().payAll();
-                                _setPaidText(state.estimatedTtc);
-                              },
-                      ),
-                      if (state.client != null)
-                        ActionChip(
-                          avatar: const Icon(Icons.schedule, size: 18),
-                          label: Text(context.tr('sale.all_credit')),
-                          onPressed: () {
-                            context.read<SaleBasketCubit>().setPaid(
-                              Decimal.zero,
-                            );
-                            _setPaidText(Decimal.zero);
-                          },
-                        ),
-                    ],
-                  ),
-                  AppSpacing.gapMd,
-                  SegmentedButton<PaymentModeValue>(
-                    segments: [
-                      for (final m in PaymentModeValue.values)
-                        ButtonSegment(
-                          value: m,
-                          label: Text(context.tr('payment.mode_${m.api}')),
-                        ),
-                    ],
-                    selected: {state.mode},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (s) =>
-                        context.read<SaleBasketCubit>().setMode(s.first),
-                  ),
-                  AppSpacing.gapXl,
-                  if (state.preview != null)
-                    BasketSummary(
-                      totalHt: state.preview!.totalHt,
-                      totalTva: state.preview!.totalTva,
-                      totalTtc: state.preview!.totalTtc,
-                      paid: state.paidOrZero,
-                      credit: state.estimatedCredit,
-                    ),
-                ],
+              ),
+              actions: [
+                IconButton(
+                  tooltip: context.tr('catalog.pick_title'),
+                  onPressed: locked ? null : _pick,
+                  icon: const Icon(Icons.add_box_outlined),
+                ),
               ],
-            ],
+            ),
+            bottomNavigationBar: MoneyBottomArea(
+              kind: MoneyKind.sale,
+              doubt: _isOrder ? MoneyDoubt.none : state.doubt,
+              busy: state.submitting,
+              onRetry: _retry,
+              onClose: () => Navigator.of(context).maybePop(),
+              child: _SubmitBar(
+                state: state,
+                busy: _locating || state.submitting,
+                label: context.tr(
+                  !_isOrder
+                      ? 'sale.validate'
+                      : state.orderDraft != null
+                      ? 'order.confirm_again'
+                      : 'order.save',
+                ),
+                onSubmit: state.isEmpty ? null : _submit,
+              ),
+            ),
+            body: ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              children: [
+                // The basket is locked while it is sent and while the outcome
+                // is unknown: only the same sale may go again.
+                IgnorePointer(
+                  ignoring: locked,
+                  child: ExcludeFocus(
+                    excluding: locked,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (state.error != null &&
+                            state.doubt == MoneyDoubt.none) ...[
+                          SaleErrorCard(
+                            error: state.error!,
+                            lines: state.lines,
+                          ),
+                          AppSpacing.gapLg,
+                        ],
+                        if (state.orderDraft != null) ...[
+                          AppCard(
+                            child: Text(context.tr('order.draft_pending')),
+                          ),
+                          AppSpacing.gapLg,
+                        ],
+                        if (state.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpacing.xl,
+                            ),
+                            child: AppEmptyState(
+                              icon: Icons.shopping_basket_outlined,
+                              title: context.tr('sale.empty_title'),
+                              message: context.tr('sale.empty_message'),
+                              actionLabel: context.tr('sale.add_products'),
+                              onAction: _pick,
+                            ),
+                          )
+                        else ...[
+                          for (var i = 0; i < state.lines.length; i++) ...[
+                            BasketLineTile(
+                              index: i,
+                              line: state.lines[i],
+                              preview: state.preview,
+                            ),
+                            AppSpacing.gapSm,
+                          ],
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(
+                                AppSpacing.minTouch,
+                              ),
+                            ),
+                            onPressed: _pick,
+                            icon: const Icon(Icons.add),
+                            label: Text(context.tr('sale.add_products')),
+                          ),
+                          if (state.pricingError != null) ...[
+                            AppSpacing.gapSm,
+                            Text(
+                              apiErrorText(context, state.pricingError!),
+                              style: TextStyle(color: AppColors.error),
+                            ),
+                          ],
+                          if (_isOrder) ...[
+                            AppSpacing.gapXl,
+                            AppSectionHeader(
+                              title: context.tr('order.details'),
+                            ),
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.event_outlined),
+                              title: Text(context.tr('order.requested_date')),
+                              subtitle: Text(
+                                _requestedDate == null
+                                    ? context.tr('order.no_date')
+                                    : AlgiersDay.display(_requestedDate!),
+                              ),
+                              onTap: _pickDate,
+                            ),
+                            TextField(
+                              controller: _note,
+                              maxLength: 255,
+                              decoration: InputDecoration(
+                                labelText: context.tr('order.note'),
+                              ),
+                            ),
+                            if (state.preview != null)
+                              BasketSummary(
+                                totalHt: state.preview!.totalHt,
+                                totalTva: state.preview!.totalTva,
+                                totalTtc: state.preview!.totalTtc,
+                              ),
+                          ],
+                          if (!_isOrder && _packagingTypes.isNotEmpty) ...[
+                            AppSpacing.gapXl,
+                            AppSectionHeader(
+                              title: context.tr('sale.packaging_returned'),
+                            ),
+                            for (final t in _packagingTypes)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: AppSpacing.xs,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(child: Text(t.name)),
+                                    QtyStepper(
+                                      label: '${state.packaging[t.id] ?? 0}',
+                                      onDecrement: () => context
+                                          .read<SaleBasketCubit>()
+                                          .setPackaging(
+                                            t.id,
+                                            (state.packaging[t.id] ?? 0) - 1,
+                                          ),
+                                      onIncrement: () => context
+                                          .read<SaleBasketCubit>()
+                                          .setPackaging(
+                                            t.id,
+                                            (state.packaging[t.id] ?? 0) + 1,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                          if (!_isOrder) ...[
+                            AppSpacing.gapXl,
+                            AppSectionHeader(title: context.tr('sale.payment')),
+                            AppSpacing.gapSm,
+                            TextField(
+                              controller: _paidText,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              textDirection: TextDirection.ltr,
+                              decoration: InputDecoration(
+                                labelText: context.tr('sale.paid_now'),
+                                suffixText: 'DA',
+                                errorText:
+                                    _paidText.text.isNotEmpty &&
+                                        Money.parseInput(_paidText.text) == null
+                                    ? context.tr('sale.invalid_amount')
+                                    : null,
+                              ),
+                              onChanged: (v) {
+                                context.read<SaleBasketCubit>().setPaid(
+                                  v.trim().isEmpty ? null : Money.parseInput(v),
+                                );
+                                setState(() {});
+                              },
+                            ),
+                            AppSpacing.gapSm,
+                            Wrap(
+                              spacing: AppSpacing.sm,
+                              runSpacing: AppSpacing.sm,
+                              children: [
+                                ActionChip(
+                                  avatar: const Icon(Icons.done_all, size: 18),
+                                  label: Text(context.tr('sale.pay_all')),
+                                  onPressed: state.estimatedTtc == null
+                                      ? null
+                                      : () {
+                                          context
+                                              .read<SaleBasketCubit>()
+                                              .payAll();
+                                          _setPaidText(state.estimatedTtc);
+                                        },
+                                ),
+                                if (state.client != null)
+                                  ActionChip(
+                                    avatar: const Icon(
+                                      Icons.schedule,
+                                      size: 18,
+                                    ),
+                                    label: Text(context.tr('sale.all_credit')),
+                                    onPressed: () {
+                                      context.read<SaleBasketCubit>().setPaid(
+                                        Decimal.zero,
+                                      );
+                                      _setPaidText(Decimal.zero);
+                                    },
+                                  ),
+                              ],
+                            ),
+                            AppSpacing.gapMd,
+                            SegmentedButton<PaymentModeValue>(
+                              segments: [
+                                for (final m in PaymentModeValue.values)
+                                  ButtonSegment(
+                                    value: m,
+                                    label: Text(
+                                      context.tr('payment.mode_${m.api}'),
+                                    ),
+                                  ),
+                              ],
+                              selected: {state.mode},
+                              showSelectedIcon: false,
+                              onSelectionChanged: (s) => context
+                                  .read<SaleBasketCubit>()
+                                  .setMode(s.first),
+                            ),
+                            AppSpacing.gapXl,
+                            if (state.preview != null)
+                              BasketSummary(
+                                totalHt: state.preview!.totalHt,
+                                totalTva: state.preview!.totalTva,
+                                totalTtc: state.preview!.totalTtc,
+                                paid: state.paidOrZero,
+                                credit: state.estimatedCredit,
+                              ),
+                          ],
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },

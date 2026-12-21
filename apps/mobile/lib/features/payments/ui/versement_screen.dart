@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/components/widgets/amount_text.dart';
+import '../../../core/components/widgets/money_doubt.dart';
 import '../../../core/components/widgets/text_prompt.dart';
 import '../../../core/di/dependency_injection.dart';
 import '../../../core/design/design.dart';
@@ -66,7 +67,10 @@ class _VersementViewState extends State<_VersementView> {
 
   Future<void> _submit() async {
     final cubit = context.read<VersementCubit>();
-    if (cubit.state.errors.isNotEmpty) {
+    if (cubit.state.submitting || _locating) return;
+    FocusScope.of(context).unfocus();
+    // A retry after a lost answer sends the frozen request: no new position.
+    if (cubit.request.frozen || cubit.state.errors.isNotEmpty) {
       await cubit.submit(geo: null, runner: _runner);
       return;
     }
@@ -135,183 +139,225 @@ class _VersementViewState extends State<_VersementView> {
         final form = state.form;
         final errors = state.showErrors ? state.errors : const <String>[];
         final text = Theme.of(context).textTheme;
-        return Scaffold(
-          appBar: AppBar(
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(context.tr('versement.title')),
-                Text(
-                  widget.client.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall,
-                ),
-              ],
+        final locked = state.locked || _locating;
+        return MoneyLeaveGuard(
+          kind: MoneyKind.versement,
+          inDoubt: state.submitting || state.doubt != MoneyDoubt.none,
+          canRetry: state.doubt == MoneyDoubt.unknown,
+          onRetry: _submit,
+          result: () => context.read<VersementCubit>().state.result,
+          child: Scaffold(
+            appBar: AppBar(
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(context.tr('versement.title')),
+                  Text(
+                    widget.client.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodySmall,
+                  ),
+                ],
+              ),
             ),
-          ),
-          bottomNavigationBar: SafeArea(
-            child: Padding(
+            bottomNavigationBar: MoneyBottomArea(
+              kind: MoneyKind.versement,
+              doubt: state.doubt,
+              busy: state.submitting,
+              onRetry: _submit,
+              onClose: () => Navigator.of(context).maybePop(),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: AppButton(
+                    label: context.tr('versement.save'),
+                    icon: Icons.check_circle_outline,
+                    loading: _locating || state.submitting,
+                    onPressed: _submit,
+                  ),
+                ),
+              ),
+            ),
+            body: ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: AppButton(
-                label: context.tr('versement.save'),
-                icon: Icons.check_circle_outline,
-                loading: _locating || state.submitting,
-                onPressed: _submit,
-              ),
-            ),
-          ),
-          body: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            children: [
-              if (state.error != null) ...[
-                FormErrorBanner(
-                  message: [
-                    apiErrorText(context, state.error!),
-                    if (state.error!.isOffline)
-                      context.tr('versement.retry_safe'),
-                  ].join('\n'),
-                ),
-                AppSpacing.gapLg,
-              ],
-              if (widget.client.balance != null)
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        context.tr('clients.balance'),
-                        style: text.bodyMedium?.copyWith(
-                          color: context.textMuted,
+              children: [
+                // Locked while it is sent and while the outcome is unknown.
+                IgnorePointer(
+                  ignoring: locked,
+                  child: ExcludeFocus(
+                    excluding: locked,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (state.error != null &&
+                            state.doubt == MoneyDoubt.none) ...[
+                          FormErrorBanner(
+                            message: [
+                              apiErrorText(context, state.error!),
+                              if (state.error!.isOffline)
+                                context.tr('versement.retry_safe'),
+                            ].join('\n'),
+                          ),
+                          AppSpacing.gapLg,
+                        ],
+                        if (widget.client.balance != null)
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  context.tr('clients.balance'),
+                                  style: text.bodyMedium?.copyWith(
+                                    color: context.textMuted,
+                                  ),
+                                ),
+                              ),
+                              AmountText(
+                                widget.client.balance!,
+                                colorBySign: true,
+                                style: text.titleMedium,
+                              ),
+                            ],
+                          ),
+                        AppSpacing.gapMd,
+                        TextField(
+                          controller: _amount,
+                          autofocus: true,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          textDirection: TextDirection.ltr,
+                          style: text.headlineSmall,
+                          decoration: InputDecoration(
+                            labelText: context.tr('versement.amount'),
+                            suffixText: 'DA',
+                            errorText: errors.contains('versement.error_amount')
+                                ? context.tr('versement.error_amount')
+                                : null,
+                          ),
+                          onChanged: (v) =>
+                              cubit.setAmount(Money.parseInput(v)),
                         ),
-                      ),
+                        AppSpacing.gapLg,
+                        SizedBox(
+                          width: double.infinity,
+                          child: SegmentedButton<PaymentModeValue>(
+                            segments: [
+                              for (final m in PaymentModeValue.values)
+                                ButtonSegment(
+                                  value: m,
+                                  label: Text(
+                                    context.tr('payment.mode_${m.api}'),
+                                  ),
+                                ),
+                            ],
+                            selected: {form.mode},
+                            showSelectedIcon: false,
+                            onSelectionChanged: (s) => cubit.setMode(s.first),
+                          ),
+                        ),
+                        if (form.mode != PaymentModeValue.especes) ...[
+                          AppSpacing.gapMd,
+                          TextField(
+                            textDirection: TextDirection.ltr,
+                            maxLength: 80,
+                            decoration: InputDecoration(
+                              labelText: context.tr(
+                                form.mode == PaymentModeValue.cheque
+                                    ? 'versement.cheque_number'
+                                    : 'versement.transfer_reference',
+                              ),
+                              errorText:
+                                  errors.contains(
+                                    'versement.error_cheque_number',
+                                  )
+                                  ? context.tr('versement.error_cheque_number')
+                                  : null,
+                            ),
+                            onChanged: cubit.setReference,
+                          ),
+                        ],
+                        if (form.mode == PaymentModeValue.cheque) ...[
+                          TextField(
+                            maxLength: 80,
+                            decoration: InputDecoration(
+                              labelText: context.tr('versement.bank'),
+                              errorText: errors.contains('versement.error_bank')
+                                  ? context.tr('versement.error_bank')
+                                  : null,
+                            ),
+                            onChanged: cubit.setBank,
+                          ),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.event_outlined),
+                            title: Text(context.tr('versement.due_date')),
+                            subtitle: Text(
+                              form.dueDate == null
+                                  ? context.tr('versement.pick_date')
+                                  : AlgiersDay.display(form.dueDate!),
+                              style: errors.contains('versement.error_due_date')
+                                  ? const TextStyle(color: AppColors.error)
+                                  : null,
+                            ),
+                            onTap: _pickDueDate,
+                          ),
+                        ],
+                        AppSpacing.gapSm,
+                        TextField(
+                          maxLength: 255,
+                          decoration: InputDecoration(
+                            labelText: context.tr('order.note'),
+                          ),
+                          onChanged: cubit.setNote,
+                        ),
+                        if (state.unpaid.isNotEmpty) ...[
+                          AppSpacing.gapLg,
+                          AppSectionHeader(
+                            title: context.tr('versement.allocate'),
+                          ),
+                          Text(
+                            context.tr('versement.allocate_hint'),
+                            style: text.bodySmall?.copyWith(
+                              color: context.textMuted,
+                            ),
+                          ),
+                          if (errors.contains('versement.error_allocation') ||
+                              errors.contains('versement.error_allocated_sum'))
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                top: AppSpacing.xs,
+                              ),
+                              child: Text(
+                                context.tr(
+                                  errors.contains(
+                                        'versement.error_allocated_sum',
+                                      )
+                                      ? 'versement.error_allocated_sum'
+                                      : 'versement.error_allocation',
+                                ),
+                                style: const TextStyle(color: AppColors.error),
+                              ),
+                            ),
+                          for (final d in state.unpaid)
+                            _AllocationRow(
+                              doc: d,
+                              selected: form.allocations.containsKey(d.saleId),
+                              controller: _allocText.putIfAbsent(
+                                d.saleId,
+                                TextEditingController.new,
+                              ),
+                              onToggle: (on) => _toggleDoc(d, on),
+                              onAmount: (v) =>
+                                  cubit.allocate(d.saleId, Money.parseInput(v)),
+                            ),
+                        ],
+                      ],
                     ),
-                    AmountText(
-                      widget.client.balance!,
-                      colorBySign: true,
-                      style: text.titleMedium,
-                    ),
-                  ],
-                ),
-              AppSpacing.gapMd,
-              TextField(
-                controller: _amount,
-                autofocus: true,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                textDirection: TextDirection.ltr,
-                style: text.headlineSmall,
-                decoration: InputDecoration(
-                  labelText: context.tr('versement.amount'),
-                  suffixText: 'DA',
-                  errorText: errors.contains('versement.error_amount')
-                      ? context.tr('versement.error_amount')
-                      : null,
-                ),
-                onChanged: (v) => cubit.setAmount(Money.parseInput(v)),
-              ),
-              AppSpacing.gapLg,
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<PaymentModeValue>(
-                  segments: [
-                    for (final m in PaymentModeValue.values)
-                      ButtonSegment(
-                        value: m,
-                        label: Text(context.tr('payment.mode_${m.api}')),
-                      ),
-                  ],
-                  selected: {form.mode},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (s) => cubit.setMode(s.first),
-                ),
-              ),
-              if (form.mode != PaymentModeValue.especes) ...[
-                AppSpacing.gapMd,
-                TextField(
-                  textDirection: TextDirection.ltr,
-                  maxLength: 80,
-                  decoration: InputDecoration(
-                    labelText: context.tr(
-                      form.mode == PaymentModeValue.cheque
-                          ? 'versement.cheque_number'
-                          : 'versement.transfer_reference',
-                    ),
-                    errorText: errors.contains('versement.error_cheque_number')
-                        ? context.tr('versement.error_cheque_number')
-                        : null,
                   ),
-                  onChanged: cubit.setReference,
                 ),
               ],
-              if (form.mode == PaymentModeValue.cheque) ...[
-                TextField(
-                  maxLength: 80,
-                  decoration: InputDecoration(
-                    labelText: context.tr('versement.bank'),
-                    errorText: errors.contains('versement.error_bank')
-                        ? context.tr('versement.error_bank')
-                        : null,
-                  ),
-                  onChanged: cubit.setBank,
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.event_outlined),
-                  title: Text(context.tr('versement.due_date')),
-                  subtitle: Text(
-                    form.dueDate == null
-                        ? context.tr('versement.pick_date')
-                        : AlgiersDay.display(form.dueDate!),
-                    style: errors.contains('versement.error_due_date')
-                        ? const TextStyle(color: AppColors.error)
-                        : null,
-                  ),
-                  onTap: _pickDueDate,
-                ),
-              ],
-              AppSpacing.gapSm,
-              TextField(
-                maxLength: 255,
-                decoration: InputDecoration(
-                  labelText: context.tr('order.note'),
-                ),
-                onChanged: cubit.setNote,
-              ),
-              if (state.unpaid.isNotEmpty) ...[
-                AppSpacing.gapLg,
-                AppSectionHeader(title: context.tr('versement.allocate')),
-                Text(
-                  context.tr('versement.allocate_hint'),
-                  style: text.bodySmall?.copyWith(color: context.textMuted),
-                ),
-                if (errors.contains('versement.error_allocation') ||
-                    errors.contains('versement.error_allocated_sum'))
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xs),
-                    child: Text(
-                      context.tr(
-                        errors.contains('versement.error_allocated_sum')
-                            ? 'versement.error_allocated_sum'
-                            : 'versement.error_allocation',
-                      ),
-                      style: const TextStyle(color: AppColors.error),
-                    ),
-                  ),
-                for (final d in state.unpaid)
-                  _AllocationRow(
-                    doc: d,
-                    selected: form.allocations.containsKey(d.saleId),
-                    controller: _allocText.putIfAbsent(
-                      d.saleId,
-                      TextEditingController.new,
-                    ),
-                    onToggle: (on) => _toggleDoc(d, on),
-                    onAmount: (v) =>
-                        cubit.allocate(d.saleId, Money.parseInput(v)),
-                  ),
-              ],
-            ],
+            ),
           ),
         );
       },

@@ -54,6 +54,9 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
       widget.visit ?? VisitStart(startedAt: DateTime.now());
   late VisitDocs _docs = _start.docs;
 
+  /// The end of this visit, kept across sheet openings (lost answer).
+  VisitDraft? _visitDraft;
+
   String get clientId => widget.clientId;
   String get basePath => widget.basePath;
 
@@ -76,8 +79,10 @@ class _ClientDetailScreenState extends State<ClientDetailScreen> {
       clientId: clientId,
       start: _start,
       docs: _docs,
+      draft: _visitDraft ??= VisitDraft(),
     );
     if (saved == null || !mounted) return;
+    _visitDraft = null;
     messenger.showSnackBar(SnackBar(content: Text(context.tr('visit.saved'))));
     if (Navigator.of(context).canPop()) Navigator.of(context).pop(saved);
   }

@@ -135,7 +135,8 @@
     "ZONE_OUTSIDE_SCOPE": "Some of these communes are outside your own zones.",
     "BACKDATE_REASON_REQUIRED": "Yesterday's date needs a reason. Sell with today's date.",
     "DOCUMENT_DATE_NOT_ALLOWED": "Date refused: a sale takes today's date.",
-    "SALE_CANCEL_DAY_PASSED": "A sale can only be cancelled on the day it was validated. Ask the office for an avoir."
+    "SALE_CANCEL_DAY_PASSED": "A sale can only be cancelled on the day it was validated. Ask the office for an avoir.",
+    "network": "The connection to the server was cut. Check the network."
   },
   "help": {
     "title": "Help center",
@@ -1091,5 +1092,25 @@
     "holds_post_city": "Supervisor post",
     "holds_post_area": "Area manager post",
     "holds_truck": "Truck"
+  },
+  "money": {
+    "unknown_title": "Connection cut",
+    "check_title": "Check first",
+    "sale_unknown": "We do not know yet whether the sale was saved. Tap Try again: it will not be saved twice.",
+    "versement_unknown": "We do not know yet whether the payment was saved. Tap Try again: it will not be saved twice.",
+    "delivery_unknown": "We do not know yet whether the delivery was saved. Tap Try again: it will not be saved twice.",
+    "visit_unknown": "We do not know yet whether the visit was saved. Tap Try again: it will not be saved twice.",
+    "sale_check": "The sale may already be saved. Check My sales before entering it again.",
+    "versement_check": "The payment may already be saved. Check My payments before entering it again.",
+    "delivery_check": "The delivery may already be saved. Check My deliveries before doing it again.",
+    "visit_check": "The visit may already be saved. Do not end it again before checking.",
+    "leave_title": "Leave now?",
+    "sale_leave": "The sale may already be saved. If you leave, check My sales before entering it again.",
+    "versement_leave": "The payment may already be saved. If you leave, check My payments before entering it again.",
+    "delivery_leave": "The delivery may already be saved. If you leave, check My deliveries before doing it again.",
+    "stay_retry": "Stay and try again",
+    "stay": "Stay",
+    "leave": "Leave anyway",
+    "close": "Close"
   }
 }

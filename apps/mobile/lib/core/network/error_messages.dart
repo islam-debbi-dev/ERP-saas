@@ -102,6 +102,8 @@ class ErrorMessages {
     switch (error.kind) {
       case ApiErrorKind.offline:
         return 'errors.offline';
+      case ApiErrorKind.network:
+        return 'errors.network';
       case ApiErrorKind.timeout:
         return 'errors.timeout';
       case ApiErrorKind.cancelled:

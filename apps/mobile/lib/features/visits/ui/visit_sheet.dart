@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/components/widgets/money_doubt.dart';
 import '../../../core/components/widgets/text_prompt.dart';
 import '../../../core/di/dependency_injection.dart';
 import '../../../core/design/design.dart';
@@ -9,7 +10,6 @@ import '../../../core/localization/tr.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/error_messages.dart';
-import '../../../core/network/idempotency_key.dart';
 import '../../../core/network/money_action.dart';
 import '../../auth/ui/widgets/form_error_banner.dart';
 import '../data/visits_repository.dart';
@@ -17,64 +17,100 @@ import '../logic/visit_form.dart';
 
 /// "Terminer la visite": the outcome, linked to the document made during the
 /// visit, or NO_SALE with a reason (OTHER needs a note), GPS, `POST /visits`.
-/// Pops with the saved visit.
+/// Pops with the saved visit. [draft] is kept by the caller for the whole
+/// visit: a sheet closed while the answer was lost reopens on the same
+/// request (same key, same body), never a second visit.
 Future<VisitSaved?> showVisitSheet(
   BuildContext context, {
   required String clientId,
   required VisitStart start,
   required VisitDocs docs,
+  VisitDraft? draft,
 }) => showModalBottomSheet<VisitSaved>(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
-  builder: (_) => VisitSheet(clientId: clientId, start: start, docs: docs),
+  builder: (_) =>
+      VisitSheet(clientId: clientId, start: start, docs: docs, draft: draft),
 );
 
+/// The end of one visit across sheet openings: its request (key and frozen
+/// body), the form and the position read for it.
+class VisitDraft {
+  final MoneyRequest request = MoneyRequest();
+  VisitForm? form;
+  GeoFix? fix;
+  bool located = false;
+  ApiError? error;
+}
+
 class VisitSheet extends StatefulWidget {
-  const VisitSheet({
+  VisitSheet({
     super.key,
     required this.clientId,
     required this.start,
     required this.docs,
-  });
+    VisitDraft? draft,
+  }) : draft = draft ?? VisitDraft();
 
   final String clientId;
   final VisitStart start;
   final VisitDocs docs;
+  final VisitDraft draft;
 
   @override
   State<VisitSheet> createState() => _VisitSheetState();
 }
 
 class _VisitSheetState extends State<VisitSheet> {
-  /// Created when the sheet opens, reused on every retry of this visit.
-  final _key = IdempotencyKey();
-  late VisitForm _form = VisitForm(
-    clientId: widget.clientId,
-    start: widget.start,
-    docs: widget.docs,
-    outcome: widget.docs.suggestedOutcome,
-  );
+  VisitDraft get _draft => widget.draft;
+  MoneyRequest get _request => _draft.request;
+
+  // A frozen visit (answer lost) reopens on its own form; otherwise the
+  // documents made since then count.
+  late VisitForm _form =
+      (_request.frozen ? _draft.form : null) ??
+      VisitForm(
+        clientId: widget.clientId,
+        start: widget.start,
+        docs: widget.docs,
+        outcome: widget.docs.suggestedOutcome,
+      );
   bool _busy = false;
   bool _showErrors = false;
-  ApiError? _error;
-  GeoFix? _fix;
-  bool _located = false;
+  late ApiError? _error = _draft.error;
+
+  bool get _locked => _busy || _request.inDoubt;
+
+  /// Keeps the typed note when the sheet reopens on the same visit.
+  late final _note = TextEditingController(text: _form.note);
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  void _setForm(VisitForm form) {
+    if (_locked) return;
+    setState(() => _form = _draft.form = form);
+  }
 
   Future<void> _save() async {
-    if (_busy) return;
-    if (_form.errors.isNotEmpty) {
+    if (_busy || _request.doubt == MoneyDoubt.check) return;
+    if (!_request.frozen && _form.errors.isNotEmpty) {
       setState(() => _showErrors = true);
       return;
     }
+    _draft.form = _form;
     setState(() {
       _busy = true;
       _error = null;
     });
     // One position per visit: a retry sends the same one.
-    if (!_located) {
-      _fix = await captureGeo(context);
-      _located = true;
+    if (!_draft.located) {
+      _draft.fix = await captureGeo(context);
+      _draft.located = true;
     }
     if (!mounted) return;
     final repo = getIt<VisitsRepository>();
@@ -88,16 +124,14 @@ class _VisitSheetState extends State<VisitSheet> {
         confirmLabel: context.tr('geo.note_send'),
       ),
     );
-    final result = await runner.run(
-      _key,
-      (k, note) => repo.create(
-        _form.toJson(
-          endedAt: DateTime.now(),
-          geo: geoInputJson(_fix, note: note),
-        ),
-        k,
-      ),
+    // The end time is frozen with the body: a retry sends the same one.
+    final result = await runner.send(
+      _request,
+      () =>
+          _form.toJson(endedAt: DateTime.now(), geo: geoInputJson(_draft.fix)),
+      (k, b) => repo.create(b, k),
     );
+    _draft.error = result is Failure<VisitSaved> ? result.error : null;
     if (!mounted) return;
     switch (result) {
       case Success(:final data):
@@ -130,83 +164,109 @@ class _VisitSheetState extends State<VisitSheet> {
             children: [
               Text(context.tr('visit.title'), style: text.titleLarge),
               AppSpacing.gapMd,
-              if (_error != null) ...[
+              if (_error != null && !_request.inDoubt) ...[
                 FormErrorBanner(message: apiErrorText(context, _error!)),
                 AppSpacing.gapMd,
               ],
-              RadioGroup<String>(
-                groupValue: _form.outcome,
-                onChanged: (v) {
-                  if (v != null && widget.docs.allows(v)) {
-                    setState(() => _form = _form.copyWith(outcome: v));
-                  }
-                },
-                child: Column(
-                  children: [
-                    for (final o in VisitOutcome.all)
-                      RadioListTile<String>(
-                        contentPadding: EdgeInsets.zero,
-                        value: o,
-                        enabled: widget.docs.allows(o),
-                        title: Text(context.tr('visit.outcome_$o')),
-                        subtitle: widget.docs.allows(o)
-                            ? null
-                            : Text(context.tr('visit.needs_document_$o')),
+              IgnorePointer(
+                ignoring: _locked,
+                child: ExcludeFocus(
+                  excluding: _locked,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      RadioGroup<String>(
+                        groupValue: _form.outcome,
+                        onChanged: (v) {
+                          if (v != null && widget.docs.allows(v)) {
+                            _setForm(_form.copyWith(outcome: v));
+                          }
+                        },
+                        child: Column(
+                          children: [
+                            for (final o in VisitOutcome.all)
+                              RadioListTile<String>(
+                                contentPadding: EdgeInsets.zero,
+                                value: o,
+                                enabled: widget.docs.allows(o),
+                                title: Text(context.tr('visit.outcome_$o')),
+                                subtitle: widget.docs.allows(o)
+                                    ? null
+                                    : Text(
+                                        context.tr('visit.needs_document_$o'),
+                                      ),
+                              ),
+                          ],
+                        ),
                       ),
-                  ],
-                ),
-              ),
-              if (_form.outcome == VisitOutcome.noSale) ...[
-                AppSpacing.gapSm,
-                Text(context.tr('visit.reason'), style: text.titleSmall),
-                AppSpacing.gapSm,
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    for (final r in NoSaleReason.all)
-                      ChoiceChip(
-                        label: Text(context.tr('visit.reason_$r')),
-                        selected: _form.reason == r,
-                        onSelected: (_) =>
-                            setState(() => _form = _form.copyWith(reason: r)),
+                      if (_form.outcome == VisitOutcome.noSale) ...[
+                        AppSpacing.gapSm,
+                        Text(
+                          context.tr('visit.reason'),
+                          style: text.titleSmall,
+                        ),
+                        AppSpacing.gapSm,
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: [
+                            for (final r in NoSaleReason.all)
+                              ChoiceChip(
+                                label: Text(context.tr('visit.reason_$r')),
+                                selected: _form.reason == r,
+                                onSelected: (_) =>
+                                    _setForm(_form.copyWith(reason: r)),
+                              ),
+                          ],
+                        ),
+                        if (errors.contains('visit.error_reason'))
+                          Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.xs),
+                            child: Text(
+                              context.tr('visit.error_reason'),
+                              style: const TextStyle(color: AppColors.error),
+                            ),
+                          ),
+                      ],
+                      AppSpacing.gapMd,
+                      TextField(
+                        controller: _note,
+                        maxLength: 255,
+                        minLines: 1,
+                        maxLines: 3,
+                        decoration: InputDecoration(
+                          labelText: context.tr(
+                            _form.reason == NoSaleReason.other
+                                ? 'visit.note_required'
+                                : 'order.note',
+                          ),
+                          errorText: errors.contains('visit.error_note')
+                              ? context.tr('visit.error_note')
+                              : null,
+                        ),
+                        onChanged: (v) => _setForm(_form.copyWith(note: v)),
                       ),
-                  ],
-                ),
-                if (errors.contains('visit.error_reason'))
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xs),
-                    child: Text(
-                      context.tr('visit.error_reason'),
-                      style: const TextStyle(color: AppColors.error),
-                    ),
+                    ],
                   ),
-              ],
-              AppSpacing.gapMd,
-              TextField(
-                maxLength: 255,
-                minLines: 1,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  labelText: context.tr(
-                    _form.reason == NoSaleReason.other
-                        ? 'visit.note_required'
-                        : 'order.note',
-                  ),
-                  errorText: errors.contains('visit.error_note')
-                      ? context.tr('visit.error_note')
-                      : null,
                 ),
-                onChanged: (v) =>
-                    setState(() => _form = _form.copyWith(note: v)),
               ),
               AppSpacing.gapLg,
-              AppButton(
-                label: context.tr('visit.save'),
-                icon: Icons.flag_outlined,
-                loading: _busy,
-                onPressed: _save,
-              ),
+              if (_request.inDoubt)
+                MoneyDoubtPanel(
+                  kind: MoneyKind.visit,
+                  doubt: _request.doubt,
+                  busy: _busy,
+                  onRetry: _save,
+                  onClose: () => Navigator.of(context).maybePop(),
+                )
+              else
+                AppButton(
+                  label: context.tr('visit.save'),
+                  icon: Icons.flag_outlined,
+                  loading: _busy,
+                  onPressed: _save,
+                ),
             ],
           ),
         ),
