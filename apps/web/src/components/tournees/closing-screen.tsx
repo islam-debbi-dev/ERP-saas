@@ -38,7 +38,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api-client';
 import { useFeature } from '@/lib/auth';
-import { formatQty, stockKeys, useWarehouses } from '@/lib/stock';
+import { formatQty, stockKeys, useCanOpenTransfers, useWarehouses } from '@/lib/stock';
 import { tourneeKeys, useSellerDays } from '@/lib/tournees';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { useIdempotencyKey } from '@/lib/use-idempotency-key';
@@ -78,6 +78,8 @@ function Closing() {
   const days = useSellerDays(date);
   const [closing, setClosing] = useState<SellerDayDto | null>(null);
   const [adjusting, setAdjusting] = useState<SellerSessionDto | null>(null);
+  // The déchargement is a transfer: without STOCK_TRANSFER there is no dialog and no link to it.
+  const canOpenTransfers = useCanOpenTransfers();
   const [leftover, setLeftover] = useState<{
     vehicleId: string;
     lines: VehicleStockLineDto[];
@@ -143,7 +145,7 @@ function Closing() {
         onClosed={(res) => {
           const vehicle = closing?.vehicle;
           setClosing(null);
-          if (vehicle && res.vehicleStock.length > 0) {
+          if (canOpenTransfers && vehicle && res.vehicleStock.length > 0) {
             setLeftover({ vehicleId: vehicle.id, lines: res.vehicleStock });
           }
         }}

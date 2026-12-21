@@ -43,7 +43,13 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import { formatQty, usePackagingLabel, useStockPages, useWarehouses } from '@/lib/stock';
+import {
+  formatQty,
+  useCanOpenTransfers,
+  usePackagingLabel,
+  useStockPages,
+  useWarehouses,
+} from '@/lib/stock';
 import { useUnitLabel } from '@/lib/catalog';
 import { useFeature, usePermission } from '@/lib/auth';
 import { useUrlFilters } from '@/lib/url-filters';
@@ -113,6 +119,7 @@ export function StockLevels() {
   const summary = pages.data?.pages[0]?.summary;
 
   const canAdjust = usePermission(Permission.STOCK_ADJUST);
+  const canOpenTransfers = useCanOpenTransfers();
   const columns = useMemo<ColumnDef<StockLevelDto>[]>(
     () => [
       {
@@ -272,7 +279,11 @@ export function StockLevels() {
         more={
           warehousesOn
             ? [
-                { label: t('transfers'), icon: ArrowLeftRight, href: '/stock/transferts' },
+                canOpenTransfers && {
+                  label: t('transfers'),
+                  icon: ArrowLeftRight,
+                  href: '/stock/transferts',
+                },
                 { label: t('warehouses'), icon: Warehouse, href: '/stock/depots' },
               ]
             : undefined
