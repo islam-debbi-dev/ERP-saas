@@ -25,12 +25,12 @@ class UserCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 28,
-              backgroundColor: AppColors.primaryColor,
-              foregroundColor: AppColors.onPrimary,
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
               child: Text(
                 _initials(user.fullName),
                 style: text.titleMedium?.copyWith(
-                  color: AppColors.onPrimary,
+                  color: Theme.of(context).colorScheme.onPrimary,
                   fontWeight: FontWeight.w800,
                 ),
               ),

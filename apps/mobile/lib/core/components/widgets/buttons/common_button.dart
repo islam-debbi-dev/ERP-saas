@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../shimmer/app_shimmer.dart';
 import '../../../design/app_spacing.dart';
 import '../../../theme/app_theme.dart';
@@ -29,7 +30,9 @@ class CommonButton extends StatefulWidget {
   final Color? visibleColor;
   final Color disabledColor;
   final Color loadingColor;
-  final Color successColor;
+
+  /// Null means the theme's primary colour.
+  final Color? successColor;
   final Color failureColor;
 
   /// Iconography
@@ -96,7 +99,7 @@ class CommonButton extends StatefulWidget {
   /// Convenience preset for a confirm/OK button.
   ///
   /// Example: `CommonButton.confirm(onPressed: () { ... })`
-  CommonButton.confirm({
+  const CommonButton.confirm({
     Key? key,
     required VoidCallback? onPressed,
     String label = 'OK',
@@ -104,13 +107,7 @@ class CommonButton extends StatefulWidget {
          key: key,
          label: label,
          onPressed: onPressed,
-         visibleColor: AppColors.secondaryColor,
-         successColor: AppColors.secondaryColor,
-         textStyle: const TextStyle(
-           color: Colors.white,
-           fontSize: 16,
-           fontWeight: FontWeight.w600,
-         ),
+         successColor: null,
          height: 52.0,
          minWidth: 140.0,
          borderRadius: AppRadius.mdAll,
@@ -199,14 +196,15 @@ class _CommonButtonState extends State<CommonButton>
     final bool isInvisibleButPresent =
         effectiveState == ButtonState.invisible && !widget.removeWhenInvisible;
 
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     final Color backgroundColor = isSuccess
-        ? widget.successColor
+        ? (widget.successColor ?? scheme.primary)
         : isFailure
         ? widget.failureColor
         : (widget.enabled && isVisible)
-        ? (widget.visibleColor ?? AppColors.secondaryColor)
+        ? (widget.visibleColor ?? scheme.primary)
         : widget.disabledColor;
-    final Color contentColor = widget.textStyle?.color ?? AppColors.onSecondary;
+    final Color contentColor = widget.textStyle?.color ?? scheme.onPrimary;
 
     final bool isIconOnly = widget.iconOnly;
 
@@ -292,6 +290,10 @@ class _CommonButtonState extends State<CommonButton>
   }
 
   Widget _buildChildForState(ButtonState effectiveState, Color contentColor) {
+    // White on the status fills; on the brand fill, the theme's onPrimary.
+    final Color successContent = widget.successColor == null
+        ? Theme.of(context).colorScheme.onPrimary
+        : Colors.white;
     switch (effectiveState) {
       case ButtonState.loading:
         return SizedBox(
@@ -314,11 +316,16 @@ class _CommonButtonState extends State<CommonButton>
           children: [
             Icon(
               widget.successIcon,
-              color: Colors.white,
+              color: successContent,
               size: widget.height * 0.5,
             ),
             const SizedBox(width: 8),
-            Text('Success', style: widget.textStyle ?? _defaultTextStyle()),
+            Text(
+              'Success',
+              style: (widget.textStyle ?? _defaultTextStyle()).copyWith(
+                color: successContent,
+              ),
+            ),
           ],
         );
       case ButtonState.failure:
