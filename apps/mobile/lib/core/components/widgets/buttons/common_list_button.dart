@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../shimmer/app_shimmer.dart';
 import '../../../theme/app_theme.dart';
+import 'common_list_button_theme.dart';
 
 /// A professional list button component supporting:
 /// - Multiple states: normal, logout (danger), loading, success, failure, disabled
@@ -50,7 +51,8 @@ class CommonListButton extends StatefulWidget {
   final Color normalColor;
 
   /// Color for logout/danger state (red theme)
-  final Color logoutColor;
+  /// Fill of a logout button; the theme's red tint (light or dark) by default.
+  final Color? logoutColor;
 
   /// Text color
   final Color textColor;
@@ -115,7 +117,7 @@ class CommonListButton extends StatefulWidget {
     this.iconSize = 24.0,
     this.textStyle,
     this.normalColor = AppColors.surface,
-    this.logoutColor = AppColors.errorTint,
+    this.logoutColor,
     this.textColor = Colors.black87,
     this.disabledColor = AppColors.surface,
     this.iconColor = AppColors.textSecondary,
@@ -147,7 +149,6 @@ class CommonListButton extends StatefulWidget {
          onPressed: onPressed,
          type: ListButtonType.logout,
          leadingIcon: Icons.logout,
-         logoutColor: AppColors.errorTint,
          textStyle: const TextStyle(
            color: AppColors.error,
            fontSize: 16,
@@ -288,12 +289,7 @@ class _CommonListButtonState extends State<CommonListButton>
         decoration: BoxDecoration(
           color: buttonColor,
           borderRadius: widget.borderRadius,
-          border: Border.all(
-            color: widget.type == ListButtonType.logout
-                ? widget.logoutColor
-                : Colors.transparent,
-            width: 1,
-          ),
+          border: Border.all(color: Colors.transparent, width: 1),
           boxShadow: widget.state == ListButtonState.loading
               ? [
                   BoxShadow(
@@ -500,7 +496,8 @@ class _CommonListButtonState extends State<CommonListButton>
       case ListButtonState.normal:
       case ListButtonState.loading:
         return widget.type == ListButtonType.logout
-            ? widget.logoutColor
+            ? widget.logoutColor ??
+                  context.getListButtonThemeColors().logoutColor
             : widget.normalColor;
       case ListButtonState.success:
         return AppColors.successTint;
