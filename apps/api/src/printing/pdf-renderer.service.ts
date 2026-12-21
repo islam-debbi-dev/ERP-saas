@@ -16,6 +16,12 @@ const ARABIC_FONT = join(__dirname, '..', '..', 'assets', 'fonts', 'NotoNaskhAra
 const WARM_UP_FONTS =
   "'DejaVu Sans','Noto Sans',Arial,Helvetica,'Open Sans','Noto Naskh Arabic',sans-serif";
 
+/** Milliseconds spent in each step of a render. */
+export type RenderSteps = Record<string, number>;
+
+/** A render slower than this is logged with its steps. */
+const SLOW_RENDER_MS = 5_000;
+
 /** Chromium's footer: its own tiny document, styled inline (page CSS does not apply). */
 function footerTemplate(footer: string | null): string {
   return `<div style="width:100%;margin:0 10mm;font-family:Arial,sans-serif;font-size:7pt;color:#555;display:flex;justify-content:space-between;gap:4mm">
@@ -37,26 +43,57 @@ export class PdfRendererService implements OnModuleDestroy {
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
 
   /** `footer` (tenant text) is printed on every page with the page number. */
-  async render(html: string, format: PrintFormat, footer: string | null): Promise<Buffer> {
+  async render(
+    html: string,
+    format: PrintFormat,
+    footer: string | null,
+    /** Filled with the duration of each step. */
+    steps: RenderSteps = {},
+  ): Promise<Buffer> {
+    const started = performance.now();
+    let last = started;
+    const lap = (step: string): void => {
+      const now = performance.now();
+      steps[step] = now - last;
+      last = now;
+    };
     const browser = await this.getBrowser();
+    lap('browser'); // near 0 unless Chromium had to start
     const page = await browser.newPage();
+    lap('page');
     try {
       // Templates have no script; data in them must never run as code.
       await page.setJavaScriptEnabled(false);
       // Templates are self-contained (inline CSS, no network): 'load' is enough.
       await page.setContent(html, { waitUntil: 'load' });
+      lap('content');
       const pdf = await page.pdf({
         format,
+        // No accessibility tree in a printed document: a 200-line BL is 58 KB, not 570 KB.
+        tagged: false,
         printBackground: true,
         displayHeaderFooter: true,
         headerTemplate: '<span></span>',
         footerTemplate: footerTemplate(footer),
         margin: { top: '10mm', bottom: '14mm', left: '10mm', right: '10mm' },
       });
+      lap('pdf');
       return Buffer.from(pdf);
     } finally {
-      await page.close().catch(() => undefined);
+      // Not awaited: the PDF is ready, the user does not wait for the tab to close.
+      void page.close().catch(() => undefined);
+      if (last - started > SLOW_RENDER_MS) {
+        this.logger.warn({ steps, htmlLength: html.length }, 'Slow PDF render');
+      }
     }
+  }
+
+  /**
+   * Starts Chromium before anyone prints (main.ts, once the API listens): on a small busy
+   * server the launch and its warm-up take ten seconds or more, which the first print paid.
+   */
+  async start(): Promise<void> {
+    await this.getBrowser().catch(() => undefined); // logged; the next print tries again
   }
 
   async onModuleDestroy(): Promise<void> {
@@ -81,7 +118,9 @@ export class PdfRendererService implements OnModuleDestroy {
       launching
         .then((b) =>
           b.on('disconnected', () => {
-            if (this.browser === launching) this.browser = null;
+            if (this.browser !== launching) return; // closed by onModuleDestroy
+            this.browser = null;
+            this.logger.warn('Chromium stopped: the next print starts it again');
           }),
         )
         .catch((err: unknown) => {
@@ -134,7 +173,12 @@ export class PdfRendererService implements OnModuleDestroy {
       headless: this.config.CHROMIUM_PATH ? true : 'shell',
       executablePath: this.config.CHROMIUM_PATH,
       // The API container runs as a non-root user without user namespaces.
-      args: ['--no-sandbox', '--disable-dev-shm-usage', '--font-render-hinting=none'],
+      args: [
+        '--no-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu', // no GPU on the server: do not start a process for it
+        '--font-render-hinting=none',
+      ],
     };
   }
 }

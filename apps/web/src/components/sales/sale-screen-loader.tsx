@@ -1,12 +1,14 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { money, type ProductDto } from '@erp/shared';
 import { PageHeader } from '@/components/shared/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { api } from '@/lib/api-client';
+import { api, ApiError } from '@/lib/api-client';
 import { usePriceLevels } from '@/lib/catalog';
 import { useClient } from '@/lib/clients';
 import { useSale } from '@/lib/sales';
@@ -38,10 +40,24 @@ export function SaleScreenLoader({
     enabled: draft.data !== undefined,
   });
 
+  // The link names a client that does not exist or that this user may not see. Only before
+  // the screen opens: a failed refresh later must not throw away the sale being typed.
+  const clientError = !draftId && clientId && !client.data ? client.error : null;
+  if (clientError instanceof ApiError && [400, 403, 404].includes(clientError.status)) {
+    return (
+      <>
+        <PageHeader title={t('newTitle')} />
+        <Alert variant="destructive">
+          <AlertDescription>{t('clientUnavailable')}</AlertDescription>
+        </Alert>
+        <Button asChild variant="outline" className="mt-4">
+          <Link href="/ventes/nouvelle">{t('newWithoutClient')}</Link>
+        </Button>
+      </>
+    );
+  }
   const error =
-    settings.error ??
-    levels.error ??
-    (draftId ? (draft.error ?? products.error) : clientId ? client.error : null);
+    settings.error ?? levels.error ?? (draftId ? (draft.error ?? products.error) : clientError);
   if (error) {
     return (
       <>
@@ -56,7 +72,9 @@ export function SaleScreenLoader({
   const ready =
     settings.data &&
     levels.data &&
-    (!draftId || (draft.data && products.data && (!draftClientId || client.data)));
+    // The screen takes its client once, when it mounts: it waits for the one of the link too.
+    (!draftClientId || client.data) &&
+    (!draftId || (draft.data && products.data));
   if (!ready || !settings.data || !levels.data) {
     return (
       <>

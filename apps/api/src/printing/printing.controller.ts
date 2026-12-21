@@ -31,12 +31,30 @@ import type { Response } from 'express';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, Public, RequirePermission, Roles } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { PdfRendererService } from './pdf-renderer.service';
+import { PdfRendererService, type RenderSteps } from './pdf-renderer.service';
 import { type PreparedDocument, PrintingService } from './printing.service';
 import { ShareLinksService } from './share-links.service';
 
-async function pdf(renderer: PdfRendererService, doc: PreparedDocument): Promise<StreamableFile> {
-  const buffer = await renderer.render(doc.html, doc.format, doc.footer);
+/**
+ * Renders the document. With `res`, a Server-Timing header says where the time went
+ * (browser devtools, Network, Timing): `data` = queue, reads and print log, then the
+ * renderer's own steps. Durations only, nothing about the document.
+ */
+async function pdf(
+  renderer: PdfRendererService,
+  doc: PreparedDocument,
+  res?: Response,
+  startedAt?: number,
+): Promise<StreamableFile> {
+  const steps: RenderSteps = {};
+  if (startedAt !== undefined) steps['data'] = performance.now() - startedAt;
+  const buffer = await renderer.render(doc.html, doc.format, doc.footer, steps);
+  res?.setHeader(
+    'Server-Timing',
+    Object.entries(steps)
+      .map(([name, ms]) => `${name};dur=${Math.round(ms)}`)
+      .join(', '),
+  );
   return new StreamableFile(buffer, {
     type: 'application/pdf',
     // inline: the browser shows it in a tab, where the user prints or saves it.
@@ -58,9 +76,11 @@ export class DocumentsPrintController {
     @Param('id', ParseUUIDPipe) id: string,
     @Query(new ZodValidationPipe(printQuerySchema)) query: PrintQuery,
     @CurrentUser() user: CurrentUserInfo,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    return this.printing.printing(async () =>
-      pdf(this.renderer, await this.printing.document(type, id, query.format, user)),
+    const startedAt = performance.now();
+    return this.printing.printDocument(type, id, query.format, user, (doc) =>
+      pdf(this.renderer, doc, res, startedAt),
     );
   }
 }
@@ -108,9 +128,7 @@ export class ReceiptPrintController {
     @Query(new ZodValidationPipe(printQuerySchema)) query: PrintQuery,
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<StreamableFile> {
-    return this.printing.printing(async () =>
-      pdf(this.renderer, await this.printing.receipt(id, query.format, user)),
-    );
+    return this.printing.printReceipt(id, query.format, user, (doc) => pdf(this.renderer, doc));
   }
 }
 

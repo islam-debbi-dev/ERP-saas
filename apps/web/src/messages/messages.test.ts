@@ -38,6 +38,11 @@ describe('messages files', () => {
     expect(JSON.stringify(ar).match(/عميل|عملاء|عملائ/g)).toBeNull();
   });
 
+  it('names the Enter key in the language of the screen', () => {
+    expect(JSON.stringify(ar).match(/Entrée/g)).toBeNull();
+    expect(JSON.stringify(en).match(/Entrée/g)).toBeNull();
+  });
+
   it('translates every API error code', () => {
     for (const code of Object.values(ErrorCode)) {
       expect(Object.keys(fr.errors)).toContain(code);

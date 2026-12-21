@@ -48,6 +48,7 @@ import { useFeature } from '@/lib/auth';
 import { findProductByCode, useUnitLabel } from '@/lib/catalog';
 import { clientKeys, useCanManageCredit, useClient } from '@/lib/clients';
 import { useIsOffice, useSellers } from '@/lib/sales-force';
+import { usePackagingTypes } from '@/lib/distribution';
 import { effectiveLevel, listPrice, saleKeys } from '@/lib/sales';
 import { formatQty, stockKeys } from '@/lib/stock';
 import { useErrorMessage } from '@/lib/use-error-message';
@@ -178,6 +179,9 @@ export function SaleScreen({
     [lines, levelId, settings.assujettiTva, promos.byIndex],
   );
   const packagingOn = useFeature(Feature.PACKAGING);
+  // Loaded with the screen: fetched when the client is picked, the "Emballages" card arrived
+  // a moment later and pushed Valider down, away from the click aimed at it.
+  usePackagingTypes(packagingOn);
   const [returned, setReturned] = useState<Record<string, string>>({});
   const ttc = totals.totalTtc;
   // Preview of the timbre the API adds when this facture is paid in cash.
@@ -208,14 +212,23 @@ export function SaleScreen({
   const badQty = lines.some((l) => !parseDA(l.qty)?.gt(0));
   const needsClient = credit.gt(0) && !client;
   const blocked = overLimit && blockMode && !force;
-  const canValidate =
-    lines.length > 0 &&
-    !missingPrice &&
-    !badQty &&
-    !needsClient &&
-    !blocked &&
-    parsePaid(paidText) !== null &&
-    day.check.ok;
+  /** Why the sale cannot be validated yet; null = it can. */
+  const blocker =
+    lines.length === 0
+      ? t('noLines')
+      : missingPrice
+        ? t('missingPrice')
+        : badQty
+          ? t('badQty')
+          : parsePaid(paidText) === null
+            ? t('paidInvalid')
+            : needsClient
+              ? t('needsClient')
+              : blocked
+                ? t('overLimitBlock')
+                : !day.check.ok
+                  ? t('backdateReasonHint')
+                  : null;
 
   const focusScan = () => scanRef.current?.focus();
 
@@ -439,6 +452,13 @@ export function SaleScreen({
   });
   const busy = validate.isPending || saveDraft.isPending;
 
+  /** Valider and F9: validates, or says why not. Never silent. */
+  const tryValidate = () => {
+    if (busy) return; // the button shows its spinner
+    if (blocker) toast.error(blocker, { id: 'sale-blocked' });
+    else validate.mutate();
+  };
+
   // Function keys work from anywhere on the screen.
   const onShortcut = useEffectEvent((e: KeyboardEvent) => {
     if (pickerOpen) return;
@@ -450,7 +470,7 @@ export function SaleScreen({
     } else if (e.key === 'F8') {
       if (lines.length > 0 && !busy) saveDraft.mutate();
     } else if (e.key === 'F9') {
-      if (canValidate && !busy) validate.mutate();
+      tryValidate();
     } else return;
     e.preventDefault();
   });
@@ -860,7 +880,7 @@ export function SaleScreen({
           </CardContent>
         </Card>
 
-        <div className="grid content-start gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <Card className="gap-3 py-4">
             <CardHeader className="flex flex-row items-center justify-between gap-2">
               <CardTitle role="heading" aria-level={2} className="text-base">
@@ -1084,7 +1104,9 @@ export function SaleScreen({
             </CardContent>
           </Card>
 
-          <StickyActions className="grid grid-cols-2 gap-2 md:grid">
+          {/* Kept in view on a computer too: what loads or changes above (promotion, timbre,
+              emballages) does not move Valider from under the pointer. */}
+          <StickyActions className="grid grid-cols-2 gap-2 md:sticky md:bottom-0 md:z-10 md:grid md:bg-background md:py-3">
             <p className="col-span-2 flex items-baseline justify-between gap-2 md:hidden">
               <span className="text-sm text-muted-foreground">
                 {timbre.gt(0) ? t('netToPay') : t('totalTtc')}
@@ -1104,7 +1126,14 @@ export function SaleScreen({
               )}
               {t('saveDraft')} <Kbd>F8</Kbd>
             </Button>
-            <Button type="button" disabled={!canValidate || busy} onClick={() => validate.mutate()}>
+            <Button
+              type="button"
+              disabled={busy}
+              // Not `disabled`: a click then says what is missing.
+              aria-disabled={blocker !== null}
+              className="aria-disabled:opacity-50"
+              onClick={tryValidate}
+            >
               {validate.isPending ? (
                 <Loader2 className="animate-spin" aria-hidden />
               ) : (

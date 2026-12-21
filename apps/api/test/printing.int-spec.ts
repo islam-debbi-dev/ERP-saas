@@ -191,16 +191,26 @@ describe('printing', () => {
     expect(docs.filter((d) => !d.html.includes('DUPLICATA'))).toHaveLength(1);
   });
 
+  it('more prints at once than the pool has connections all come out', async () => {
+    const c = await client(a);
+    const bls = [];
+    for (let i = 0; i < 12; i++) bls.push(await sell(a, catA, { clientId: c.id }));
+    // Each print used to hold a connection and wait for a second one: they all timed out.
+    const res = await Promise.all(bls.map((bl) => as(a).pdf(`/documents/BL/${bl.id}/pdf`)));
+    expect(res.map((r) => r.status)).toEqual(bls.map(() => 200));
+    res.forEach(expectPdf);
+    expect(res[0]!.headers['server-timing']).toMatch(/data;dur=\d+, browser;dur=\d+, page;/);
+  }, 60_000);
+
   it('a print whose PDF failed to render does not use up the original', async () => {
     const bl = await sell(a, catA, { clientId: (await client(a)).id });
     const printing = t.app.get(PrintingService);
     // Same path as the controller, with a renderer that dies (cold browser timeout).
     await asTenant(a.tenantId, () =>
       printing
-        .printing(async () => {
-          await printing.document('BL', bl.id, 'A4', userOf(a));
-          throw new Error('render failed');
-        })
+        .printDocument('BL', bl.id, 'A4', userOf(a), () =>
+          Promise.reject(new Error('render failed')),
+        )
         .catch(() => undefined),
     );
     const logged = await asTenant(a.tenantId, () =>
