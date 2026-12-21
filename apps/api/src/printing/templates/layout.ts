@@ -100,6 +100,13 @@ table.lines td { border-left: 0.6pt solid #888; border-right: 0.6pt solid #888; 
 table.lines tbody tr:last-child td { border-bottom: 0.6pt solid #888; }
 table.lines tr { break-inside: avoid; }
 table.lines tfoot td { border: 0.6pt solid #888; font-weight: 700; }
+table.lines.fixed { table-layout: fixed; }
+table.lines.fixed td, table.lines.fixed th { overflow-wrap: anywhere; }
+table.lines.fixed td.num { overflow-wrap: normal; }
+.A4 col.c-n { width: 8mm; } .A4 col.c-qty { width: 19mm; } .A4 col.c-unit { width: 17mm; }
+.A4 col.c-pu { width: 28mm; } .A4 col.c-rem { width: 22mm; } .A4 col.c-tva { width: 14mm; } .A4 col.c-amt { width: 30mm; }
+.A5 col.c-n { width: 6mm; } .A5 col.c-qty { width: 14mm; } .A5 col.c-unit { width: 12mm; }
+.A5 col.c-pu { width: 24mm; } .A5 col.c-rem { width: 16mm; } .A5 col.c-tva { width: 13mm; } .A5 col.c-amt { width: 28mm; }
 table.lines.packaging { width: auto; min-width: 45%; margin-top: 4mm; }
 .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .center { text-align: center; }

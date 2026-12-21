@@ -12,6 +12,10 @@ import { escapeHtml } from './templates/html';
  */
 const ARABIC_FONT = join(__dirname, '..', '..', 'assets', 'fonts', 'NotoNaskhArabic.ttf');
 
+/** Same stack as the document CSS (templates/layout.ts), so the warm-up loads the same fonts. */
+const WARM_UP_FONTS =
+  "'DejaVu Sans','Noto Sans',Arial,Helvetica,'Open Sans','Noto Naskh Arabic',sans-serif";
+
 /** Chromium's footer: its own tiny document, styled inline (page CSS does not apply). */
 function footerTemplate(footer: string | null): string {
   return `<div style="width:100%;margin:0 10mm;font-family:Arial,sans-serif;font-size:7pt;color:#555;display:flex;justify-content:space-between;gap:4mm">
@@ -66,9 +70,12 @@ export class PdfRendererService implements OnModuleDestroy {
       // puppeteer is ESM-only: a static import becomes a require(), which Jest on
       // Node < 24.9 cannot load. import() works everywhere.
       const launching = Promise.all([import('puppeteer'), this.launchOptions()]).then(
-        ([{ default: puppeteer }, options]) =>
+        async ([{ default: puppeteer }, options]) => {
           // A stuck browser fails the request instead of hanging it.
-          puppeteer.launch({ ...options, protocolTimeout: 20_000 }),
+          const browser = await puppeteer.launch({ ...options, protocolTimeout: 20_000 });
+          await this.warmUp(browser);
+          return browser;
+        },
       );
       this.browser = launching;
       launching
@@ -83,6 +90,30 @@ export class PdfRendererService implements OnModuleDestroy {
         });
     }
     return this.browser;
+  }
+
+  /**
+   * A fresh Chromium resolves its fonts (fontconfig scan, Latin and Arabic fallbacks) on
+   * the first text it lays out. A real document rendered at that moment can be measured
+   * with different fonts than the next one (a wider amount column clipped on the first
+   * BL only). One throwaway page, with scripts on so it can await `document.fonts.ready`,
+   * pays that cost before any document. It runs our own constant markup, never data.
+   */
+  private async warmUp(browser: Browser): Promise<void> {
+    const page = await browser.newPage().catch(() => null);
+    if (!page) return;
+    try {
+      await page.setContent(
+        `<body style="font-family:${WARM_UP_FONTS}"><p>Bon de livraison 0123456789 1 234 567,89 DA</p><p>فاتورة بيع</p></body>`,
+        { waitUntil: 'load' },
+      );
+      await page.evaluate('document.fonts.ready.then(() => undefined)');
+      await page.pdf({ format: 'A4' }); // the print path loads its own font set too
+    } catch (err: unknown) {
+      this.logger.warn({ err }, 'PDF renderer warm-up failed');
+    } finally {
+      await page.close().catch(() => undefined);
+    }
   }
 
   private async launchOptions(): Promise<LaunchOptions> {

@@ -143,7 +143,20 @@ const LEDGER_REASONS: Record<string, string> = {
 
 function linesTable(lines: PrintLine[], withTva: boolean): SafeHtml {
   const withDiscount = lines.some((l) => !money(l.discountPct).isZero());
-  return html`<table class="lines">
+  // Fixed layout: column widths come from the <col> rules (layout.ts), never from the
+  // width of the text, so the amounts cannot push the table past the page whatever font
+  // the renderer happens to have. The designation takes what is left and wraps.
+  return html`<table class="lines fixed">
+    <colgroup>
+      <col class="c-n" />
+      <col />
+      <col class="c-qty" />
+      <col class="c-unit" />
+      <col class="c-pu" />
+      ${withDiscount ? html`<col class="c-rem" />` : ''}
+      ${withTva ? html`<col class="c-tva" />` : ''}
+      <col class="c-amt" />
+    </colgroup>
     <thead>
       <tr>
         <th class="center">N°</th>
