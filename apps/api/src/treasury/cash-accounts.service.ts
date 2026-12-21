@@ -30,6 +30,7 @@ import { tenantContext } from '../common/tenant-context';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { CashLedgerService, toDay } from './cash-ledger.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 const accountInclude = {
   warehouse: { select: { id: true, name: true } },
@@ -223,7 +224,7 @@ export class CashAccountsService {
         entityId: id,
         after: { amount: input.amount, date: input.date, balance: toMoneyString(balance) },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id, user);
   }
 
@@ -303,7 +304,7 @@ export class CashAccountsService {
         alert,
         createdAt: row.createdAt.toISOString(),
       };
-    });
+    }, BUSINESS_TX);
   }
 
   /** Newest first, with the balance after each movement. */

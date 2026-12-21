@@ -477,6 +477,7 @@
     "TOO_MANY_REQUESTS": "Too many attempts. Wait a minute.",
     "PAYLOAD_TOO_LARGE": "The request is too large.",
     "DB_UNAVAILABLE": "Service temporarily unavailable.",
+    "SERVER_BUSY": "The server is busy, try again.",
     "UNAUTHENTICATED": "Log in to continue.",
     "INVALID_CREDENTIALS": "Wrong email or password.",
     "TOKEN_EXPIRED": "Your session expired. Log in again.",

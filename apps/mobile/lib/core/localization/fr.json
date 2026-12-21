@@ -62,6 +62,7 @@
     "FORBIDDEN": "Votre rôle ne permet pas cette action.",
     "TOO_MANY_REQUESTS": "Trop de tentatives. Patientez une minute.",
     "DB_UNAVAILABLE": "Service momentanément indisponible.",
+    "SERVER_BUSY": "Le serveur est occupé, réessayez.",
     "UNAUTHENTICATED": "Connectez-vous pour continuer.",
     "INVALID_CREDENTIALS": "E-mail ou mot de passe incorrect.",
     "TOKEN_EXPIRED": "Votre session a expiré. Reconnectez-vous.",

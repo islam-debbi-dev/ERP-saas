@@ -46,6 +46,7 @@ import { type DataScope, ScopeService } from '../sales-force/scope.service';
 import { WarehousesService } from '../stock/warehouses.service';
 import { VehiclesService } from '../stock/vehicles.service';
 import { CashLedgerService } from '../treasury/cash-ledger.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 const paymentInclude = {
   client: { select: { id: true, code: true, name: true } },
@@ -450,7 +451,7 @@ export class PaymentsService {
         user,
       });
       return { id: payment.id, geoCheck };
-    });
+    }, BUSINESS_TX);
     return { ...(await this.get(id)), geoCheck };
   }
 
@@ -517,7 +518,7 @@ export class PaymentsService {
         before: { status: p.status },
         after: { reason },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -611,7 +612,7 @@ export class PaymentsService {
         entityId: id,
         after: { reason: input.reason, bankFees: fees.toString() },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -664,7 +665,7 @@ export class PaymentsService {
         before: { collectedBy: p.collectedBy, number: p.number },
         after: { collectedBy: input.collectedBy, reason: input.reason },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id, user);
   }
 

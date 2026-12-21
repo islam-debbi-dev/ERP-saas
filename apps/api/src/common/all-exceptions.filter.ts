@@ -89,6 +89,24 @@ export function isDocumentLockedError(e: unknown): boolean {
   return codes.includes('FL001') || messages.some((m) => /Fiscal lock:/.test(m));
 }
 
+/**
+ * The database was too slow: the transaction expired, or could not even start, so nothing
+ * was committed. P2028 also covers "already closed" on a committed or rolled back
+ * transaction and "not found": after those a retry could create a second sale, so both
+ * the code and one of these two messages are required.
+ */
+export function isTransactionExpiredError(e: unknown): boolean {
+  const { codes, messages } = dbFacts(e);
+  return (
+    codes.includes('P2028') &&
+    messages.some((m) =>
+      /cannot be executed on an expired transaction|Unable to start a transaction in the given time/i.test(
+        m,
+      ),
+    )
+  );
+}
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('ExceptionFilter');
@@ -106,6 +124,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       res.setHeader('Retry-After', '5');
       this.logger.warn('STATS_BUSY: the statistics queue is full');
     } else if (status >= 500) {
+      // SERVER_BUSY stays an error with its stack: a failed sale must be seen.
+      if (body.code === ErrorCode.SERVER_BUSY) res.setHeader('Retry-After', '5');
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
       Sentry.withScope((scope) => {
         if (requestId) scope.setTag('request_id', requestId);
@@ -148,6 +168,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return [
         HttpStatus.CONFLICT,
         { code: ErrorCode.DOCUMENT_LOCKED, message: 'This document is validated and locked' },
+      ];
+    }
+    if (isTransactionExpiredError(exception)) {
+      return [
+        HttpStatus.SERVICE_UNAVAILABLE,
+        { code: ErrorCode.SERVER_BUSY, message: 'The server is busy, try again' },
       ];
     }
     // A net under the schemas: a field that let a NUL byte through is a 400, not a page.
