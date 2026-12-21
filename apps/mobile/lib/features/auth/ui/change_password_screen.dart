@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/design/design.dart';
+import '../../../core/design/app_text_styles.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/network/error_messages.dart';
 import '../../../core/session/session_cubit.dart';
+import 'widgets/auth_field_group.dart';
 import 'widgets/auth_scaffold.dart';
-import 'widgets/form_error_banner.dart';
+import 'widgets/auth_submit.dart';
 import 'widgets/password_field.dart';
 
 /// `POST /auth/password`. [forced] when the user signed in with a temporary
@@ -62,8 +63,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     if (!widget.forced && context.canPop()) context.pop();
   }
 
+  void _submitFromKeyboard() {
+    if (AuthSubmit.filled([_current, _next, _confirm])) _submit();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final error = _error != null;
     return AuthScaffold(
       showBack: !widget.forced,
       title: context.tr('auth.change_password_title'),
@@ -74,6 +80,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       ),
       footer: widget.forced
           ? TextButton(
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                // A button text style does not inherit the app font.
+                textStyle: AppTextStyles.label.copyWith(
+                  fontFamily: AppTextStyles.fontFamily,
+                ),
+              ),
               onPressed: () => context.read<SessionCubit>().logout(),
               child: Text(context.tr('account.logout')),
             )
@@ -83,35 +96,46 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_error != null) ...[
-              FormErrorBanner(message: _error!),
-              const SizedBox(height: AppSpacing.lg),
-            ],
-            PasswordField(
-              controller: _current,
-              label: context.tr('auth.current_password'),
-              validateLength: false,
+            AuthFieldGroup(
+              children: [
+                PasswordField(
+                  controller: _current,
+                  label: context.tr('auth.current_password'),
+                  validateLength: false,
+                  scrollPadding: AuthSubmit.scrollPadding(
+                    error: error,
+                    rowsBelow: 2,
+                  ),
+                ),
+                PasswordField(
+                  controller: _next,
+                  label: context.tr('auth.new_password'),
+                  newPassword: true,
+                  scrollPadding: AuthSubmit.scrollPadding(
+                    error: error,
+                    rowsBelow: 1,
+                  ),
+                ),
+                PasswordField(
+                  controller: _confirm,
+                  label: context.tr('auth.confirm_password'),
+                  validateLength: false,
+                  newPassword: true,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _submitFromKeyboard(),
+                  scrollPadding: AuthSubmit.scrollPadding(error: error),
+                  validator: (v) => v != _next.text
+                      ? context.tr('auth.password_mismatch')
+                      : null,
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            PasswordField(
-              controller: _next,
-              label: context.tr('auth.new_password'),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            PasswordField(
-              controller: _confirm,
-              label: context.tr('auth.confirm_password'),
-              validateLength: false,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(),
-              validator: (v) =>
-                  v != _next.text ? context.tr('auth.password_mismatch') : null,
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            AppButton(
+            AuthSubmit(
+              fields: [_current, _next, _confirm],
               label: context.tr('auth.save_password'),
               loading: _loading,
               onPressed: _submit,
+              error: _error,
             ),
           ],
         ),

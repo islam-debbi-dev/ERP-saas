@@ -57,6 +57,7 @@
     "MOBILE_SELLER_LIMIT": "Your plan's number of phones is reached. Ask the manager to close another phone's session or to upgrade the plan.",
     "VALIDATION_FAILED": "Some information is invalid.",
     "INTERNAL_ERROR": "Server error. Try again in a moment.",
+    "PAYLOAD_TOO_LARGE": "The request is too large.",
     "NOT_FOUND": "Item not found.",
     "CONFLICT": "This item already exists.",
     "FORBIDDEN": "Your role does not allow this action.",

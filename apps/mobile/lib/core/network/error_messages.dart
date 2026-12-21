@@ -14,6 +14,7 @@ class ErrorMessages {
   static const translatedCodes = <String>{
     'VALIDATION_FAILED',
     'INTERNAL_ERROR',
+    'PAYLOAD_TOO_LARGE',
     'NOT_FOUND',
     'CONFLICT',
     'FORBIDDEN',

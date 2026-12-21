@@ -57,6 +57,7 @@
     "MOBILE_SELLER_LIMIT": "Le nombre de téléphones de votre offre est atteint. Demandez au responsable de fermer la session d'un autre téléphone ou de changer d'offre.",
     "VALIDATION_FAILED": "Certaines informations sont invalides.",
     "INTERNAL_ERROR": "Erreur du serveur. Réessayez dans un instant.",
+    "PAYLOAD_TOO_LARGE": "La requête est trop volumineuse.",
     "NOT_FOUND": "Élément introuvable.",
     "CONFLICT": "Cet élément existe déjà.",
     "FORBIDDEN": "Votre rôle ne permet pas cette action.",
