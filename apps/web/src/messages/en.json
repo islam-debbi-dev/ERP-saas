@@ -1278,6 +1278,7 @@
     "onCredit": "Left on credit",
     "change": "Change to give",
     "needsClient": "To leave an amount on credit, pick a client (F2).",
+    "paidInvalid": "Enter a valid amount, or leave empty for 0.",
     "missingPrice": "An item has no price for this client. A manager must enter it.",
     "saveDraft": "Draft",
     "validate": "Validate",

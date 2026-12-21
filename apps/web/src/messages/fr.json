@@ -1278,6 +1278,7 @@
     "onCredit": "Reste à crédit",
     "change": "Monnaie à rendre",
     "needsClient": "Pour laisser un reste à crédit, choisissez un client (F2).",
+    "paidInvalid": "Saisissez un montant valide, ou laissez vide pour 0.",
     "missingPrice": "Un article n’a pas de prix pour ce client. Un gérant doit le saisir.",
     "saveDraft": "Brouillon",
     "validate": "Valider",

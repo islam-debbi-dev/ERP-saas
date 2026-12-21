@@ -64,6 +64,7 @@ import { ClientPicker } from './client-picker';
 import { DocumentDayChoice, isOldDate, useDayChoice } from './document-day-choice';
 import { Kbd } from './kbd';
 import { Amount } from '@/components/shared/amount';
+import { parsePaid } from '@/lib/paid-amount';
 import { StickyActions } from '@/components/shared/sticky-actions';
 import { WarehouseSelect } from '@/components/stock/warehouse-select';
 import { GeoPrivacyNotice, isGeoCancelled, useGeoSubmit } from '@/components/geo/use-geo-submit';
@@ -193,7 +194,7 @@ export function SaleScreen({
     },
   });
   const paidText = paid ?? (client ? '' : formatDA(ttc.plus(cashTimbre), { currency: false }));
-  const handed = parseDA(paidText) ?? money(0);
+  const handed = parsePaid(paidText) ?? money(0);
   const timbre = handed.gt(0) ? cashTimbre : money(0);
   const due = ttc.plus(timbre);
   const kept = handed.gt(due) ? due : handed;
@@ -213,7 +214,7 @@ export function SaleScreen({
     !badQty &&
     !needsClient &&
     !blocked &&
-    parseDA(paidText) !== null &&
+    parsePaid(paidText) !== null &&
     day.check.ok;
 
   const focusScan = () => scanRef.current?.focus();
@@ -1024,11 +1025,17 @@ export function SaleScreen({
                     inputMode="decimal"
                     className="num"
                     placeholder="0"
-                    aria-invalid={parseDA(paidText) === null}
+                    aria-invalid={parsePaid(paidText) === null}
+                    aria-describedby={parsePaid(paidText) === null ? 'paid-error' : undefined}
                     value={paidText}
                     onChange={(e) => setPaid(e.target.value)}
                     onKeyDown={backToScan}
                   />
+                  {parsePaid(paidText) === null ? (
+                    <p id="paid-error" role="alert" className="text-xs text-destructive">
+                      {t('paidInvalid')}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="mode">{t('mode')}</Label>
