@@ -1121,6 +1121,7 @@
     "order_continue": "Continuer la commande",
     "versement_continue": "Continuer le versement",
     "delivery_continue": "Continuer la livraison",
-    "unsaved_title": "Quitter sans enregistrer ?"
+    "unsaved_title": "Quitter sans enregistrer ?",
+    "keyboard_done": "Terminé"
   }
 }

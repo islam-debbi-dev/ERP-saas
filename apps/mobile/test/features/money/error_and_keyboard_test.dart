@@ -18,7 +18,8 @@ import '../../helpers/pump_app.dart';
 import 'money_screens.dart';
 
 /// M-11: a refused save shows its reason in view, just above the save
-/// button.
+/// button. M-15: with the number pad open the save button stays in reach,
+/// "Terminé" closes the pad, and so does a tap outside.
 
 const keyboard = 260.0;
 
@@ -120,6 +121,18 @@ void main() {
     await settle(tester);
   }
 
+  /// Opens the number pad on the form's amount field.
+  Future<void> openPad(WidgetTester tester) async {
+    await tester.ensureVisible(amountField.first);
+    await tester.pumpAndSettle();
+    await tester.tap(amountField.first);
+    await tester.pump();
+    tester.view.viewInsets = const FakeViewPadding(bottom: keyboard);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.hasAnyClients, isTrue, reason: 'pad open');
+  }
+
   final screens = <String, (Widget, String)>{
     'sale': (const SaleScreen(client: client), '/sales/quick'),
     'versement': (
@@ -194,6 +207,46 @@ void main() {
             expect(servers[path]!.documents, 0);
             expectNoOverflow(tester);
 
+            // With the pad open, both stay in reach.
+            await openPad(tester);
+            expectInReach(tester, save, 'save with the pad', kb: keyboard);
+            expect(find.byType(FormErrorBanner), findsOneWidget);
+            expectNoOverflow(tester);
+          });
+
+          testWidgets('the number pad: save in reach, Terminé and a tap '
+              'outside close it (M-15)', (tester) async {
+            await ready(tester);
+            await openPad(tester);
+            expectInReach(tester, save, 'save with the pad', kb: keyboard);
+            final done = find.byKey(const Key('keyboard-done'));
+            expectInReach(tester, done, 'Terminé', kb: keyboard);
+            expect(
+              find.descendant(
+                of: done,
+                matching: find.text(locale == 'ar' ? 'تم' : 'Terminé'),
+              ),
+              findsOneWidget,
+            );
+            await tester.tap(done);
+            await tester.pump();
+            expect(
+              tester.testTextInput.hasAnyClients,
+              isFalse,
+              reason: 'Terminé closes the pad',
+            );
+
+            // A tap on the app bar title (nothing to press) closes it too.
+            await openPad(tester);
+            await tester.tapAt(
+              tester.getTopLeft(find.byType(AppBar)) + const Offset(80, 30),
+            );
+            await tester.pump();
+            expect(
+              tester.testTextInput.hasAnyClients,
+              isFalse,
+              reason: 'a tap outside closes the pad',
+            );
             expectNoOverflow(tester);
           });
         });

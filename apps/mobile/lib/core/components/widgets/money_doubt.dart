@@ -116,6 +116,40 @@ class MoneyBottomArea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    // Above the keyboard (M-15): the save button stays in reach, with a
+    // "Terminé" that closes the pad (the iOS number pad has no key for it).
+    if (keyboard > 0) {
+      return Padding(
+        padding: EdgeInsets.only(bottom: keyboard),
+        child: MediaQuery.removeViewInsets(
+          context: context,
+          removeBottom: true,
+          child: Material(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    key: const Key('keyboard-done'),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(64, AppSpacing.minTouch),
+                    ),
+                    onPressed: () =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
+                    child: Text(context.tr('money.keyboard_done')),
+                  ),
+                ),
+                _content(context, keyboard),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return _content(context, 0);
   }
 
@@ -283,6 +317,12 @@ class MoneyLeaveGuard extends StatelessWidget {
         onRetry();
       }
     },
-    child: child,
+    // A tap on nothing in particular closes the keyboard (M-15); taps on
+    // buttons and fields still reach them.
+    child: GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: child,
+    ),
   );
 }

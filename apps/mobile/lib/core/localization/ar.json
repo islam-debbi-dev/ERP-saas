@@ -1121,6 +1121,7 @@
     "order_continue": "متابعة الطلبية",
     "versement_continue": "متابعة الدفعة",
     "delivery_continue": "متابعة التوصيل",
-    "unsaved_title": "الخروج دون حفظ؟"
+    "unsaved_title": "الخروج دون حفظ؟",
+    "keyboard_done": "تم"
   }
 }
