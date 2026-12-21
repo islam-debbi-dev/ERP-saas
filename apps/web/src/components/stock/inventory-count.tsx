@@ -35,6 +35,7 @@ import { formatQty, stockKeys, useInventory } from '@/lib/stock';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { cn } from '@/lib/utils';
 import { InventoryStatusBadge } from './inventories-list';
+import { entryUnit } from './transfer-entry';
 
 interface Entry {
   product: ProductDto;
@@ -43,18 +44,22 @@ interface Entry {
 }
 
 /**
- * A scanned barcode counts in its unit, else the base unit. A product already counted shows its
- * count in that unit.
+ * Same rule as the transfer screen: a scanned barcode counts in its unit, anything else in the
+ * biggest packaging (the carton). A product already counted keeps that biggest unit only when the
+ * count is a whole number of it, else it shows in the base unit so no fraction appears.
  */
 export function inventoryEntryFor(
   product: ProductDto,
   typed: string,
   countedQtyBase?: string | null,
 ): Entry {
-  const unitId =
-    (typed ? product.units.find((u) => u.barcode === typed)?.unitId : undefined) ??
-    product.baseUnitId;
-  const factor = product.units.find((u) => u.unitId === unitId)?.factorToBase ?? '1';
+  const scanned = typed ? product.units.find((u) => u.barcode === typed)?.unitId : undefined;
+  let unitId = entryUnit(product, typed, scanned ?? product.baseUnitId);
+  let factor = product.units.find((u) => u.unitId === unitId)?.factorToBase ?? '1';
+  if (countedQtyBase && !scanned && !qty(countedQtyBase).mod(factor).isZero()) {
+    unitId = product.baseUnitId;
+    factor = product.units.find((u) => u.unitId === unitId)?.factorToBase ?? '1';
+  }
   return {
     product,
     unitId,

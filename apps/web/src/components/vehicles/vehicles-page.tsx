@@ -64,7 +64,12 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useAuth, useFeature, usePermission } from '@/lib/auth';
-import { useArchiveWarehouse, useSaveWarehouse, useWarehouses } from '@/lib/stock';
+import {
+  useArchiveWarehouse,
+  useCanOpenTransfers,
+  useSaveWarehouse,
+  useWarehouses,
+} from '@/lib/stock';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { cn } from '@/lib/utils';
 import { useDriverOptions, useVehicles, useVehicleTypes } from '@/lib/vehicles';
@@ -103,6 +108,7 @@ function Vehicles() {
   const errorMessage = useErrorMessage();
   const role = useAuth().state.user?.role;
   const writer = usePermission(Permission.SETTINGS_EDIT);
+  const canOpenTransfers = useCanOpenTransfers();
   const planner = !!role && PLANNER_ROLES.includes(role);
   const multiUnit = useFeature(Feature.MULTI_UNIT);
   const focused = useSearchParams().get('vehicle');
@@ -226,7 +232,11 @@ function Vehicles() {
         more={[
           writer && { label: t('typesLink'), icon: Tags, href: '/parametres/types-vehicules' },
           { label: t('depotsLink'), icon: Warehouse, href: '/stock/depots' },
-          { label: t('transfersLink'), icon: ArrowLeftRight, href: '/stock/transferts' },
+          canOpenTransfers && {
+            label: t('transfersLink'),
+            icon: ArrowLeftRight,
+            href: '/stock/transferts',
+          },
           { label: t('back'), icon: ArrowLeft, flipIcon: true, tone: 'ghost', href: '/stock' },
         ]}
       />

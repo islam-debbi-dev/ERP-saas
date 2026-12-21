@@ -6,6 +6,7 @@ import {
   type CreateWarehouseInput,
   Feature,
   type InventoryDto,
+  Permission,
   type InventorySummaryDto,
   qty,
   splitPackaging,
@@ -22,8 +23,13 @@ import {
   type WarehouseDto,
 } from '@erp/shared';
 import { api } from './api-client';
-import { useFeature } from './auth';
+import { useFeature, usePermission } from './auth';
 import { useUnitLabel } from './catalog';
+
+/** The one rule for opening /stock/transferts: the transfers page and API need STOCK_TRANSFER. */
+export function useCanOpenTransfers(): boolean {
+  return usePermission(Permission.STOCK_TRANSFER);
+}
 
 export const stockKeys = {
   all: ['stock'] as const,

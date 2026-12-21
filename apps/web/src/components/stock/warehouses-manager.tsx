@@ -47,7 +47,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useFeature, usePermission } from '@/lib/auth';
 import { useSellers } from '@/lib/sales-force';
-import { useArchiveWarehouse, useSaveWarehouse, useWarehouses } from '@/lib/stock';
+import {
+  useArchiveWarehouse,
+  useCanOpenTransfers,
+  useSaveWarehouse,
+  useWarehouses,
+} from '@/lib/stock';
 import { VehicleCode } from '@/components/vehicles/vehicle-code';
 import { useErrorMessage } from '@/lib/use-error-message';
 
@@ -79,6 +84,7 @@ function Warehouses() {
   const tu = useTranslations('multiUnit');
   // Phase 24: dépôts are company settings (SETTINGS_EDIT, owner and manager by default).
   const writer = usePermission(Permission.SETTINGS_EDIT);
+  const canOpenTransfers = useCanOpenTransfers();
   const multiUnit = useFeature(Feature.MULTI_UNIT);
   const warehouses = useWarehouses();
   const sellers = useSellers();
@@ -151,7 +157,11 @@ function Warehouses() {
         }
         more={[
           { label: tv('title'), icon: Truck, href: '/stock/vehicules' },
-          { label: t('transfers'), icon: ArrowLeftRight, href: '/stock/transferts' },
+          canOpenTransfers && {
+            label: t('transfers'),
+            icon: ArrowLeftRight,
+            href: '/stock/transferts',
+          },
           { label: t('back'), icon: ArrowLeft, flipIcon: true, tone: 'ghost', href: '/stock' },
         ]}
       />

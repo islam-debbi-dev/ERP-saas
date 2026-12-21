@@ -39,7 +39,14 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api-client';
 import { useUnitLabel } from '@/lib/catalog';
-import { formatQty, saveTransfer, stockKeys, useStockLevel, useTransfer } from '@/lib/stock';
+import {
+  formatQty,
+  saveTransfer,
+  stockKeys,
+  useCanOpenTransfers,
+  useStockLevel,
+  useTransfer,
+} from '@/lib/stock';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { TransferStatusBadge } from './transfers-list';
 
@@ -79,6 +86,7 @@ function Entry({ id }: { id: string }) {
   const errorMessage = useErrorMessage();
   const unitLabel = useUnitLabel();
   const queryClient = useQueryClient();
+  const canOpenTransfers = useCanOpenTransfers();
   const transfer = useTransfer(id);
   const scanRef = useRef<HTMLInputElement>(null);
   const qtyRef = useRef<HTMLInputElement>(null);
@@ -186,12 +194,14 @@ function Entry({ id }: { id: string }) {
             {tr && tr.status !== 'DRAFT' ? (
               <PrintButton path={`/documents/TR/${tr.id}/pdf`} fileName={tr.number ?? undefined} />
             ) : null}
-            <Button asChild variant="ghost">
-              <Link href="/stock/transferts">
-                <ArrowLeft className="rtl-flip" aria-hidden />
-                {t('back')}
-              </Link>
-            </Button>
+            {canOpenTransfers ? (
+              <Button asChild variant="ghost">
+                <Link href="/stock/transferts">
+                  <ArrowLeft className="rtl-flip" aria-hidden />
+                  {t('back')}
+                </Link>
+              </Button>
+            ) : null}
           </>
         }
       />
