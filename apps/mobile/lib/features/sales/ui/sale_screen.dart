@@ -253,6 +253,10 @@ class _SaleViewState extends State<_SaleView> {
             ),
             bottomNavigationBar: MoneyBottomArea(
               kind: MoneyKind.sale,
+              // The refusal in view, just above the button (M-11).
+              notice: state.error == null
+                  ? null
+                  : SaleErrorCard(error: state.error!, lines: state.lines),
               doubt: _isOrder ? MoneyDoubt.none : state.doubt,
               busy: state.submitting,
               onRetry: _retry,
@@ -282,14 +286,6 @@ class _SaleViewState extends State<_SaleView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (state.error != null &&
-                            state.doubt == MoneyDoubt.none) ...[
-                          SaleErrorCard(
-                            error: state.error!,
-                            lines: state.lines,
-                          ),
-                          AppSpacing.gapLg,
-                        ],
                         if (state.orderDraft != null) ...[
                           AppCard(
                             child: Text(context.tr('order.draft_pending')),

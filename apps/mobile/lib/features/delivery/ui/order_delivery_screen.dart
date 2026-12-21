@@ -224,6 +224,8 @@ class _DeliveryViewState extends State<_DeliveryView> {
                 ? null
                 : MoneyBottomArea(
                     kind: MoneyKind.delivery,
+                    // The refusal in view, just above the button (M-11).
+                    notice: state.error == null ? null : _errorCard(state),
                     doubt: state.doubt,
                     busy: state.submitting,
                     onRetry: _retry,
@@ -250,6 +252,25 @@ class _DeliveryViewState extends State<_DeliveryView> {
     );
   }
 
+  Widget _errorCard(DeliveryState state) {
+    final order = state.form!.order;
+    return MoneyErrorCard(
+      error: state.error!,
+      stockShort: (productId, available) {
+        final match = order.lines.where((l) => l.productId == productId);
+        if (match.isEmpty) return null;
+        final l = match.first;
+        return (
+          l.designation,
+          Qty.withUnit(
+            UnitConversion.fromBase(available, l.factorToBase),
+            l.unitCode,
+          ),
+        );
+      },
+    );
+  }
+
   Widget _form(BuildContext context, DeliveryState state) {
     final cubit = context.read<DeliveryCubit>();
     final form = state.form!;
@@ -267,26 +288,6 @@ class _DeliveryViewState extends State<_DeliveryView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (state.error != null && state.doubt == MoneyDoubt.none) ...[
-                  MoneyErrorCard(
-                    error: state.error!,
-                    stockShort: (productId, available) {
-                      final match = order.lines.where(
-                        (l) => l.productId == productId,
-                      );
-                      if (match.isEmpty) return null;
-                      final l = match.first;
-                      return (
-                        l.designation,
-                        Qty.withUnit(
-                          UnitConversion.fromBase(available, l.factorToBase),
-                          l.unitCode,
-                        ),
-                      );
-                    },
-                  ),
-                  AppSpacing.gapLg,
-                ],
                 OrderHeaderCard(order: order),
                 if (!order.isConfirmed) ...[
                   AppSpacing.gapLg,

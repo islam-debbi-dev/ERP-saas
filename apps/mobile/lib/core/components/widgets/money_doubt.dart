@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../design/design.dart';
@@ -97,6 +99,7 @@ class MoneyBottomArea extends StatelessWidget {
     required this.onRetry,
     required this.onClose,
     required this.child,
+    this.notice,
   });
 
   final MoneyKind kind;
@@ -106,9 +109,51 @@ class MoneyBottomArea extends StatelessWidget {
   final VoidCallback onClose;
   final Widget child;
 
+  /// The last refusal (stock, plafond, network...), shown just above
+  /// [child] so it is in view where the user tapped (M-11). A long one
+  /// scrolls inside 40 % of the room the keyboard leaves.
+  final Widget? notice;
+
   @override
   Widget build(BuildContext context) {
-    if (doubt == MoneyDoubt.none) return child;
+    return _content(context, 0);
+  }
+
+  Widget _content(BuildContext context, double keyboard) {
+    if (doubt == MoneyDoubt.none) {
+      if (notice == null) return child;
+      return Material(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                0,
+              ),
+              child: ConstrainedBox(
+                // 40 % of what the keyboard leaves, at least three lines.
+                constraints: BoxConstraints(
+                  maxHeight: math.max(
+                    72,
+                    (MediaQuery.sizeOf(context).height - keyboard) * 0.4,
+                  ),
+                ),
+                child: SingleChildScrollView(
+                  key: const Key('money-notice'),
+                  child: notice,
+                ),
+              ),
+            ),
+            child,
+          ],
+        ),
+      );
+    }
     return SafeArea(
       top: false,
       child: Container(

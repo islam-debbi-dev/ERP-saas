@@ -164,6 +164,16 @@ class _VersementViewState extends State<_VersementView> {
             ),
             bottomNavigationBar: MoneyBottomArea(
               kind: MoneyKind.versement,
+              // The refusal in view, just above the button (M-11).
+              notice: state.error == null
+                  ? null
+                  : FormErrorBanner(
+                      message: [
+                        apiErrorText(context, state.error!),
+                        if (state.error!.isOffline)
+                          context.tr('versement.retry_safe'),
+                      ].join('\n'),
+                    ),
               doubt: state.doubt,
               busy: state.submitting,
               onRetry: _submit,
@@ -191,17 +201,6 @@ class _VersementViewState extends State<_VersementView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (state.error != null &&
-                            state.doubt == MoneyDoubt.none) ...[
-                          FormErrorBanner(
-                            message: [
-                              apiErrorText(context, state.error!),
-                              if (state.error!.isOffline)
-                                context.tr('versement.retry_safe'),
-                            ].join('\n'),
-                          ),
-                          AppSpacing.gapLg,
-                        ],
                         if (widget.client.balance != null)
                           Row(
                             children: [
