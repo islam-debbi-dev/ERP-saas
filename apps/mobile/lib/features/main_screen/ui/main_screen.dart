@@ -150,6 +150,7 @@ class _MainScreenState extends State<MainScreen> {
               // Icon only beside a screen's own button (M-16, M-07).
               expanded:
                   _fabExpanded && !(current >= 0 && visible[current].ownAction),
+              besideRound: current >= 0 && visible[current].roundAction,
             ),
           ],
         ),
@@ -163,15 +164,43 @@ class _MainScreenState extends State<MainScreen> {
 /// It hides like the bar on sub-pages, while the keyboard is open, and when
 /// the assistant is not available. "Plus" keeps its own entry.
 class _AssistantFab extends StatelessWidget {
-  const _AssistantFab({required this.role, required this.expanded});
+  const _AssistantFab({
+    required this.role,
+    required this.expanded,
+    this.besideRound = false,
+  });
 
   final String role;
 
   /// With its word; false while the list scrolls (icon only).
   final bool expanded;
 
+  /// The screen has a round 56 dp button on the end side.
+  final bool besideRound;
+
   /// The margin a Scaffold gives its own floating button.
   static const double _margin = 16;
+
+  /// The word fits beside a round 56 dp button, 8 dp apart.
+  static bool _fits(BuildContext context, String label) {
+    final theme = Theme.of(context);
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style:
+            theme.floatingActionButtonTheme.extendedTextStyle ??
+            theme.textTheme.labelLarge,
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    // An extended button: 16 dp start, 24 dp icon, 8 dp gap, word, 20 dp end.
+    final width = 16 + 24 + 8 + painter.width + 20;
+    painter.dispose();
+    final room = MediaQuery.sizeOf(context).width - 2 * _margin - 56 - 8;
+    return width <= room;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -199,7 +228,7 @@ class _AssistantFab extends StatelessWidget {
         child: AnimatedSize(
           duration: const Duration(milliseconds: 150),
           alignment: AlignmentDirectional.centerStart,
-          child: expanded
+          child: expanded && (!besideRound || _fits(context, label))
               ? FloatingActionButton.extended(
                   heroTag: 'assistant-fab',
                   tooltip: label,

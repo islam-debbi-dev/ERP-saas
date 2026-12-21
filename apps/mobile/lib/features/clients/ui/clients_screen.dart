@@ -78,11 +78,19 @@ class _ClientsViewState extends State<_ClientsView> {
       appBar: AppBar(title: Text(context.tr('clients.title'))),
       floatingActionButton: canCreate
           ? Padding(
-              padding: const EdgeInsets.only(
-                bottom: CustomBottomNavigation.clearance,
+              // Level with the Assistant button, above the bottom safe area
+              // (gesture bar): this screen's own MediaQuery has it removed,
+              // so read the window's.
+              padding: EdgeInsets.only(
+                bottom:
+                    CustomBottomNavigation.clearance +
+                    MediaQueryData.fromView(View.of(context)).padding.bottom,
               ),
-              child: FloatingActionButton.extended(
+              // Round, icon only: beside the Assistant button on narrow
+              // phones (the word stays for screen readers).
+              child: FloatingActionButton(
                 heroTag: 'new-client',
+                tooltip: context.tr('clients.new'),
                 onPressed: () async {
                   final created = await context.push<Client>(
                     '${widget.basePath}/new',
@@ -94,8 +102,7 @@ class _ClientsViewState extends State<_ClientsView> {
                     }
                   }
                 },
-                icon: const Icon(Icons.person_add_alt_1_outlined),
-                label: Text(context.tr('clients.new')),
+                child: const Icon(Icons.person_add_alt_1_outlined),
               ),
             )
           : null,

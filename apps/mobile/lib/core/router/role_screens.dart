@@ -13,6 +13,7 @@ class RoleTab {
     this.permission,
     this.feature,
     this.ownAction = false,
+    this.roundAction = false,
   });
 
   /// Root path of the tab; its sub-screens live under it.
@@ -29,6 +30,10 @@ class RoleTab {
   /// The tab root has its own floating button (end side): the assistant
   /// button then shows its icon only, so the two never overlap (M-16).
   final bool ownAction;
+
+  /// The tab root has its own round (56 dp, icon only) floating button: the
+  /// assistant button keeps its word when it fits beside it.
+  final bool roundAction;
 
   bool visibleFor(AuthUser user) =>
       (permission == null || user.can(permission!)) &&
@@ -51,7 +56,7 @@ class RoleScreens {
       ),
       RoleTab(
         path: '/seller/clients',
-        ownAction: true,
+        roundAction: true,
         labelKey: 'tabs.clients',
         icon: Icons.people_alt_outlined,
       ),
@@ -82,7 +87,7 @@ class RoleScreens {
       ),
       RoleTab(
         path: '/prevendeur/clients',
-        ownAction: true,
+        roundAction: true,
         labelKey: 'tabs.clients',
         icon: Icons.people_alt_outlined,
       ),
@@ -106,7 +111,7 @@ class RoleScreens {
       ),
       RoleTab(
         path: '/livreur/clients',
-        ownAction: true,
+        roundAction: true,
         labelKey: 'tabs.clients',
         icon: Icons.people_alt_outlined,
       ),

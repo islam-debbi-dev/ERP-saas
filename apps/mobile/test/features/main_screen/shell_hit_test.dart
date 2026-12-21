@@ -16,12 +16,15 @@ import 'package:orvynt_starter/core/router/role_screens.dart';
 import 'package:orvynt_starter/core/router/tab_badges.dart';
 import 'package:orvynt_starter/core/router/tab_routes.dart';
 import 'package:orvynt_starter/core/session/session_cubit.dart';
+import 'package:orvynt_starter/core/theme/app_theme_dark.dart';
 import 'package:orvynt_starter/core/theme/app_theme_light.dart';
 import 'package:orvynt_starter/core/theme/cubit/theme_cubit.dart';
 import 'package:orvynt_starter/features/assistant/data/assistant_models.dart';
 import 'package:orvynt_starter/features/assistant/logic/assistant_status_cubit.dart';
 import 'package:orvynt_starter/features/main_screen/ui/main_screen.dart';
 import 'package:orvynt_starter/features/main_screen/ui/widgets/custom_bottom_navigation.dart';
+import 'package:orvynt_starter/features/clients/data/repo/clients_repository.dart';
+import 'package:orvynt_starter/features/clients/ui/clients_screen.dart';
 import 'package:orvynt_starter/features/orders/data/repo/orders_repository.dart';
 import 'package:orvynt_starter/features/orders/ui/order_result_view.dart';
 
@@ -111,6 +114,7 @@ Future<void> _pump(
   String tabPath, {
   required String locale,
   required Size size,
+  ThemeMode theme = ThemeMode.light,
 }) async {
   rootBundle.clear();
   tester.view.physicalSize = size;
@@ -124,7 +128,7 @@ Future<void> _pump(
     MultiBlocProvider(
       providers: [
         BlocProvider<SessionCubit>(create: (_) => FakeSession(user)),
-        BlocProvider(create: (_) => ThemeCubit(ThemeMode.light)),
+        BlocProvider(create: (_) => ThemeCubit(theme)),
         BlocProvider(create: (_) => LocaleCubit(Locale(locale))),
         BlocProvider(
           create: (_) => AssistantStatusCubit.seeded(
@@ -138,6 +142,8 @@ Future<void> _pump(
         builder: (_, _) => MaterialApp.router(
           debugShowCheckedModeBanner: false,
           theme: appThemeLight,
+          darkTheme: appThemeDark,
+          themeMode: theme,
           locale: Locale(locale),
           supportedLocales: const [Locale('ar'), Locale('fr'), Locale('en')],
           localizationsDelegates: const [
@@ -181,6 +187,30 @@ Map<String, FakeRoute> _inventoryRoutes() => {
 Finder _fab(String heroTag) => find.byWidgetPredicate(
   (w) => w is FloatingActionButton && w.heroTag == heroTag,
 );
+
+/// 20 clients: enough to scroll on every size.
+void _fakeClients() {
+  final adapter = FakeAdapter((o) {
+    if (o.method == 'GET' && o.path == '/clients') {
+      return FakeReply(200, {
+        'items': [
+          for (var i = 1; i <= 20; i++)
+            clientJson(id: 'c$i', name: 'Client numéro $i'),
+        ],
+        'nextCursor': null,
+      });
+    }
+    return const FakeReply(404, {'code': 'NOT_FOUND', 'message': 'no route'});
+  });
+  getIt.registerSingleton<ClientsRepository>(
+    ClientsRepository(
+      ApiClient(
+        dio: Dio(BaseOptions(baseUrl: 'http://api.test'))
+          ..httpClientAdapter = adapter,
+      ),
+    ),
+  );
+}
 
 void _fakeOrders() {
   final adapter = FakeAdapter((o) {
@@ -248,6 +278,100 @@ void main() {
           expect(find.textContaining('page:new?'), findsOneWidget);
           expectNoOverflow(tester);
         });
+
+        for (final theme in [ThemeMode.light, ThemeMode.dark]) {
+          testWidgets('clients (${theme.name}): round Nouveau client level '
+              'with the Assistant, the last client clears both', (
+            tester,
+          ) async {
+            _fakeClients();
+            await _pump(
+              tester,
+              seller(),
+              '/seller/clients',
+              locale: locale,
+              size: size,
+              theme: theme,
+            );
+            final add = _fab('new-client');
+            final assistant = _fab('assistant-fab');
+            final tooltip = locale == 'ar' ? 'زبون جديد' : 'Nouveau client';
+            expect(
+              tester.widget<FloatingActionButton>(add).tooltip,
+              tooltip,
+              reason: 'screen readers still read it',
+            );
+            expect(find.byTooltip(tooltip), findsOneWidget);
+            expect(
+              find.descendant(of: add, matching: find.text(tooltip)),
+              findsNothing,
+              reason: 'icon only',
+            );
+            expect(
+              find.descendant(
+                of: add,
+                matching: find.byIcon(Icons.person_add_alt_1_outlined),
+              ),
+              findsOneWidget,
+            );
+            final a = tester.getRect(add);
+            final b = tester.getRect(assistant);
+            expect(a.width, greaterThanOrEqualTo(56));
+            expect(a.height, greaterThanOrEqualTo(56));
+            expect(a.top, b.top, reason: 'same line: $a vs $b');
+            expect(a.height, b.height, reason: 'same height');
+            expect(a.overlaps(b), isFalse, reason: '$a overlaps $b');
+            // The Assistant keeps its word where it fits (not at 320 dp in
+            // Arabic).
+            expect(
+              find.descendant(
+                of: assistant,
+                matching: find.text(
+                  locale == 'ar' ? 'اسأل المساعد' : 'Assistant',
+                ),
+              ),
+              locale == 'ar' && size.width < 360
+                  ? findsNothing
+                  : findsOneWidget,
+            );
+            expectHittable(tester, add, 'Nouveau client');
+            expectHittable(tester, assistant, 'Assistant');
+
+            // The last client scrolls fully above both buttons.
+            await tester.scrollUntilVisible(
+              find.text('Client numéro 20'),
+              300,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(ListView).last,
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await tester.drag(
+              find.byType(ListView).last,
+              const Offset(0, -2000),
+            );
+            await tester.pumpAndSettle();
+            final last = tester.getRect(
+              find.ancestor(
+                of: find.text('Client numéro 20'),
+                matching: find.byType(ClientTile),
+              ),
+            );
+            // Scrolling hides the assistant's word; both buttons stay.
+            final top = [
+              tester.getRect(add).top,
+              tester.getRect(assistant).top,
+            ].reduce((x, y) => x < y ? x : y);
+            expect(
+              last.bottom,
+              lessThanOrEqualTo(top),
+              reason: 'last client $last under a button (top $top)',
+            );
+            expectNoOverflow(tester);
+          });
+        }
 
         testWidgets('inventaire: new count sheet, its start button', (
           tester,
