@@ -10,7 +10,7 @@ import type {
   SaleType,
 } from '@erp/shared';
 import { api } from './api-client';
-import { useWarehouseFilter } from './warehouse-scope';
+import { useWarehouseFilter, useWarehouseReady } from './warehouse-scope';
 
 export interface SaleFilters {
   type: SaleType | '';
@@ -39,6 +39,7 @@ export const saleKeys = {
 
 export function useSalePages(filters: SaleFilters) {
   const switcher = useWarehouseFilter();
+  const ready = useWarehouseReady();
   const warehouseId = filters.warehouseId || switcher;
   return useInfiniteQuery({
     queryKey: [...saleKeys.list(filters), warehouseId],
@@ -64,6 +65,7 @@ export function useSalePages(filters: SaleFilters) {
       return api.request<SalePage>(`/sales?${params.toString()}`, { signal });
     },
     getNextPageParam: (last) => last.nextCursor,
+    enabled: ready,
   });
 }
 

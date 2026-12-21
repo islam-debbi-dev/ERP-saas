@@ -143,6 +143,7 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader
+        warehouseFiltered
         title={t('welcome', { name })}
         // Today from the clock, not the API: the header does not move when the figures land.
         description={format.dateTime(new Date(`${d?.date ?? todayInAlgiers()}T12:00:00Z`), {

@@ -3,7 +3,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { PurchaseDto, PurchasePage, PurchaseStatus, SupplierPage } from '@erp/shared';
 import { api } from './api-client';
-import { useWarehouseFilter } from './warehouse-scope';
+import { useWarehouseFilter, useWarehouseReady } from './warehouse-scope';
 
 export interface PurchaseFilters {
   status: PurchaseStatus | '';
@@ -33,6 +33,7 @@ export function useSuppliers(search = '', enabled = true) {
 
 export function usePurchasePages(filters: PurchaseFilters) {
   const warehouseId = useWarehouseFilter();
+  const ready = useWarehouseReady();
   return useInfiniteQuery({
     queryKey: [...purchaseKeys.list(filters), warehouseId],
     initialPageParam: null as string | null,
@@ -47,6 +48,7 @@ export function usePurchasePages(filters: PurchaseFilters) {
       return api.request<PurchasePage>(`/purchases?${params.toString()}`, { signal });
     },
     getNextPageParam: (last) => last.nextCursor,
+    enabled: ready,
   });
 }
 

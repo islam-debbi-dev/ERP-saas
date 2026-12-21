@@ -106,6 +106,7 @@ function Employees() {
   return (
     <>
       <PageHeader
+        warehouseFiltered
         title={t('employeesTitle')}
         description={t('employeesSubtitle')}
         actions={

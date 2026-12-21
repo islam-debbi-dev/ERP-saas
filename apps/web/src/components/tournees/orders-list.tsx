@@ -94,6 +94,7 @@ function Orders() {
   return (
     <>
       <PageHeader
+        warehouseFiltered
         title={t('title')}
         description={t('subtitle')}
         actions={

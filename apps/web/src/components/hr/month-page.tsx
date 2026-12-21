@@ -74,6 +74,7 @@ function Month() {
   return (
     <>
       <PageHeader
+        warehouseFiltered
         title={t('monthTitle')}
         description={t('monthSubtitle')}
         actions={

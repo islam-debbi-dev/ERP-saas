@@ -14,7 +14,17 @@ vi.mock('@/lib/api-client', async (original) => ({
   api: { request },
 }));
 vi.mock('@/lib/auth', () => ({ usePermission: () => true, useFeature: () => true }));
-vi.mock('@/lib/warehouse-scope', () => ({ useWarehouseFilter: () => undefined }));
+vi.mock('@/lib/warehouse-scope', () => ({
+  useWarehouseFilter: () => undefined,
+  useWarehouseReady: () => true,
+  useWarehouseScope: () => ({
+    warehouseId: '',
+    setWarehouseId: () => undefined,
+    options: [],
+    show: false,
+    ready: true,
+  }),
+}));
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => false }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/components/shared/feature-gate', () => ({

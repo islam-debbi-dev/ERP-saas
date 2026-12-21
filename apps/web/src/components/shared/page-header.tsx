@@ -11,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { WarehouseFilterChip } from '@/components/shared/warehouse-filter-chip';
 import { cn } from '@/lib/utils';
 
 /** A secondary page action: a button from `md` up, a menu item on a phone. */
@@ -71,6 +72,7 @@ export function PageHeader({
   actions,
   more,
   className,
+  warehouseFiltered,
 }: {
   title: string;
   description?: string;
@@ -78,59 +80,64 @@ export function PageHeader({
   /** Falsy entries are skipped, so conditional actions can be written inline. */
   more?: (PageAction | false | null | undefined)[];
   className?: string;
+  /** The list follows the header dépôt switcher: show the "Filtré sur" chip. */
+  warehouseFiltered?: boolean;
 }) {
   const secondary = (more ?? []).filter((a): a is PageAction => Boolean(a));
   return (
-    <div
-      className={cn(
-        'flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between',
-        className,
-      )}
-    >
-      <div className="min-w-0 space-y-1">
-        <h1 className="text-xl font-semibold tracking-tight break-words sm:text-2xl">{title}</h1>
-        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
-      </div>
-      {actions || secondary.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {secondary.map(({ label, icon: Icon, flipIcon, tone, disabled, ...action }) =>
-            action.href ? (
-              <Button
-                key={label}
-                asChild
-                variant={tone ? 'ghost' : 'outline'}
-                className="max-md:hidden"
-              >
-                <Link href={action.href}>
-                  <Icon className={cn(flipIcon && 'rtl-flip')} aria-hidden />
-                  {label}
-                </Link>
-              </Button>
-            ) : (
-              <Button
-                key={label}
-                variant={tone ? 'ghost' : 'outline'}
-                className={cn('max-md:hidden', tone === 'destructive' && 'text-destructive')}
-                disabled={disabled}
-                onClick={action.onSelect}
-              >
-                <Icon aria-hidden />
-                {label}
-              </Button>
-            ),
-          )}
-          {actions ? (
-            <div className="flex flex-1 flex-wrap items-center gap-2 sm:flex-none [&>*]:max-md:flex-1">
-              {actions}
-            </div>
-          ) : null}
-          {secondary.length > 0 ? (
-            <div className="md:hidden">
-              <MoreMenu items={secondary} />
-            </div>
-          ) : null}
+    <>
+      <div
+        className={cn(
+          'flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between',
+          className,
+        )}
+      >
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight break-words sm:text-2xl">{title}</h1>
+          {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
         </div>
-      ) : null}
-    </div>
+        {actions || secondary.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {secondary.map(({ label, icon: Icon, flipIcon, tone, disabled, ...action }) =>
+              action.href ? (
+                <Button
+                  key={label}
+                  asChild
+                  variant={tone ? 'ghost' : 'outline'}
+                  className="max-md:hidden"
+                >
+                  <Link href={action.href}>
+                    <Icon className={cn(flipIcon && 'rtl-flip')} aria-hidden />
+                    {label}
+                  </Link>
+                </Button>
+              ) : (
+                <Button
+                  key={label}
+                  variant={tone ? 'ghost' : 'outline'}
+                  className={cn('max-md:hidden', tone === 'destructive' && 'text-destructive')}
+                  disabled={disabled}
+                  onClick={action.onSelect}
+                >
+                  <Icon aria-hidden />
+                  {label}
+                </Button>
+              ),
+            )}
+            {actions ? (
+              <div className="flex flex-1 flex-wrap items-center gap-2 sm:flex-none [&>*]:max-md:flex-1">
+                {actions}
+              </div>
+            ) : null}
+            {secondary.length > 0 ? (
+              <div className="md:hidden">
+                <MoreMenu items={secondary} />
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      {warehouseFiltered ? <WarehouseFilterChip /> : null}
+    </>
   );
 }

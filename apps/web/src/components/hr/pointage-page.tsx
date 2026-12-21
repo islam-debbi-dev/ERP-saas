@@ -88,7 +88,7 @@ function Pointage() {
 
   return (
     <>
-      <PageHeader title={t('todayTitle')} description={t('todaySubtitle')} />
+      <PageHeader warehouseFiltered title={t('todayTitle')} description={t('todaySubtitle')} />
       <HrTabs />
 
       <div className="flex items-center gap-2">

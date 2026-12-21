@@ -9,7 +9,7 @@ import type {
   ReportName,
 } from '@erp/shared';
 import { api } from './api-client';
-import { useWarehouseFilter } from './warehouse-scope';
+import { useWarehouseFilter, useWarehouseReady } from './warehouse-scope';
 
 export interface ReportParams {
   name: ReportName;
@@ -71,7 +71,9 @@ export function useDashboard(
   period: DashboardPeriodQuery = DEFAULT_PERIOD,
 ) {
   const warehouseId = useWarehouseFilter();
+  const ready = useWarehouseReady();
   return useQuery({
+    enabled: ready,
     queryKey: [...reportKeys.dashboard(filters, period), warehouseId],
     queryFn: ({ signal }) => {
       const params = filterParams(new URLSearchParams(), { ...filters, warehouseId });
@@ -95,11 +97,12 @@ export function useDashboard(
 /** Disabled while the period is incomplete or reversed. */
 export function useReport(params: ReportParams) {
   const p = { ...params, warehouseId: useWarehouseFilter() };
+  const ready = useWarehouseReady();
   return useQuery({
     queryKey: reportKeys.report(p),
     queryFn: ({ signal }) =>
       api.request<ReportDto>(`/reports/${p.name}?${reportQuery(p)}`, { signal }),
-    enabled: p.from !== '' && p.to !== '' && p.from <= p.to,
+    enabled: ready && p.from !== '' && p.to !== '' && p.from <= p.to,
     // Keep the table while another grouping or period loads.
     placeholderData: keepPreviousData,
   });
