@@ -20,6 +20,39 @@
 	handle_path /api/* {
 		reverse_proxy {args[0]}-api:3001
 	}
+	# The Android APK for self-update (docs/runbook.md, "Release a new APK"). Only existing
+	# *.apk files are served; everything else under /downloads is a 404, never the web app.
+	handle /downloads {
+		respond 404
+	}
+	# `/downloads/../x` is normalised to `/x` before the paths are matched: refuse it here
+	# so it does not reach the web app.
+	@downloadsEscape vars_regexp {http.request.orig_uri} ^/downloads/[^?]*(\.\.|%2[eEfF])
+	handle @downloadsEscape {
+		respond 404
+	}
+	handle_path /downloads/* {
+		root * /srv/downloads
+		@apk {
+			method GET HEAD
+			path *.apk
+			file
+		}
+		handle @apk {
+			header {
+				Content-Type application/vnd.android.package-archive
+				Content-Disposition attachment
+				# debvora-latest.apk changes in place.
+				Cache-Control no-cache
+			}
+			file_server {
+				hide .*
+			}
+		}
+		handle {
+			respond 404
+		}
+	}
 	handle {
 		reverse_proxy {args[0]}-web:3000
 	}

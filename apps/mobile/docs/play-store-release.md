@@ -2,8 +2,10 @@
 
 Debvora is signed with its **own** upload key. The key of the app this code was
 copied from must never be used, copied into this repo or referenced here.
-Until the key below exists, release builds are signed with the debug key
-(`android/app/build.gradle.kts`): fine for testing on a phone, refused by Play.
+Without the key below, release builds are signed with the debug key and Gradle
+says so: fine for testing on a phone, refused by Play and never for a client.
+APKs given to clients directly (self-update) use this same key, see
+[Release a new APK](../../../docs/runbook.md#release-a-new-apk).
 
 ## 1. One-time: create the Debvora upload keystore (on the owner's Mac)
 
@@ -32,27 +34,9 @@ keyAlias=upload
 storeFile=/Users/<you>/keystores/debvora/upload-keystore.jks
 ```
 
-and give the release build type a signing config that reads it, in
-`android/app/build.gradle.kts`:
-
-```kotlin
-val keystoreProperties = java.util.Properties()
-val keystorePropertiesFile = rootProject.file("key.properties")
-if (keystorePropertiesFile.exists()) {
-    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
-}
-// inside android { }
-signingConfigs {
-    create("release") {
-        keyAlias = keystoreProperties.getProperty("keyAlias")
-        keyPassword = keystoreProperties.getProperty("keyPassword")
-        storeFile = file(keystoreProperties.getProperty("storeFile"))
-        storePassword = keystoreProperties.getProperty("storePassword")
-    }
-}
-buildTypes { release { signingConfig = signingConfigs.getByName("release") } }
-```
-
+`android/app/build.gradle.kts` reads this file by itself: when it exists, release
+builds are signed with the upload key; when it does not, they keep the debug key
+and print `release signed with the DEBUG key, do not give this APK to a client`.
 Debug builds and CI keep using the debug key.
 
 ## 2. Point the build at production
@@ -82,7 +66,7 @@ flutter build appbundle --release
 ```
 
 Output: `build/app/outputs/bundle/release/app-release.aab`.
-Check that step 1 is done: without the Debvora signing config the bundle is
+Check that step 1 is done: without `android/key.properties` the bundle is
 signed with the debug key and Play refuses the upload.
 
 ## 5. Play Console

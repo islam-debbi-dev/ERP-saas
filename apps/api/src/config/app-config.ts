@@ -91,6 +91,29 @@ const envSchema = z.object({
    * before a rotation still verifies. The current key's own public key is always known.
    */
   FISCAL_PUBLIC_KEYS: z.preprocess(emptyIsUnset, z.string().optional()),
+  /** Newest Android app published for self-update, `x.y.z` (docs/runbook.md). Unset: none. */
+  MOBILE_LATEST_VERSION: z.preprocess(
+    emptyIsUnset,
+    z
+      .string()
+      .regex(/^\d+\.\d+\.\d+$/, 'MOBILE_LATEST_VERSION looks like 1.2.3')
+      .optional(),
+  ),
+  /** Phones older than this must update before they can use the app. Unset: none must. */
+  MOBILE_MIN_VERSION: z.preprocess(
+    emptyIsUnset,
+    z
+      .string()
+      .regex(/^\d+\.\d+\.\d+$/, 'MOBILE_MIN_VERSION looks like 1.2.3')
+      .optional(),
+  ),
+  /** Where the phone downloads the APK of the newest version. HTTPS only. */
+  MOBILE_APK_URL: z.preprocess(
+    emptyIsUnset,
+    z.url({ protocol: /^https$/, error: 'MOBILE_APK_URL must be an https URL' }).optional(),
+  ),
+  /** What is new, shown on the phone with the update. One short text. */
+  MOBILE_RELEASE_NOTES: z.preprocess(emptyIsUnset, z.string().max(500).optional()),
 });
 
 /** Every key the schema reads; the env drift test checks each reaches production. */
@@ -119,13 +142,43 @@ function productionProblems(config: AppConfig, env: NodeJS.ProcessEnv): string[]
   return problems;
 }
 
+/** `1.10.0` is newer than `1.9.0`: compared as numbers, part by part. */
+function compareVersions(a: string, b: string): number {
+  const left = a.split('.').map(Number);
+  const right = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const diff = (left[i] ?? 0) - (right[i] ?? 0);
+    if (diff !== 0) return Math.sign(diff);
+  }
+  return 0;
+}
+
+/**
+ * Self-update settings that would lock every phone with nothing to install. Checked in every
+ * environment, unlike `productionProblems`.
+ */
+function mobileUpdateProblems(config: AppConfig): string[] {
+  const { MOBILE_LATEST_VERSION: latest, MOBILE_MIN_VERSION: min } = config;
+  const problems: string[] = [];
+  if (min && !latest) {
+    problems.push('MOBILE_MIN_VERSION needs MOBILE_LATEST_VERSION: set it or empty both');
+  }
+  if (min && latest && compareVersions(min, latest) > 0) {
+    problems.push('MOBILE_MIN_VERSION must not be newer than MOBILE_LATEST_VERSION');
+  }
+  if (latest && !config.MOBILE_APK_URL) {
+    problems.push('MOBILE_LATEST_VERSION needs MOBILE_APK_URL, the APK the phones download');
+  }
+  return problems;
+}
+
 /** Parses process.env once at startup; the app refuses to boot with a bad config. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = envSchema.safeParse(env);
   if (!parsed.success) {
     throw new Error(`Invalid environment:\n${z.prettifyError(parsed.error)}`);
   }
-  const problems = productionProblems(parsed.data, env);
+  const problems = [...productionProblems(parsed.data, env), ...mobileUpdateProblems(parsed.data)];
   if (problems.length > 0) throw new Error(`Invalid environment:\n${problems.join('\n')}`);
   return parsed.data;
 }

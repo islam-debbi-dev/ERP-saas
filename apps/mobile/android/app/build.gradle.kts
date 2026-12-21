@@ -13,6 +13,14 @@ if (localPropertiesFile.exists()) {
     localPropertiesFile.inputStream().use { localProperties.load(it) }
 }
 
+// The upload key, from android/key.properties (gitignored, see docs/play-store-release.md).
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+val hasUploadKey = keystorePropertiesFile.exists()
+if (hasUploadKey) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
 android {
     namespace = "com.debvora.app"
     compileSdk = flutter.compileSdkVersion
@@ -36,11 +44,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasUploadKey) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Debvora has no upload key in the repo yet: release builds use the
-            // debug key (fine for testing, refused by Play). See docs/play-store-release.md.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the upload key: the debug key, fine for testing only.
+            signingConfig = signingConfigs.getByName(if (hasUploadKey) "release" else "debug")
         }
     }
 }
@@ -56,4 +74,16 @@ dependencies {
 }
 flutter {
     source = "../.."
+}
+
+// Only when a release is really being built. `error` level: `flutter build` hides warnings.
+if (!hasUploadKey) {
+    gradle.taskGraph.whenReady {
+        if (allTasks.any { it.project == project && it.name.endsWith("Release") }) {
+            logger.error(
+                "\n*** WARNING: release signed with the DEBUG key, do not give this APK to a client. " +
+                    "android/key.properties is missing (docs/play-store-release.md). ***\n",
+            )
+        }
+    }
 }

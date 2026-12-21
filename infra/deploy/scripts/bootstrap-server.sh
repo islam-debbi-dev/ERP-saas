@@ -123,7 +123,7 @@ ufw --force enable
 
 # Deploy user (CI connects as it); it may run docker, nothing else.
 id deploy >/dev/null 2>&1 || useradd -m -s /bin/bash -G docker deploy
-mkdir -p /srv/erp/deploy
+mkdir -p /srv/erp/deploy /srv/erp/downloads
 chown -R deploy:deploy /srv/erp
 docker network create erp-edge >/dev/null 2>&1 || true
 echo "Done. Next: add the CI public key to ~deploy/.ssh/authorized_keys, create"

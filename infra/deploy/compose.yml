@@ -154,6 +154,11 @@ services:
       # Fiscal closings: signing key (empty = unsigned) and retired public keys (phase 45, F3).
       FISCAL_SIGNING_KEY: ${FISCAL_SIGNING_KEY:-}
       FISCAL_PUBLIC_KEYS: ${FISCAL_PUBLIC_KEYS:-}
+      # Self-update of the Android app (docs/runbook.md, "Release a new APK"). Empty = off.
+      MOBILE_LATEST_VERSION: ${MOBILE_LATEST_VERSION:-}
+      MOBILE_MIN_VERSION: ${MOBILE_MIN_VERSION:-}
+      MOBILE_APK_URL: ${MOBILE_APK_URL:-}
+      MOBILE_RELEASE_NOTES: ${MOBILE_RELEASE_NOTES:-}
       # Git sha of this deploy (deploy.sh exports it as APP_TAG); tags Sentry events.
       SENTRY_RELEASE: ${APP_TAG:?}
       # APP_VERSION (release id printed on documents) comes from the api image, not from here.
