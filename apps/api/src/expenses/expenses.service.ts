@@ -31,6 +31,7 @@ import { ScopeService } from '../sales-force/scope.service';
 import { WarehousesService } from '../stock/warehouses.service';
 import { type CashEntry, CashLedgerService } from '../treasury/cash-ledger.service';
 import { ExpenseCategoriesService } from './expense-categories.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 export const expenseInclude = {
   warehouse: { select: { id: true, name: true } },
@@ -150,7 +151,7 @@ export class ExpensesService {
         },
       });
       return expense.id;
-    });
+    }, BUSINESS_TX);
     return this.get(id, user);
   }
 
@@ -315,7 +316,7 @@ export class ExpensesService {
         before: { status: e.status },
         after: { reason },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id, user);
   }
 

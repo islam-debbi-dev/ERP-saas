@@ -31,6 +31,7 @@ import { ScopeService } from '../sales-force/scope.service';
 import { type MovementInput, StockService } from './stock.service';
 import { toBaseLines } from './unit-conversion';
 import { WarehousesService } from './warehouses.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 export type TransferResult = StockTransferResultDto;
 
@@ -95,7 +96,7 @@ export class StockTransfersService {
         after: { ...header, lines: input.lines },
       });
       return transfer.id;
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -124,7 +125,7 @@ export class StockTransfersService {
         entityId: id,
         after: { ...header, lines: input.lines },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -169,7 +170,7 @@ export class StockTransfersService {
         after: { number, movementIds: moved.movementIds },
       });
       return moved.warnings;
-    });
+    }, BUSINESS_TX);
     return { transfer: await this.get(id), warnings };
   }
 
@@ -219,7 +220,7 @@ export class StockTransfersService {
         after: { reason, movementIds: result.movementIds },
       });
       return result.warnings;
-    });
+    }, BUSINESS_TX);
     return { transfer: await this.get(id), warnings };
   }
 

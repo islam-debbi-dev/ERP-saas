@@ -14,6 +14,7 @@ import { ScopeService } from '../sales-force/scope.service';
 import { StockService } from './stock.service';
 import { baseUnitCost, toBaseLines } from './unit-conversion';
 import { WarehousesService } from './warehouses.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 /** Opening stock and manual adjustments (casse, perte...). */
 @Injectable()
@@ -48,7 +49,7 @@ export class StockOperationsService {
         after: { warehouseId, lines: input.lines, movementIds: result.movementIds },
       });
       return { movements: result.movementIds.length, warnings: result.warnings };
-    });
+    }, BUSINESS_TX);
   }
 
   /** Positive lines add stock at the current CUMP; negative lines remove it. */
@@ -80,7 +81,7 @@ export class StockOperationsService {
         },
       });
       return { movements: result.movementIds.length, warnings: result.warnings };
-    });
+    }, BUSINESS_TX);
   }
 
   /** The chosen dépôt, else the user's only one, else MAIN; one he works in (phase 24). */

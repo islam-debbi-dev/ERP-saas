@@ -46,6 +46,7 @@ import { StockService } from '../stock/stock.service';
 import { VehiclesService } from '../stock/vehicles.service';
 import { WarehousesService } from '../stock/warehouses.service';
 import { assertTeamMember, assertTeamTruck, PLANNERS, tourneeSellerIds } from './tournee-scope';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 const orderInclude = {
   client: { select: { id: true, code: true, name: true, phone: true } },
@@ -151,7 +152,7 @@ export class OrdersService {
         after: { ...input, sellerId: header.sellerId ?? null },
       });
       return order.id;
-    });
+    }, BUSINESS_TX);
     return this.get(id, user);
   }
 
@@ -200,7 +201,7 @@ export class OrdersService {
         entityId: id,
         after: input,
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id, user);
   }
 
@@ -294,7 +295,7 @@ export class OrdersService {
         entityId: id,
         after: { number, totalTtc: totals.totalTtc.toString(), overrides, ...preSale },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id, user);
   }
 
@@ -371,7 +372,7 @@ export class OrdersService {
         before: { status: current.status },
         after: { reason },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id, user);
   }
 
@@ -438,7 +439,7 @@ export class OrdersService {
         before: { livreurId: current.livreurId, deliveryVehicleId: current.deliveryVehicleId },
         after: { livreurId, deliveryVehicleId },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id, user);
   }
 
@@ -621,7 +622,7 @@ export class OrdersService {
         },
       });
       return { saleId, warnings, change, geoCheck };
-    });
+    }, BUSINESS_TX);
     const [order, sale] = await Promise.all([
       this.get(id, user),
       this.prisma.db.sale.findUniqueOrThrow({

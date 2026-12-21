@@ -23,6 +23,7 @@ import { Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
 import { PackagingLedgerService } from './packaging-ledger.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 /** Packaging types, the client relevé and manual movements (phase 20, PACKAGING). */
 @Injectable()
@@ -248,7 +249,7 @@ export class PackagingService {
         after: { ...input, entryId: entry.id },
       });
       return entry.seq;
-    });
+    }, BUSINESS_TX);
     const [entry] = await this.entriesWithBalance(this.prisma.db, input.clientId, {
       before: seq + 1n,
       limit: 1,

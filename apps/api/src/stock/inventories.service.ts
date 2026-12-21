@@ -24,6 +24,7 @@ import { ScopeService } from '../sales-force/scope.service';
 import { StockService } from './stock.service';
 import { toBaseLines } from './unit-conversion';
 import { WarehousesService } from './warehouses.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 /**
  * Inventaire: count what is on the shelves of one dépôt, then validate. Validation
@@ -66,7 +67,7 @@ export class InventoriesService {
         after: { number, warehouseId },
       });
       return inv.id;
-    });
+    }, BUSINESS_TX);
     return this.read(id, user, {});
   }
 
@@ -184,7 +185,7 @@ export class InventoriesService {
           where: { inventoryId: id, productId: { in: toRemove } },
         });
       }
-    });
+    }, BUSINESS_TX);
     return this.read(id, user, {});
   }
 
@@ -252,7 +253,7 @@ export class InventoriesService {
           })),
         },
       });
-    });
+    }, BUSINESS_TX);
     return this.read(id, user, {});
   }
 
@@ -269,7 +270,7 @@ export class InventoriesService {
         entity: 'Inventory',
         entityId: id,
       });
-    });
+    }, BUSINESS_TX);
     return this.read(id, user, {});
   }
 

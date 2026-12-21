@@ -755,6 +755,17 @@ describe('hr attendance (phase 31)', () => {
         expect(await balance(e.id)).toBe('4.0');
       });
 
+      it('opens no second transaction after its commit, so a retry never posts twice', async () => {
+        const e = await employee();
+        const opened = jest.spyOn(t.prisma.db, '$transaction');
+        try {
+          await post(e.id, { type: 'ADJUST', days: '1', note: 'Une seule' }).expect(201);
+          expect(opened).toHaveBeenCalledTimes(1);
+        } finally {
+          opened.mockRestore();
+        }
+      });
+
       it('needs a reason and a real number of days', async () => {
         const e = await employee();
         await post(e.id, { type: 'ADJUST', days: '2', note: ' ' }).expect(400);

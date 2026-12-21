@@ -31,6 +31,7 @@ import { lockImportFile, lockImportFileOpen } from './import-file-lock';
 import { lockPurchase, PurchasesService } from './purchases.service';
 import { SupplierAccountService } from './supplier-account.service';
 import { SupplierPaymentsService } from './supplier-payments.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 /**
  * The steps of a bon de réception that have effects: validation (stock in, CUMP),
@@ -194,7 +195,7 @@ export class PurchaseWorkflowService {
           priceUpdates: input.priceUpdates.length,
         },
       });
-    });
+    }, BUSINESS_TX);
     return this.purchases.get(id, user);
   }
 
@@ -310,7 +311,7 @@ export class PurchaseWorkflowService {
         entityId: id,
         before: { status: current.status },
       });
-    });
+    }, BUSINESS_TX);
     return this.purchases.get(id, user);
   }
 
@@ -465,7 +466,7 @@ export class PurchaseWorkflowService {
         entityId: id,
         after: { number, lines: input.lines, totalTtc: totals.totalTtc.toString() },
       });
-    });
+    }, BUSINESS_TX);
     return this.purchases.get(id, user);
   }
 

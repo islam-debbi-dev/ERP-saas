@@ -29,6 +29,7 @@ import { useIdempotencyKey } from '@/lib/use-idempotency-key';
 import { PrintButton } from '@/components/shared/print-button';
 import { ReassignDialog } from '@/components/sales-force/reassign-dialog';
 import { useReassignCollector } from '@/lib/sales-force';
+import { todoKeys } from '@/lib/todo';
 import { PaymentStatusBadge } from './payment-status-badge';
 import { Amount } from '@/components/shared/amount';
 
@@ -86,6 +87,8 @@ export function PaymentDetailDialog({
       void queryClient.invalidateQueries({ queryKey: paymentKeys.all });
       void queryClient.invalidateQueries({ queryKey: clientKeys.all });
       void queryClient.invalidateQueries({ queryKey: saleKeys.all });
+      // A versement can settle a late client of the list.
+      void queryClient.invalidateQueries({ queryKey: todoKeys.all });
       toast.success(action === 'bounce' ? t('bounced') : t('cancelled'));
       setAction(null);
       setReason('');

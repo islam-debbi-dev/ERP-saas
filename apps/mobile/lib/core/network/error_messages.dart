@@ -20,6 +20,7 @@ class ErrorMessages {
     'FORBIDDEN',
     'TOO_MANY_REQUESTS',
     'DB_UNAVAILABLE',
+    'SERVER_BUSY',
     'UNAUTHENTICATED',
     'INVALID_CREDENTIALS',
     'TOKEN_EXPIRED',

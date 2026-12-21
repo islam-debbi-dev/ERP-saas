@@ -30,6 +30,7 @@ import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
 import { CashAccountsService } from './cash-accounts.service';
 import { CashLedgerService, fromDay, toDay } from './cash-ledger.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 const transferInclude = {
   from: { select: { id: true, name: true } },
@@ -258,7 +259,7 @@ export class TreasuryService {
         after: { number, ...input },
       });
       return transfer.id;
-    });
+    }, BUSINESS_TX);
     return this.getTransfer(id);
   }
 
@@ -296,7 +297,7 @@ export class TreasuryService {
         before: { status: t.status },
         after: { reason: input.reason },
       });
-    });
+    }, BUSINESS_TX);
     return this.getTransfer(id);
   }
 

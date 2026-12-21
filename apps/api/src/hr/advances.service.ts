@@ -16,6 +16,7 @@ import { ExpensesService } from '../expenses/expenses.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmployeeAccessService } from './employee-access.service';
 import { EmployeeLedgerService } from './employee-ledger.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 /**
  * Avance sur salaire (phase 31): one operation, one transaction: a dépense, a debit on the
@@ -83,6 +84,6 @@ export class AdvancesService {
         note: input.note,
         createdAt: new Date().toISOString(),
       };
-    });
+    }, BUSINESS_TX);
   }
 }

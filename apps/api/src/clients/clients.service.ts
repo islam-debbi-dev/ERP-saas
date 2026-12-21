@@ -38,6 +38,7 @@ import { WarehousesService } from '../stock/warehouses.service';
 import { SectorsService } from '../sales-force/sectors.service';
 import { ClientAccountService } from './client-account.service';
 import { ClientSegmentsService } from './client-segments.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 const clientInclude = {
   balance: true,
@@ -486,7 +487,7 @@ export class ClientsService {
         entityId: id,
         after: { amount: input.amount, note: input.note, warehouseId },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -514,7 +515,7 @@ export class ClientsService {
         entityId: id,
         after: { amount: input.amount, reason: input.reason, warehouseId },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 

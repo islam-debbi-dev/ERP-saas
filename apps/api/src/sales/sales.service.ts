@@ -45,6 +45,7 @@ import {
   resolvePriceLevel,
   snapshotSaleLines,
 } from './sale-lines';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 /** Sale drafts and reads. Effects (stock, account, payments) live in SaleWorkflowService. */
 @Injectable()
@@ -60,7 +61,10 @@ export class SalesService {
   ) {}
 
   async create(input: CreateSaleInput, user: CurrentUserInfo): Promise<SaleDto> {
-    const id = await this.prisma.db.$transaction((tx) => this.createDraftInTx(tx, input, user));
+    const id = await this.prisma.db.$transaction(
+      (tx) => this.createDraftInTx(tx, input, user),
+      BUSINESS_TX,
+    );
     return this.get(id, user);
   }
 
@@ -237,7 +241,7 @@ export class SalesService {
           promoOverrides,
         },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id, user);
   }
 
@@ -343,7 +347,7 @@ export class SalesService {
         before: { sellerId: sale.sellerId, number: sale.number, ...before },
         after: { sellerId: input.sellerId, reason: input.reason, ...team },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id, user);
   }
 

@@ -4,6 +4,7 @@ import { tenantContext } from '../common/tenant-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockPurchase } from './purchases.service';
 import { SupplierAccountService, type SupplierEntryInput } from './supplier-account.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 export interface BackfillResult {
   tenants: number;
@@ -110,7 +111,7 @@ export class SupplierBackfillService {
           purchase: postPurchase && entries.length > missingReturns.length,
           returns: missingReturns.length,
         };
-      });
+      }, BUSINESS_TX);
       if (done.purchase) purchases += 1;
       returns += done.returns;
     }

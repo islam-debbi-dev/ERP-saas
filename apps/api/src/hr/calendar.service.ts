@@ -26,6 +26,7 @@ import {
 } from './attendance-days.service';
 import { EmployeeLedgerService } from './employee-ledger.service';
 import { LeaveAccrualService } from './leave-accrual.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 type Db = PrismaService['db'] | Tx;
 
@@ -141,7 +142,7 @@ export class CalendarService {
         after: input,
       });
       return toDto(row);
-    });
+    }, BUSINESS_TX);
   }
 
   async updateHoliday(id: string, input: PublicHolidayInput): Promise<PublicHolidayDto> {
@@ -170,7 +171,7 @@ export class CalendarService {
         after: input,
       });
       return toDto(row);
-    });
+    }, BUSINESS_TX);
   }
 
   async deleteHoliday(id: string): Promise<void> {
@@ -186,7 +187,7 @@ export class CalendarService {
         entityId: id,
         before: toDto(before),
       });
-    });
+    }, BUSINESS_TX);
   }
 
   private async find(tx: Tx, id: string) {

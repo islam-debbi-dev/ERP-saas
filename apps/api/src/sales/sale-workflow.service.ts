@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   AdjustmentReason,
   algiersDay,
@@ -68,6 +68,8 @@ import {
 } from './sale-lines';
 import { lockSale, SalesService } from './sales.service';
 import { WarehousesService } from '../stock/warehouses.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
+import { StepTimer } from '../common/step-timer';
 
 /**
  * What the earlier returns of a sale line took, for the cumulative caisses share. A
@@ -102,6 +104,8 @@ function sharedBy<T, V>(items: readonly T[], pick: (item: T) => V | null): V | n
  */
 @Injectable()
 export class SaleWorkflowService {
+  private readonly logger = new Logger(SaleWorkflowService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly sales: SalesService,
@@ -160,7 +164,7 @@ export class SaleWorkflowService {
       await this.sales.assertInScope(tx, user, id);
       const validated = await this.validateInTx(tx, id, input, user);
       return { ...validated, geoCheck: await this.checkGeoInTx(tx, id, input, user) };
-    });
+    }, BUSINESS_TX);
     return { sale: await this.sales.get(id), ...result };
   }
 
@@ -173,7 +177,7 @@ export class SaleWorkflowService {
       const validated = await this.validateInTx(tx, saleId, input, user);
       const geoCheck = await this.checkGeoInTx(tx, saleId, input, user);
       return { id: saleId, result: { ...validated, geoCheck } };
-    });
+    }, BUSINESS_TX);
     return { sale: await this.sales.get(id), ...result };
   }
 
@@ -246,6 +250,32 @@ export class SaleWorkflowService {
     user: CurrentUserInfo,
     opts: { collectedBy?: string; takenOn?: string | null } = {},
   ): Promise<{ warnings: SaleWarning[]; change: string }> {
+    const timer = new StepTimer('lockAndLoad');
+    const logged: { number: string | null } = { number: null };
+    let failed = true;
+    try {
+      const result = await this.validateSteps(timer, logged, tx, id, input, user, opts);
+      failed = false;
+      return result;
+    } finally {
+      timer.report(
+        this.logger,
+        'Slow sale validation',
+        { saleId: id, tenantId: tenantContext.requireTenantId(), number: logged.number },
+        failed,
+      );
+    }
+  }
+
+  private async validateSteps(
+    timer: StepTimer,
+    logged: { number: string | null },
+    tx: Tx,
+    id: string,
+    input: ValidateSaleInput,
+    user: CurrentUserInfo,
+    opts: { collectedBy?: string; takenOn?: string | null },
+  ): Promise<{ warnings: SaleWarning[]; change: string }> {
     const current = await lockSale(tx, id);
     if (current.status !== SaleStatus.DRAFT) {
       throw new AppException(ErrorCode.SALE_NOT_DRAFT, 'Only a draft can be validated', {
@@ -281,6 +311,7 @@ export class SaleWorkflowService {
       throw new AppException(ErrorCode.VALIDATION_FAILED, 'Unknown client', { field: 'clientId' });
     }
 
+    timer.mark('snapshot');
     // Freeze the product as it is today; the price and the promotions were decided (and
     // checked) on the draft.
     const { lines: snapped, totals } = await snapshotSaleLines(
@@ -296,6 +327,7 @@ export class SaleWorkflowService {
       tenant.assujettiTva,
     );
     const lines = carryPromotions(snapped, sale.lines);
+    timer.mark('warehouseAndScope');
     // The chosen dépôt, else the seller's truck, else MAIN (phase 15).
     const warehouseId = await this.warehouses.forSale(tx, sale.warehouseId, sale.sellerId);
     // Phase 24: only in a dépôt the user works in, and only what that dépôt sells.
@@ -306,18 +338,21 @@ export class SaleWorkflowService {
       warehouseId,
       sale.lines.map((l) => l.productId),
     );
+    timer.mark('team');
     // Frozen with the sale (phase 40e): the seller's team and its posts (41a) at `now`, the
     // instant stored as teamFrozenAt. Read here, before the stock rows and the number are
     // locked, so the freeze holds no lock longer (audit 04p P1); it only reads.
     const now = this.clock.now();
     const counted = sale.sellerId ?? sale.createdBy;
     const team = await teamOf(tx, counted, now);
+    timer.mark('stockLock');
     // Locks the stock rows first (see the class comment) and gives the CUMP for margins.
     const levels = await this.stock.lockedLevels(
       tx,
       lines.map((l) => l.productId),
     );
 
+    timer.mark('creditCheck');
     const ttc = totals.totalTtc;
     const handed = money(input.paidAmount);
     // Timbre fiscal: a facture paid in cash owes TTC + timbre (phase 8 decisions).
@@ -363,11 +398,14 @@ export class SaleWorkflowService {
       }
     }
 
+    timer.mark('numbering');
     const number = await this.numbering.next(
       tx,
       tenantId,
       sale.type === SaleType.FACTURE ? DocType.FAC : DocType.BL,
     );
+    logged.number = number;
+    timer.mark('journal');
     // The fiscal journal line, right after the number (its sequence row is locked): the hash
     // goes into the validating UPDATE below.
     const fiscal = await this.journal.appendInTx(tx, {
@@ -383,6 +421,7 @@ export class SaleWorkflowService {
       timbre: toMoneyString(timbre),
       createdAt: now,
     });
+    timer.mark('lines');
     const caisses = await freezeCaisses(tx, lines);
     await tx.saleLine.deleteMany({ where: { saleId: id } });
     await tx.saleLine.createMany({
@@ -397,6 +436,7 @@ export class SaleWorkflowService {
       })),
     });
     await freezeLineWeights(tx, 'sale', id);
+    timer.mark('stockMovements');
     const moved = await this.stock.applyMovements(
       tx,
       lines.map((l) => ({
@@ -411,6 +451,7 @@ export class SaleWorkflowService {
     );
     for (const w of moved.warnings) warnings.push({ kind: 'NEGATIVE_STOCK', ...w });
 
+    timer.mark('clientLedger');
     if (client) {
       const entries: LedgerEntryInput[] = [];
       if (!due.isZero()) {
@@ -437,6 +478,7 @@ export class SaleWorkflowService {
       }
       await this.account.post(tx, entries);
     }
+    timer.mark('packaging');
     // Packaging after the client balance (lock order): given with the goods, empties back.
     warnings.push(
       ...(await this.packaging.postForSaleInTx(
@@ -445,6 +487,7 @@ export class SaleWorkflowService {
         input.packagingReturned ?? [],
       )),
     );
+    timer.mark('payment');
     if (paid.gt(0)) {
       await this.payments.recordForSaleInTx(tx, {
         clientId: client?.id ?? null,
@@ -458,6 +501,7 @@ export class SaleWorkflowService {
       });
     }
 
+    timer.mark('route');
     // Frozen with the sale (phase 40e): the team (read above, before the locks), and the
     // route planned today with this client for the seller's truck (null = off plan).
     // The BL of a pré-vente commande: the pré-vendeur's route of the day it was taken, even
@@ -469,6 +513,7 @@ export class SaleWorkflowService {
       preSaleRoute !== undefined
         ? preSaleRoute
         : await this.routePlan.routeOfClient(tx, counted, sale.clientId, algiersDay(now));
+    timer.mark('saleUpdate');
     await tx.sale.update({
       where: { id },
       data: {
@@ -513,6 +558,7 @@ export class SaleWorkflowService {
       },
     });
     if (dated.backdated) await this.auditBackdated(tx, id, sale.documentDate, dated);
+    timer.mark('audit');
     await this.audit.log(tx, {
       action: 'SALE_VALIDATED',
       entity: 'Sale',
@@ -696,7 +742,7 @@ export class SaleWorkflowService {
         before: { status: current.status, number: sale.number },
         after: { reason },
       });
-    });
+    }, BUSINESS_TX);
     return { sale: await this.sales.get(id), warnings: [], change: '0.00' };
   }
 
@@ -933,7 +979,7 @@ export class SaleWorkflowService {
           ...(refunded.gt(0) ? { cashRefunded: refunded.toString() } : {}),
         },
       });
-    });
+    }, BUSINESS_TX);
     return { sale: await this.sales.get(id), warnings, change: '0.00' };
   }
 
@@ -1227,7 +1273,7 @@ export class SaleWorkflowService {
         },
       });
       return facture.id;
-    });
+    }, BUSINESS_TX);
     return { sale: await this.sales.get(id), warnings: [], change: '0.00' };
   }
 }
