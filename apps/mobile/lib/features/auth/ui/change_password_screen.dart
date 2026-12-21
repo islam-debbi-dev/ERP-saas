@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/design/app_text_styles.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/network/error_messages.dart';
 import '../../../core/session/session_cubit.dart';
@@ -80,13 +79,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       ),
       footer: widget.forced
           ? TextButton(
-              style: TextButton.styleFrom(
-                minimumSize: const Size(48, 48),
-                // A button text style does not inherit the app font.
-                textStyle: AppTextStyles.label.copyWith(
-                  fontFamily: AppTextStyles.fontFamily,
-                ),
-              ),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: () => context.read<SessionCubit>().logout(),
               child: Text(context.tr('account.logout')),
             )
