@@ -89,3 +89,66 @@ describe('softwareVersion', () => {
     expect(() => of({ APP_VERSION: 'v'.repeat(41) })).toThrow();
   });
 });
+
+describe('mobile self-update settings', () => {
+  const url = 'https://app.debvora.com/downloads/debvora-latest.apk';
+  const load = (vars: NodeJS.ProcessEnv) => () => loadConfig({ ...production, ...vars });
+
+  it('is off when nothing, or only empty values, are set', () => {
+    const config = loadConfig({
+      ...production,
+      MOBILE_LATEST_VERSION: '',
+      MOBILE_MIN_VERSION: '',
+      MOBILE_APK_URL: '',
+      MOBILE_RELEASE_NOTES: '',
+    });
+    expect(config.MOBILE_LATEST_VERSION).toBeUndefined();
+    expect(config.MOBILE_MIN_VERSION).toBeUndefined();
+    expect(config.MOBILE_APK_URL).toBeUndefined();
+    expect(config.MOBILE_RELEASE_NOTES).toBeUndefined();
+  });
+
+  it.each([
+    ['1.9.0', '1.10.0'],
+    ['1.10.0', '1.10.0'],
+    ['1.99.99', '2.0.0'],
+  ])('accepts min %s with latest %s', (min, latest) => {
+    const vars = { MOBILE_MIN_VERSION: min, MOBILE_LATEST_VERSION: latest, MOBILE_APK_URL: url };
+    expect(load(vars)).not.toThrow();
+  });
+
+  it.each([
+    ['1.10.0', '1.9.0'],
+    ['2.0.0', '1.99.99'],
+    ['1.0.1', '1.0.0'],
+  ])('refuses min %s newer than latest %s', (min, latest) => {
+    const vars = { MOBILE_MIN_VERSION: min, MOBILE_LATEST_VERSION: latest, MOBILE_APK_URL: url };
+    expect(load(vars)).toThrow(/MOBILE_MIN_VERSION must not be newer than MOBILE_LATEST_VERSION/);
+  });
+
+  it('refuses a minimum without a latest version, in development too', () => {
+    const vars = { NODE_ENV: 'development', MOBILE_MIN_VERSION: '1.0.0', MOBILE_APK_URL: url };
+    expect(load(vars)).toThrow(/MOBILE_MIN_VERSION needs MOBILE_LATEST_VERSION/);
+  });
+
+  it('refuses a latest version with nothing to download', () => {
+    expect(load({ MOBILE_LATEST_VERSION: '1.2.0' })).toThrow(/needs MOBILE_APK_URL/);
+  });
+
+  it.each(['1.2', '1.2.3+4', 'v1.2.3', 'latest'])('refuses the version %s', (version) => {
+    const vars = { MOBILE_LATEST_VERSION: version, MOBILE_APK_URL: url };
+    expect(load(vars)).toThrow(/MOBILE_LATEST_VERSION/);
+  });
+
+  it.each(['http://app.debvora.com/a.apk', 'ftp://x/a.apk', '/downloads/a.apk'])(
+    'refuses the APK URL %s',
+    (value) => {
+      expect(load({ MOBILE_APK_URL: value })).toThrow(/MOBILE_APK_URL/);
+    },
+  );
+
+  it('refuses release notes over 500 characters', () => {
+    expect(load({ MOBILE_RELEASE_NOTES: 'a'.repeat(500) })).not.toThrow();
+    expect(load({ MOBILE_RELEASE_NOTES: 'a'.repeat(501) })).toThrow(/MOBILE_RELEASE_NOTES/);
+  });
+});

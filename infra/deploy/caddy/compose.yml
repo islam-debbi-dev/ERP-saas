@@ -14,6 +14,8 @@ services:
       - '443:443/udp'
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # APK files served at /downloads/ (docs/runbook.md, "Release a new APK").
+      - ${DOWNLOADS_DIR:-/srv/erp/downloads}:/srv/downloads:ro
       - caddy_data:/data
       - caddy_config:/config
     networks: [edge]

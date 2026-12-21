@@ -159,6 +159,14 @@
     "contact_title": "Contact us",
     "contact_body": "For any privacy question: {email}."
   },
+  "update": {
+    "required_title": "Update required",
+    "required_message": "This version of the app is no longer supported. Download and install the new version to continue.",
+    "optional_title": "New version available",
+    "version": "Version {version}",
+    "download": "Download",
+    "later": "Later"
+  },
   "refusal": {
     "office_title": "Use the web dashboard",
     "office_message": "The phone app is for sellers, pre-sellers, delivery drivers, supervisors, area managers and storekeepers. Owners and managers work on the web dashboard.",

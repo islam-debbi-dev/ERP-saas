@@ -159,6 +159,14 @@
     "contact_title": "Nous contacter",
     "contact_body": "Pour toute question sur la confidentialité : {email}."
   },
+  "update": {
+    "required_title": "Mise à jour obligatoire",
+    "required_message": "Cette version de l'application n'est plus prise en charge. Téléchargez et installez la nouvelle version pour continuer.",
+    "optional_title": "Nouvelle version disponible",
+    "version": "Version {version}",
+    "download": "Télécharger",
+    "later": "Plus tard"
+  },
   "refusal": {
     "office_title": "Utilisez le tableau de bord web",
     "office_message": "L'application mobile est faite pour les vendeurs, pré-vendeurs, livreurs, superviseurs, chefs de zone et magasiniers. Le gérant et le responsable travaillent sur le tableau de bord web.",

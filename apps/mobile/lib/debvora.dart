@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import 'core/di/dependency_injection.dart';
 import 'core/localization/app_localizations.dart';
 import 'core/localization/locale_cubit.dart';
@@ -12,7 +13,11 @@ import 'core/theme/app_theme_light.dart';
 import 'core/theme/cubit/theme_cubit.dart';
 import 'core/session/session_cubit.dart';
 import 'features/assistant/logic/assistant_status_cubit.dart';
+import 'features/app_update/logic/app_update_cubit.dart';
+import 'features/app_update/ui/app_update_gate.dart';
+
 import 'package:flutter_localizations/flutter_localizations.dart';
+
 import 'core/config/app_env.dart';
 import 'core/design/responsive.dart';
 
@@ -114,27 +119,33 @@ class _SoftSmartState extends State<Debvora> {
           maxScaleFactor: 1.3,
         ),
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          const double maxWidth = 900;
-          if (constraints.maxWidth <= maxWidth) return content;
+      // Over the router: an update screen survives any navigation.
+      child: AppUpdateGate(
+        cubit: getIt<AppUpdateCubit>(),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            const double maxWidth = 900;
+            if (constraints.maxWidth <= maxWidth) return content;
 
-          // Tablet / desktop width: keep a readable column in the middle
-          // and tell descendants about the narrower width.
-          final MediaQueryData inner = MediaQuery.of(context);
-          return ColoredBox(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            child: Center(
-              child: SizedBox(
-                width: maxWidth,
-                child: MediaQuery(
-                  data: inner.copyWith(size: Size(maxWidth, inner.size.height)),
-                  child: content,
+            // Tablet / desktop width: keep a readable column in the middle
+            // and tell descendants about the narrower width.
+            final MediaQueryData inner = MediaQuery.of(context);
+            return ColoredBox(
+              color: Theme.of(context).scaffoldBackgroundColor,
+              child: Center(
+                child: SizedBox(
+                  width: maxWidth,
+                  child: MediaQuery(
+                    data: inner.copyWith(
+                      size: Size(maxWidth, inner.size.height),
+                    ),
+                    child: content,
+                  ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

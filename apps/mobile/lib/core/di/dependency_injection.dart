@@ -1,5 +1,8 @@
 import 'package:get_it/get_it.dart';
 
+import '../../features/app_update/data/app_update_repository.dart';
+import '../../features/app_update/data/app_update_store.dart';
+import '../../features/app_update/logic/app_update_cubit.dart';
 import '../../features/leads/data/actions_repository.dart';
 import '../../features/leads/data/leads_repository.dart';
 import '../../features/delivery/data/day_deliveries.dart';
@@ -110,6 +113,12 @@ Future<void> setupGetIt() async {
 
   // ── App-wide state ──────────────────────────────────────────────────────
   getIt.registerLazySingleton<SessionCubit>(() => SessionCubit(getIt()));
+  getIt.registerLazySingleton<AppUpdateRepository>(
+    () => AppUpdateRepository(getIt()),
+  );
+  getIt.registerLazySingleton<AppUpdateCubit>(
+    () => AppUpdateCubit(getIt(), AppUpdateStore()),
+  );
   getIt.registerLazySingleton<AssistantRepository>(
     () => AssistantRepository(getIt()),
   );

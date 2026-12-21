@@ -17,33 +17,34 @@ The rule behind everything here: **losing a client's credit book is not acceptab
    - [Running compose by hand](#running-compose-by-hand)
    - [Check noindex](#check-noindex)
    - [Old clients after the cut-over](#old-clients-after-the-cut-over)
-4. [Rollback](#rollback)
-5. [Backups](#backups)
-6. [Restore](#restore)
-7. [Monthly restore drill](#monthly-restore-drill)
-8. [Phase 38 deploy](#phase-38-deploy-one-offer)
-9. [Ledger reconcile](#ledger-reconcile)
+4. [Release a new APK](#release-a-new-apk)
+5. [Rollback](#rollback)
+6. [Backups](#backups)
+7. [Restore](#restore)
+8. [Monthly restore drill](#monthly-restore-drill)
+9. [Phase 38 deploy](#phase-38-deploy-one-offer)
+10. [Ledger reconcile](#ledger-reconcile)
    - [One-off commands in the stack](#one-off-commands-in-the-stack)
    - [Backfills](#supplier-ledger-backfill-once-after-the-phase-21-deploy): supplier ledger, treasury, warehouse, units, contract migrations 15 and 24, vehicle, commune, visit teams, posts
-10. [SVP test data on staging](#svp-test-data-on-staging)
-11. [Database roles](#database-roles)
+11. [SVP test data on staging](#svp-test-data-on-staging)
+12. [Database roles](#database-roles)
    - [Migrations on Neon (history, before phase 23)](#migrations-on-neon-history-before-phase-23)
    - [When to add PgBouncer](#when-to-add-pgbouncer)
    - [Reading a query plan](#reading-a-query-plan)
-12. [Postgres shared memory and the stats queue](#postgres-shared-memory-and-the-stats-queue)
-13. [Slow queries](#slow-queries)
+13. [Postgres shared memory and the stats queue](#postgres-shared-memory-and-the-stats-queue)
+14. [Slow queries](#slow-queries)
     - [Memory per stack](#memory-per-stack)
-14. [Fiscal closings, signing keys and the backfill](#fiscal-closings-signing-keys-and-the-backfill)
+15. [Fiscal closings, signing keys and the backfill](#fiscal-closings-signing-keys-and-the-backfill)
     - [Signing keys](#signing-keys), [the deploy step](#the-deploy-step), [CLIs by hand](#clis-by-hand)
-15. [Rotate secrets](#rotate-secrets)
-16. [Move from Neon to the VPS](#move-from-neon-to-the-vps)
+16. [Rotate secrets](#rotate-secrets)
+17. [Move from Neon to the VPS](#move-from-neon-to-the-vps)
     - [What the script does](#what-the-script-does)
     - [Two days before (D-2)](#two-days-before-d-2)
     - [The night (D-0)](#the-night-d-0)
     - [Rollback of the night](#rollback-of-the-night)
     - [After the cut-over](#after-the-cut-over)
     - [Cut-over night, commands only](#cut-over-night-commands-only)
-17. [Incidents](#incidents)
+18. [Incidents](#incidents)
 
 ## Layout
 
@@ -59,6 +60,7 @@ VPS (Ubuntu 24.04, 4 vCPU / 8 GB recommended: two stacks + Chromium for PDFs)
 ├── deploy/                  infra/deploy, copied by CI on every deploy
 │   └── caddy/.env           host names + ACME e-mail (not in git)
 ├── scripts/                 infra/scripts (restore drill), copied by CI
+├── downloads/               Android APKs, served at /downloads/ on both hosts
 ├── staging.env              secrets of staging (chmod 600, not in git)
 ├── production.env           secrets of production
 └── <env>.current-tag / <env>.previous-tag   written by deploy.sh
@@ -272,6 +274,71 @@ Apply on the night:
 5. Ship a new APK whose default API URL is `https://app.debvora.com/api` (the mobile build already has it). Phones on the old APK keep working through the rewrite until they update.
 
 Remove the forwarding 60 days after the cut-over (parked: it needs a date from the owner). Delete the branch and the two Vercel projects then.
+
+## Release a new APK
+
+The Android app is installed from our own APK and updates itself: it asks `GET /api/mobile/app-version` at start and on return (at most every 6 hours). The API route and the app code must be deployed before the steps below.
+
+1. **Once: the upload keystore.** Create it and `android/key.properties` as in [play-store-release.md, section 1](../apps/mobile/docs/play-store-release.md), and back the keystore and its password up (password manager plus an offline copy). **Always the same upload keystore, never a new one:** with another key Android refuses the update and users must uninstall the app first. An APK signed with the debug key cannot be updated by a properly signed one either, so the first client APK must already be signed with the upload key.
+2. **Once, on the server:** create the downloads folder and recreate Caddy. This cuts both sites for a few seconds. A deploy copies the new Caddy files but does not apply them.
+
+   ```bash
+   # as root
+   mkdir -p /srv/erp/downloads && chown deploy:deploy /srv/erp/downloads
+   # as deploy, after a deploy that brought the new caddy/ files
+   cd /srv/erp/deploy && docker compose -f caddy/compose.yml --env-file caddy/.env up -d
+   ```
+
+3. **Bump the version**, both files (a test checks they match):
+   - `apps/mobile/pubspec.yaml`: `version: x.y.z+N`. N is the Android versionCode: add 1 at every release.
+   - `apps/mobile/lib/core/config/app_version.dart`: `x.y.z`.
+4. **Build** on the Mac. `API_BASE_URL` is production:
+
+   ```bash
+   cd apps/mobile
+   flutter build apk --release --dart-define=API_BASE_URL=https://app.debvora.com/api --dart-define=DASHBOARD_URL=https://app.debvora.com
+   ```
+
+5. **Check the signature.** It must say `CN=Debvora`. If it says `CN=Android Debug`, stop: do not publish it.
+
+   ```bash
+   "$(ls -d ~/Library/Android/sdk/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+   ```
+
+6. **Upload.** Copy under a temporary name, then `mv`, so no phone downloads half a file. Set `VER` and the server IP:
+
+   ```bash
+   VER=1.2.0; read -r VPS_IP
+   scp build/app/outputs/flutter-apk/app-release.apk "root@$VPS_IP:/srv/erp/downloads/debvora-$VER.apk.part"
+   ssh "root@$VPS_IP" "cd /srv/erp/downloads && mv debvora-$VER.apk.part debvora-$VER.apk && cp debvora-$VER.apk latest.part && mv latest.part debvora-latest.apk"
+   curl -sI https://app.debvora.com/downloads/debvora-latest.apk   # 200, application/vnd.android.package-archive
+   ```
+
+7. **Announce it** to the phones. In `/srv/erp/production.env`:
+
+   ```bash
+   MOBILE_LATEST_VERSION=1.2.0
+   MOBILE_APK_URL=https://app.debvora.com/downloads/debvora-latest.apk
+   MOBILE_RELEASE_NOTES='What changed, one or two sentences, 500 characters at most'
+   # Only for a breaking change: older phones are locked until they update.
+   MOBILE_MIN_VERSION=
+   ```
+
+   Keep the single quotes around notes with spaces or `$`. Check the file in a one-off container **before** touching the running api, then recreate it. `docker restart` does **not** re-read the env file.
+
+   ```bash
+   erp_env production                # see "Running compose by hand"
+   dc run --rm --no-deps api node -e "require('./dist/config/app-config').loadConfig(); console.log('config ok')"
+   dc up -d --wait api               # only after "config ok"
+   curl -s https://app.debvora.com/api/mobile/app-version
+   ```
+
+8. **First install on a phone:** open `https://app.debvora.com/downloads/debvora-latest.apk` in the browser, then open the file.
+   - Android 8 and later asks to allow this browser to install apps: **Settings** on that message (or Settings, Apps, Special app access, Install unknown apps, the browser), turn **Allow from this source** on, go back.
+   - If Play Protect warns about an unknown developer, choose **More details**, then **Install anyway**.
+9. **Undo:** empty the four `MOBILE_*` variables, then run the three `dc` lines of step 7. Phones stop asking within 6 hours; a phone on the required screen is released at its next check, at most 6 hours later. Android does not install an older versionCode over a newer one: fix a bad release by publishing a higher version.
+
+Always upload the APK (step 6) before setting the version (step 7).
 
 ## Rollback
 
