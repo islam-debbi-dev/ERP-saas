@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { Injectable } from '@nestjs/common';
 import {
   DocType,
@@ -46,6 +45,7 @@ import {
   statementDocument,
   supplierStatementDocument,
 } from './templates/documents';
+import { PrintSlots } from './print-slots';
 import { landedCostDocument } from './templates/landed-cost';
 
 /** A document ready to be turned into a PDF. */
@@ -57,11 +57,20 @@ export interface PreparedDocument {
   footer: string | null;
 }
 
-/** The transaction a print runs in (see `PrintingService.printing`). */
-const printScope = new AsyncLocalStorage<Tx>();
+/** What `prepare` read: the document, short of knowing whether this print is a duplicata. */
+interface PrintJob {
+  /** The print log line to write; null = not logged (an internal sheet). */
+  log: { docType: DocType; docId: string } | null;
+  format: PrintFormat;
+  build: (duplicate: boolean) => PreparedDocument;
+}
 
 /** A cold Chromium can take seconds: the print transaction must outlive the render. */
 const PRINT_TX_TIMEOUT_MS = 40_000;
+/** Waiting for a free connection of the pool (Prisma's default is 2 s). */
+const PRINT_TX_MAX_WAIT_MS = 10_000;
+/** A print keeps one connection while it renders: most of the pool (10) stays free. */
+const MAX_CONCURRENT_PRINTS = 3;
 
 const SALE_TYPE_OF: Partial<Record<PrintableDocType, SaleType>> = {
   BL: SaleType.BL,
@@ -75,6 +84,8 @@ const SALE_TYPE_OF: Partial<Record<PrintableDocType, SaleType>> = {
  */
 @Injectable()
 export class PrintingService {
+  private readonly slots = new PrintSlots(MAX_CONCURRENT_PRINTS);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
@@ -92,12 +103,34 @@ export class PrintingService {
     private readonly cancellations: CancellationsService,
   ) {}
 
-  async document(
+  /** The document as `printDocument` prints it, without a PDF. Counts as a print. */
+  document(
     type: PrintableDocType,
     id: string,
     format: PrintFormat | undefined,
     user: CurrentUserInfo,
   ): Promise<PreparedDocument> {
+    return this.printDocument(type, id, format, user, (doc) => Promise.resolve(doc));
+  }
+
+  /** Builds the document, logs the print and renders it (see `print`). */
+  printDocument<T>(
+    type: PrintableDocType,
+    id: string,
+    format: PrintFormat | undefined,
+    user: CurrentUserInfo,
+    render: (doc: PreparedDocument) => Promise<T>,
+  ): Promise<T> {
+    return this.print(() => this.prepare(type, id, format, user), user, render);
+  }
+
+  /** Everything a document print reads and checks. No transaction, nothing written. */
+  private async prepare(
+    type: PrintableDocType,
+    id: string,
+    format: PrintFormat | undefined,
+    user: CurrentUserInfo,
+  ): Promise<PrintJob> {
     const seller = await this.tenants.getSettings();
     const fmt = format ?? seller.defaultPrintFormat;
     const ctx = (duplicate: boolean): PrintContext => ({ seller, format: fmt, duplicate });
@@ -107,34 +140,39 @@ export class PrintingService {
       filename: `${number ?? type}.pdf`,
       footer: seller.documentFooter,
     });
+    const job = (
+      docType: DocType,
+      number: string | null,
+      html: (c: PrintContext) => string,
+    ): PrintJob => ({
+      log: { docType, docId: id },
+      format: fmt,
+      build: (duplicate) => done(html(ctx(duplicate)), number),
+    });
 
     if (type === DocType.AV) {
       const sale = await this.sales.get(await this.sales.saleIdOfReturn(id), user);
-      const duplicate = await this.recordPrint(DocType.AV, id, fmt, user);
       const number = sale.returns.find((r) => r.id === id)?.number ?? null;
-      return done(avoirDocument(sale, id, ctx(duplicate)), number);
+      return job(DocType.AV, number, (c) => avoirDocument(sale, id, c));
     }
     if (type === DocType.ANN) {
       // Same right as reading the cancelled document (checked by CancellationsService.get).
       const cancellation = await this.cancellations.get(id, user);
-      const duplicate = await this.recordPrint(DocType.ANN, id, fmt, user);
-      return done(annulationDocument(cancellation, ctx(duplicate)), cancellation.number);
+      return job(DocType.ANN, cancellation.number, (c) => annulationDocument(cancellation, c));
     }
     if (type === DocType.TR) {
       const transfer = await this.transfers.get(id);
       if (transfer.status === StockTransferStatus.DRAFT) {
         throw new AppException(ErrorCode.TRANSFER_NOT_VALIDATED, 'A draft transfer is not printed');
       }
-      const duplicate = await this.recordPrint(DocType.TR, id, fmt, user);
-      return done(transferDocument(transfer, ctx(duplicate)), transfer.number);
+      return job(DocType.TR, transfer.number, (c) => transferDocument(transfer, c));
     }
     if (type === DocType.BC) {
       const order = await this.orders.get(id, user);
       if (order.status === OrderStatus.DRAFT) {
         throw new AppException(ErrorCode.ORDER_NOT_CONFIRMED, 'A draft order is not printed');
       }
-      const duplicate = await this.recordPrint(DocType.BC, id, fmt, user);
-      return done(orderDocument(order, ctx(duplicate)), order.number);
+      return job(DocType.BC, order.number, (c) => orderDocument(order, c));
     }
     if (type === DocType.DI) {
       // Costs and margins: an internal sheet, never a legal document (no DUPLICATA).
@@ -143,7 +181,8 @@ export class PrintingService {
       });
       const file = await this.importFiles.get(id);
       const preview = await this.importFiles.preview(id);
-      return { ...done(landedCostDocument(file, preview, ctx(false)), file.number), format: 'A4' };
+      const sheet = done(landedCostDocument(file, preview, ctx(false)), file.number);
+      return { log: null, format: 'A4', build: () => ({ ...sheet, format: 'A4' }) };
     }
     if (type === DocType.BR) {
       // As GET /purchases/:id: his dépôts only, and no price without the right to costs.
@@ -154,8 +193,7 @@ export class PrintingService {
           'A draft bon de réception is not printed',
         );
       }
-      const duplicate = await this.recordPrint(DocType.BR, id, fmt, user);
-      return done(purchaseDocument(purchase, ctx(duplicate)), purchase.number);
+      return job(DocType.BR, purchase.number, (c) => purchaseDocument(purchase, c));
     }
     const sale = await this.sales.get(id, user);
     // /documents/BL/<facture id> is a wrong link, not another way to print it.
@@ -165,8 +203,7 @@ export class PrintingService {
     if (sale.status === SaleStatus.DRAFT) {
       throw new AppException(ErrorCode.SALE_NOT_VALIDATED, 'A draft is not printed');
     }
-    const duplicate = await this.recordPrint(type, id, fmt, user);
-    return done(saleDocument(sale, ctx(duplicate)), sale.number);
+    return job(type, sale.number, (c) => saleDocument(sale, c));
   }
 
   /** 404 unless the user may read this facture or this client's relevé (phase 14 scope). */
@@ -182,21 +219,29 @@ export class PrintingService {
     }
   }
 
-  async receipt(
+  /** A versement's receipt: logged and rendered like a document. */
+  printReceipt<T>(
     id: string,
     format: PrintFormat | undefined,
     user: CurrentUserInfo,
-  ): Promise<PreparedDocument> {
-    const seller = await this.tenants.getSettings();
-    const fmt = format ?? seller.defaultPrintFormat;
-    const payment = await this.payments.get(id, user);
-    const duplicate = await this.recordPrint(DocType.VER, id, fmt, user);
-    return {
-      html: receiptDocument(payment, { seller, format: fmt, duplicate }),
-      format: fmt,
-      filename: `${payment.number}.pdf`,
-      footer: seller.documentFooter,
+    render: (doc: PreparedDocument) => Promise<T>,
+  ): Promise<T> {
+    const prepare = async (): Promise<PrintJob> => {
+      const seller = await this.tenants.getSettings();
+      const fmt = format ?? seller.defaultPrintFormat;
+      const payment = await this.payments.get(id, user);
+      return {
+        log: { docType: DocType.VER, docId: id },
+        format: fmt,
+        build: (duplicate) => ({
+          html: receiptDocument(payment, { seller, format: fmt, duplicate }),
+          format: fmt,
+          filename: `${payment.number}.pdf`,
+          footer: seller.documentFooter,
+        }),
+      };
     };
+    return this.print(prepare, user, render);
   }
 
   /** The relevé is a report of the account as it is now: never a duplicata. */
@@ -279,46 +324,34 @@ export class PrintingService {
   }
 
   /**
-   * Appends to the print log and says whether this print is a duplicata. Prints
-   * of one document are serialized by a transaction-scoped advisory lock, so two
-   * simultaneous first prints cannot both be the original.
+   * Reads the document, then logs the print and renders the PDF in one transaction, so a
+   * render that fails or times out logs nothing: the retry is still the original, not a
+   * DUPLICATA. The advisory lock is held until the PDF exists, so two simultaneous first
+   * prints still make exactly one original.
+   *
+   * The reads come first, outside the transaction. A print that asks the pool for a
+   * connection while its transaction holds one deadlocks with the others as soon as there
+   * are as many prints as connections (12 at once blocked the whole API for 40 s).
    */
-  /**
-   * Runs `work` (build the document, render the PDF) so that the print is logged only
-   * if it all succeeds. Without this the log row was committed before the render: a
-   * render that failed or timed out (cold browser) still counted, and the user's retry
-   * came out as DUPLICATA on what was in fact the first copy they ever received.
-   * The advisory lock is held until the PDF exists, so two simultaneous first prints
-   * still make exactly one original.
-   */
-  printing<T>(work: () => Promise<T>): Promise<T> {
-    return this.prisma.db.$transaction((tx) => printScope.run(tx, work), {
-      timeout: PRINT_TX_TIMEOUT_MS,
+  private print<T>(
+    prepare: () => Promise<PrintJob>,
+    user: CurrentUserInfo,
+    render: (doc: PreparedDocument) => Promise<T>,
+  ): Promise<T> {
+    return this.slots.run(async () => {
+      const { log, format, build } = await prepare();
+      if (!log) return render(build(false));
+      return this.prisma.db.$transaction(
+        async (tx) => render(build(await this.writePrint(tx, log, format, user))),
+        { timeout: PRINT_TX_TIMEOUT_MS, maxWait: PRINT_TX_MAX_WAIT_MS },
+      );
     });
   }
 
-  /**
-   * Appends to the print log and says whether this print is a duplicata. Prints
-   * of one document are serialized by a transaction-scoped advisory lock, so two
-   * simultaneous first prints cannot both be the original. Inside `printing()` the
-   * row belongs to that transaction and is rolled back with it.
-   */
-  private recordPrint(
-    docType: DocType,
-    docId: string,
-    format: PrintFormat,
-    user: CurrentUserInfo,
-  ): Promise<boolean> {
-    const ambient = printScope.getStore();
-    return ambient
-      ? this.writePrint(ambient, docType, docId, format, user)
-      : this.prisma.db.$transaction((tx) => this.writePrint(tx, docType, docId, format, user));
-  }
-
+  /** Appends to the print log and says whether this print is a duplicata. `tx` only. */
   private async writePrint(
     tx: Tx,
-    docType: DocType,
-    docId: string,
+    { docType, docId }: { docType: DocType; docId: string },
     format: PrintFormat,
     user: CurrentUserInfo,
   ): Promise<boolean> {

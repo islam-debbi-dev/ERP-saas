@@ -126,4 +126,49 @@ describe('BL lines table on a cold renderer', () => {
     },
     60_000,
   );
+
+  // The right border of the lines table and of the totals box was missing on paper: flush
+  // with the page area, the outer half of a collapsed border is clipped.
+  it.each(['A4', 'A5'] as const)(
+    '%s: 120 lines with long amounts keep their right border inside the page',
+    async (format) => {
+      const long = {
+        ...sale,
+        lines: Array.from({ length: 120 }, (_, i) => line(`Article ${i + 1}`, '99999999.99')),
+      } as unknown as SaleDto;
+      const { default: puppeteer } = await import('puppeteer');
+      const browser = await puppeteer.launch({
+        headless: process.env.CHROMIUM_PATH ? true : 'shell',
+        executablePath: process.env.CHROMIUM_PATH,
+        args: ['--no-sandbox', '--disable-dev-shm-usage'],
+      });
+      try {
+        const page = await browser.newPage();
+        await page.setViewport({ width: PAGE_PX[format], height: 1000 });
+        await page.emulateMediaType('print');
+        await page.setContent(saleDocument(long, { seller, format, duplicate: true }));
+        const edges = await page.evaluate(`(() => {
+          const box = (selector) => {
+            const el = document.querySelector(selector);
+            const r = el.getBoundingClientRect();
+            const last = el.querySelector('tr:last-child td:last-child');
+            return {
+              left: Math.round(r.left),
+              // white space between the border and the edge of the printable area
+              rightMargin: Math.round(innerWidth - r.right),
+              rightBorder: getComputedStyle(last).borderRightStyle,
+            };
+          };
+          return { lines: box('table.lines'), totals: { ...box('table.totals'), left: undefined } };
+        })()`);
+        expect(edges).toEqual({
+          lines: { left: 4, rightMargin: 4, rightBorder: 'solid' },
+          totals: { rightMargin: 4, rightBorder: 'solid' },
+        });
+      } finally {
+        await browser.close();
+      }
+    },
+    60_000,
+  );
 });

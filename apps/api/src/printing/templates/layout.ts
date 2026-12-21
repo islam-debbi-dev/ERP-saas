@@ -72,6 +72,9 @@ function legalIds(ids: {
 const CSS = new SafeHtml(`
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
+/* Collapsed borders straddle the edge of their table: flush with the page area, the outer
+   half is clipped and the closing line disappears. 1 mm keeps the whole line inside. */
+body { padding: 0 1mm; }
 body {
   font-family: 'DejaVu Sans', 'Noto Sans', Arial, Helvetica, 'Open Sans', 'Noto Naskh Arabic', sans-serif;
   color: #111; font-size: var(--fs); line-height: 1.35;
