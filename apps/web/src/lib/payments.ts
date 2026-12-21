@@ -10,7 +10,7 @@ import type {
   UnpaidDocumentDto,
 } from '@erp/shared';
 import { api } from './api-client';
-import { useWarehouseFilter } from './warehouse-scope';
+import { useWarehouseFilter, useWarehouseReady } from './warehouse-scope';
 
 export interface PaymentFilters {
   clientId: string;
@@ -31,6 +31,7 @@ export const paymentKeys = {
 
 export function usePaymentPages(filters: PaymentFilters) {
   const warehouseId = useWarehouseFilter();
+  const ready = useWarehouseReady();
   return useInfiniteQuery({
     queryKey: [...paymentKeys.list(filters), warehouseId],
     initialPageParam: null as string | null,
@@ -46,6 +47,7 @@ export function usePaymentPages(filters: PaymentFilters) {
       return api.request<PaymentPage>(`/payments?${params.toString()}`, { signal });
     },
     getNextPageParam: (last) => last.nextCursor,
+    enabled: ready,
   });
 }
 

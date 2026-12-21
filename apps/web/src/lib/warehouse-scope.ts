@@ -39,6 +39,11 @@ export interface WarehouseScope {
   options: WarehouseDto[];
   /** The switcher shows only with the module and more than one dépôt. */
   show: boolean;
+  /**
+   * False until the stored choice can be trusted: the dépôt list is still loading, so the
+   * choice would first read as "all" and the lists would fetch twice. Queries wait for it.
+   */
+  ready: boolean;
 }
 
 export function useWarehouseScope(): WarehouseScope {
@@ -55,6 +60,8 @@ export function useWarehouseScope(): WarehouseScope {
     () => read(userId),
     () => '',
   );
+  const hasWarehouses = useFeature(Feature.WAREHOUSES);
+  const ready = !multiUnit || !hasWarehouses || warehouses.isSuccess || warehouses.isError;
   const show = multiUnit && options.length > 1;
   const warehouseId = show && options.some((w) => w.id === stored) ? stored : '';
   const setWarehouseId = useCallback(
@@ -70,10 +77,15 @@ export function useWarehouseScope(): WarehouseScope {
     },
     [userId],
   );
-  return { warehouseId, setWarehouseId, options, show };
+  return { warehouseId, setWarehouseId, options, show, ready };
 }
 
 /** The `?warehouseId=` lists add: the switcher's dépôt, '' for all. */
 export function useWarehouseFilter(): string {
   return useWarehouseScope().warehouseId;
+}
+
+/** True once the switcher's choice is known: list queries use it in `enabled`. */
+export function useWarehouseReady(): boolean {
+  return useWarehouseScope().ready;
 }

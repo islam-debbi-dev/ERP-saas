@@ -50,7 +50,7 @@ function Leaves() {
 
   return (
     <>
-      <PageHeader title={t('leavesTitle')} description={t('leavesSubtitle')} />
+      <PageHeader warehouseFiltered title={t('leavesTitle')} description={t('leavesSubtitle')} />
       <HrTabs />
       <div className="space-y-2 md:max-w-52">
         <Label htmlFor="leave-status">{t('leaveStatus')}</Label>

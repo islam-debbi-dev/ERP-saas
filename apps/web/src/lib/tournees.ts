@@ -18,7 +18,7 @@ import {
   type UpdateOrderInput,
 } from '@erp/shared';
 import { api } from './api-client';
-import { useWarehouseFilter } from './warehouse-scope';
+import { useWarehouseFilter, useWarehouseReady } from './warehouse-scope';
 import { useFeature } from './auth';
 import { appendWilayas, wilayaParam, withWilayas } from './wilaya-query';
 
@@ -134,6 +134,7 @@ export function useMyDeliveries(date: string) {
 
 export function useOrderPages(filters: OrderFilters = {}) {
   const warehouseId = useWarehouseFilter();
+  const ready = useWarehouseReady();
   const on = useFeature(Feature.TOURNEES);
   return useInfiniteQuery({
     queryKey: [...tourneeKeys.orderList(filters), warehouseId],
@@ -150,7 +151,7 @@ export function useOrderPages(filters: OrderFilters = {}) {
       return api.request<OrderPage>(`/orders?${params.toString()}`, { signal });
     },
     getNextPageParam: (last) => last.nextCursor,
-    enabled: on,
+    enabled: on && ready,
   });
 }
 
@@ -160,6 +161,7 @@ const TO_ASSIGN_COUNT_LIMIT = 100;
 /** How many commandes the "À assigner" list holds, with the dépôt filter of the list. */
 export function useToAssignCount(enabled: boolean) {
   const warehouseId = useWarehouseFilter();
+  const ready = useWarehouseReady();
   const on = useFeature(Feature.TOURNEES);
   return useQuery({
     // Under the orders key: every order change counts again.
@@ -173,7 +175,7 @@ export function useToAssignCount(enabled: boolean) {
       const page = await api.request<OrderPage>(`/orders?${params.toString()}`, { signal });
       return `${page.items.length}${page.nextCursor ? '+' : ''}`;
     },
-    enabled: enabled && on,
+    enabled: enabled && on && ready,
   });
 }
 

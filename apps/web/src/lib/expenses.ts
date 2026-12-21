@@ -16,7 +16,7 @@ import {
 } from '@erp/shared';
 import { api } from './api-client';
 import { useFeature, usePermission } from './auth';
-import { useWarehouseFilter } from './warehouse-scope';
+import { useWarehouseFilter, useWarehouseReady } from './warehouse-scope';
 
 /** Dépenses, baux and charges (phase 25, module EXPENSES). */
 export const expenseKeys = {
@@ -51,6 +51,7 @@ export function useExpensesOn(): boolean {
 
 export function useExpensePages(filters: ExpenseFilters) {
   const warehouseId = useWarehouseFilter();
+  const ready = useWarehouseReady();
   return useInfiniteQuery({
     queryKey: expenseKeys.list(filters, warehouseId),
     initialPageParam: null as string | null,
@@ -66,6 +67,7 @@ export function useExpensePages(filters: ExpenseFilters) {
       return api.request<ExpensePage>(`/expenses?${params.toString()}`, { signal });
     },
     getNextPageParam: (last) => last.nextCursor,
+    enabled: ready,
   });
 }
 

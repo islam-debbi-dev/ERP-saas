@@ -3474,6 +3474,8 @@
     }
   },
   "multiUnit": {
+    "filteredOn": "Filtered on: <n>{name}</n>",
+    "clearFilter": "Show all warehouses",
     "switcherLabel": "Dépôt shown",
     "switcherAria": "Dépôt: {name}. Change",
     "allWarehouses": "All dépôts",

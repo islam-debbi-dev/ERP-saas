@@ -37,7 +37,7 @@ import {
 import { api } from './api-client';
 import { useFeature, usePermission } from './auth';
 import { expenseKeys } from './expenses';
-import { useWarehouseFilter } from './warehouse-scope';
+import { useWarehouseFilter, useWarehouseReady } from './warehouse-scope';
 
 /** DRH (phase 31, module HR). */
 export const hrKeys = {
@@ -71,6 +71,7 @@ export function useHrOn(): boolean {
 
 export function useEmployeePages(search: string, archived = false) {
   const warehouseId = useWarehouseFilter();
+  const ready = useWarehouseReady();
   return useInfiniteQuery({
     queryKey: hrKeys.employees(search, archived, warehouseId),
     initialPageParam: null as string | null,
@@ -83,6 +84,7 @@ export function useEmployeePages(search: string, archived = false) {
       return api.request<EmployeePage>(`/employees?${params.toString()}`, { signal });
     },
     getNextPageParam: (last) => last.nextCursor,
+    enabled: ready,
   });
 }
 
@@ -197,7 +199,9 @@ export function usePayAdvance(id: string) {
 
 export function useAttendanceDay(date: string) {
   const warehouseId = useWarehouseFilter();
+  const ready = useWarehouseReady();
   return useQuery({
+    enabled: ready,
     queryKey: hrKeys.day(date, warehouseId),
     queryFn: ({ signal }) => {
       const params = new URLSearchParams({ date });
@@ -253,7 +257,9 @@ export function useAttendanceToday(enabled: boolean) {
 
 export function useAttendanceMonth(month: string) {
   const warehouseId = useWarehouseFilter();
+  const ready = useWarehouseReady();
   return useQuery({
+    enabled: ready,
     queryKey: hrKeys.month(month, warehouseId),
     queryFn: ({ signal }) => {
       const params = new URLSearchParams({ month });
@@ -297,6 +303,7 @@ export function useSelfAttendance() {
 
 export function useLeavePages(status: LeaveRequestStatus | '') {
   const warehouseId = useWarehouseFilter();
+  const ready = useWarehouseReady();
   return useInfiniteQuery({
     queryKey: hrKeys.leaves(status, warehouseId),
     initialPageParam: null as string | null,
@@ -308,6 +315,7 @@ export function useLeavePages(status: LeaveRequestStatus | '') {
       return api.request<LeaveRequestPage>(`/leave-requests?${params.toString()}`, { signal });
     },
     getNextPageParam: (last) => last.nextCursor,
+    enabled: ready,
   });
 }
 

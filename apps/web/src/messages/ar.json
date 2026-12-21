@@ -3474,6 +3474,8 @@
     }
   },
   "multiUnit": {
+    "filteredOn": "مصفّى حسب: <n>{name}</n>",
+    "clearFilter": "عرض كل المستودعات",
     "switcherLabel": "المستودع المعروض",
     "switcherAria": "المستودع: {name}. تغيير",
     "allWarehouses": "كل المستودعات",
