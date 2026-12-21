@@ -72,6 +72,9 @@ class SaleBasketState {
   final MoneyDoubt doubt;
 
   /// Nothing in the basket may change (saving, or the outcome is unknown).
+  /// Back would lose the chosen products (M-03).
+  bool get dirty => result == null && order == null && lines.isNotEmpty;
+
   bool get locked => submitting || doubt != MoneyDoubt.none;
 
   bool get isEmpty => lines.isEmpty;

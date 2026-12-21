@@ -61,6 +61,15 @@ class DeliveryState {
   bool get locked => submitting || doubt != MoneyDoubt.none;
 
   Order? get order => form?.order;
+
+  /// Back would lose something (M-03): a quantity, a payment or empties.
+  bool get dirty =>
+      delivered == null &&
+      form != null &&
+      (form!.changed ||
+          paid != null ||
+          mode != PaymentModeValue.especes ||
+          packaging.values.any((n) => n != 0));
   Decimal get paidOrZero => paid ?? Decimal.zero;
 
   /// What stays on credit, by the preview.

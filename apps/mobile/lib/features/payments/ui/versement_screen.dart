@@ -142,6 +142,7 @@ class _VersementViewState extends State<_VersementView> {
         final locked = state.locked || _locating;
         return MoneyLeaveGuard(
           kind: MoneyKind.versement,
+          dirty: state.dirty,
           inDoubt: state.submitting || state.doubt != MoneyDoubt.none,
           canRetry: state.doubt == MoneyDoubt.unknown,
           onRetry: _submit,

@@ -197,6 +197,7 @@ class _DeliveryViewState extends State<_DeliveryView> {
         final order = state.order;
         return MoneyLeaveGuard(
           kind: MoneyKind.delivery,
+          dirty: state.dirty,
           inDoubt: state.submitting || state.doubt != MoneyDoubt.none,
           canRetry: state.doubt == MoneyDoubt.unknown,
           onRetry: _retry,

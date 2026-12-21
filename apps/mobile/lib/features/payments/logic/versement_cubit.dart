@@ -41,6 +41,9 @@ class VersementState {
   /// Nothing in the form may change (saving, or the outcome is unknown).
   bool get locked => submitting || doubt != MoneyDoubt.none;
 
+  /// Back would lose the amount typed (M-03).
+  bool get dirty => result == null && form.amount != null;
+
   List<String> get errors => form.errors(unpaid);
 
   VersementState copyWith({

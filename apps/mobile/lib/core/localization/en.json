@@ -1111,6 +1111,16 @@
     "stay_retry": "Stay and try again",
     "stay": "Stay",
     "leave": "Leave anyway",
-    "close": "Close"
+    "close": "Close",
+    "unsaved_leave": "Leave without saving",
+    "sale_unsaved": "The sale isn't saved. The chosen products will be lost.",
+    "order_unsaved": "The order isn't saved. The chosen products will be lost.",
+    "versement_unsaved": "The payment isn't saved. The amount typed will be lost.",
+    "delivery_unsaved": "The delivery isn't saved. The changes will be lost.",
+    "sale_continue": "Continue the sale",
+    "order_continue": "Continue the order",
+    "versement_continue": "Continue the payment",
+    "delivery_continue": "Continue the delivery",
+    "unsaved_title": "Leave without saving?"
   }
 }

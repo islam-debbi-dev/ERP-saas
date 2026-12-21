@@ -157,10 +157,37 @@ Future<bool> confirmLeaveInDoubt(
     ) ??
     false;
 
+/// Back on a money form with unsaved work (M-03): "Quitter sans
+/// enregistrer ?". The default (autofocus, filled) keeps the form; true =
+/// leave. [what] names the work: sale, order, versement or delivery.
+Future<bool> confirmLeaveUnsaved(BuildContext context, String what) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(c.tr('money.unsaved_title')),
+        content: Text(c.tr('money.${what}_unsaved')),
+        actions: [
+          TextButton(
+            key: const Key('leave-unsaved'),
+            onPressed: () => Navigator.of(c).pop(true),
+            child: Text(c.tr('money.unsaved_leave')),
+          ),
+          FilledButton(
+            key: const Key('stay-unsaved'),
+            autofocus: true,
+            onPressed: () => Navigator.of(c).pop(false),
+            child: Text(c.tr('money.${what}_continue')),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
 /// Keeps a money form from closing silently while a send is on its way or
 /// its outcome is unknown: Back asks first ([confirmLeaveInDoubt]). Leaving
 /// pops with [result] (the saved document if it came back meanwhile);
-/// staying retries when the outcome is unknown.
+/// staying retries when the outcome is unknown. With unsaved work
+/// ([dirty]) and nothing sent, Back asks [confirmLeaveUnsaved] first.
 class MoneyLeaveGuard extends StatelessWidget {
   const MoneyLeaveGuard({
     super.key,
@@ -170,9 +197,17 @@ class MoneyLeaveGuard extends StatelessWidget {
     required this.onRetry,
     required this.child,
     this.result,
+    this.dirty = false,
+    this.unsaved,
   });
 
   final MoneyKind kind;
+
+  /// Something typed or chosen that Back would lose.
+  final bool dirty;
+
+  /// The work [confirmLeaveUnsaved] names; defaults to [kind].
+  final String? unsaved;
 
   /// Sending, or the last send's outcome is unknown.
   final bool inDoubt;
@@ -183,9 +218,14 @@ class MoneyLeaveGuard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopScope<Object?>(
-    canPop: !inDoubt,
+    canPop: !inDoubt && !dirty,
     onPopInvokedWithResult: (didPop, _) async {
       if (didPop) return;
+      if (!inDoubt) {
+        final leave = await confirmLeaveUnsaved(context, unsaved ?? kind.name);
+        if (leave && context.mounted) Navigator.of(context).pop();
+        return;
+      }
       final leave = await confirmLeaveInDoubt(
         context,
         kind,

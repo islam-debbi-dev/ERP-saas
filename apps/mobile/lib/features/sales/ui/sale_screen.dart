@@ -222,6 +222,8 @@ class _SaleViewState extends State<_SaleView> {
         final locked = !_isOrder && (state.locked || _locating);
         return MoneyLeaveGuard(
           kind: MoneyKind.sale,
+          dirty: state.dirty,
+          unsaved: _isOrder ? 'order' : 'sale',
           inDoubt:
               !_isOrder && (state.submitting || state.doubt != MoneyDoubt.none),
           canRetry: state.doubt == MoneyDoubt.unknown,

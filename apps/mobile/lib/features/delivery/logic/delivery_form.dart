@@ -66,6 +66,9 @@ class DeliveryForm {
 
   bool isFull(OrderLine line) => qtyOf(line) == line.qty;
 
+  /// A quantity differs from the order (a rupture or a partial line).
+  bool get changed => paidLines.any((l) => !isFull(l));
+
   /// Free units going with their paid line, in proportion: whole units when
   /// the free quantity ordered is whole, else to 0.001, half up.
   Decimal freeQtyOf(OrderLine free) {
