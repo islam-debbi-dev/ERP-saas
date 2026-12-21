@@ -1,9 +1,10 @@
-import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/components/logo/debvora_logo.dart';
+import '../../../core/config/app_env.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/session/session_cubit.dart';
 import '../../../core/theme/app_theme.dart';
@@ -20,8 +21,15 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
 
-  // The logo draws its own intro (trace → fill → shading); the splash only
-  // adds the exit flourish at the end of the 3 s sequence.
+  /// Same as the native splash image, so the mark does not jump.
+  static const double _markSize = 120;
+
+  /// Room for the name; mirrored above the mark to keep the mark centred.
+  static const double _nameBox = 64;
+
+  // The mark is already on screen (native splash): only the name fades in,
+  // then both leave with a zoom at the end of the 3 s sequence.
+  late Animation<double> _nameOpacity;
   late Animation<double> _exitScale;
   late Animation<double> _exitOpacity;
 
@@ -33,7 +41,11 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
       duration: const Duration(seconds: 3),
     );
 
-    // 5. Final exit flourish: Logo zooms in and fades out to transition (2.55s to 3.0s)
+    _nameOpacity = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.0, 0.2, curve: Curves.easeOut),
+    );
+    // Exit: the logo zooms in and fades out (2.55s to 3.0s).
     _exitScale = Tween<double>(begin: 1.0, end: 1.5).animate(
       CurvedAnimation(
         parent: _controller,
@@ -70,63 +82,55 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final double logoSize = MediaQuery.of(context).size.width * 0.5;
-
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? AppColors.darkBackground : AppColors.background;
-
-    return Scaffold(
-      backgroundColor: bg,
-      body: Stack(
+    final still = MediaQuery.disableAnimationsOf(context);
+    final logo = Semantics(
+      label: AppEnv.appName,
+      excludeSemantics: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Positioned(
-            top: -100,
-            right: -80,
-            child: AuthGlow(
-              size: 300,
-              color: AppColors.accent.withValues(alpha: isDark ? 0.18 : 0.30),
-            ),
-          ),
-          Positioned(
-            bottom: -80,
-            left: -60,
-            child: AuthGlow(
-              size: 260,
-              color: AppColors.accent.withValues(alpha: isDark ? 0.12 : 0.18),
-            ),
-          ),
-          Center(
-            child: AnimatedBuilder(
-              animation: _controller,
-              builder: (context, child) => Opacity(
-                opacity: _exitOpacity.value,
-                child: Transform.scale(scale: _exitScale.value, child: child),
+          const SizedBox(height: _nameBox),
+          const DebvoraMark(size: _markSize, color: AppColors.white),
+          SizedBox(
+            height: _nameBox,
+            child: FadeTransition(
+              opacity: still ? kAlwaysCompleteAnimation : _nameOpacity,
+              child: const Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: DebvoraName(fontSize: 32, color: AppColors.white),
+                ),
               ),
-              child: AnimatedBrandLogo(size: logoSize),
             ),
           ),
         ],
       ),
     );
-  }
-}
 
-class AuthGlow extends StatelessWidget {
-  final double size;
-  final Color color;
-  const AuthGlow({super.key, required this.size, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return ImageFiltered(
-      imageFilter: ImageFilter.blur(sigmaX: 55, sigmaY: 55),
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.primaryColor,
+        body: Center(
+          child: still
+              ? logo
+              : AnimatedBuilder(
+                  animation: _controller,
+                  builder: (context, child) => Opacity(
+                    opacity: _exitOpacity.value,
+                    child: Transform.scale(
+                      scale: _exitScale.value,
+                      child: child,
+                    ),
+                  ),
+                  child: logo,
+                ),
+        ),
       ),
     );
   }
 }
-
-// ─── Gradient button ──────────────────────────────────────────────────────────

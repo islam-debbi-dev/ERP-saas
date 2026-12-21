@@ -43,7 +43,7 @@ class RefusedScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: DebvoraBadge(size: 56)),
+                  const Center(child: DebvoraMark(size: 56)),
                   const SizedBox(height: AppSpacing.xl),
                   Icon(icon, size: 48, color: context.textMuted),
                   const SizedBox(height: AppSpacing.lg),
