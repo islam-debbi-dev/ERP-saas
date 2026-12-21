@@ -63,11 +63,11 @@ class _BasketBarState extends State<BasketBar>
 
   @override
   Widget build(BuildContext context) {
-    final dark = context.isDarkMode;
-    final bg = dark ? AppColors.accent : AppColors.ink;
-    final fg = dark ? AppColors.ink : AppColors.white;
-    final badgeBg = dark ? AppColors.ink : AppColors.accent;
-    final badgeFg = dark ? AppColors.accent : AppColors.ink;
+    final scheme = Theme.of(context).colorScheme;
+    final bg = scheme.primary;
+    final fg = scheme.onPrimary;
+    final badgeBg = scheme.onPrimary;
+    final badgeFg = scheme.primary;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final total = widget.total;
     return AnimatedSwitcher(

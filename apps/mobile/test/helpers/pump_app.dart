@@ -12,13 +12,17 @@ import 'package:orvynt_starter/core/models/erp_codes.dart';
 import 'package:orvynt_starter/core/network/api_client.dart';
 import 'package:orvynt_starter/core/session/session_cubit.dart';
 import 'package:orvynt_starter/core/session/session_state.dart';
+import 'package:orvynt_starter/core/session/user_cache.dart';
+import 'package:orvynt_starter/core/theme/app_theme_dark.dart';
 import 'package:orvynt_starter/core/theme/app_theme_light.dart';
 import 'package:orvynt_starter/core/theme/cubit/theme_cubit.dart';
 import 'package:orvynt_starter/features/assistant/data/assistant_models.dart';
 import 'package:orvynt_starter/features/assistant/logic/assistant_status_cubit.dart';
 import 'package:orvynt_starter/features/auth/data/repo/auth_repository.dart';
 
+import 'fake_adapter.dart';
 import 'fake_tiles.dart';
+import 'memory_token_store.dart';
 
 /// A seller of the demo tenant with the DISTRIBUTION modules.
 AuthUser seller({
@@ -187,6 +191,31 @@ class FakeSession extends SessionCubit {
   Future<void> refreshUser() async {}
 }
 
+/// A signed-out session over the real repository and [ApiClient]: the login
+/// and password calls get what [adapter] answers. No storage, no network.
+SessionCubit signedOutSession(FakeAdapter adapter) => SessionCubit(
+  AuthRepository(
+    ApiClient(
+      dio: Dio(BaseOptions(baseUrl: 'http://api.test'))
+        ..httpClientAdapter = adapter,
+    ),
+    tokens: MemoryTokenStore(),
+  ),
+  cache: _NoUserCache(),
+  deviceName: () async => 'test',
+);
+
+class _NoUserCache implements UserCache {
+  @override
+  Future<AuthUser?> read() async => null;
+
+  @override
+  Future<void> write(AuthUser user) async {}
+
+  @override
+  Future<void> clear() async {}
+}
+
 /// Phone sizes of docs/ui.md.
 const phone360 = Size(360, 640);
 
@@ -199,6 +228,8 @@ Future<void> pumpScreen(
   AuthUser? user,
   Size size = phone360,
   AssistantStatus assistant = AssistantStatus.unavailable,
+  ThemeMode themeMode = ThemeMode.light,
+  SessionCubit? session,
 }) async {
   // The bundle caches each string file's Future in the zone of the test that
   // first loaded it; a later test would await a Future that never completes.
@@ -211,9 +242,9 @@ Future<void> pumpScreen(
     MultiBlocProvider(
       providers: [
         BlocProvider<SessionCubit>(
-          create: (_) => FakeSession(user ?? seller()),
+          create: (_) => session ?? FakeSession(user ?? seller()),
         ),
-        BlocProvider(create: (_) => ThemeCubit(ThemeMode.light)),
+        BlocProvider(create: (_) => ThemeCubit(themeMode)),
         BlocProvider(create: (_) => LocaleCubit(Locale(locale))),
         BlocProvider(create: (_) => AssistantStatusCubit.seeded(assistant)),
       ],
@@ -223,6 +254,8 @@ Future<void> pumpScreen(
         builder: (_, _) => MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: appThemeLight,
+          darkTheme: appThemeDark,
+          themeMode: themeMode,
           locale: Locale(locale),
           supportedLocales: const [Locale('ar'), Locale('fr'), Locale('en')],
           localizationsDelegates: const [

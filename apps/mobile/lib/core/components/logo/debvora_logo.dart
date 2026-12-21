@@ -1,43 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../config/app_env.dart';
-import '../../theme/app_theme.dart';
 
-/// Placeholder brand mark until the owner sends the Debvora logo: a rounded
-/// badge with the first letter, and the app name as a wordmark. Colours come
-/// from the env tokens only ([AppColors.primaryColor] / [AppColors.secondaryColor]),
-/// so the final colours and logo are a drop-in change.
-class DebvoraBadge extends StatelessWidget {
-  const DebvoraBadge({super.key, this.size = 64});
+/// The Debvora mark (`assets/brand/debvora-mark.svg`), tinted: the brand colour
+/// on light backgrounds, white on dark ones, or [color].
+class DebvoraMark extends StatelessWidget {
+  const DebvoraMark({super.key, this.size = 64, this.color});
+
+  static const String asset = 'assets/brand/debvora-mark.svg';
 
   final double size;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final name = AppEnv.appName;
-    return Container(
+    final theme = Theme.of(context);
+    final tint =
+        color ??
+        (theme.brightness == Brightness.dark
+            ? Colors.white
+            : theme.colorScheme.primary);
+    return SvgPicture.asset(
+      asset,
       width: size,
       height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.primaryColor,
-        borderRadius: BorderRadius.circular(size * 0.28),
-      ),
-      child: Text(
-        name.isEmpty ? 'D' : name.characters.first.toUpperCase(),
-        style: TextStyle(
-          fontFamily: 'Almarai',
-          fontWeight: FontWeight.w800,
-          fontSize: size * 0.56,
-          height: 1,
-          color: AppColors.onPrimary,
-        ),
-      ),
+      colorFilter: ColorFilter.mode(tint, BlendMode.srcIn),
     );
   }
 }
 
-/// Badge + app name, stacked. [size] is the badge size; the name scales with it.
+/// Mark + app name, stacked. [size] is the mark size; the name scales with it.
 class DebvoraWordmark extends StatelessWidget {
   const DebvoraWordmark({super.key, this.size = 96});
 
@@ -45,7 +38,6 @@ class DebvoraWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onSurface = Theme.of(context).colorScheme.onSurface;
     return Semantics(
       label: AppEnv.appName,
       child: ExcludeSemantics(
@@ -55,18 +47,11 @@ class DebvoraWordmark extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              DebvoraBadge(size: size),
+              DebvoraMark(size: size),
               SizedBox(height: size * 0.16),
-              Text(
-                AppEnv.appName,
-                textDirection: TextDirection.ltr,
-                style: TextStyle(
-                  fontFamily: 'Almarai',
-                  fontWeight: FontWeight.w800,
-                  fontSize: size * 0.3,
-                  letterSpacing: 0.5,
-                  color: onSurface,
-                ),
+              DebvoraName(
+                fontSize: size * 0.3,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ],
           ),
@@ -76,7 +61,28 @@ class DebvoraWordmark extends StatelessWidget {
   }
 }
 
-/// The wordmark with a short fade + scale entrance (auth and splash screens).
+/// The app name in the logo's type.
+class DebvoraName extends StatelessWidget {
+  const DebvoraName({super.key, required this.fontSize, required this.color});
+
+  final double fontSize;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    AppEnv.appName,
+    textDirection: TextDirection.ltr,
+    style: TextStyle(
+      fontFamily: 'Almarai',
+      fontWeight: FontWeight.w800,
+      fontSize: fontSize,
+      letterSpacing: 0.5,
+      color: color,
+    ),
+  );
+}
+
+/// The wordmark with a short fade + scale entrance.
 /// Skipped when the OS asks for reduced motion.
 class AnimatedBrandLogo extends StatelessWidget {
   const AnimatedBrandLogo({
@@ -105,8 +111,7 @@ class AnimatedBrandLogo extends StatelessWidget {
   }
 }
 
-/// Loading indicator: a spinner ring around the badge letter. Same API as the
-/// previous loader, so call sites stay unchanged.
+/// Loading indicator: a spinner ring.
 class BrandLoader extends StatelessWidget {
   const BrandLoader({
     super.key,
@@ -118,7 +123,7 @@ class BrandLoader extends StatelessWidget {
 
   final double size;
 
-  /// Ring colour; the brand accent by default.
+  /// Ring colour; the theme's primary colour by default.
   final Color? color;
 
   /// The unfilled ring; a faint tint of the text colour by default.
@@ -130,7 +135,7 @@ class BrandLoader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onSurface = Theme.of(context).colorScheme.onSurface;
-    final ring = color ?? AppColors.primaryColor;
+    final ring = color ?? Theme.of(context).colorScheme.primary;
     final still = MediaQuery.disableAnimationsOf(context);
     return RepaintBoundary(
       child: SizedBox.square(

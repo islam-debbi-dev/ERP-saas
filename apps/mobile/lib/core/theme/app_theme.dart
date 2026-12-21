@@ -1,37 +1,33 @@
 import 'package:flutter/material.dart';
+
 import '../config/app_env.dart';
 
-/// Brand + neutral tokens (clean white surfaces, ink for actions, an accent).
+/// Brand + neutral tokens: one brand colour, its dark twin, and neutrals.
 ///
-/// Every brand colour comes from [AppEnv] (`APP_PRIMARY_COLOR` /
-/// `APP_SECONDARY_COLOR` in the env file or `--dart-define`), so changing the
-/// Debvora colours is one env edit:
-///  * [primaryColor]   = the brand accent, and its [accentDeep] / [accentTint]
-///  * [secondaryColor] = the action colour used for buttons and active states
-/// Everything else below is a fixed neutral token. Widgets never write a hex
-/// colour: they use these tokens or `Theme.of(context)`.
+/// The brand colour comes from [AppEnv] (`APP_PRIMARY_COLOR` /
+/// `APP_SECONDARY_COLOR` in the env file or `--dart-define`); [darkPrimary] and
+/// [accentTint] are its fixed companions. Widgets never write a hex colour:
+/// they use `Theme.of(context).colorScheme` (brightness-aware) or these tokens.
 class AppColors {
   AppColors._();
 
-  /// Brand accent. Maps to `APP_PRIMARY_COLOR` in the env file.
+  /// Brand colour in light mode. Maps to `APP_PRIMARY_COLOR`.
   static Color get primaryColor => AppEnv.primaryColor;
 
-  /// Action colour (buttons, active tab). Maps to `APP_SECONDARY_COLOR`.
+  /// Material secondary colour in light mode. Maps to `APP_SECONDARY_COLOR`.
   static Color get secondaryColor => AppEnv.secondaryColor;
 
-  /// The accent itself (badges, highlights, active chips).
+  /// The brand colour for decoration. Not brightness-aware.
   static Color get accent => primaryColor;
 
-  /// A deeper shade of the accent (pressed states, borders on the accent).
-  static Color get accentDeep =>
-      Color.lerp(primaryColor, const Color(0xFF000000), 0.08)!;
+  /// The brand colour's twin on dark backgrounds.
+  static const Color darkPrimary = Color(0xFF64C3C3);
 
-  /// A soft tint of the accent (chip and highlight backgrounds).
-  static Color get accentTint =>
-      Color.lerp(const Color(0xFFFFFFFF), primaryColor, 0.25)!;
+  /// A soft tint of the brand colour (highlight backgrounds, light mode).
+  static const Color accentTint = Color(0xFFE3F6F7);
 
   // ── Neutral tokens (constants, safe to use in const contexts) ─────────────
-  static const Color ink = Color(0xFF1E1E1E);
+  static const Color ink = Color(0xFF0B2425);
   static const Color inkSoft = Color(0xFF3A3A3C);
 
   static const Color white = Color(0xFFFFFFFF);
@@ -87,12 +83,6 @@ class AppColors {
 
   /// Dark-mode page background.
   static Color get surfaceDark => darkBackground;
-
-  /// Soft tint of the brand accent (chips, highlights).
-  static Color get primaryContainer => accentTint;
-
-  /// Soft tint of the action colour.
-  static Color get secondaryContainer => grouped;
 
   /// Foreground with enough contrast on [primaryColor].
   static Color get onPrimary =>

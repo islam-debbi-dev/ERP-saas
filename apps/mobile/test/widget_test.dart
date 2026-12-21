@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:orvynt_starter/core/components/logo/debvora_logo.dart';
 import 'package:orvynt_starter/core/network/api_client.dart';
 import 'package:orvynt_starter/core/session/session_cubit.dart';
 import 'package:orvynt_starter/core/session/session_state.dart';
@@ -34,5 +35,13 @@ void main() {
     // navigates through go_router, which is not mounted here, so stop before).
     await tester.pump(const Duration(seconds: 2));
     expect(find.byType(LogoSplashScreen), findsOneWidget);
+
+    // Same place and size as the native splash mark: no jump.
+    final mark = find.byType(DebvoraMark);
+    expect(tester.getSize(mark), const Size(120, 120));
+    expect(
+      tester.getCenter(mark),
+      tester.getCenter(find.byType(LogoSplashScreen)),
+    );
   });
 }

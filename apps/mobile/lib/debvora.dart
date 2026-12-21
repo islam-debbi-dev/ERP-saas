@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -112,39 +113,49 @@ class _SoftSmartState extends State<Debvora> {
     final MediaQueryData media = MediaQuery.of(context);
     final Widget content = child ?? const SizedBox.shrink();
 
-    return MediaQuery(
-      data: media.copyWith(
-        textScaler: media.textScaler.clamp(
-          minScaleFactor: 0.9,
-          maxScaleFactor: 1.3,
-        ),
-      ),
-      // Over the router: an update screen survives any navigation.
-      child: AppUpdateGate(
-        cubit: getIt<AppUpdateCubit>(),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            const double maxWidth = 900;
-            if (constraints.maxWidth <= maxWidth) return content;
+    // Status bar icons for screens without an app bar; without this they stay
+    // white after the splash. An app bar or the splash overrides it.
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
 
-            // Tablet / desktop width: keep a readable column in the middle
-            // and tell descendants about the narrower width.
-            final MediaQueryData inner = MediaQuery.of(context);
-            return ColoredBox(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              child: Center(
-                child: SizedBox(
-                  width: maxWidth,
-                  child: MediaQuery(
-                    data: inner.copyWith(
-                      size: Size(maxWidth, inner.size.height),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+      ),
+      child: MediaQuery(
+        data: media.copyWith(
+          textScaler: media.textScaler.clamp(
+            minScaleFactor: 0.9,
+            maxScaleFactor: 1.3,
+          ),
+        ),
+        // Over the router: an update screen survives any navigation.
+        child: AppUpdateGate(
+          cubit: getIt<AppUpdateCubit>(),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              const double maxWidth = 900;
+              if (constraints.maxWidth <= maxWidth) return content;
+
+              // Tablet / desktop width: keep a readable column in the middle
+              // and tell descendants about the narrower width.
+              final MediaQueryData inner = MediaQuery.of(context);
+              return ColoredBox(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: Center(
+                  child: SizedBox(
+                    width: maxWidth,
+                    child: MediaQuery(
+                      data: inner.copyWith(
+                        size: Size(maxWidth, inner.size.height),
+                      ),
+                      child: content,
                     ),
-                    child: content,
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

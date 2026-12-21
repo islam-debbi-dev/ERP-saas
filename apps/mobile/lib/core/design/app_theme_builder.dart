@@ -13,8 +13,8 @@ import 'app_text_styles.dart';
 ThemeData buildAppTheme(Brightness brightness) {
   final bool dark = brightness == Brightness.dark;
 
-  final Color action = dark ? AppColors.accent : AppColors.secondaryColor;
-  final Color onAction = dark ? AppColors.ink : Colors.white;
+  final Color action = dark ? AppColors.darkPrimary : AppColors.primaryColor;
+  final Color onAction = dark ? AppColors.ink : AppColors.onPrimary;
   final Color bg = dark ? AppColors.darkBackground : AppColors.background;
   final Color surface = dark ? AppColors.darkSurface : AppColors.surface;
   final Color elevated = dark ? AppColors.darkElevated : AppColors.white;
@@ -31,8 +31,8 @@ ThemeData buildAppTheme(Brightness brightness) {
     onPrimary: onAction,
     primaryContainer: dark ? AppColors.darkElevated : AppColors.accentTint,
     onPrimaryContainer: text,
-    secondary: AppColors.primaryColor,
-    onSecondary: AppColors.onPrimary,
+    secondary: dark ? AppColors.darkPrimary : AppColors.secondaryColor,
+    onSecondary: dark ? AppColors.ink : AppColors.onSecondary,
     secondaryContainer: dark ? AppColors.darkElevated : AppColors.accentTint,
     onSecondaryContainer: text,
     error: AppColors.error,
@@ -51,7 +51,7 @@ ThemeData buildAppTheme(Brightness brightness) {
     scrim: Colors.black,
     inverseSurface: dark ? Colors.white : AppColors.ink,
     onInverseSurface: dark ? AppColors.ink : Colors.white,
-    inversePrimary: AppColors.accent,
+    inversePrimary: AppColors.darkPrimary,
   );
 
   final TextTheme textTheme = AppTextStyles.textTheme(
@@ -76,7 +76,7 @@ ThemeData buildAppTheme(Brightness brightness) {
     colorScheme: scheme,
     fontFamily: AppTextStyles.fontFamily,
     textTheme: textTheme,
-    primaryColor: AppColors.primaryColor,
+    primaryColor: action,
     scaffoldBackgroundColor: bg,
     canvasColor: bg,
     cardColor: surface,
@@ -89,9 +89,9 @@ ThemeData buildAppTheme(Brightness brightness) {
     iconTheme: IconThemeData(color: text),
     dividerTheme: DividerThemeData(color: line, thickness: 1, space: 1),
     textSelectionTheme: TextSelectionThemeData(
-      cursorColor: dark ? AppColors.accent : AppColors.ink,
-      selectionColor: AppColors.accent.withValues(alpha: 0.45),
-      selectionHandleColor: dark ? AppColors.accent : AppColors.ink,
+      cursorColor: action,
+      selectionColor: action.withValues(alpha: 0.25),
+      selectionHandleColor: action,
     ),
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
@@ -146,7 +146,7 @@ ThemeData buildAppTheme(Brightness brightness) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: text,
+        foregroundColor: action,
         shape: buttonShape,
         textStyle: AppTextStyles.label,
       ),
@@ -155,8 +155,8 @@ ThemeData buildAppTheme(Brightness brightness) {
       style: IconButton.styleFrom(foregroundColor: text),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: AppColors.accent,
-      foregroundColor: AppColors.ink,
+      backgroundColor: action,
+      foregroundColor: onAction,
       elevation: 2,
       // A pill: a plain (square) FAB stays a circle, an extended one (icon
       // and word) is not squeezed into a disc with its word hanging out.
@@ -165,7 +165,8 @@ ThemeData buildAppTheme(Brightness brightness) {
     // Deliberately minimal: many fields in the app draw their own container
     // and set `border: InputBorder.none`. Theme-level fill / enabled / focused
     // borders would override those, so only text styles and the default
-    // outline shape live here.
+    // outline shape live here. Material 3 already paints that default outline
+    // in `colorScheme.primary` when focused.
     inputDecorationTheme: InputDecorationTheme(
       hintStyle: AppTextStyles.body.copyWith(color: muted),
       labelStyle: AppTextStyles.body.copyWith(color: muted),
@@ -186,7 +187,14 @@ ThemeData buildAppTheme(Brightness brightness) {
       selectedColor: action,
       disabledColor: line,
       side: BorderSide.none,
-      labelStyle: AppTextStyles.label.copyWith(color: text),
+      // Filter chips read `labelStyle` when selected, choice chips the
+      // secondary one: both must end up onPrimary on the selected fill.
+      labelStyle: AppTextStyles.label.copyWith(
+        color: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? onAction : text,
+        ),
+      ),
+      checkmarkColor: onAction,
       secondaryLabelStyle: AppTextStyles.label.copyWith(color: onAction),
       shape: const StadiumBorder(),
       padding: const EdgeInsets.symmetric(
@@ -225,18 +233,20 @@ ThemeData buildAppTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
     ),
     tabBarTheme: TabBarThemeData(
-      labelColor: text,
+      labelColor: action,
       unselectedLabelColor: muted,
-      indicatorColor: AppColors.accent,
+      indicatorColor: action,
       dividerColor: line,
       labelStyle: AppTextStyles.label,
       unselectedLabelStyle: AppTextStyles.label,
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.all(Colors.white),
-      trackColor: WidgetStateProperty.resolveWith(
+      thumbColor: WidgetStateProperty.resolveWith(
         (states) =>
-            states.contains(WidgetState.selected) ? AppColors.success : outline,
+            states.contains(WidgetState.selected) ? onAction : Colors.white,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? action : outline,
       ),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
@@ -253,7 +263,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
-      color: dark ? AppColors.accent : AppColors.ink,
+      color: action,
       linearTrackColor: line,
       circularTrackColor: line,
     ),

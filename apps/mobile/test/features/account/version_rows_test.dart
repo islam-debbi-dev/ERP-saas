@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orvynt_starter/core/config/app_version.dart';
 import 'package:orvynt_starter/core/di/dependency_injection.dart';
 import 'package:orvynt_starter/core/network/api_client.dart';
 import 'package:orvynt_starter/core/network/api_error.dart';
@@ -37,7 +38,7 @@ void main() {
           size: const Size(360, 1200),
         );
         expect(adapter.sent.single.path, '/health');
-        expect(find.textContaining('1.1.0'), findsOneWidget);
+        expect(find.textContaining(appVersion), findsOneWidget);
         expect(find.textContaining('2026.12.20-abc1234'), findsOneWidget);
         expectNoOverflow(tester);
       });
@@ -49,7 +50,10 @@ void main() {
         VersionRows(load: () async => null),
         locale: 'fr',
       );
-      expect(find.text('Version de l\'application 1.1.0'), findsOneWidget);
+      expect(
+        find.text('Version de l\'application $appVersion'),
+        findsOneWidget,
+      );
       expect(find.text('Version du serveur inconnue'), findsOneWidget);
     });
 

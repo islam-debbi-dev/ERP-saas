@@ -63,8 +63,8 @@ class CommonTextField extends StatefulWidget {
   /// Border color when the field is not focused
   final Color unfocusedBorderColor;
 
-  /// Icon color when focused
-  final Color focusedIconColor;
+  /// Icon color when focused. Null means the theme's primary colour.
+  final Color? focusedIconColor;
 
   /// Icon color when not focused
   final Color unfocusedIconColor;
@@ -99,7 +99,7 @@ class CommonTextField extends StatefulWidget {
     this.showActionInCollapsed = false,
     this.focusedBorderColor,
     this.unfocusedBorderColor = AppColors.divider,
-    this.focusedIconColor = AppColors.threedColor,
+    this.focusedIconColor,
     this.unfocusedIconColor = AppColors.textTertiary,
     this.focusedShadowColor,
     this.actionIconColor = AppColors.textSecondary,
@@ -204,7 +204,7 @@ class _CommonTextFieldState extends State<CommonTextField>
             ? AppColors.error
             : _isFocused
             ? (widget.focusedBorderColor ??
-                  (isDark ? AppColors.accent : AppColors.ink))
+                  Theme.of(context).colorScheme.primary)
             : (isDark ? AppColors.darkDivider : widget.unfocusedBorderColor),
         width: 1.5,
       ),
@@ -337,6 +337,9 @@ class _CommonTextFieldState extends State<CommonTextField>
     return const SizedBox.shrink();
   }
 
+  Color get _focusedIconColor =>
+      widget.focusedIconColor ?? Theme.of(context).colorScheme.primary;
+
   Widget _buildIconButton() {
     // collapsed icon button (size configurable when used as search)
     final double btnSize = widget.isSearch ? widget.searchIconSize : 40;
@@ -349,7 +352,7 @@ class _CommonTextFieldState extends State<CommonTextField>
         height: iconSize,
         width: iconSize,
         colorFilter: ColorFilter.mode(
-          _isFocused ? widget.focusedIconColor : widget.unfocusedIconColor,
+          _isFocused ? _focusedIconColor : widget.unfocusedIconColor,
           BlendMode.srcIn,
         ),
       );
@@ -357,14 +360,14 @@ class _CommonTextFieldState extends State<CommonTextField>
       iconChild = Icon(
         widget.icon,
         size: iconSize,
-        color: _isFocused ? widget.focusedIconColor : widget.unfocusedIconColor,
+        color: _isFocused ? _focusedIconColor : widget.unfocusedIconColor,
       );
     } else {
       // default search icon when none provided
       iconChild = Icon(
         Icons.search,
         size: iconSize,
-        color: _isFocused ? widget.focusedIconColor : widget.unfocusedIconColor,
+        color: _isFocused ? _focusedIconColor : widget.unfocusedIconColor,
       );
     }
 
@@ -462,7 +465,7 @@ class _CommonTextFieldState extends State<CommonTextField>
                     width: 20,
                     colorFilter: ColorFilter.mode(
                       _isFocused
-                          ? widget.focusedIconColor
+                          ? _focusedIconColor
                           : widget.unfocusedIconColor,
                       BlendMode.srcIn,
                     ),
@@ -471,7 +474,7 @@ class _CommonTextFieldState extends State<CommonTextField>
                     widget.icon ?? Icons.search,
                     size: 20,
                     color: _isFocused
-                        ? widget.focusedIconColor
+                        ? _focusedIconColor
                         : widget.unfocusedIconColor,
                   ),
           )
@@ -485,9 +488,7 @@ class _CommonTextFieldState extends State<CommonTextField>
               height: 20,
               width: 20,
               colorFilter: ColorFilter.mode(
-                _isFocused
-                    ? widget.focusedIconColor
-                    : widget.unfocusedIconColor,
+                _isFocused ? _focusedIconColor : widget.unfocusedIconColor,
                 BlendMode.srcIn,
               ),
             ),
@@ -498,9 +499,7 @@ class _CommonTextFieldState extends State<CommonTextField>
             child: Icon(
               widget.icon,
               size: 20,
-              color: _isFocused
-                  ? widget.focusedIconColor
-                  : widget.unfocusedIconColor,
+              color: _isFocused ? _focusedIconColor : widget.unfocusedIconColor,
             ),
           ),
 

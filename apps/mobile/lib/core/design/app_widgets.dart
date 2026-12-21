@@ -32,33 +32,37 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool dark = scheme.brightness == Brightness.dark;
 
     Color bg;
     Color fg;
     BorderSide? side;
     switch (variant) {
       case AppButtonVariant.primary:
-        bg = dark ? AppColors.accent : AppColors.ink;
-        fg = dark ? AppColors.ink : Colors.white;
-        break;
       case AppButtonVariant.accent:
-        bg = AppColors.accent;
-        fg = AppColors.ink;
+        bg = scheme.primary;
+        fg = scheme.onPrimary;
         break;
       case AppButtonVariant.secondary:
         bg = dark ? AppColors.darkElevated : AppColors.grouped;
-        fg = Theme.of(context).colorScheme.onSurface;
+        fg = scheme.onSurface;
         break;
       case AppButtonVariant.outline:
         bg = Colors.transparent;
-        fg = Theme.of(context).colorScheme.onSurface;
-        side = BorderSide(color: Theme.of(context).colorScheme.outline);
+        fg = scheme.onSurface;
+        side = BorderSide(color: scheme.outline);
         break;
       case AppButtonVariant.text:
         bg = Colors.transparent;
-        fg = Theme.of(context).colorScheme.onSurface;
+        fg = scheme.primary;
         break;
+    }
+
+    // A loading button keeps its fill; a disabled one turns neutral.
+    if (onPressed == null && !loading) {
+      if (bg != Colors.transparent) bg = scheme.outlineVariant;
+      fg = scheme.onSurfaceVariant;
     }
 
     final bool disabled = onPressed == null || loading;
@@ -93,11 +97,7 @@ class AppButton extends StatelessWidget {
           );
 
     final Widget button = Material(
-      color: disabled && variant != AppButtonVariant.text
-          ? (variant == AppButtonVariant.outline
-                ? bg
-                : bg.withValues(alpha: 0.5))
-          : bg,
+      color: bg,
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.mdAll,
         side: side ?? BorderSide.none,
@@ -227,10 +227,16 @@ class AppEmptyState extends StatelessWidget {
                 width: 88,
                 height: 88,
                 decoration: BoxDecoration(
-                  color: AppColors.accentTint,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? AppColors.darkElevated
+                      : AppColors.accentTint,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 40, color: AppColors.ink),
+                child: Icon(
+                  icon,
+                  size: 40,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
               Text(
@@ -396,13 +402,12 @@ class AppChoiceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool dark = scheme.brightness == Brightness.dark;
     final Color bg = selected
-        ? AppColors.accent
+        ? scheme.primary
         : (dark ? AppColors.darkSurface : AppColors.surface);
-    final Color fg = selected
-        ? AppColors.ink
-        : Theme.of(context).colorScheme.onSurface;
+    final Color fg = selected ? scheme.onPrimary : scheme.onSurface;
 
     return Material(
       color: bg,

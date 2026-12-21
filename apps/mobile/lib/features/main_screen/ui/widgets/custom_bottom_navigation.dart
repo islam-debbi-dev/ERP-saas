@@ -16,8 +16,8 @@ class NavItem {
 }
 
 /// Floating bottom bar: a pill with a soft shadow, a word under every icon
-/// (an icon alone is not obvious to everyone), the active tab in the action
-/// colour with an accent icon. The items are the role's visible tabs
+/// (an icon alone is not obvious to everyone), the active tab a primary pill
+/// with onPrimary icon and word. The items are the role's visible tabs
 /// (`RoleScreens`); indexes are positions in [items].
 class CustomBottomNavigation extends StatelessWidget {
   /// Height of one tab (a touch target well over 48 dp).
@@ -57,19 +57,13 @@ class CustomBottomNavigation extends StatelessWidget {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     final Color barColor = isDarkMode ? AppColors.darkSurface : AppColors.white;
-    final Color activePill = isDarkMode
-        ? AppColors.accent
-        : AppColors.secondaryColor;
-    final Color activeContent = isDarkMode
-        ? AppColors.onPrimary
-        : AppColors.onSecondary;
+    final scheme = Theme.of(context).colorScheme;
+    final Color activePill = scheme.primary;
+    final Color activeContent = scheme.onPrimary;
     // Readable on the bar (at least 4.5:1): these are words, not decoration.
     final Color inactive = isDarkMode
         ? AppColors.darkTextSecondary
         : AppColors.textSecondary;
-    final Color activeIcon = isDarkMode
-        ? AppColors.onPrimary
-        : AppColors.accent;
 
     // Keeps the bar a comfortable width on tablets instead of stretching.
     final double maxBarWidth = Responsive.isTablet(context) ? 520 : 600;
@@ -110,7 +104,6 @@ class CustomBottomNavigation extends StatelessWidget {
                             active: i == currentIndex,
                             pill: activePill,
                             activeContent: activeContent,
-                            activeIcon: activeIcon,
                             inactive: inactive,
                             onTap: () => onItemTapped(i),
                           ),
@@ -136,7 +129,6 @@ class _Tab extends StatelessWidget {
     required this.active,
     required this.pill,
     required this.activeContent,
-    required this.activeIcon,
     required this.inactive,
     required this.onTap,
   });
@@ -145,13 +137,12 @@ class _Tab extends StatelessWidget {
   final bool active;
   final Color pill;
   final Color activeContent;
-  final Color activeIcon;
   final Color inactive;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final iconColor = active ? activeIcon : inactive;
+    final iconColor = active ? activeContent : inactive;
     final icon = Icon(item.icon, size: 22, color: iconColor);
     return Semantics(
       button: true,

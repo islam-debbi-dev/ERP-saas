@@ -29,8 +29,9 @@ class QtyStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = context.isDarkMode ? AppColors.accent : AppColors.ink;
-    final fg = context.isDarkMode ? AppColors.ink : AppColors.white;
+    final scheme = Theme.of(context).colorScheme;
+    final bg = scheme.primary;
+    final fg = scheme.onPrimary;
     final text = InkWell(
       onTap: onTapLabel,
       child: Padding(

@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/config/app_env.dart';
 import '../../../core/design/design.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/network/error_messages.dart';
 import '../../../core/session/session_cubit.dart';
+import '../../account/ui/widgets/version_rows.dart';
+import 'widgets/auth_field_group.dart';
 import 'widgets/auth_scaffold.dart';
-import 'widgets/form_error_banner.dart';
+import 'widgets/auth_submit.dart';
 import 'widgets/password_field.dart';
 
 /// Email or phone + password. No sign-up: users are invited from the web.
@@ -51,62 +54,68 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
+  void _submitFromKeyboard() {
+    if (AuthSubmit.filled([_identifier, _password])) _submit();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final muted = Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: context.textMuted);
     return AuthScaffold(
       showBack: false,
-      title: context.tr('auth.login_title'),
+      title: AppEnv.appName,
       subtitle: context.tr('auth.login_subtitle'),
       footer: Text(
         context.tr('auth.invited_only'),
         textAlign: TextAlign.center,
-        style: Theme.of(
-          context,
-        ).textTheme.bodySmall?.copyWith(color: context.textMuted),
+        style: muted,
       ),
+      bottom: VersionLines(style: muted, centered: true),
       child: Form(
         key: _form,
         child: AutofillGroup(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (_error != null) ...[
-                FormErrorBanner(message: _error!),
-                const SizedBox(height: AppSpacing.lg),
-              ],
-              TextFormField(
-                controller: _identifier,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                autocorrect: false,
-                autofillHints: const [
-                  AutofillHints.username,
-                  AutofillHints.telephoneNumber,
+              AuthFieldGroup(
+                children: [
+                  AuthField(
+                    controller: _identifier,
+                    icon: Icons.person_outline_rounded,
+                    label: context.tr('auth.identifier'),
+                    hint: context.tr('auth.identifier_hint'),
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [
+                      AutofillHints.username,
+                      AutofillHints.telephoneNumber,
+                    ],
+                    // Emails and phone numbers read left to right, even in
+                    // Arabic.
+                    textDirection: TextDirection.ltr,
+                    validator: (v) => (v ?? '').trim().isEmpty
+                        ? context.tr('auth.identifier_required')
+                        : null,
+                  ),
+                  PasswordField(
+                    controller: _password,
+                    label: context.tr('auth.password'),
+                    validateLength: false,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _submitFromKeyboard(),
+                    scrollPadding: AuthSubmit.scrollPadding(
+                      error: _error != null,
+                    ),
+                  ),
                 ],
-                // Emails and phone numbers read left to right, even in Arabic.
-                textDirection: TextDirection.ltr,
-                decoration: InputDecoration(
-                  labelText: context.tr('auth.identifier'),
-                  hintText: context.tr('auth.identifier_hint'),
-                  prefixIcon: const Icon(Icons.person_outline_rounded),
-                ),
-                validator: (v) => (v ?? '').trim().isEmpty
-                    ? context.tr('auth.identifier_required')
-                    : null,
               ),
-              const SizedBox(height: AppSpacing.md),
-              PasswordField(
-                controller: _password,
-                label: context.tr('auth.password'),
-                validateLength: false,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _submit(),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              AppButton(
+              AuthSubmit(
+                fields: [_identifier, _password],
                 label: context.tr('auth.sign_in'),
                 loading: _loading,
                 onPressed: _submit,
+                error: _error,
               ),
             ],
           ),

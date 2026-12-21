@@ -29,8 +29,8 @@ class AppEnv {
   }
 
   static const String _fallbackAppName = 'Debvora';
-  static const Color _fallbackPrimaryColor = Color(0xFFFFD83A);
-  static const Color _fallbackSecondaryColor = Color(0xFF1E1E1E);
+  static const Color _fallbackPrimaryColor = Color(0xFF005358);
+  static const Color _fallbackSecondaryColor = Color(0xFF005358);
 
   static const String _apiFromDefine = String.fromEnvironment('API_BASE_URL');
   static const String _dashboardFromDefine = String.fromEnvironment(
