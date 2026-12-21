@@ -11,6 +11,8 @@ Future<bool> showLocationPermissionSheet(
 }) async {
   final ok = await showModalBottomSheet<bool>(
     context: context,
+    // Above the tab bar (M-07).
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (context) => LocationPermissionSheet(blocked: blocked),

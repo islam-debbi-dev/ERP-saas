@@ -118,7 +118,12 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                             return AppCard(
                               padding: const EdgeInsets.all(AppSpacing.md),
                               onTap: () async {
-                                await Navigator.of(context).push(
+                                // Over the tab bar (M-24): its PDF and
+                                // cancel buttons sit at the bottom.
+                                await Navigator.of(
+                                  context,
+                                  rootNavigator: true,
+                                ).push(
                                   MaterialPageRoute(
                                     builder: (_) =>
                                         OrderDetailScreen(orderId: o.id),

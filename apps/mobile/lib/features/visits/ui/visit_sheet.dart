@@ -28,6 +28,8 @@ Future<VisitSaved?> showVisitSheet(
   VisitDraft? draft,
 }) => showModalBottomSheet<VisitSaved>(
   context: context,
+  // Above the tab bar (M-07).
+  useRootNavigator: true,
   isScrollControlled: true,
   showDragHandle: true,
   builder: (_) =>

@@ -105,6 +105,8 @@ class _TeamClientsMapScreenState extends State<TeamClientsMapScreen> {
   Future<void> _pickSeller() async {
     final picked = await showModalBottomSheet<({String? id})>(
       context: context,
+      // Above the tab bar (M-07).
+      useRootNavigator: true,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (sheet) => SafeArea(

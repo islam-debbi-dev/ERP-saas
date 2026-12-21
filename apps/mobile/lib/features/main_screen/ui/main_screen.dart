@@ -145,7 +145,12 @@ class _MainScreenState extends State<MainScreen> {
                       ),
                     ),
             ),
-            _AssistantFab(role: widget.role, expanded: _fabExpanded),
+            _AssistantFab(
+              role: widget.role,
+              // Icon only beside a screen's own button (M-16, M-07).
+              expanded:
+                  _fabExpanded && !(current >= 0 && visible[current].ownAction),
+            ),
           ],
         ),
       ),

@@ -12,6 +12,7 @@ class RoleTab {
     required this.icon,
     this.permission,
     this.feature,
+    this.ownAction = false,
   });
 
   /// Root path of the tab; its sub-screens live under it.
@@ -24,6 +25,10 @@ class RoleTab {
 
   /// Shown only when the tenant's edition has this module.
   final String? feature;
+
+  /// The tab root has its own floating button (end side): the assistant
+  /// button then shows its icon only, so the two never overlap (M-16).
+  final bool ownAction;
 
   bool visibleFor(AuthUser user) =>
       (permission == null || user.can(permission!)) &&
@@ -46,6 +51,7 @@ class RoleScreens {
       ),
       RoleTab(
         path: '/seller/clients',
+        ownAction: true,
         labelKey: 'tabs.clients',
         icon: Icons.people_alt_outlined,
       ),
@@ -76,6 +82,7 @@ class RoleScreens {
       ),
       RoleTab(
         path: '/prevendeur/clients',
+        ownAction: true,
         labelKey: 'tabs.clients',
         icon: Icons.people_alt_outlined,
       ),
@@ -99,6 +106,7 @@ class RoleScreens {
       ),
       RoleTab(
         path: '/livreur/clients',
+        ownAction: true,
         labelKey: 'tabs.clients',
         icon: Icons.people_alt_outlined,
       ),
@@ -164,6 +172,7 @@ class RoleScreens {
     Role.storekeeper: [
       RoleTab(
         path: '/storekeeper/loads',
+        ownAction: true,
         labelKey: 'tabs.loads',
         icon: Icons.move_to_inbox_outlined,
         permission: Permission.stockTransfer,
@@ -177,6 +186,7 @@ class RoleScreens {
       ),
       RoleTab(
         path: '/storekeeper/inventory',
+        ownAction: true,
         labelKey: 'tabs.inventory',
         icon: Icons.fact_check_outlined,
         permission: Permission.stockCount,
