@@ -43,7 +43,17 @@ exports[`printing renders the facture HTML from frozen data (assujetti and non-a
                 </table>
         </div>
         
-    <table class="lines">
+    <table class="lines fixed">
+    <colgroup>
+      <col class="c-n" />
+      <col />
+      <col class="c-qty" />
+      <col class="c-unit" />
+      <col class="c-pu" />
+      
+      <col class="c-tva" />
+      <col class="c-amt" />
+    </colgroup>
     <thead>
       <tr>
         <th class="center">N°</th>
@@ -161,7 +171,17 @@ exports[`printing renders the facture HTML from frozen data (assujetti and non-a
                 </table>
         </div>
         
-    <table class="lines">
+    <table class="lines fixed">
+    <colgroup>
+      <col class="c-n" />
+      <col />
+      <col class="c-qty" />
+      <col class="c-unit" />
+      <col class="c-pu" />
+      
+      
+      <col class="c-amt" />
+    </colgroup>
     <thead>
       <tr>
         <th class="center">N°</th>
