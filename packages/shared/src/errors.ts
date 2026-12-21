@@ -15,6 +15,8 @@ export const ErrorCode = {
   TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
   PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
   DB_UNAVAILABLE: 'DB_UNAVAILABLE',
+  /** A transaction expired or never started: nothing was written (503, retry later). */
+  SERVER_BUSY: 'SERVER_BUSY',
   // Auth
   UNAUTHENTICATED: 'UNAUTHENTICATED',
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',

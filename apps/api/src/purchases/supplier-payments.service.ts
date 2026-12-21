@@ -23,6 +23,7 @@ import { ScopeService } from '../sales-force/scope.service';
 import { CashLedgerService } from '../treasury/cash-ledger.service';
 import { convert } from './currency';
 import { SupplierAccountService } from './supplier-account.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 const paymentInclude = {
   supplier: { select: { id: true, code: true, name: true } },
@@ -152,7 +153,7 @@ export class SupplierPaymentsService {
         },
       });
       return payment.id;
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -294,7 +295,7 @@ export class SupplierPaymentsService {
           { purchaseId: linked },
         );
       }
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 

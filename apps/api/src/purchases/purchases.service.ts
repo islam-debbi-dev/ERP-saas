@@ -26,6 +26,7 @@ import {
 } from './purchase.mapper';
 import { ImportCostsGate } from './import-costs-gate';
 import { type ForeignPrices, snapshotLines } from './purchase-lines';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 /** Bon de réception drafts and reads. Effects (stock) live in PurchaseWorkflowService. */
 @Injectable()
@@ -91,7 +92,7 @@ export class PurchasesService {
         },
       });
       return purchase.id;
-    });
+    }, BUSINESS_TX);
     return this.get(id, user);
   }
 
@@ -159,7 +160,7 @@ export class PurchasesService {
         entityId: id,
         after: { supplierId: input.supplierId, lines: input.lines },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id, user);
   }
 

@@ -34,6 +34,7 @@ import { CalendarService } from './calendar.service';
 import { EmployeeAccessService } from './employee-access.service';
 import { employeeAuditDiff, employeeAuditSelect } from './employee-audit';
 import { ACCRUAL_TX, LeaveAccrualService } from './leave-accrual.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 const include = {
   warehouse: { select: { id: true, name: true } },
@@ -161,7 +162,10 @@ export class EmployeesService {
 
   async create(input: CreateEmployeeInput, user: CurrentUserInfo): Promise<EmployeeDto> {
     if (input.salary) requirePermission(user, Permission.SALARY_VIEW);
-    const id = await this.prisma.db.$transaction((tx) => this.createInTx(tx, input, user));
+    const id = await this.prisma.db.$transaction(
+      (tx) => this.createInTx(tx, input, user),
+      BUSINESS_TX,
+    );
     return this.created(id, user);
   }
 

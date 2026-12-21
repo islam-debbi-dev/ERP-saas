@@ -103,22 +103,22 @@ export class LeaveService {
   }
 
   async balance(employeeId: string, user: CurrentUserInfo): Promise<LeaveBalanceDto> {
-    const { balance, entries, hasOpening } = await this.prisma.db.$transaction(async (tx) => {
+    return this.prisma.db.$transaction(async (tx) => {
       await this.access.assertReach(tx, user, employeeId);
       await this.accruals.ensureAccruals(tx, employeeId);
-      return {
-        hasOpening:
-          (await tx.leaveEntry.count({
-            where: { employeeId, type: LeaveEntryType.OPENING },
-          })) > 0,
-        balance: await tx.employeeBalance.findUnique({ where: { employeeId } }),
-        entries: await tx.leaveEntry.findMany({
-          where: { employeeId },
-          orderBy: { seq: 'desc' },
-          take: 100,
-        }),
-      };
+      return this.balanceInTx(tx, employeeId);
     }, ACCRUAL_TX);
+  }
+
+  private async balanceInTx(tx: Tx, employeeId: string): Promise<LeaveBalanceDto> {
+    const hasOpening =
+      (await tx.leaveEntry.count({ where: { employeeId, type: LeaveEntryType.OPENING } })) > 0;
+    const balance = await tx.employeeBalance.findUnique({ where: { employeeId } });
+    const entries = await tx.leaveEntry.findMany({
+      where: { employeeId },
+      orderBy: { seq: 'desc' },
+      take: 100,
+    });
     return {
       balance: balance?.leaveDays.toFixed(1) ?? '0.0',
       hasOpening,
@@ -145,7 +145,7 @@ export class LeaveService {
     if (user.role !== Role.OWNER) {
       throw new AppException(ErrorCode.FORBIDDEN, 'Only the owner corrects a leave balance');
     }
-    await this.prisma.db.$transaction(async (tx) => {
+    return this.prisma.db.$transaction(async (tx) => {
       await this.access.assertReach(tx, user, employeeId);
       const employee = (await this.access.lock(tx, [employeeId])).get(employeeId);
       if (!employee || employee.deletedAt) {
@@ -175,8 +175,10 @@ export class LeaveService {
         before: { leaveBalance: money(after).minus(money(input.days)).toFixed(1) },
         after: { leaveBalance: after, ...input },
       });
+      // Read before the commit: a read that expired after it would answer SERVER_BUSY, and
+      // the retry would post the entry twice.
+      return this.balanceInTx(tx, employeeId);
     }, ACCRUAL_TX);
-    return this.balance(employeeId, user);
   }
 
   private async workingDays(tx: Tx, e: LockedEmployee, from: string, to: string): Promise<number> {
@@ -267,7 +269,9 @@ export class LeaveService {
     await this.prisma.db.$transaction(async (tx) => {
       const tenantId = tenantContext.requireTenantId();
       const { request, employee } = await this.lockRequest(tx, id);
-      await this.access.assertReach(tx, user, request.employeeId).catch(() => {
+      await this.access.assertReach(tx, user, request.employeeId).catch((e: unknown) => {
+        // A database error (expired transaction) must not read as "not found".
+        if (!(e instanceof AppException)) throw e;
         throw new AppException(ErrorCode.NOT_FOUND, 'Leave request not found');
       });
       if (request.status !== LeaveRequestStatus.PENDING) {
@@ -316,7 +320,9 @@ export class LeaveService {
   async reject(id: string, reason: string, user: CurrentUserInfo): Promise<LeaveRequestDto> {
     await this.prisma.db.$transaction(async (tx) => {
       const { request } = await this.lockRequest(tx, id);
-      await this.access.assertReach(tx, user, request.employeeId).catch(() => {
+      await this.access.assertReach(tx, user, request.employeeId).catch((e: unknown) => {
+        // A database error (expired transaction) must not read as "not found".
+        if (!(e instanceof AppException)) throw e;
         throw new AppException(ErrorCode.NOT_FOUND, 'Leave request not found');
       });
       if (request.status !== LeaveRequestStatus.PENDING) {
@@ -360,7 +366,9 @@ export class LeaveService {
         if (!manager && !own)
           throw new AppException(ErrorCode.NOT_FOUND, 'Leave request not found');
         requirePermission(user, Permission.LEAVE_APPROVE);
-        await this.access.assertReach(tx, user, request.employeeId).catch(() => {
+        await this.access.assertReach(tx, user, request.employeeId).catch((e: unknown) => {
+          // A database error (expired transaction) must not read as "not found".
+          if (!(e instanceof AppException)) throw e;
           throw new AppException(ErrorCode.NOT_FOUND, 'Leave request not found');
         });
       }

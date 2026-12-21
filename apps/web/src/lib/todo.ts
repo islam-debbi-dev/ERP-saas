@@ -8,14 +8,18 @@ import { useAuth } from './auth';
 
 export const todoKeys = { all: ['dashboard', 'todo'] as const };
 
+// The menu badge mounts this on every page and the API ages every client account for it,
+// so neither focus nor navigation refetches it sooner. Invalidating still does.
+const TODO_REFRESH_MS = 5 * 60_000;
+
 /** "À faire aujourd'hui" (phase 33): ranked by the API. */
 export function useTodo(enabled = true) {
   return useQuery({
     queryKey: todoKeys.all,
     queryFn: ({ signal }) => api.request<DashboardTodoDto>('/dashboard/todo', { signal }),
     enabled,
-    staleTime: 30_000,
-    refetchInterval: 60_000,
+    staleTime: TODO_REFRESH_MS,
+    refetchInterval: TODO_REFRESH_MS,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
   });

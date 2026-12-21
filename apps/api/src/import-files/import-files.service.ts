@@ -50,6 +50,7 @@ import { SupplierAccountService } from '../purchases/supplier-account.service';
 import { StockService } from '../stock/stock.service';
 import { WarehousesService } from '../stock/warehouses.service';
 import { CashLedgerService } from '../treasury/cash-ledger.service';
+import { BUSINESS_TX } from '../prisma/business-tx';
 
 type Db = PrismaService['db'] | Tx;
 
@@ -258,7 +259,7 @@ export class ImportFilesService {
         after: { number, ...input },
       });
       return file.id;
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -338,7 +339,7 @@ export class ImportFilesService {
         before: { status: current.status },
         after: { reason, costsCancelled: costs.length },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -410,7 +411,7 @@ export class ImportFilesService {
         entityId: id,
         after: { costId: cost.id, ...input },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -430,7 +431,7 @@ export class ImportFilesService {
         entityId: id,
         after: { costId, reason },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -540,7 +541,7 @@ export class ImportFilesService {
           totalCosts: toMoneyString(sum([...sharesByLine.values()].flat())),
         },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -635,7 +636,7 @@ export class ImportFilesService {
           adjustedProducts: adjustments.length,
         },
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 

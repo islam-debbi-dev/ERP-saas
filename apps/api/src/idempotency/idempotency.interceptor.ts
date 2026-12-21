@@ -2,11 +2,13 @@ import {
   type CallHandler,
   type ExecutionContext,
   Injectable,
+  Logger,
   type NestInterceptor,
 } from '@nestjs/common';
 import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
+import { setTimeout } from 'node:timers/promises';
 import { catchError, from, mergeMap, type Observable, of, switchMap } from 'rxjs';
 import { ErrorCode } from '@erp/shared';
 import { AppException } from '../common/app-exception';
@@ -15,8 +17,13 @@ import { IdempotencyService, requestHash } from './idempotency.service';
 
 const KEY_PATTERN = /^[A-Za-z0-9_\-:.]{8,100}$/;
 
+const RELEASE_ATTEMPTS = 3;
+const RELEASE_PAUSE_MS = 200;
+
 @Injectable()
 export class IdempotencyInterceptor implements NestInterceptor {
+  private readonly logger = new Logger('Idempotency');
+
   constructor(
     private readonly reflector: Reflector,
     private readonly idempotency: IdempotencyService,
@@ -61,11 +68,34 @@ export class IdempotencyInterceptor implements NestInterceptor {
             return body;
           }),
           catchError(async (err: unknown) => {
-            await this.idempotency.release(begin.id);
+            await this.release(begin.id);
             throw err;
           }),
         );
       }),
     );
+  }
+
+  /**
+   * Never throws: the handler's error must reach the client. A key left IN_PROGRESS would
+   * answer 409 to every retry, so a slow database gets a few chances.
+   */
+  private async release(id: string): Promise<void> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await this.idempotency.release(id);
+        return;
+      } catch (err) {
+        if (attempt === RELEASE_ATTEMPTS) {
+          this.logger.warn({
+            msg: 'Idempotency key not released',
+            idempotencyRecordId: id,
+            error: err instanceof Error ? err.name : typeof err,
+          });
+          return;
+        }
+        await setTimeout(RELEASE_PAUSE_MS);
+      }
+    }
   }
 }
