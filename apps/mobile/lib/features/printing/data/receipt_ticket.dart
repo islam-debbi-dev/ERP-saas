@@ -74,7 +74,11 @@ class ReceiptTicket extends TicketDocument {
       ],
       if ((p.note ?? '').isNotEmpty)
         TicketText('Note : ${p.note}', size: TicketSize.small),
-      ...TicketParts.footer(company, right: 'Le caissier'),
+      ...TicketParts.footer(
+        company,
+        right: 'Le caissier',
+        fiscalHash: p.fiscalHash,
+      ),
     ]);
   }
 }

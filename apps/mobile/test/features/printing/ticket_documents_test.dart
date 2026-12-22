@@ -66,10 +66,13 @@ void main() {
       expect(amount(t, 'Total TTC'), '2 284,80 DA');
       expect(amount(t, 'Montant versé'), '1 000,00 DA');
       expect(amount(t, 'Reste à payer'), '1 284,80 DA');
-      expect(t.last, 'Debvora');
-      expect(t.join(), isNot(contains('Empreinte')));
+      expect(t.last, 'Debvora · Empreinte : abcdef01');
       expect(t, isNot(contains('DUPLICATA')));
       expect(t, isNot(contains('TVA non applicable')));
+    });
+
+    test('no fingerprint before phase 45', () {
+      expect(textsOf(saleJson({'fiscalHash': null})).last, 'Debvora');
     });
 
     test('timbre: net à payer, and the rest counts it', () {

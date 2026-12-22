@@ -89,7 +89,11 @@ class BlTicket extends TicketDocument {
       ],
       if ((sale.note ?? '').isNotEmpty)
         TicketText('Note : ${sale.note}', size: TicketSize.small),
-      ...TicketParts.footer(company, right: 'Cachet et signature'),
+      ...TicketParts.footer(
+        company,
+        right: 'Cachet et signature',
+        fiscalHash: sale.fiscalHash,
+      ),
     ]);
   }
 

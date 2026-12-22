@@ -23,6 +23,7 @@ class Payment {
     this.allocations = const [],
     this.geoCheck,
     this.receivedBy,
+    this.fiscalHash,
   });
 
   final String id;
@@ -42,6 +43,7 @@ class Payment {
 
   // What only the printed receipt shows.
   final PaymentReceiver? receivedBy;
+  final String? fiscalHash;
 
   String? get geoStatus => geoCheck?['status'] as String?;
 

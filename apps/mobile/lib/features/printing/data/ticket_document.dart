@@ -57,17 +57,24 @@ class TicketParts {
     const TicketRule(),
   ];
 
-  /// Signatures, the company's own footer, then "Debvora". The software version and the
-  /// fiscal fingerprint (phase 45) are on the PDF only, the owner's choice.
+  /// Signatures, the company's own footer, then the fiscal fingerprint
+  /// (phase 45). The software version is on the PDF only, the owner's choice.
   static List<TicketBlock> footer(
     TicketCompany company, {
     required String right,
+    required String? fiscalHash,
   }) => [
     const TicketGap(12),
     TicketPair('Le client', right, size: TicketSize.small),
     const TicketGap(110),
     if (_has(company.footer))
       TicketText(company.footer!, size: TicketSize.small, center: true),
-    const TicketText('Debvora', size: TicketSize.small, center: true),
+    TicketText(
+      _has(fiscalHash)
+          ? 'Debvora · Empreinte : ${fiscalHash!.length > 8 ? fiscalHash.substring(0, 8) : fiscalHash}'
+          : 'Debvora',
+      size: TicketSize.small,
+      center: true,
+    ),
   ];
 }
