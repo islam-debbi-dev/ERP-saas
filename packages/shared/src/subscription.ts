@@ -4,6 +4,9 @@
  * has to move a tenant from one state to the next.
  */
 
+import { MoneyDecimal, money, toMoneyString, type MoneyInput } from './money';
+import { algiersDay } from './periods';
+
 export const SubscriptionStatus = {
   TRIAL: 'TRIAL',
   ACTIVE: 'ACTIVE',
@@ -14,6 +17,14 @@ export type SubscriptionStatus = (typeof SubscriptionStatus)[keyof typeof Subscr
 
 /** The statuses written in the database. */
 export type StoredSubscriptionStatus = 'TRIAL' | 'ACTIVE';
+
+export const SubscriptionPaymentKind = {
+  RENEWAL: 'RENEWAL',
+  PRORATA: 'PRORATA',
+} as const;
+export type SubscriptionPaymentKind =
+  (typeof SubscriptionPaymentKind)[keyof typeof SubscriptionPaymentKind];
+export const SUBSCRIPTION_PAYMENT_KINDS = Object.values(SubscriptionPaymentKind);
 
 export const SubscriptionPaymentMethod = {
   BARIDIMOB: 'BARIDIMOB',
@@ -84,4 +95,44 @@ export function extendPeriod(
 ): { from: Date; to: Date } {
   const from = currentPeriodEnd.getTime() > now.getTime() ? currentPeriodEnd : now;
   return { from, to: addMonths(from, months) };
+}
+
+const algiersDate = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
+
+/**
+ * The time left until `periodEnd`, on Algiers calendar days: whole months M (addMonths,
+ * month-end clamp) then the leftover days D. 0 and 0 when the period has ended.
+ */
+export function remainingPeriod(now: Date, periodEnd: Date): { months: number; days: number } {
+  const start = algiersDate(algiersDay(now));
+  const end = algiersDate(algiersDay(periodEnd));
+  if (end.getTime() <= start.getTime()) return { months: 0, days: 0 };
+  let months = 0;
+  while (addMonths(start, months + 1).getTime() <= end.getTime()) months += 1;
+  const days = Math.round((end.getTime() - addMonths(start, months).getTime()) / DAY_MS);
+  return { months, days };
+}
+
+/** From this many leftover days, the days are billed too (a day = 1/30 of a month). */
+export const PRORATA_DAYS_THRESHOLD = 10;
+
+/**
+ * What is owed now when the yearly price goes up mid-period, up to the same renewal date.
+ * Months left: delta x M / 12. With D >= 10 leftover days: plus delta / 12 / 30 x D.
+ * Rounded half-up to 2 decimals. Zero when the price does not go up or the period ended.
+ */
+export function prorataAmount(
+  oldYearly: MoneyInput,
+  newYearly: MoneyInput,
+  now: Date,
+  periodEnd: Date,
+): { months: number; days: number; amount: string } {
+  const { months, days } = remainingPeriod(now, periodEnd);
+  const delta = money(newYearly).minus(money(oldYearly));
+  if (delta.lte(0) || (months === 0 && days === 0)) return { months, days, amount: '0.00' };
+  let total = delta.times(months).dividedBy(12);
+  if (days >= PRORATA_DAYS_THRESHOLD) {
+    total = total.plus(delta.dividedBy(12).dividedBy(30).times(days));
+  }
+  return { months, days, amount: toMoneyString(new MoneyDecimal(total)) };
 }

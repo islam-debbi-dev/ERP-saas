@@ -5,6 +5,8 @@ import {
   effectiveSubscriptionStatus,
   extendPeriod,
   graceEndsAt,
+  prorataAmount,
+  remainingPeriod,
 } from './subscription';
 
 const DAY = 24 * 3600 * 1000;
@@ -69,5 +71,78 @@ describe('addMonths / extendPeriod', () => {
     const { from, to } = extendPeriod(trialEnd, 3, now);
     expect(from).toEqual(now);
     expect(to).toEqual(addMonths(now, 3));
+  });
+});
+
+describe('remainingPeriod', () => {
+  const d = (s: string) => new Date(s);
+  it('splits into months and leftover days', () => {
+    expect(remainingPeriod(d('2026-12-10T10:00:00Z'), d('2027-05-17T10:00:00Z'))).toEqual({
+      months: 5,
+      days: 7,
+    });
+  });
+  it('clamps at month end: from 31 Jan', () => {
+    // 31 Jan + 1 month = 28 Feb (2027), then 1 day to 1 Mar.
+    expect(remainingPeriod(d('2027-01-31T10:00:00Z'), d('2027-03-01T10:00:00Z'))).toEqual({
+      months: 1,
+      days: 1,
+    });
+  });
+  it('is zero on the last day and after the period', () => {
+    expect(remainingPeriod(d('2027-01-10T08:00:00Z'), d('2027-01-10T20:00:00Z'))).toEqual({
+      months: 0,
+      days: 0,
+    });
+    expect(remainingPeriod(d('2027-02-01T08:00:00Z'), d('2027-01-10T20:00:00Z'))).toEqual({
+      months: 0,
+      days: 0,
+    });
+  });
+  it('uses the Algiers day: 23:30 UTC is already the next day', () => {
+    // 23:30 UTC on 9 Jan = 00:30 on 10 Jan in Algiers: no day left before 10 Jan.
+    expect(remainingPeriod(d('2027-01-09T23:30:00Z'), d('2027-01-10T10:00:00Z'))).toEqual({
+      months: 0,
+      days: 0,
+    });
+    expect(remainingPeriod(d('2027-01-09T22:30:00Z'), d('2027-01-10T10:00:00Z'))).toEqual({
+      months: 0,
+      days: 1,
+    });
+  });
+});
+
+describe('prorataAmount', () => {
+  const now = new Date('2026-12-10T10:00:00Z');
+  const oldY = '18000.00';
+  const newY = '36000.00';
+  it('bills months only under 10 leftover days: 5 months 7 days = 7 500', () => {
+    expect(prorataAmount(oldY, newY, now, new Date('2027-05-17T10:00:00Z')).amount).toBe('7500.00');
+  });
+  it('9 days is under the threshold, 10 days is billed', () => {
+    const nine = prorataAmount(oldY, newY, now, new Date('2027-03-19T10:00:00Z'));
+    expect(nine).toMatchObject({ months: 3, days: 9, amount: '4500.00' });
+    const ten = prorataAmount(oldY, newY, now, new Date('2027-03-20T10:00:00Z'));
+    expect(ten).toMatchObject({ months: 3, days: 10, amount: '5000.00' });
+  });
+  it('5 months 15 days = 8 250', () => {
+    expect(prorataAmount(oldY, newY, now, new Date('2027-05-25T10:00:00Z')).amount).toBe('8250.00');
+  });
+  it('10 months exactly = 15 000 for one truck at 18 000 a year', () => {
+    expect(prorataAmount(oldY, newY, now, new Date('2027-10-10T10:00:00Z'))).toEqual({
+      months: 10,
+      days: 0,
+      amount: '15000.00',
+    });
+  });
+  it('is 0 when the period ended, on its last day, or the price goes down or stays', () => {
+    expect(prorataAmount(oldY, newY, now, new Date('2026-12-01T10:00:00Z')).amount).toBe('0.00');
+    expect(prorataAmount(oldY, newY, now, new Date('2026-12-10T20:00:00Z')).amount).toBe('0.00');
+    expect(prorataAmount(newY, oldY, now, new Date('2027-10-10T10:00:00Z')).amount).toBe('0.00');
+    expect(prorataAmount(oldY, oldY, now, new Date('2027-10-10T10:00:00Z')).amount).toBe('0.00');
+  });
+  it('rounds half-up to 2 decimals', () => {
+    // delta 100 over 0 months 11 days: 100 / 12 / 30 x 11 = 3.0555... -> 3.06
+    expect(prorataAmount('0', '100', now, new Date('2026-12-21T10:00:00Z')).amount).toBe('3.06');
   });
 });
