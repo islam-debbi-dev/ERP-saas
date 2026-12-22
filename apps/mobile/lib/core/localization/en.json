@@ -1137,7 +1137,7 @@
     "order_continue": "Continue the order",
     "versement_continue": "Continue the payment",
     "delivery_continue": "Continue the delivery",
-    "client_continue": "Continue the client",
+    "client_continue": "Continue editing",
     "unsaved_title": "Leave without saving?",
     "keyboard_done": "Done"
   }

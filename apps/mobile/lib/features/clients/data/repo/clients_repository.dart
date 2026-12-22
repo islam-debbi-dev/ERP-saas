@@ -89,9 +89,11 @@ class ClientsRepository {
     decode: (json) => ClientStatement.fromJson(json.asMap),
   );
 
-  /// A new client (@Idempotent): the form's [key] and its [body] (see
-  /// [NewClient.toJson]) go together, so a retry after a lost answer is
-  /// replayed by the API instead of failing on the code it already took.
+  /// A new client. The key is optional on this route (`@Idempotent({ optional:
+  /// true })`), and the app always sends it: the form's [key] and its [body]
+  /// (see [NewClient.toJson]) go together, so a retry after a lost answer gets
+  /// the saved client back. An API without that mode ignores the key and
+  /// answers CLIENT_CODE_TAKEN, so it must be live before this app is released.
   Future<ApiResult<Client>> create(
     IdempotencyKey key,
     Map<String, dynamic> body,

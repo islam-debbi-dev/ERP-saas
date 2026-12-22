@@ -1137,7 +1137,7 @@
     "order_continue": "Continuer la commande",
     "versement_continue": "Continuer le versement",
     "delivery_continue": "Continuer la livraison",
-    "client_continue": "Continuer le client",
+    "client_continue": "Continuer la saisie",
     "unsaved_title": "Quitter sans enregistrer ?",
     "keyboard_done": "Terminé"
   }
