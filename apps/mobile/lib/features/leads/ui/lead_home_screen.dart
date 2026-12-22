@@ -370,7 +370,8 @@ class _MapCard extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        onPressed: () => Navigator.of(context).push(
+        // Over the tab bar, like every full screen page (M-24).
+        onPressed: () => Navigator.of(context, rootNavigator: true).push(
           MaterialPageRoute<void>(
             builder: (_) => CommuneMapScreen(communes: communes),
           ),

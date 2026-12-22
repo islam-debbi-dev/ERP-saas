@@ -146,6 +146,8 @@ class _TransfersScreenState extends State<TransfersScreen> {
   Future<String?> _chooseNew(BuildContext context) async {
     final unload = await showModalBottomSheet<bool>(
       context: context,
+      // Above the tab bar (M-07).
+      useRootNavigator: true,
       showDragHandle: true,
       builder: (c) => SafeArea(
         child: Column(
@@ -176,6 +178,8 @@ class _TransfersScreenState extends State<TransfersScreen> {
     if (unload && truck == null) {
       truck = await showModalBottomSheet<String>(
         context: context,
+        // Above the tab bar (M-07).
+        useRootNavigator: true,
         showDragHandle: true,
         isScrollControlled: true,
         builder: (c) => SafeArea(

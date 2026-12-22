@@ -161,6 +161,8 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
   Future<void> _openAdd(Product product, {ProductUnit? unit}) async {
     final picked = await showModalBottomSheet<(ProductUnit, Decimal)>(
       context: context,
+      // Above the tab bar (M-07).
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => AddProductSheet(

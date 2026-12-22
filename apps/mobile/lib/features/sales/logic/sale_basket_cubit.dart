@@ -4,6 +4,7 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/geo/geo_fix.dart';
+import '../../../core/helpers/client_changes.dart';
 import '../../../core/models/product_unit.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/network/api_result.dart';
@@ -33,6 +34,7 @@ class SaleBasketState {
     this.result,
     this.order,
     this.orderDraft,
+    this.doubt = MoneyDoubt.none,
   });
 
   /// Null = vente comptoir (nothing may stay on credit).
@@ -64,6 +66,16 @@ class SaleBasketState {
   /// An order created but not confirmed yet: the basket is locked and the
   /// next tap only confirms it.
   final Order? orderDraft;
+
+  /// The last save's answer was lost (or must be checked): the basket is
+  /// locked and only the same sale may be sent again.
+  final MoneyDoubt doubt;
+
+  /// Nothing in the basket may change (saving, or the outcome is unknown).
+  /// Back would lose the chosen products (M-03).
+  bool get dirty => result == null && order == null && lines.isNotEmpty;
+
+  bool get locked => submitting || doubt != MoneyDoubt.none;
 
   bool get isEmpty => lines.isEmpty;
   int get lineCount => lines.length;
@@ -102,6 +114,7 @@ class SaleBasketState {
     bool clearResult = false,
     Order? order,
     Order? orderDraft,
+    MoneyDoubt? doubt,
   }) => SaleBasketState(
     client: clearClient ? null : (client ?? this.client),
     lines: lines ?? this.lines,
@@ -118,6 +131,7 @@ class SaleBasketState {
     result: clearResult ? null : (result ?? this.result),
     order: order ?? this.order,
     orderDraft: orderDraft ?? this.orderDraft,
+    doubt: doubt ?? this.doubt,
   );
 }
 
@@ -144,8 +158,12 @@ class SaleBasketCubit extends Cubit<SaleBasketState> {
   final Duration debounce;
   DiscountPolicy policy;
 
+  /// The sale being built: its Idempotency-Key and, once sent, its frozen
+  /// body.
+  final MoneyRequest request = MoneyRequest();
+
   /// The Idempotency-Key of the sale being built.
-  final IdempotencyKey key = IdempotencyKey();
+  IdempotencyKey get key => request.key;
 
   Timer? _timer;
   int _generation = 0;
@@ -153,6 +171,7 @@ class SaleBasketCubit extends Cubit<SaleBasketState> {
   // ------------------------------------------------------------- client
 
   void setClient(BasketClient? client) {
+    if (state.locked) return;
     emit(
       state.copyWith(
         client: client,
@@ -225,16 +244,19 @@ class SaleBasketCubit extends Cubit<SaleBasketState> {
 
   void _setLines(List<BasketLine> lines) {
     // A draft order exists on the API with these lines: only confirm it now.
-    if (state.orderDraft != null) return;
+    if (state.orderDraft != null || state.locked) return;
     emit(state.copyWith(lines: lines, clearError: true));
     _schedulePricing();
   }
 
   // ------------------------------------------------------------- payment
 
-  void setPaid(Decimal? amount) => emit(
-    state.copyWith(paid: amount, clearPaid: amount == null, clearError: true),
-  );
+  void setPaid(Decimal? amount) {
+    if (state.locked) return;
+    emit(
+      state.copyWith(paid: amount, clearPaid: amount == null, clearError: true),
+    );
+  }
 
   /// "Tout payé": the estimated TTC.
   void payAll() {
@@ -242,9 +264,13 @@ class SaleBasketCubit extends Cubit<SaleBasketState> {
     if (ttc != null) setPaid(ttc);
   }
 
-  void setMode(PaymentModeValue mode) => emit(state.copyWith(mode: mode));
+  void setMode(PaymentModeValue mode) {
+    if (state.locked) return;
+    emit(state.copyWith(mode: mode));
+  }
 
   void setPackaging(String typeId, int count) {
+    if (state.locked) return;
     final next = {...state.packaging};
     if (count <= 0) {
       next.remove(typeId);
@@ -318,26 +344,40 @@ class SaleBasketCubit extends Cubit<SaleBasketState> {
   );
 
   /// Saves the sale with the form's key. A failure stays in the state with
-  /// the same key, so tapping again after a timeout replays, not duplicates.
+  /// the same key. When the answer was lost the body is frozen: tapping again
+  /// sends the very same request ([truckId] and [geo] are then ignored), so
+  /// the API replays the sale instead of refusing it or making a second BL.
   Future<SaleResult?> submit({
     required String? truckId,
     required GeoFix? geo,
     required MoneyActionRunner runner,
   }) async {
     if (state.submitting || state.lines.isEmpty) return null;
+    if (state.doubt == MoneyDoubt.check) return null;
     emit(state.copyWith(submitting: true, clearError: true));
-    final result = await runner.run(
-      key,
-      (k, note) =>
-          _repo.quickSale(body(truckId: truckId, geo: geo, geoNote: note), k),
+    final result = await runner.send(
+      request,
+      () => body(truckId: truckId, geo: geo),
+      (k, b) => _repo.quickSale(b, k),
     );
+    if (result is Success || request.inDoubt) {
+      ClientChanges.changed(state.client?.id);
+    }
     if (isClosed) return null;
     switch (result) {
       case Success(:final data):
-        emit(state.copyWith(submitting: false, result: data));
+        emit(
+          state.copyWith(
+            submitting: false,
+            result: data,
+            doubt: MoneyDoubt.none,
+          ),
+        );
         return data;
       case Failure(:final error):
-        emit(state.copyWith(submitting: false, error: error));
+        emit(
+          state.copyWith(submitting: false, error: error, doubt: request.doubt),
+        );
         return null;
     }
   }
@@ -379,6 +419,7 @@ class SaleBasketCubit extends Cubit<SaleBasketState> {
   void startNew({bool keepClient = false}) {
     _timer?.cancel();
     _generation++;
+    request.release();
     key.renew();
     emit(SaleBasketState(client: keepClient ? state.client : null));
   }

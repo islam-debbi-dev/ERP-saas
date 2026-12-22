@@ -78,6 +78,8 @@ class InventoriesScreen extends StatelessWidget {
                             final created =
                                 await showModalBottomSheet<Inventory>(
                                   context: context,
+                                  // Above the tab bar (M-07).
+                                  useRootNavigator: true,
                                   showDragHandle: true,
                                   isScrollControlled: true,
                                   builder: (_) =>

@@ -1,8 +1,11 @@
+import 'dart:io' show IOException;
+
 import 'package:dio/dio.dart';
 
-/// Why a request failed. [server] means the API answered with an error body;
-/// the other kinds never reached it (or never came back).
-enum ApiErrorKind { server, offline, timeout, cancelled, unknown }
+/// Why a request failed. [server] means an HTTP answer came back; the other
+/// kinds never reached the API or never came back. [network] is a connection
+/// cut or refused under the request (socket, TLS, connection closed).
+enum ApiErrorKind { server, offline, network, timeout, cancelled, unknown }
 
 /// A failed API call, mirroring the API's error body `{ code, message, details? }`
 /// (`packages/shared/src/errors.ts`). There is no envelope: the body is the
@@ -19,6 +22,7 @@ class ApiError implements Exception {
     this.message = '',
     this.details,
     this.statusCode,
+    this.apiCode = true,
   });
 
   final ApiErrorKind kind;
@@ -31,8 +35,19 @@ class ApiError implements Exception {
   final Object? details;
   final int? statusCode;
 
+  /// False when the answer had no API body `{ code }` (a proxy or platform
+  /// page): the API itself may never have answered.
+  final bool apiCode;
+
   bool get isOffline =>
-      kind == ApiErrorKind.offline || kind == ApiErrorKind.timeout;
+      kind == ApiErrorKind.offline ||
+      kind == ApiErrorKind.network ||
+      kind == ApiErrorKind.timeout;
+
+  /// The API answered with its own `{ code }`. Anything else (network,
+  /// timeout, proxy page, a 2xx the app cannot read) leaves the outcome of a
+  /// write unknown.
+  bool get fromApi => kind == ApiErrorKind.server && apiCode;
 
   /// Reads one field of [details] when it is an object, e.g. `limit`.
   Object? detail(String key) {
@@ -65,6 +80,11 @@ class ApiError implements Exception {
       case DioExceptionType.unknown:
         final response = e.response;
         if (response != null) return ApiError.fromResponse(response);
+        // SocketException, HttpException ("Connection closed before full
+        // header"), HandshakeException: the connection failed under us.
+        if (e.error is IOException) {
+          return ApiError.local(ApiErrorKind.network, e.message ?? '');
+        }
         return ApiError.local(ApiErrorKind.unknown, e.message ?? '');
     }
   }
@@ -88,6 +108,7 @@ class ApiError implements Exception {
       code: status != null && status >= 500 ? 'INTERNAL_ERROR' : 'UNKNOWN',
       message: body is String ? body : '',
       statusCode: status,
+      apiCode: false,
     );
   }
 

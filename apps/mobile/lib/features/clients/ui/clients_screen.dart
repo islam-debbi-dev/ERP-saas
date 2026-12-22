@@ -76,27 +76,32 @@ class _ClientsViewState extends State<_ClientsView> {
     final f = cubit.filter;
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('clients.title'))),
+      // Level with the Assistant button: same distance from the screen
+      // bottom, whatever system bar padding the Scaffold would add.
+      floatingActionButtonLocation: _LevelWithAssistant(
+        MediaQuery.viewInsetsOf(context).bottom > 0
+            ? 0
+            : CustomBottomNavigation.clearance +
+                  MediaQueryData.fromView(View.of(context)).padding.bottom,
+      ),
       floatingActionButton: canCreate
-          ? Padding(
-              padding: const EdgeInsets.only(
-                bottom: CustomBottomNavigation.clearance,
-              ),
-              child: FloatingActionButton.extended(
-                heroTag: 'new-client',
-                onPressed: () async {
-                  final created = await context.push<Client>(
-                    '${widget.basePath}/new',
-                  );
-                  if (created != null && context.mounted) {
-                    await cubit.refresh();
-                    if (context.mounted) {
-                      context.push('${widget.basePath}/${created.id}');
-                    }
+          // Round, icon only: beside the Assistant button on narrow phones
+          // (the word stays for screen readers).
+          ? FloatingActionButton(
+              heroTag: 'new-client',
+              tooltip: context.tr('clients.new'),
+              onPressed: () async {
+                final created = await context.push<Client>(
+                  '${widget.basePath}/new',
+                );
+                if (created != null && context.mounted) {
+                  await cubit.refresh();
+                  if (context.mounted) {
+                    context.push('${widget.basePath}/${created.id}');
                   }
-                },
-                icon: const Icon(Icons.person_add_alt_1_outlined),
-                label: Text(context.tr('clients.new')),
-              ),
+                }
+              },
+              child: const Icon(Icons.person_add_alt_1_outlined),
             )
           : null,
       body: Column(
@@ -278,4 +283,34 @@ class ClientTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// End side, [bottom] plus the usual 16 dp above the Scaffold's bottom edge.
+/// The standard location adds the system bar's view padding on top, which
+/// the Assistant button does not: on Android 3-button or gesture navigation
+/// that lifted this button 16 dp above it.
+class _LevelWithAssistant extends StandardFabLocation with FabEndOffsetX {
+  const _LevelWithAssistant(this.bottom);
+
+  final double bottom;
+
+  @override
+  double getOffsetY(ScaffoldPrelayoutGeometry geometry, double adjustment) {
+    final fab = geometry.floatingActionButtonSize.height;
+    var y = geometry.contentBottom - fab - kFloatingActionButtonMargin - bottom;
+    final snackBar = geometry.snackBarSize.height;
+    if (snackBar > 0) {
+      y = y < geometry.contentBottom - snackBar - fab - 16
+          ? y
+          : geometry.contentBottom - snackBar - fab - 16;
+    }
+    return y + adjustment;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _LevelWithAssistant && other.bottom == bottom;
+
+  @override
+  int get hashCode => bottom.hashCode;
 }

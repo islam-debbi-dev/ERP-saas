@@ -135,7 +135,8 @@
     "ZONE_OUTSIDE_SCOPE": "Certaines de ces communes sont hors de vos zones.",
     "BACKDATE_REASON_REQUIRED": "La date d'hier demande un motif. Vendez avec la date du jour.",
     "DOCUMENT_DATE_NOT_ALLOWED": "Date refusée : une vente prend la date du jour.",
-    "SALE_CANCEL_DAY_PASSED": "Une vente ne s'annule que le jour de sa validation. Demandez un avoir au bureau."
+    "SALE_CANCEL_DAY_PASSED": "Une vente ne s'annule que le jour de sa validation. Demandez un avoir au bureau.",
+    "network": "La connexion au serveur a été coupée. Vérifiez le réseau."
   },
   "help": {
     "title": "Centre d'aide",
@@ -1091,5 +1092,36 @@
     "holds_post_city": "Poste superviseur",
     "holds_post_area": "Poste chef de zone",
     "holds_truck": "Camion"
+  },
+  "money": {
+    "unknown_title": "Connexion coupée",
+    "check_title": "À vérifier",
+    "sale_unknown": "On ne sait pas encore si la vente a été enregistrée. Appuyez sur Réessayer : elle ne sera pas enregistrée deux fois.",
+    "versement_unknown": "On ne sait pas encore si le versement a été enregistré. Appuyez sur Réessayer : il ne sera pas enregistré deux fois.",
+    "delivery_unknown": "On ne sait pas encore si la livraison a été enregistrée. Appuyez sur Réessayer : elle ne sera pas enregistrée deux fois.",
+    "visit_unknown": "On ne sait pas encore si la visite a été enregistrée. Appuyez sur Réessayer : elle ne sera pas enregistrée deux fois.",
+    "sale_check": "La vente a peut-être déjà été enregistrée. Vérifiez « Mes ventes » avant de la saisir à nouveau.",
+    "versement_check": "Le versement a peut-être déjà été enregistré. Vérifiez « Mes versements » avant de le saisir à nouveau.",
+    "delivery_check": "La livraison a peut-être déjà été enregistrée. Vérifiez « Mes livraisons » avant de la refaire.",
+    "visit_check": "La visite a peut-être déjà été enregistrée. Ne la terminez pas à nouveau avant d'avoir vérifié.",
+    "leave_title": "Quitter maintenant ?",
+    "sale_leave": "La vente est peut-être déjà enregistrée. Si vous quittez, vérifiez « Mes ventes » avant de la saisir à nouveau.",
+    "versement_leave": "Le versement est peut-être déjà enregistré. Si vous quittez, vérifiez « Mes versements » avant de le saisir à nouveau.",
+    "delivery_leave": "La livraison est peut-être déjà enregistrée. Si vous quittez, vérifiez « Mes livraisons » avant de la refaire.",
+    "stay_retry": "Rester et réessayer",
+    "stay": "Rester",
+    "leave": "Quitter quand même",
+    "close": "Fermer",
+    "unsaved_leave": "Quitter sans enregistrer",
+    "sale_unsaved": "La vente n'est pas enregistrée. Les produits choisis seront perdus.",
+    "order_unsaved": "La commande n'est pas enregistrée. Les produits choisis seront perdus.",
+    "versement_unsaved": "Le versement n'est pas enregistré. Le montant saisi sera perdu.",
+    "delivery_unsaved": "La livraison n'est pas enregistrée. Les changements seront perdus.",
+    "sale_continue": "Continuer la vente",
+    "order_continue": "Continuer la commande",
+    "versement_continue": "Continuer le versement",
+    "delivery_continue": "Continuer la livraison",
+    "unsaved_title": "Quitter sans enregistrer ?",
+    "keyboard_done": "Terminé"
   }
 }

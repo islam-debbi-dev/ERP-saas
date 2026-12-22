@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import '../../../core/helpers/client_changes.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/paging/load_cubit.dart';
 import '../data/field_home_repository.dart';
@@ -8,7 +11,18 @@ class FieldHomeCubit extends LoadCubit<FieldHome> {
   FieldHomeCubit(FieldHomeRepository repo, {required bool withMonth})
     : _repo = repo,
       _withMonth = withMonth,
-      super(() => repo.load(withMonth: withMonth));
+      super(() => repo.load(withMonth: withMonth)) {
+    // A money action on a client of the day: the stops' balances change.
+    _changes = ClientChanges.stream.listen((_) => load());
+  }
+
+  late final StreamSubscription<String> _changes;
+
+  @override
+  Future<void> close() {
+    _changes.cancel();
+    return super.close();
+  }
 
   final FieldHomeRepository _repo;
   final bool _withMonth;

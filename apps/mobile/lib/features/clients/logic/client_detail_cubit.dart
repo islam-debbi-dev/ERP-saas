@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import '../../../core/helpers/client_changes.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/paging/load_cubit.dart';
 import '../../sales/data/models/sale_summary.dart';
@@ -22,7 +25,20 @@ class ClientDetail {
 /// seller may lack the right to one of them).
 class ClientDetailCubit extends LoadCubit<ClientDetail> {
   ClientDetailCubit(ClientsRepository repo, String clientId)
-    : super(() => _load(repo, clientId));
+    : super(() => _load(repo, clientId)) {
+    // A sale, versement or delivery on him: his balance is read again.
+    _changes = ClientChanges.stream
+        .where((id) => id == clientId)
+        .listen((_) => load());
+  }
+
+  late final StreamSubscription<String> _changes;
+
+  @override
+  Future<void> close() {
+    _changes.cancel();
+    return super.close();
+  }
 
   static Future<ApiResult<ClientDetail>> _load(
     ClientsRepository repo,

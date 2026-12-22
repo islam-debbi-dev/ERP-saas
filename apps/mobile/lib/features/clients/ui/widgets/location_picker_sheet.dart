@@ -41,6 +41,8 @@ Future<T?> showLocationPicker<T>(
   String? showAllLabel,
 }) => showModalBottomSheet<T>(
   context: context,
+  // Above the tab bar (M-07).
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,

@@ -211,6 +211,8 @@ class _CountView extends StatelessWidget {
     if (product == null || base == null) return;
     final picked = await showModalBottomSheet<(ProductUnit, Decimal)>(
       context: context,
+      // Above the tab bar (M-07).
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => AddProductSheet(

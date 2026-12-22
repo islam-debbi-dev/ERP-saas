@@ -250,6 +250,8 @@ class _Body extends StatelessWidget {
     final cubit = context.read<TransferEditorCubit>();
     final id = await showModalBottomSheet<String>(
       context: context,
+      // Above the tab bar (M-07).
+      useRootNavigator: true,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (c) => _ChoiceSheet(
@@ -270,6 +272,8 @@ class _Body extends StatelessWidget {
     final cubit = context.read<TransferEditorCubit>();
     final id = await showModalBottomSheet<String>(
       context: context,
+      // Above the tab bar (M-07).
+      useRootNavigator: true,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (c) => _ChoiceSheet(
@@ -305,6 +309,8 @@ class _Body extends StatelessWidget {
     final available = s.availableFor(line.productId);
     final picked = await showModalBottomSheet<(ProductUnit, Decimal)>(
       context: context,
+      // Above the tab bar (M-07).
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => AddProductSheet(

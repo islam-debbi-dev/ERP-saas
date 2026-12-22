@@ -123,6 +123,8 @@ class _RouteDayEditScreenState extends State<RouteDayEditScreen> {
   Future<void> _add() async {
     final picked = await showModalBottomSheet<DayStopClient>(
       context: context,
+      // Above the tab bar (M-07).
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => FractionallySizedBox(

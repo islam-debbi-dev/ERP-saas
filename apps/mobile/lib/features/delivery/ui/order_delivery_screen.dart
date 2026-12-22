@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/components/widgets/amount_text.dart';
+import '../../../core/components/widgets/money_doubt.dart';
 import '../../../core/components/widgets/load_state_view.dart';
 import '../../../core/components/widgets/text_prompt.dart';
 import '../../../core/di/dependency_injection.dart';
@@ -124,17 +125,28 @@ class _DeliveryViewState extends State<_DeliveryView> {
 
   Future<void> _submit() async {
     final cubit = context.read<DeliveryCubit>();
+    if (_locating) return;
+    // A retry after a lost answer sends the frozen request: no new question,
+    // no new position.
+    if (cubit.request.frozen) return _retry();
     if (!cubit.state.canSubmit || !await _confirm(cubit.state)) return;
     if (!mounted) return;
+    FocusScope.of(context).unfocus();
     setState(() => _locating = true);
     final geo = await captureGeo(context);
     if (!mounted) return;
     setState(() => _locating = false);
-    await cubit.submit(
-      geo: geo,
-      runner: MoneyActionRunner(askGeoNote: _askGeoNote),
-    );
+    await cubit.submit(geo: geo, runner: _runner);
   }
+
+  /// The same delivery again, same key and same body.
+  Future<void> _retry() async {
+    final cubit = context.read<DeliveryCubit>();
+    if (!cubit.state.canSubmit) return;
+    await cubit.submit(geo: null, runner: _runner);
+  }
+
+  MoneyActionRunner get _runner => MoneyActionRunner(askGeoNote: _askGeoNote);
 
   Future<String?> _askGeoNote(ApiError error) => askText(
     context,
@@ -183,39 +195,77 @@ class _DeliveryViewState extends State<_DeliveryView> {
                 );
         }
         final order = state.order;
-        return Scaffold(
-          appBar: AppBar(
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(context.tr('delivery.deliver')),
-                if (order != null)
-                  Text(
-                    order.client.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-              ],
-            ),
-          ),
-          bottomNavigationBar: order == null || !order.isConfirmed
+        return MoneyLeaveGuard(
+          kind: MoneyKind.delivery,
+          dirty: state.dirty,
+          inDoubt: state.submitting || state.doubt != MoneyDoubt.none,
+          canRetry: state.doubt == MoneyDoubt.unknown,
+          onRetry: _retry,
+          result: () => context.read<DeliveryCubit>().state.delivered == null
               ? null
-              : _DeliverBar(
-                  totalTtc: state.form!.totals.totalTtc,
-                  busy: _locating || state.submitting,
-                  onSubmit: state.canSubmit ? _submit : null,
-                ),
-          body: order == null
-              ? LoadStateView<Order>(
-                  state: LoadState<Order>(
-                    loading: state.loading,
-                    error: state.loadError,
+              : true,
+          child: Scaffold(
+            appBar: AppBar(
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(context.tr('delivery.deliver')),
+                  if (order != null)
+                    Text(
+                      order.client.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                ],
+              ),
+            ),
+            bottomNavigationBar: order == null || !order.isConfirmed
+                ? null
+                : MoneyBottomArea(
+                    kind: MoneyKind.delivery,
+                    // The refusal in view, just above the button (M-11).
+                    notice: state.error == null ? null : _errorCard(state),
+                    doubt: state.doubt,
+                    busy: state.submitting,
+                    onRetry: _retry,
+                    onClose: () => Navigator.of(context).maybePop(),
+                    child: _DeliverBar(
+                      totalTtc: state.form!.totals.totalTtc,
+                      busy: _locating || state.submitting,
+                      onSubmit: state.canSubmit ? _submit : null,
+                    ),
                   ),
-                  onRetry: context.read<DeliveryCubit>().load,
-                  builder: (_, _) => const SizedBox.shrink(),
-                )
-              : _form(context, state),
+            body: order == null
+                ? LoadStateView<Order>(
+                    state: LoadState<Order>(
+                      loading: state.loading,
+                      error: state.loadError,
+                    ),
+                    onRetry: context.read<DeliveryCubit>().load,
+                    builder: (_, _) => const SizedBox.shrink(),
+                  )
+                : _form(context, state),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _errorCard(DeliveryState state) {
+    final order = state.form!.order;
+    return MoneyErrorCard(
+      error: state.error!,
+      stockShort: (productId, available) {
+        final match = order.lines.where((l) => l.productId == productId);
+        if (match.isEmpty) return null;
+        final l = match.first;
+        return (
+          l.designation,
+          Qty.withUnit(
+            UnitConversion.fromBase(available, l.factorToBase),
+            l.unitCode,
+          ),
         );
       },
     );
@@ -226,159 +276,166 @@ class _DeliveryViewState extends State<_DeliveryView> {
     final form = state.form!;
     final order = form.order;
     final totals = form.totals;
+    final locked = state.locked || _locating;
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        if (state.error != null) ...[
-          MoneyErrorCard(
-            error: state.error!,
-            stockShort: (productId, available) {
-              final match = order.lines.where((l) => l.productId == productId);
-              if (match.isEmpty) return null;
-              final l = match.first;
-              return (
-                l.designation,
-                Qty.withUnit(
-                  UnitConversion.fromBase(available, l.factorToBase),
-                  l.unitCode,
-                ),
-              );
-            },
-          ),
-          AppSpacing.gapLg,
-        ],
-        OrderHeaderCard(order: order),
-        if (!order.isConfirmed) ...[
-          AppSpacing.gapLg,
-          AppCard(
-            child: Text(
-              context.tr(
-                'delivery.not_deliverable',
-                args: {'status': context.tr('status.${order.status}')},
-              ),
-            ),
-          ),
-        ] else ...[
-          AppSpacing.gapXl,
-          AppSectionHeader(
-            title: context.tr('delivery.lines'),
-            actionLabel: form.isPartial ? context.tr('delivery.all') : null,
-            onAction: form.isPartial
-                ? () {
-                    for (final l in form.paidLines) {
-                      cubit.deliverAll(l);
-                    }
-                  }
-                : null,
-          ),
-          AppSpacing.gapSm,
-          for (final l in form.paidLines) ...[
-            DeliveryLineTile(
-              form: form,
-              line: l,
-              onIncrement: () => cubit.increment(l),
-              onDecrement: () => cubit.decrement(l),
-              onType: () => _typeQty(l),
-              onNone: () => cubit.deliverNone(l),
-              onAll: () => cubit.deliverAll(l),
-            ),
-            AppSpacing.gapSm,
-          ],
-          if (!form.anyDelivered)
-            Text(
-              context.tr('delivery.nothing'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          if (_packagingTypes.isNotEmpty) ...[
-            AppSpacing.gapXl,
-            AppSectionHeader(title: context.tr('sale.packaging_returned')),
-            for (final t in _packagingTypes)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(t.name)),
-                    QtyStepper(
-                      label: '${state.packaging[t.id] ?? 0}',
-                      onDecrement: () => cubit.setPackaging(
-                        t.id,
-                        (state.packaging[t.id] ?? 0) - 1,
-                      ),
-                      onIncrement: () => cubit.setPackaging(
-                        t.id,
-                        (state.packaging[t.id] ?? 0) + 1,
+        // Locked while it is sent and while the outcome is unknown.
+        IgnorePointer(
+          ignoring: locked,
+          child: ExcludeFocus(
+            excluding: locked,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OrderHeaderCard(order: order),
+                if (!order.isConfirmed) ...[
+                  AppSpacing.gapLg,
+                  AppCard(
+                    child: Text(
+                      context.tr(
+                        'delivery.not_deliverable',
+                        args: {'status': context.tr('status.${order.status}')},
                       ),
                     ),
+                  ),
+                ] else ...[
+                  AppSpacing.gapXl,
+                  AppSectionHeader(
+                    title: context.tr('delivery.lines'),
+                    actionLabel: form.isPartial
+                        ? context.tr('delivery.all')
+                        : null,
+                    onAction: form.isPartial
+                        ? () {
+                            for (final l in form.paidLines) {
+                              cubit.deliverAll(l);
+                            }
+                          }
+                        : null,
+                  ),
+                  AppSpacing.gapSm,
+                  for (final l in form.paidLines) ...[
+                    DeliveryLineTile(
+                      form: form,
+                      line: l,
+                      onIncrement: () => cubit.increment(l),
+                      onDecrement: () => cubit.decrement(l),
+                      onType: () => _typeQty(l),
+                      onNone: () => cubit.deliverNone(l),
+                      onAll: () => cubit.deliverAll(l),
+                    ),
+                    AppSpacing.gapSm,
                   ],
-                ),
-              ),
-          ],
-          AppSpacing.gapXl,
-          AppSectionHeader(title: context.tr('delivery.collected')),
-          AppSpacing.gapSm,
-          TextField(
-            controller: _paidText,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            textDirection: TextDirection.ltr,
-            decoration: InputDecoration(
-              labelText: context.tr('sale.paid_now'),
-              suffixText: 'DA',
-              errorText:
-                  _paidText.text.isNotEmpty &&
-                      Money.parseInput(_paidText.text) == null
-                  ? context.tr('sale.invalid_amount')
-                  : null,
+                  if (!form.anyDelivered)
+                    Text(
+                      context.tr('delivery.nothing'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  if (_packagingTypes.isNotEmpty) ...[
+                    AppSpacing.gapXl,
+                    AppSectionHeader(
+                      title: context.tr('sale.packaging_returned'),
+                    ),
+                    for (final t in _packagingTypes)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.xs,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(t.name)),
+                            QtyStepper(
+                              label: '${state.packaging[t.id] ?? 0}',
+                              onDecrement: () => cubit.setPackaging(
+                                t.id,
+                                (state.packaging[t.id] ?? 0) - 1,
+                              ),
+                              onIncrement: () => cubit.setPackaging(
+                                t.id,
+                                (state.packaging[t.id] ?? 0) + 1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                  AppSpacing.gapXl,
+                  AppSectionHeader(title: context.tr('delivery.collected')),
+                  AppSpacing.gapSm,
+                  TextField(
+                    controller: _paidText,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    textDirection: TextDirection.ltr,
+                    decoration: InputDecoration(
+                      labelText: context.tr('sale.paid_now'),
+                      suffixText: 'DA',
+                      errorText:
+                          _paidText.text.isNotEmpty &&
+                              Money.parseInput(_paidText.text) == null
+                          ? context.tr('sale.invalid_amount')
+                          : null,
+                    ),
+                    onChanged: (v) {
+                      cubit.setPaid(
+                        v.trim().isEmpty ? null : Money.parseInput(v),
+                      );
+                      setState(() {});
+                    },
+                  ),
+                  AppSpacing.gapSm,
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      ActionChip(
+                        avatar: const Icon(Icons.done_all, size: 18),
+                        label: Text(context.tr('sale.pay_all')),
+                        onPressed: () {
+                          cubit.payAll();
+                          _setPaidText(totals.totalTtc);
+                        },
+                      ),
+                      ActionChip(
+                        avatar: const Icon(Icons.schedule, size: 18),
+                        label: Text(context.tr('sale.all_credit')),
+                        onPressed: () {
+                          cubit.setPaid(Decimal.zero);
+                          _setPaidText(Decimal.zero);
+                        },
+                      ),
+                    ],
+                  ),
+                  AppSpacing.gapMd,
+                  SegmentedButton<PaymentModeValue>(
+                    segments: [
+                      for (final m in PaymentModeValue.values)
+                        ButtonSegment(
+                          value: m,
+                          label: Text(context.tr('payment.mode_${m.api}')),
+                        ),
+                    ],
+                    selected: {state.mode},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) => cubit.setMode(s.first),
+                  ),
+                  AppSpacing.gapXl,
+                  BasketSummary(
+                    totalHt: totals.totalHt,
+                    totalTva: totals.totalTva,
+                    totalTtc: totals.totalTtc,
+                    paid: state.paidOrZero,
+                    credit: state.credit,
+                  ),
+                ],
+              ],
             ),
-            onChanged: (v) {
-              cubit.setPaid(v.trim().isEmpty ? null : Money.parseInput(v));
-              setState(() {});
-            },
           ),
-          AppSpacing.gapSm,
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              ActionChip(
-                avatar: const Icon(Icons.done_all, size: 18),
-                label: Text(context.tr('sale.pay_all')),
-                onPressed: () {
-                  cubit.payAll();
-                  _setPaidText(totals.totalTtc);
-                },
-              ),
-              ActionChip(
-                avatar: const Icon(Icons.schedule, size: 18),
-                label: Text(context.tr('sale.all_credit')),
-                onPressed: () {
-                  cubit.setPaid(Decimal.zero);
-                  _setPaidText(Decimal.zero);
-                },
-              ),
-            ],
-          ),
-          AppSpacing.gapMd,
-          SegmentedButton<PaymentModeValue>(
-            segments: [
-              for (final m in PaymentModeValue.values)
-                ButtonSegment(
-                  value: m,
-                  label: Text(context.tr('payment.mode_${m.api}')),
-                ),
-            ],
-            selected: {state.mode},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => cubit.setMode(s.first),
-          ),
-          AppSpacing.gapXl,
-          BasketSummary(
-            totalHt: totals.totalHt,
-            totalTva: totals.totalTva,
-            totalTtc: totals.totalTtc,
-            paid: state.paidOrZero,
-            credit: state.credit,
-          ),
-        ],
+        ),
       ],
     );
   }
