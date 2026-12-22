@@ -351,7 +351,16 @@ function PaymentDialog({
     e.preventDefault();
     if (!valid || record.isPending) return;
     record.mutate(
-      { key, body: { amount: value, method, months, reference: reference.trim() || null } },
+      {
+        key,
+        body: {
+          amount: value,
+          method,
+          kind: 'RENEWAL',
+          months,
+          reference: reference.trim() || null,
+        },
+      },
       {
         onSuccess: () => {
           toast.success(t('paymentRecorded'));

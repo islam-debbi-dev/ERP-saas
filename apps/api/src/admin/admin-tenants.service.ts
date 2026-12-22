@@ -5,6 +5,8 @@ import {
   effectiveFeatures,
   ErrorCode,
   type ImpersonationResponse,
+  money,
+  prorataAmount,
   type RecordSubscriptionPaymentInput,
   Role,
   seatsUsed,
@@ -18,7 +20,12 @@ import {
 import { AiConfigService } from '../assistant/ai-config.service';
 import { AuditService } from '../audit/audit.service';
 import type { AccessTokenPayload } from '../auth/auth.types';
-import { BillingService, type PlannedChange, priceOf } from '../billing/billing.service';
+import {
+  BillingService,
+  type PlannedChange,
+  priceOf,
+  prorataApplies,
+} from '../billing/billing.service';
 import { FeaturesService } from '../billing/features.service';
 import { AppException } from '../common/app-exception';
 import { Prisma } from '../generated/prisma/client';
@@ -100,7 +107,8 @@ export class AdminTenantsService {
           paymentId: change.payment.id,
           amount: input.amount,
           method: input.method,
-          months: input.months,
+          kind: change.payment.kind,
+          months: change.payment.months,
           reference: input.reference,
           before: change.before,
           after: change.after,
@@ -119,7 +127,13 @@ export class AdminTenantsService {
           entity: 'Subscription',
           entityId: change.payment.id,
           before: change.before,
-          after: { ...change.after, amount: input.amount, method: input.method, by: admin.email },
+          after: {
+            ...change.after,
+            amount: input.amount,
+            method: input.method,
+            kind: change.payment.kind,
+            by: admin.email,
+          },
         });
       });
     } catch (err) {
@@ -178,12 +192,14 @@ export class AdminTenantsService {
     input: UpdateSubscriptionInput,
   ): Promise<SubscriptionPreview> {
     await this.requireTenant(tenantId);
-    return this.preview(tenantId, await this.billing.previewUpdate(tenantId, input));
+    const change = await this.billing.previewUpdate(tenantId, input);
+    return { ...(await this.preview(tenantId, change)), prorata: this.prorataOf(change) };
   }
 
   async previewReprice(tenantId: string): Promise<SubscriptionPreview> {
     await this.requireTenant(tenantId);
-    return this.preview(tenantId, await this.billing.previewReprice(tenantId));
+    const change = await this.billing.previewReprice(tenantId);
+    return { ...(await this.preview(tenantId, change)), prorata: null };
   }
 
   /** Recomputes the frozen price from today's grid. */
@@ -215,7 +231,25 @@ export class AdminTenantsService {
     return this.billing.summary(tenantId);
   }
 
-  private async preview(tenantId: string, change: PlannedChange): Promise<SubscriptionPreview> {
+  /** What a price increase costs now, up to the renewal date. Paid, running periods only. */
+  private prorataOf({ before, after }: PlannedChange): SubscriptionPreview['prorata'] {
+    const now = this.billing.now();
+    const oldPrice = before.yearlyPrice.toFixed(2);
+    const newPrice = after.yearlyPrice.toFixed(2);
+    if (!prorataApplies(before, now) || after.isFree || !money(newPrice).gt(money(oldPrice))) {
+      return null;
+    }
+    return {
+      ...prorataAmount(oldPrice, newPrice, now, before.currentPeriodEnd),
+      until: before.currentPeriodEnd.toISOString(),
+    };
+  }
+
+  /** The preview without a prorata: a reprice adds nothing, so nothing is owed now. */
+  private async preview(
+    tenantId: string,
+    change: PlannedChange,
+  ): Promise<Omit<SubscriptionPreview, 'prorata'>> {
     const { before, after, modulesBefore, modulesAfter } = change;
     const usage = await this.billing.usage(tenantId);
     const features = effectiveFeatures(

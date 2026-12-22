@@ -1624,6 +1624,12 @@ enum SubscriptionPaymentMethod {
   ESPECES
 }
 
+/// RENEWAL extends the period; PRORATA pays for quantities added up to the same end.
+enum SubscriptionPaymentKind {
+  RENEWAL
+  PRORATA
+}
+
 /// Global (not tenant-scoped). Null limits mean unlimited.
 model Plan {
   id                   String   @id @default(uuid()) @db.Uuid
@@ -1721,6 +1727,7 @@ model SubscriptionPayment {
   method         SubscriptionPaymentMethod
   reference      String?                   @db.VarChar(80)
   months         Int                       @db.SmallInt
+  kind           SubscriptionPaymentKind   @default(RENEWAL)
   periodFrom     DateTime                  @db.Timestamptz(3)
   periodTo       DateTime                  @db.Timestamptz(3)
   planId         String                    @db.Uuid

@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { EDITIONS, type Edition, type Feature, FEATURES } from '../features';
 import { parseDA } from '../money';
 import {
+  SUBSCRIPTION_PAYMENT_KINDS,
   SUBSCRIPTION_PAYMENT_METHODS,
+  type SubscriptionPaymentKind,
   type SubscriptionPaymentMethod,
   type SubscriptionStatus,
   SubscriptionStatus as Status,
@@ -105,22 +107,31 @@ export interface AdminTenantDetail extends SubscriptionSummary {
   editions: AdminEditionInfo[];
 }
 
-export const recordSubscriptionPaymentSchema = z.object({
-  amount: amountString
-    .transform(normalizeDecimal)
-    .refine((v) => parseDA(v)?.gt(0) === true, 'invalid_amount'),
-  method: z.enum(
-    SUBSCRIPTION_PAYMENT_METHODS as [SubscriptionPaymentMethod, ...SubscriptionPaymentMethod[]],
-  ),
-  months: z.number().int().min(1).max(24),
-  reference: z
-    .string()
-    .trim()
-    .max(80)
-    .transform((v) => (v === '' ? null : v))
-    .nullable()
-    .default(null),
-});
+export const recordSubscriptionPaymentSchema = z
+  .object({
+    amount: amountString
+      .transform(normalizeDecimal)
+      .refine((v) => parseDA(v)?.gt(0) === true, 'invalid_amount'),
+    method: z.enum(
+      SUBSCRIPTION_PAYMENT_METHODS as [SubscriptionPaymentMethod, ...SubscriptionPaymentMethod[]],
+    ),
+    kind: z
+      .enum(SUBSCRIPTION_PAYMENT_KINDS as [SubscriptionPaymentKind, ...SubscriptionPaymentKind[]])
+      .default('RENEWAL'),
+    /** Required for a RENEWAL; ignored for a PRORATA (the period is not extended). */
+    months: z.number().int().min(1).max(24).optional(),
+    reference: z
+      .string()
+      .trim()
+      .max(80)
+      .transform((v) => (v === '' ? null : v))
+      .nullable()
+      .default(null),
+  })
+  .refine((v) => v.kind === 'PRORATA' || v.months !== undefined, {
+    path: ['months'],
+    message: 'months_required',
+  });
 export type RecordSubscriptionPaymentInput = z.infer<typeof recordSubscriptionPaymentSchema>;
 
 const featureList = z
@@ -271,6 +282,11 @@ export interface SubscriptionPreview {
     gained: Feature[];
     lost: { feature: Feature; counts: ModuleRowCount[] }[];
   };
+  /**
+   * What is owed now up to the renewal date, when the yearly price goes up on a paid,
+   * running subscription. Null otherwise.
+   */
+  prorata: { months: number; days: number; amount: string; until: string } | null;
 }
 
 export interface AdminTenantUsage {
