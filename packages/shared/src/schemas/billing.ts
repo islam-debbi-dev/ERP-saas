@@ -67,6 +67,9 @@ export interface SubscriptionPaymentInfo {
   periodFrom: string;
   periodTo: string;
   createdAt: string;
+  /** Set when the super-admin cancelled the payment: it stays listed, struck through. */
+  cancelledAt: string | null;
+  cancelReason: string | null;
 }
 
 export interface SubscriptionSummary {

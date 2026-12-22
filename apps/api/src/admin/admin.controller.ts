@@ -27,6 +27,8 @@ import {
   CLIENT_TYPE_HEADER,
   ErrorCode,
   type ImpersonationResponse,
+  type CancelSubscriptionPaymentInput,
+  cancelSubscriptionPaymentSchema,
   type RecordSubscriptionPaymentInput,
   recordSubscriptionPaymentSchema,
   type SubscriptionSummary,
@@ -286,6 +288,25 @@ export class AdminTenantsController {
       throw new AppException(ErrorCode.IDEMPOTENCY_KEY_REQUIRED, 'Idempotency-Key header required');
     }
     const { summary, replayed } = await this.tenants.recordPayment(admin, id, body, key);
+    if (replayed) res.setHeader('Idempotent-Replayed', 'true');
+    return summary;
+  }
+
+  @Post(':id/payments/:paymentId/cancel')
+  @HttpCode(HttpStatus.OK)
+  async cancelPayment(
+    @CurrentAdmin() admin: CurrentAdminInfo,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('paymentId', ParseUUIDPipe) paymentId: string,
+    @Body(new ZodValidationPipe(cancelSubscriptionPaymentSchema))
+    body: CancelSubscriptionPaymentInput,
+    @Headers('idempotency-key') key: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SubscriptionSummary> {
+    if (!key || key.length > 100) {
+      throw new AppException(ErrorCode.IDEMPOTENCY_KEY_REQUIRED, 'Idempotency-Key header required');
+    }
+    const { summary, replayed } = await this.tenants.cancelPayment(admin, id, paymentId, body, key);
     if (replayed) res.setHeader('Idempotent-Replayed', 'true');
     return summary;
   }

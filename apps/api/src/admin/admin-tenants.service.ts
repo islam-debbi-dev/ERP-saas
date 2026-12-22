@@ -7,6 +7,7 @@ import {
   type ImpersonationResponse,
   money,
   prorataAmount,
+  type CancelSubscriptionPaymentInput,
   type RecordSubscriptionPaymentInput,
   Role,
   seatsUsed,
@@ -99,7 +100,7 @@ export class AdminTenantsService {
         const change = await this.billing.recordPayment(
           tx,
           tenantId,
-          admin.id,
+          { adminId: admin.id },
           input,
           idempotencyKey,
         );
@@ -145,6 +146,104 @@ export class AdminTenantsService {
       throw err;
     }
     return { summary: await this.billing.summary(tenantId), replayed: false };
+  }
+
+  /**
+   * Cancels a payment (never deletes it): see BillingService.cancelPayment. A replay of
+   * the same Idempotency-Key returns the same summary and changes nothing.
+   */
+  async cancelPayment(
+    admin: CurrentAdminInfo,
+    tenantId: string,
+    paymentId: string,
+    input: CancelSubscriptionPaymentInput,
+    idempotencyKey: string,
+  ): Promise<{ summary: SubscriptionSummary; replayed: boolean }> {
+    await this.requireTenant(tenantId);
+    const replay = async () =>
+      (await this.cancelledWithKey(tenantId, paymentId, idempotencyKey))
+        ? { summary: await this.billing.summary(tenantId), replayed: true }
+        : null;
+    const existing = await this.prisma.db.subscriptionPayment.findFirst({
+      where: { id: paymentId, tenantId },
+    });
+    if (!existing) throw new AppException(ErrorCode.NOT_FOUND, 'Payment not found');
+    if (existing.cancelledAt) {
+      const again = await replay();
+      if (again) return again;
+      throw new AppException(ErrorCode.PAYMENT_ALREADY_CANCELLED, 'This payment is already cancelled');
+    }
+    try {
+      await this.prisma.db.$transaction(async (tx) => {
+        const change = await this.billing.cancelPayment(
+          tx,
+          tenantId,
+          paymentId,
+          admin.id,
+          input.reason,
+        );
+        const detail = {
+          paymentId,
+          idempotencyKey,
+          reason: input.reason,
+          kind: change.payment.kind,
+          amount: change.payment.amount.toFixed(2),
+          reversedEntries: change.reversed,
+          before: change.before,
+          after: change.after,
+        };
+        await this.platformAudit.log(tx, {
+          adminId: admin.id,
+          sessionId: admin.sessionId,
+          tenantId,
+          action: 'SUBSCRIPTION_PAYMENT_CANCELLED',
+          detail,
+        });
+        await this.audit.log(tx, {
+          tenantId,
+          userId: null,
+          action: 'SUBSCRIPTION_PAYMENT_CANCELLED',
+          entity: 'Subscription',
+          entityId: paymentId,
+          before: change.before,
+          after: {
+            ...change.after,
+            amount: change.payment.amount.toFixed(2),
+            kind: change.payment.kind,
+            reason: input.reason,
+            by: admin.email,
+          },
+        });
+      });
+    } catch (err) {
+      // The same key sent twice at once: the second one finds the payment already cancelled.
+      if (err instanceof AppException && err.code === ErrorCode.PAYMENT_ALREADY_CANCELLED) {
+        const again = await replay();
+        if (again) return again;
+      }
+      throw err;
+    }
+    this.features.invalidate(tenantId);
+    return { summary: await this.billing.summary(tenantId), replayed: false };
+  }
+
+  private async cancelledWithKey(
+    tenantId: string,
+    paymentId: string,
+    idempotencyKey: string,
+  ): Promise<boolean> {
+    const row = await this.prisma.db.platformAuditLog.findFirst({
+      where: {
+        tenantId,
+        action: 'SUBSCRIPTION_PAYMENT_CANCELLED',
+        AND: [
+          { detail: { path: ['paymentId'], equals: paymentId } },
+          { detail: { path: ['idempotencyKey'], equals: idempotencyKey } },
+        ],
+      },
+      select: { id: true },
+    });
+    return row !== null;
   }
 
   async updateSubscription(
