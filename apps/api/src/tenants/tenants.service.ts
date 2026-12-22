@@ -42,6 +42,7 @@ function toResponse(t: Tenant): TenantSettingsResponse {
     geoCheckMode: t.geoCheckMode,
     geoRadiusM: t.geoRadiusM,
     geoMaxAccuracyM: t.geoMaxAccuracyM,
+    geoPositionRequired: t.geoPositionRequired,
     timbreEnabled: t.timbreEnabled,
     timbreTranches: readTranches(t.timbreTranches),
     timbreMin: t.timbreMin ? toMoneyString(t.timbreMin) : null,

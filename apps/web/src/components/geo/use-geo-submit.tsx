@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2, MapPin } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
   ErrorCode,
@@ -24,12 +24,12 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError, api } from '@/lib/api-client';
 import { clientKeys } from '@/lib/clients';
-import { capturePosition, useGeoCaptureOn } from '@/lib/geo';
+import { capturePosition, positionPermission, useGeoCaptureOn } from '@/lib/geo';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { isolateLtr } from '@/lib/utils';
 import { formatDistance } from './geo-format';
 
-/** Thrown when the seller closes the note dialog: nothing was saved, nothing to report. */
+/** Thrown when the seller closes the note or position dialog: nothing was saved, nothing to report. */
 export class GeoCancelled extends Error {
   constructor() {
     super('geo_cancelled');
@@ -37,6 +37,11 @@ export class GeoCancelled extends Error {
 }
 
 export const isGeoCancelled = (err: unknown) => err instanceof GeoCancelled;
+
+interface AskPosition {
+  /** The position read again; null when he gives up. */
+  resolve: (position: GeoInput | null) => void;
+}
 
 interface Ask {
   details: GeoErrorDetails;
@@ -46,11 +51,14 @@ interface Ask {
 /**
  * Sends a sale, versement or visit with the phone's position (phase 17, GEO_CHECK, field
  * roles only). When the API answers GEO_NOTE_REQUIRED, asks the seller why and sends again
- * with the note; the request had saved nothing. Render `dialog` once in the screen.
+ * with the note; the request had saved nothing. When it answers GEO_POSITION_REQUIRED (the
+ * owner's setting), reads the position again and sends with it: the refusal freed the key.
+ * The form is never touched. Render `dialog` once in the screen.
  */
 export function useGeoSubmit() {
   const on = useGeoCaptureOn();
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [askPosition, setAskPosition] = useState<AskPosition | null>(null);
   const last = useRef<GeoInput | null>(null);
   const queryClient = useQueryClient();
   const errorMessage = useErrorMessage();
@@ -61,16 +69,29 @@ export function useGeoSubmit() {
 
   async function run<T>(send: (geo: GeoInput | undefined) => Promise<T>): Promise<T> {
     if (!on) return send(undefined);
-    const position = await capturePosition();
-    last.current = position;
-    try {
-      return await send(position ?? undefined);
-    } catch (err) {
-      if (!(err instanceof ApiError) || err.code !== ErrorCode.GEO_NOTE_REQUIRED) throw err;
-      const note = await askNote(err.details as GeoErrorDetails);
-      if (note === null) throw new GeoCancelled();
-      // Without a position the object carries the note alone (NO_SIGNAL).
-      return send(position ? { ...position, note } : { isMocked: false, note });
+    let position = await capturePosition();
+    let note: string | undefined;
+    for (;;) {
+      last.current = position;
+      try {
+        // Without a position the object carries the note alone (NO_SIGNAL).
+        if (note !== undefined) return await send({ ...(position ?? { isMocked: false }), note });
+        return await send(position ?? undefined);
+      } catch (err) {
+        if (!(err instanceof ApiError)) throw err;
+        if (err.code === ErrorCode.GEO_NOTE_REQUIRED && note === undefined) {
+          const typed = await askNote(err.details as GeoErrorDetails);
+          if (typed === null) throw new GeoCancelled();
+          note = typed;
+        } else if (err.code === ErrorCode.GEO_POSITION_REQUIRED) {
+          position = await new Promise<GeoInput | null>((resolve) => setAskPosition({ resolve }));
+          if (position === null) throw new GeoCancelled();
+          // The note, if any, explained the missing position: the API asks again if needed.
+          note = undefined;
+        } else {
+          throw err;
+        }
+      }
     }
   }
 
@@ -99,13 +120,23 @@ export function useGeoSubmit() {
   }
 
   const dialog: ReactNode = (
-    <GeoNoteDialog
-      ask={ask}
-      onDone={(note) => {
-        ask?.resolve(note);
-        setAsk(null);
-      }}
-    />
+    <>
+      <GeoNoteDialog
+        ask={ask}
+        onDone={(note) => {
+          ask?.resolve(note);
+          setAsk(null);
+        }}
+      />
+      {askPosition ? (
+        <GeoPositionDialog
+          onDone={(position) => {
+            askPosition.resolve(position);
+            setAskPosition(null);
+          }}
+        />
+      ) : null}
+    </>
   );
 
   return { on, run, after, dialog };
@@ -186,6 +217,95 @@ function GeoNoteDialog({
             </Button>
           </ResponsiveDialogFooter>
         </form>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  );
+}
+
+/**
+ * "Position obligatoire": the company requires the position and the phone gave none. Reads it
+ * again on a tap. A page cannot open the browser's settings, so a blocked one is explained.
+ */
+function GeoPositionDialog({ onDone }: { onDone: (position: GeoInput | null) => void }) {
+  const t = useTranslations('geo');
+  const [permission, setPermission] = useState<PermissionState | null>(null);
+  const [reading, setReading] = useState(false);
+  const [notFound, setNotFound] = useState(false);
+  const closed = useRef(false);
+
+  useEffect(() => {
+    let live = true;
+    const refresh = () => void positionPermission().then((p) => live && setPermission(p));
+    refresh();
+    // Back from the browser's settings.
+    window.addEventListener('focus', refresh);
+    return () => {
+      live = false;
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+
+  const close = (position: GeoInput | null) => {
+    if (closed.current) return;
+    closed.current = true;
+    onDone(position);
+  };
+
+  const read = async () => {
+    setReading(true);
+    setNotFound(false);
+    const position = await capturePosition();
+    if (position) return close(position);
+    setPermission(await positionPermission());
+    setNotFound(true);
+    setReading(false);
+  };
+
+  const problem = permission === 'denied' ? 'positionDenied' : notFound ? 'positionNone' : null;
+  const canAllow = permission === 'prompt';
+
+  return (
+    <ResponsiveDialog
+      open
+      onOpenChange={(o) => {
+        if (!o) close(null);
+      }}
+    >
+      <ResponsiveDialogContent className="md:max-w-md">
+        <div className="grid gap-4">
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle className="flex items-center gap-2">
+              <MapPin className="size-5 shrink-0 text-amber-600" aria-hidden />
+              {t('positionTitle')}
+            </ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>{t('positionBody')}</ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          {problem ? (
+            <p role="alert" className="text-sm">
+              {t(problem)}
+            </p>
+          ) : null}
+          <ResponsiveDialogFooter>
+            <Button type="button" variant="ghost" onClick={() => close(null)}>
+              {t('noteCancel')}
+            </Button>
+            <Button
+              type="button"
+              variant={canAllow ? 'outline' : 'default'}
+              disabled={reading}
+              onClick={() => void read()}
+            >
+              {reading && !canAllow ? <Loader2 className="animate-spin" aria-hidden /> : null}
+              {t('positionRetry')}
+            </Button>
+            {canAllow ? (
+              <Button type="button" disabled={reading} onClick={() => void read()}>
+                {reading ? <Loader2 className="animate-spin" aria-hidden /> : null}
+                {t('positionAllow')}
+              </Button>
+            ) : null}
+          </ResponsiveDialogFooter>
+        </div>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

@@ -205,6 +205,8 @@ export const ErrorCode = {
   GEO_NOTE_REQUIRED: 'GEO_NOTE_REQUIRED',
   GEO_TOO_FAR: 'GEO_TOO_FAR',
   GEO_MOCKED: 'GEO_MOCKED',
+  /** The tenant requires a position and the request has none (refused permission or no signal). */
+  GEO_POSITION_REQUIRED: 'GEO_POSITION_REQUIRED',
   GEO_CHANGE_NEEDS_APPROVAL: 'GEO_CHANGE_NEEDS_APPROVAL',
   GEO_REQUEST_NOT_PENDING: 'GEO_REQUEST_NOT_PENDING',
   // Objectifs & primes (phase 18)

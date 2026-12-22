@@ -56,7 +56,7 @@ export interface GeoCheckResultDto {
   offerSaveClientLocation: boolean;
 }
 
-/** Details of GEO_NOTE_REQUIRED / GEO_TOO_FAR / GEO_MOCKED errors. */
+/** Details of GEO_NOTE_REQUIRED / GEO_TOO_FAR / GEO_MOCKED / GEO_POSITION_REQUIRED errors. */
 export interface GeoErrorDetails {
   status: GeoStatus;
   distanceM: number | null;

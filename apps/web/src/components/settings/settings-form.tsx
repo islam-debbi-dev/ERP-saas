@@ -64,6 +64,7 @@ function toForm(s: TenantSettingsResponse): FormInput {
     geoCheckMode: s.geoCheckMode,
     geoRadiusM: s.geoRadiusM,
     geoMaxAccuracyM: s.geoMaxAccuracyM,
+    geoPositionRequired: s.geoPositionRequired,
     timbreEnabled: s.timbreEnabled,
     timbreTranches: s.timbreTranches.map((tr) => ({
       upTo: tr.upTo === null ? null : formatDA(tr.upTo, { currency: false }),
@@ -237,6 +238,7 @@ function SettingsFormFields({ settings }: { settings: TenantSettingsResponse }) 
   const { errors, isDirty } = form.formState;
   const timbreEnabled = useWatch({ control: form.control, name: 'timbreEnabled' });
   const assujettiTva = useWatch({ control: form.control, name: 'assujettiTva' });
+  const geoCheckOff = useWatch({ control: form.control, name: 'geoCheckMode' }) === 'OFF';
   const sellerScope = useWatch({ control: form.control, name: 'sellerScope' }) ?? 'ALL_CLIENTS';
   const tranches = useFieldArray({ control: form.control, name: 'timbreTranches' });
 
@@ -476,6 +478,25 @@ function SettingsFormFields({ settings }: { settings: TenantSettingsResponse }) 
                 <option value="OFF">{t('settings.geoModeOFF')}</option>
               </NativeSelect>
             </FieldShell>
+            <SwitchRow
+              id="geoPositionRequired"
+              label={t('settings.geoPositionRequired')}
+              hint={t('settings.geoPositionRequiredHint')}
+            >
+              <Controller
+                control={form.control}
+                name="geoPositionRequired"
+                render={({ field }) => (
+                  <Switch
+                    id="geoPositionRequired"
+                    aria-describedby="geoPositionRequired-hint"
+                    checked={field.value ?? false}
+                    onCheckedChange={field.onChange}
+                    disabled={geoCheckOff}
+                  />
+                )}
+              />
+            </SwitchRow>
             <FieldShell
               id="geoRadiusM"
               label={t('settings.geoRadiusM')}

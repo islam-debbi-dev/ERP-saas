@@ -37,7 +37,7 @@ export function useGeoCaptureOn(): boolean {
 /**
  * The phone's position, once, at the moment of the operation (never tracked, law 18-07).
  * No position (refused, no signal, timeout) gives null: the API records NO_SIGNAL and
- * asks for a note, the sale is never blocked here.
+ * asks for a note, or refuses when the owner requires a position. Never decided here.
  */
 export function capturePosition(timeoutMs = 10_000): Promise<GeoInput | null> {
   if (typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve(null);
@@ -56,6 +56,15 @@ export function capturePosition(timeoutMs = 10_000): Promise<GeoInput | null> {
       { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 30_000 },
     );
   });
+}
+
+/** Where the browser stands with the location; null when it cannot say (older Safari). */
+export async function positionPermission(): Promise<PermissionState | null> {
+  try {
+    return (await navigator.permissions.query({ name: 'geolocation' })).state;
+  } catch {
+    return null;
+  }
 }
 
 export function useGeoCheckPages(filters: GeoCheckFilters) {

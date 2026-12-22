@@ -92,7 +92,12 @@ export class GeoCheckService {
     if (!(await this.features.of(tenantId)).features.includes(Feature.GEO_CHECK)) return null;
     const tenant = await tx.tenant.findUniqueOrThrow({
       where: { id: tenantId },
-      select: { geoCheckMode: true, geoRadiusM: true, geoMaxAccuracyM: true },
+      select: {
+        geoCheckMode: true,
+        geoRadiusM: true,
+        geoMaxAccuracyM: true,
+        geoPositionRequired: true,
+      },
     });
     if (tenant.geoCheckMode === GeoCheckMode.OFF) return null;
     const point = await this.locations.pointInTx(tx, req.clientId);
@@ -103,7 +108,13 @@ export class GeoCheckService {
     tx: Tx,
     req: GeoCheckRequest & {
       point: LatLng | null;
-      tenant: { geoCheckMode: string; geoRadiusM: number; geoMaxAccuracyM: number };
+      tenant: {
+        geoCheckMode: string;
+        geoRadiusM: number;
+        geoMaxAccuracyM: number;
+        /** Only the field operations of `checkInTx` set it: attendance is never refused for it. */
+        geoPositionRequired?: boolean;
+      };
     },
   ): Promise<GeoCheckResultDto> {
     const { tenant, point: client } = req;
@@ -119,6 +130,15 @@ export class GeoCheckService {
     });
     const details: GeoErrorDetails = { status: result.status, distanceM: result.distanceM };
 
+    // The owner's choice, in FLAG as in BLOCK. A refused permission and a missing signal look
+    // the same here, so both are refused, before asking for a note that would not help.
+    if (tenant.geoPositionRequired && reading === null && !can(req.user, Permission.GEO_OVERRIDE)) {
+      throw new AppException(
+        ErrorCode.GEO_POSITION_REQUIRED,
+        'Your company requires the position for this operation. Allow the location and try again.',
+        details,
+      );
+    }
     if (tenant.geoCheckMode === GeoCheckMode.BLOCK && !can(req.user, Permission.GEO_OVERRIDE)) {
       if (result.status === GeoStatus.FAR) {
         throw new AppException(ErrorCode.GEO_TOO_FAR, 'Too far from the client', details);
