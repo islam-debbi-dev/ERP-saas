@@ -6,6 +6,7 @@ import '../../../core/helpers/algiers_day.dart';
 import '../../../core/helpers/money.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/share/pdf_share.dart';
+import '../../../core/share/pdf_share_button.dart';
 import '../data/models/sale.dart';
 import 'widgets/basket_summary.dart';
 import 'widgets/doc_status_chip.dart';
@@ -37,20 +38,6 @@ class SaleResultView extends StatefulWidget {
 }
 
 class _SaleResultViewState extends State<SaleResultView> {
-  bool _sharing = false;
-
-  Future<void> _share() async {
-    final sale = widget.result.sale;
-    setState(() => _sharing = true);
-    await sharePdf(
-      context,
-      path:
-          '/documents/${sale.type == 'FACTURE' ? 'FAC' : 'BL'}/${sale.id}/pdf',
-      fileName: pdfName(sale.number, 'BL'),
-    );
-    if (mounted) setState(() => _sharing = false);
-  }
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -73,12 +60,11 @@ class _SaleResultViewState extends State<SaleResultView> {
           child: Row(
             children: [
               Expanded(
-                child: AppButton(
+                child: PdfShareButton(
                   label: context.tr('common.share_pdf'),
-                  icon: Icons.picture_as_pdf_outlined,
-                  variant: AppButtonVariant.outline,
-                  loading: _sharing,
-                  onPressed: _share,
+                  path:
+                      '/documents/${sale.type == 'FACTURE' ? 'FAC' : 'BL'}/${sale.id}/pdf',
+                  fileName: pdfName(sale.number, 'BL'),
                 ),
               ),
               if (widget.onDone != null) ...[
