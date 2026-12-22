@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Gestion commerciale",
+    "name": "Debvora",
     "tagline": "Stock, ventes et crédit clients pour grossistes"
   },
   "common": {
@@ -101,6 +101,8 @@
     "loggingIn": "Connexion…",
     "noAccount": "Pas encore de compte ?",
     "createCompany": "Créer mon entreprise",
+    "signupCode": "Code d’accès",
+    "signupCodeHint": "Fourni par l’équipe Debvora.",
     "registerTitle": "Créer votre entreprise",
     "registerDescription": "Vous serez le propriétaire du compte. Vous pourrez ajouter vos employés ensuite.",
     "companyName": "Nom de l'entreprise",
@@ -538,6 +540,7 @@
     "PHONE_ALREADY_USED": "Ce numéro de téléphone est déjà utilisé.",
     "ACCOUNT_LOCKED": "Trop de mots de passe erronés. Compte bloqué 15 minutes.",
     "ORIGIN_NOT_ALLOWED": "Cette page n’est pas autorisée à renouveler votre session. Ouvrez l’application à son adresse habituelle.",
+    "SIGNUP_CODE_INVALID": "Code d’accès incorrect. La création d’une entreprise demande un code fourni par l’équipe Debvora.",
     "UNSUPPORTED_CONTENT_TYPE": "La requête n’a pas été envoyée au format attendu.",
     "PASSWORD_CHANGE_REQUIRED": "Changez votre mot de passe provisoire pour continuer.",
     "INVITATION_INVALID": "Ce lien d'invitation est invalide ou a expiré.",
