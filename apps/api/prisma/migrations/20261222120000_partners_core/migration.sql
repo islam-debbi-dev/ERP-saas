@@ -256,3 +256,8 @@ CREATE POLICY "system_only" ON "partner_sessions"
 
 -- Grants: erp_app gets SELECT/INSERT/UPDATE/DELETE on new tables through the default
 -- privileges of app-role.sql (the append-only triggers do the refusing).
+
+-- One-time set-password link of a partner.
+ALTER TABLE "partners" ADD COLUMN "setPasswordTokenHash" CHAR(64);
+ALTER TABLE "partners" ADD COLUMN "setPasswordExpiresAt" TIMESTAMPTZ(3);
+CREATE UNIQUE INDEX "partners_setPasswordTokenHash_key" ON "partners"("setPasswordTokenHash");

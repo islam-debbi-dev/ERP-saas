@@ -297,6 +297,9 @@ model Tenant {
   holidays                 TenantHoliday[]
   workCalendarVersions     TenantWorkCalendarVersion[]
 
+  partnerAssignments        PartnerAssignment[]
+  subscriptionQuantityHolds SubscriptionQuantityHold[]
+
   @@map("tenants")
 }
 
@@ -1743,8 +1746,8 @@ model SubscriptionPayment {
   createdAt            DateTime                  @default(now()) @db.Timestamptz(3)
 
   tenant        Tenant               @relation(fields: [tenantId], references: [id])
-  admin         PlatformAdmin?       @relation(fields: [adminId], references: [id])
-  collectedBy   Partner?             @relation(fields: [collectedByPartnerId], references: [id])
+  admin         PlatformAdmin?       @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  collectedBy   Partner?             @relation(fields: [collectedByPartnerId], references: [id], onDelete: Restrict)
   ledgerEntries PartnerLedgerEntry[]
 
   @@index([tenantId, createdAt])
@@ -4472,6 +4475,7 @@ model PartnerAssignment {
   reason        String?          @db.VarChar(200)
 
   partner Partner @relation(fields: [partnerId], references: [id])
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId, validFrom])
   @@index([partnerId, validTo])
@@ -4497,8 +4501,10 @@ model PartnerLedgerEntry {
   idempotencyKey        String?                    @unique @db.VarChar(100)
   createdAt             DateTime                   @default(now()) @db.Timestamptz(3)
 
-  partner Partner              @relation(fields: [partnerId], references: [id])
-  payment SubscriptionPayment? @relation(fields: [subscriptionPaymentId], references: [id])
+  partner    Partner              @relation(fields: [partnerId], references: [id])
+  payment    SubscriptionPayment? @relation(fields: [subscriptionPaymentId], references: [id], onDelete: Restrict)
+  reverses   PartnerLedgerEntry?  @relation("PartnerEntryReversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversedBy PartnerLedgerEntry?  @relation("PartnerEntryReversal")
 
   @@index([partnerId, createdAt])
   @@index([subscriptionPaymentId])
@@ -4520,6 +4526,8 @@ model SubscriptionQuantityHold {
   createdByKind      PartnerActorKind
   createdById        String?          @db.Uuid
   createdAt          DateTime         @default(now()) @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId, createdAt])
   @@index([expiresAt])
