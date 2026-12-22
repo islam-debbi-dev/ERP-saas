@@ -1,10 +1,20 @@
 'use client';
 
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { money, PRORATA_DAYS_THRESHOLD, type SubscriptionPreview } from '@erp/shared';
 import { Amount, ltr } from '@/components/shared/amount';
+import { TIMEZONE } from '@/i18n/config';
 
 export type Prorata = NonNullable<SubscriptionPreview['prorata']>;
+
+// JJ/MM/AAAA in every language: the Arabic formatter adds direction marks that scramble
+// the parts inside a left-to-right span.
+const dayMonthYear = new Intl.DateTimeFormat('fr-FR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: TIMEZONE,
+});
 
 /** Something is owed now: the preview has a prorata above zero. */
 export function isDue(prorata: Prorata | null | undefined): prorata is Prorata {
@@ -18,7 +28,6 @@ export function isDue(prorata: Prorata | null | undefined): prorata is Prorata {
 export function ProrataDue({ prorata }: { prorata: Prorata }) {
   const t = useTranslations('admin');
   const tb = useTranslations('billing');
-  const format = useFormatter();
   const { months, days, amount, until } = prorata;
   const duration = [
     months > 0 ? tb('months', { count: months }) : null,
@@ -26,12 +35,7 @@ export function ProrataDue({ prorata }: { prorata: Prorata }) {
   ]
     .filter(Boolean)
     .join(' + ');
-  const date = format.dateTime(new Date(until), {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    timeZone: 'Africa/Algiers',
-  });
+  const date = dayMonthYear.format(new Date(until));
   return (
     <p className="font-semibold" data-testid="prorata-due">
       {t.rich('prorataDue', {
