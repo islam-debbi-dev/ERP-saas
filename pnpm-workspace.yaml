@@ -36,3 +36,6 @@ overrides:
   # vite 8.3.0-8.3.6 (critical, dev server RCE, GHSA-p4f5-76q4-ffq7), via @sentry/nextjs >
   # @sentry/cloudflare. Never served by us, but pnpm audit blocks CI.
   vite@8: ~8.3.7
+  # mysql2 <= 3.24.6 (high, SQL injection under NO_BACKSLASH_ESCAPES, GHSA-f763-mv98-7rv9),
+  # via prisma. Never used: we run Postgres.
+  mysql2@3: ^3.25.0
