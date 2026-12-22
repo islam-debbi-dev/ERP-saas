@@ -18,9 +18,6 @@ const company = TicketCompany(
 
 Map<String, dynamic> saleJson([Map<String, dynamic> changes = const {}]) => {
   ...saleResultJson()['sale'] as Map<String, dynamic>,
-  'tvaByRate': [
-    {'rate': '19.00', 'baseHt': '1920.00', 'tva': '364.80'},
-  ],
   'softwareVersion': '2026.12.22-7199d78',
   'fiscalHash': 'abcdef0123456789',
   ...changes,
@@ -65,8 +62,7 @@ void main() {
       );
       expect(amount(t, 'Désignation'), 'Montant TTC');
       expect(amount(t, '2 CRT × 1 142,40'), '2 284,80');
-      expect(amount(t, 'Total HT'), '1 920,00 DA');
-      expect(amount(t, 'TVA 19 %'), '364,80 DA');
+      expect(t.where((s) => s.contains('HT') || s.contains('TVA')), isEmpty);
       expect(amount(t, 'Total TTC'), '2 284,80 DA');
       expect(amount(t, 'Montant versé'), '1 000,00 DA');
       expect(amount(t, 'Reste à payer'), '1 284,80 DA');
@@ -95,7 +91,6 @@ void main() {
       final t = textsOf(
         saleJson({
           'assujettiTva': false,
-          'tvaByRate': <Object>[],
           'totalTva': '0.00',
           'totalTtc': '1920.00',
         }),

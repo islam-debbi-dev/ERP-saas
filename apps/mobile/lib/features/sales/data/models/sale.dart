@@ -27,7 +27,6 @@ class Sale {
     this.validatedAt,
     this.clientSnapshot,
     this.assujettiTva = true,
-    this.tvaByRate = const [],
     this.seller,
     this.note,
     this.packaging = const [],
@@ -61,7 +60,6 @@ class Sale {
   /// The client as he was at the sale.
   final SaleClientSnapshot? clientSnapshot;
   final bool assujettiTva;
-  final List<SaleTva> tvaByRate;
   final SaleSeller? seller;
   final String? note;
   final List<SalePackaging> packaging;
@@ -140,20 +138,6 @@ class SaleClientSnapshot {
 
   factory SaleClientSnapshot.fromJson(Map<String, dynamic> json) =>
       _$SaleClientSnapshotFromJson(json);
-}
-
-/// The TVA of one rate.
-@JsonSerializable(createToJson: false)
-class SaleTva {
-  const SaleTva({required this.rate, required this.tva});
-
-  @DecimalConverter()
-  final Decimal rate;
-  @DecimalConverter()
-  final Decimal tva;
-
-  factory SaleTva.fromJson(Map<String, dynamic> json) =>
-      _$SaleTvaFromJson(json);
 }
 
 @JsonSerializable(createToJson: false)

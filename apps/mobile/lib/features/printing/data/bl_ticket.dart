@@ -7,10 +7,10 @@ import '../../sales/data/models/sale.dart';
 import 'ticket_company.dart';
 import 'ticket_document.dart';
 
-/// A validated BL as the API saved it, on an 80 mm ticket. Lines are TTC,
-/// the owner's choice: the client reads what he pays. The totals (HT, TVA, TTC)
-/// are the API's own; the TTC of a line does not exist there and is worked out
-/// here.
+/// A validated BL as the API saved it, on an 80 mm ticket. TTC only, the
+/// owner's choice: the client reads what he pays; HT and TVA are on the PDF. The
+/// totals are the API's own; the TTC of a line does not exist there and is
+/// worked out here.
 class BlTicket extends TicketDocument {
   const BlTicket(this.sale);
 
@@ -153,11 +153,6 @@ class BlTicket extends TicketDocument {
     final rest = due - sale.paidAmount;
     final total = sale.assujettiTva ? 'Total TTC' : 'Total';
     return [
-      if (sale.assujettiTva) ...[
-        TicketPair('Total HT', _da(sale.totalHt)),
-        for (final t in sale.tvaByRate)
-          TicketPair('TVA ${_rate(t.rate)} %', _da(t.tva)),
-      ],
       timbre
           ? TicketPair(total, _da(sale.totalTtc))
           : _grand(total, sale.totalTtc),

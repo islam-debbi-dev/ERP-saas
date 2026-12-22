@@ -35,11 +35,6 @@ Sale _$SaleFromJson(Map<String, dynamic> json) => Sale(
           json['clientSnapshot'] as Map<String, dynamic>,
         ),
   assujettiTva: json['assujettiTva'] as bool? ?? true,
-  tvaByRate:
-      (json['tvaByRate'] as List<dynamic>?)
-          ?.map((e) => SaleTva.fromJson(e as Map<String, dynamic>))
-          .toList() ??
-      const [],
   seller: json['seller'] == null
       ? null
       : SaleSeller.fromJson(json['seller'] as Map<String, dynamic>),
@@ -77,11 +72,6 @@ SalePromotion _$SalePromotionFromJson(Map<String, dynamic> json) =>
 
 SaleClientSnapshot _$SaleClientSnapshotFromJson(Map<String, dynamic> json) =>
     SaleClientSnapshot(name: json['name'] as String);
-
-SaleTva _$SaleTvaFromJson(Map<String, dynamic> json) => SaleTva(
-  rate: const DecimalConverter().fromJson(json['rate'] as String),
-  tva: const DecimalConverter().fromJson(json['tva'] as String),
-);
 
 SaleSeller _$SaleSellerFromJson(Map<String, dynamic> json) =>
     SaleSeller(fullName: json['fullName'] as String);
