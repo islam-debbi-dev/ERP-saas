@@ -109,6 +109,10 @@ void main() {
         await tester.runAsync(cubit.priceNow);
         await tester.pumpAndSettle();
         expect(find.byType(BasketLineTile), findsNWidgets(2));
+        // M-06: a finger can hit the remove line button.
+        final remove = find.widgetWithIcon(IconButton, Icons.delete_outline);
+        expect(tester.getSize(remove.first).width, greaterThanOrEqualTo(48));
+        expect(tester.getSize(remove.first).height, greaterThanOrEqualTo(48));
         // M-05: the promo name is one left to right run.
         expect(find.textContaining('\u2066Ramadan -5 %\u2069'), findsOneWidget);
         expectNoOverflow(tester);

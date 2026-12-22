@@ -629,7 +629,6 @@ class BasketLineTile extends StatelessWidget {
               ),
               IconButton(
                 tooltip: context.tr('sale.remove_line'),
-                visualDensity: VisualDensity.compact,
                 onPressed: () => cubit.remove(index),
                 icon: const Icon(Icons.delete_outline),
               ),
