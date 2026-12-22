@@ -16,12 +16,14 @@ Future<FakeAdapter> _pump(
   WidgetTester tester, {
   bool forced = false,
   Size size = const Size(360, 780),
+  String locale = 'fr',
+  FakeReply reply = const FakeReply(204),
 }) async {
-  final adapter = FakeAdapter((_) => const FakeReply(204));
+  final adapter = FakeAdapter((_) => reply);
   await pumpScreen(
     tester,
     ChangePasswordScreen(forced: forced),
-    locale: 'fr',
+    locale: locale,
     size: size,
     session: signedOutSession(adapter),
   );
@@ -113,4 +115,33 @@ void main() {
       expectNoOverflow(tester);
     });
   }
+  for (final (locale, text) in [
+    ('fr', 'Mot de passe actuel incorrect.'),
+    ('ar', 'كلمة المرور الحالية غير صحيحة.'),
+    ('en', 'The current password is wrong.'),
+  ]) {
+    testWidgets('[$locale] a wrong current password says so', (tester) async {
+      await _pump(
+        tester,
+        locale: locale,
+        reply: const FakeReply(401, {
+          'code': 'INVALID_CREDENTIALS',
+          'message': 'Current password is wrong',
+        }),
+      );
+      await _fill(tester, 'new-password', 'new-password');
+      expect(find.text(text), findsOneWidget);
+      expectNoOverflow(tester);
+    });
+  }
+
+  testWidgets('another refusal keeps its own text', (tester) async {
+    await _pump(
+      tester,
+      reply: const FakeReply(429, {'code': 'RATE_LIMITED', 'message': 'slow'}),
+    );
+    await _fill(tester, 'new-password', 'new-password');
+    expect(find.text('Mot de passe actuel incorrect.'), findsNothing);
+    expectNoOverflow(tester);
+  });
 }

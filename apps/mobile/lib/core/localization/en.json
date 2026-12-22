@@ -30,6 +30,7 @@
     "change_password_forced": "Your password is temporary. Choose a new one to continue.",
     "change_password_subtitle": "Your sessions on other devices will be closed.",
     "current_password": "Current password",
+    "wrong_current_password": "The current password is wrong.",
     "new_password": "New password",
     "confirm_password": "Confirm the new password",
     "password_mismatch": "The two passwords do not match.",

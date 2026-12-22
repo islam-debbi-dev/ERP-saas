@@ -30,6 +30,7 @@
     "change_password_forced": "Votre mot de passe est temporaire. Choisissez-en un nouveau pour continuer.",
     "change_password_subtitle": "Vos sessions sur les autres appareils seront fermées.",
     "current_password": "Mot de passe actuel",
+    "wrong_current_password": "Mot de passe actuel incorrect.",
     "new_password": "Nouveau mot de passe",
     "confirm_password": "Confirmez le nouveau mot de passe",
     "password_mismatch": "Les deux mots de passe ne correspondent pas.",
