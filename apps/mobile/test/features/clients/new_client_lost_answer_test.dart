@@ -1,7 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orvynt_starter/core/components/widgets/money_doubt.dart';
+import 'package:orvynt_starter/core/design/app_widgets.dart';
 import 'package:orvynt_starter/core/network/api_client.dart';
+import 'package:orvynt_starter/features/auth/ui/widgets/form_error_banner.dart';
 import 'package:orvynt_starter/core/network/api_result.dart';
 import 'package:orvynt_starter/core/network/idempotency_key.dart';
 import 'package:orvynt_starter/features/clients/data/models/client.dart';
@@ -161,6 +164,52 @@ void main() {
     expect(find.text('Enregistrer'), findsNothing);
     expect(find.text('Fermer'), findsOneWidget);
     expect(formLocked(tester), isTrue);
+  });
+
+  testWidgets('a refusal is in view above the button on 320 x 568', (
+    tester,
+  ) async {
+    servers['/clients']!.refuse.add(
+      const FakeReply(409, {
+        'code': 'CLIENT_CODE_ALREADY_USED',
+        'message': 'Ce code client est déjà utilisé.',
+      }),
+    );
+    await pumpScreen(
+      tester,
+      openForm(),
+      locale: 'fr',
+      size: const Size(320, 568),
+    );
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    await fill(tester);
+    // Scrolled to the bottom: the top of the form is out of view.
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -2000),
+    );
+    await tester.pumpAndSettle();
+    await save(tester);
+
+    final banner = find.byType(FormErrorBanner);
+    expect(banner, findsOneWidget);
+    final rect = tester.getRect(banner);
+    final button = tester.getRect(
+      find.descendant(
+        of: find.byType(MoneyBottomArea),
+        matching: find.byType(AppButton),
+      ),
+    );
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThanOrEqualTo(button.top + 0.01));
+    expect(
+      find.descendant(
+        of: find.byType(MoneyBottomArea),
+        matching: find.byType(FormErrorBanner),
+      ),
+      findsOneWidget,
+    );
   });
 
   group('Back', () {

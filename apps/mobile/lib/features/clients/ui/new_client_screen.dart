@@ -130,6 +130,10 @@ class _NewClientScreenState extends State<NewClientScreen> {
         appBar: AppBar(title: Text(context.tr('clients.new'))),
         bottomNavigationBar: MoneyBottomArea(
           kind: MoneyKind.client,
+          // The refusal in view, just above the button (M-11).
+          notice: _error == null || _doubt != MoneyDoubt.none
+              ? null
+              : FormErrorBanner(message: _error!),
           doubt: _doubt,
           busy: _saving,
           onRetry: _save,
@@ -153,11 +157,6 @@ class _NewClientScreenState extends State<NewClientScreen> {
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               children: [
-                // The refusal stays in view; in doubt the panel below says it.
-                if (_error != null && _doubt == MoneyDoubt.none) ...[
-                  FormErrorBanner(message: _error!),
-                  AppSpacing.gapLg,
-                ],
                 // Locked while it is sent and while the outcome is unknown.
                 IgnorePointer(
                   ignoring: locked,
