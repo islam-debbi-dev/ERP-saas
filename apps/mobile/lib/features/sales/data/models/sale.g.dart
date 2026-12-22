@@ -45,8 +45,6 @@ Sale _$SaleFromJson(Map<String, dynamic> json) => Sale(
           .toList() ??
       const [],
   backdateReason: json['backdateReason'] as String?,
-  softwareVersion: json['softwareVersion'] as String?,
-  fiscalHash: json['fiscalHash'] as String?,
 );
 
 SaleLine _$SaleLineFromJson(Map<String, dynamic> json) => SaleLine(

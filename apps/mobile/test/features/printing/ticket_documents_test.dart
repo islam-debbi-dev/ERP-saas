@@ -66,7 +66,8 @@ void main() {
       expect(amount(t, 'Total TTC'), '2 284,80 DA');
       expect(amount(t, 'Montant versé'), '1 000,00 DA');
       expect(amount(t, 'Reste à payer'), '1 284,80 DA');
-      expect(t.last, 'Debvora v2026.12.22-7199d78 · Empreinte : abcdef01');
+      expect(t.last, 'Debvora');
+      expect(t.join(), isNot(contains('Empreinte')));
       expect(t, isNot(contains('DUPLICATA')));
       expect(t, isNot(contains('TVA non applicable')));
     });
@@ -239,8 +240,6 @@ void main() {
             'amount': '15000.50',
           },
         ],
-        'softwareVersion': null,
-        'fiscalHash': null,
       }),
     ).build(company, duplicate: false);
     final t = build('VALID').texts.map(plain).toList();

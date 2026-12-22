@@ -31,8 +31,6 @@ class Sale {
     this.note,
     this.packaging = const [],
     this.backdateReason,
-    this.softwareVersion,
-    this.fiscalHash,
   });
 
   final String id;
@@ -64,8 +62,6 @@ class Sale {
   final String? note;
   final List<SalePackaging> packaging;
   final String? backdateReason;
-  final String? softwareVersion;
-  final String? fiscalHash;
 
   /// What stays on the client's account from this document.
   Decimal get remaining {

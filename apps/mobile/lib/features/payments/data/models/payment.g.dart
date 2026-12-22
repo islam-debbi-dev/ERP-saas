@@ -29,8 +29,6 @@ Payment _$PaymentFromJson(Map<String, dynamic> json) => Payment(
   receivedBy: json['receivedBy'] == null
       ? null
       : PaymentReceiver.fromJson(json['receivedBy'] as Map<String, dynamic>),
-  softwareVersion: json['softwareVersion'] as String?,
-  fiscalHash: json['fiscalHash'] as String?,
 );
 
 PaymentClient _$PaymentClientFromJson(Map<String, dynamic> json) =>
