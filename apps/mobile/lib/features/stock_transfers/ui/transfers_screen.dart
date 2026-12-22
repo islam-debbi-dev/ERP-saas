@@ -195,7 +195,11 @@ class _TransfersScreenState extends State<TransfersScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.start,
+                    // The end of a left to right text is the right: in Arabic
+                    // the name lines up with its driver (M-09).
+                    textAlign: Directionality.of(c) == TextDirection.rtl
+                        ? TextAlign.right
+                        : TextAlign.left,
                   ),
                   subtitle: Text(
                     t.driver?.fullName ?? c.tr('trucks.no_driver'),

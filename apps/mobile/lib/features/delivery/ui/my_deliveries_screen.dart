@@ -114,9 +114,7 @@ class _MyDeliveriesScreenState extends State<MyDeliveriesScreen> {
                           // screen shows the real total.
                           if (bl != null)
                             Icon(
-                              Directionality.of(context) == TextDirection.rtl
-                                  ? Icons.chevron_left_rounded
-                                  : Icons.chevron_right_rounded,
+                              Icons.chevron_right_rounded,
                               color: context.textFaint,
                             ),
                         ],

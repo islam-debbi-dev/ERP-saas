@@ -21,6 +21,7 @@ import '../../../core/network/money_action.dart';
 import '../../../core/paging/load_cubit.dart';
 import '../../../core/session/session_cubit.dart';
 import '../../../core/share/pdf_share.dart';
+import '../../../core/share/pdf_share_button.dart';
 import '../../orders/data/models/order.dart';
 import '../../orders/data/repo/orders_repository.dart';
 import '../../sales/data/models/pricing.dart';
@@ -756,15 +757,10 @@ class DeliveredFallback extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: AppButton(
+                child: PdfShareButton(
                   label: context.tr('common.share_pdf'),
-                  icon: Icons.picture_as_pdf_outlined,
-                  variant: AppButtonVariant.outline,
-                  onPressed: () => sharePdf(
-                    context,
-                    path: '/documents/BL/$saleId/pdf',
-                    fileName: pdfName(number, 'BL'),
-                  ),
+                  path: '/documents/BL/$saleId/pdf',
+                  fileName: pdfName(number, 'BL'),
                 ),
               ),
               AppSpacing.gapMd,

@@ -52,7 +52,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     if (!mounted) return;
     setState(() {
       _loading = false;
-      _error = error == null ? null : apiErrorText(context, error);
+      // The login's code, but here only the current password can be wrong.
+      _error = error == null
+          ? null
+          : error.code == 'INVALID_CREDENTIALS'
+          ? context.tr('auth.wrong_current_password')
+          : apiErrorText(context, error);
     });
     if (error != null) return;
     ScaffoldMessenger.of(context).showSnackBar(

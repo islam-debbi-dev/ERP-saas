@@ -7,6 +7,7 @@ import '../../../core/components/widgets/load_state_view.dart';
 import '../../../core/di/dependency_injection.dart';
 import '../../../core/design/design.dart';
 import '../../../core/helpers/algiers_day.dart';
+import '../../../core/helpers/money.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/network/api_result.dart';
@@ -225,9 +226,15 @@ class InventoryTile extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   [
-                    depot,
-                    AlgiersDay.displayDateTime(c.validatedAt ?? c.createdAt),
-                    context.tr('truck.line_count', args: {'n': c.lineCount}),
+                    // Each part isolated, or Arabic moves the number away
+                    // from its word (M-10).
+                    Money.isolated(depot),
+                    Money.ltr(
+                      AlgiersDay.displayDateTime(c.validatedAt ?? c.createdAt),
+                    ),
+                    Money.isolated(
+                      context.trCount('truck.line_count', c.lineCount),
+                    ),
                   ].join(' · '),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

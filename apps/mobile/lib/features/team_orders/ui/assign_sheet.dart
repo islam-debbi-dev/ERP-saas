@@ -86,7 +86,11 @@ class AssignSheet extends StatelessWidget {
               ],
               AppSpacing.gapMd,
               if (state.error != null) ...[
-                FormErrorBanner(message: apiErrorText(context, state.error!)),
+                FormErrorBanner(
+                  message: state.truckOutOfTeam
+                      ? context.tr('team_orders.truck_not_in_team')
+                      : apiErrorText(context, state.error!),
+                ),
                 AppSpacing.gapMd,
               ],
               if (options == null && state.loading)

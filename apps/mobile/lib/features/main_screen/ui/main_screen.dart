@@ -181,6 +181,9 @@ class _AssistantFab extends StatelessWidget {
   /// The margin a Scaffold gives its own floating button.
   static const double _margin = 16;
 
+  /// Up to this width the word would cover a list row (M-04): icon only.
+  static const double _narrow = 375;
+
   /// The word fits beside a round 56 dp button, 8 dp apart.
   static bool _fits(BuildContext context, String label) {
     final theme = Theme.of(context);
@@ -228,7 +231,10 @@ class _AssistantFab extends StatelessWidget {
         child: AnimatedSize(
           duration: const Duration(milliseconds: 150),
           alignment: AlignmentDirectional.centerStart,
-          child: expanded && (!besideRound || _fits(context, label))
+          child:
+              expanded &&
+                  MediaQuery.sizeOf(context).width > _narrow &&
+                  (!besideRound || _fits(context, label))
               ? FloatingActionButton.extended(
                   heroTag: 'assistant-fab',
                   tooltip: label,

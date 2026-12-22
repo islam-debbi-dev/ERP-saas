@@ -12,6 +12,7 @@ class AssignState {
     this.loadError,
     this.busyId,
     this.error,
+    this.truckOutOfTeam = false,
   });
 
   final AssignOptions? options;
@@ -23,6 +24,9 @@ class AssignState {
 
   /// The last refusal (ORDER_NOT_CONFIRMED, a truck out of reach...).
   final ApiError? error;
+
+  /// The API refused the chosen truck (403): it is not one of the team's.
+  final bool truckOutOfTeam;
 }
 
 /// Puts one confirmed order on a delivery truck or on a deliverer.
@@ -47,8 +51,9 @@ class AssignCubit extends Cubit<AssignState> {
 
   Future<Order?> _run(
     String id,
-    Future<ApiResult<Order>> Function() send,
-  ) async {
+    Future<ApiResult<Order>> Function() send, {
+    bool truck = false,
+  }) async {
     if (state.busyId != null) return null;
     emit(AssignState(options: state.options, loading: false, busyId: id));
     final r = await send();
@@ -58,13 +63,20 @@ class AssignCubit extends Cubit<AssignState> {
         emit(AssignState(options: state.options, loading: false));
         return data;
       case Failure(:final error):
-        emit(AssignState(options: state.options, loading: false, error: error));
+        emit(
+          AssignState(
+            options: state.options,
+            loading: false,
+            error: error,
+            truckOutOfTeam: truck && error.code == 'FORBIDDEN',
+          ),
+        );
         return null;
     }
   }
 
   Future<Order?> toTruck(String truckId) =>
-      _run(truckId, () => _repo.assignToTruck(order.id, truckId));
+      _run(truckId, () => _repo.assignToTruck(order.id, truckId), truck: true);
 
   Future<Order?> toPerson(String userId) =>
       _run(userId, () => _repo.assignToPerson(order.id, userId));

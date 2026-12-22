@@ -111,7 +111,7 @@ class TransferTile extends StatelessWidget {
                     today
                         ? AlgiersDay.time(when)
                         : AlgiersDay.displayDateTime(when),
-                    context.tr('truck.line_count', args: {'n': t.lineCount}),
+                    context.trCount('truck.line_count', t.lineCount),
                   ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -227,7 +227,7 @@ class TransferLinesCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            context.tr('truck.line_count', args: {'n': lines.length}),
+            context.trCount('truck.line_count', lines.length),
             style: text.labelLarge?.copyWith(color: context.textMuted),
           ),
           for (final l in lines)

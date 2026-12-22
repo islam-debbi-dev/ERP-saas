@@ -36,6 +36,20 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     (cursor) => _repo.list(cursor: cursor),
   )..refresh();
 
+  /// Null until the first build: that one has just loaded the list.
+  bool? _shown;
+
+  /// An inactive tab keeps its page (ticker mode off): a commande placed
+  /// meanwhile shows when the tab comes back (M-25). Also true after a
+  /// commande page closes over this one.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TickerMode.valuesOf(context).enabled;
+    if (shown && _shown == false) _cubit.refresh();
+    _shown = shown;
+  }
+
   @override
   void dispose() {
     _cubit.close();
@@ -97,9 +111,21 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                       );
                     }
                     if (state.isEmpty) {
-                      return AppEmptyState(
-                        icon: Icons.receipt_long_outlined,
-                        title: context.tr('order.none'),
+                      return RefreshIndicator(
+                        onRefresh: _cubit.refresh,
+                        child: LayoutBuilder(
+                          builder: (context, box) => SingleChildScrollView(
+                            primary: false,
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: SizedBox(
+                              height: box.maxHeight,
+                              child: AppEmptyState(
+                                icon: Icons.receipt_long_outlined,
+                                title: context.tr('order.none'),
+                              ),
+                            ),
+                          ),
+                        ),
                       );
                     }
                     return RefreshIndicator(
@@ -120,16 +146,17 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                               onTap: () async {
                                 // Over the tab bar (M-24): its PDF and
                                 // cancel buttons sit at the bottom.
+                                // Closing it reloads the list (see
+                                // didChangeDependencies).
                                 await Navigator.of(
                                   context,
                                   rootNavigator: true,
                                 ).push(
-                                  MaterialPageRoute(
+                                  MaterialPageRoute<void>(
                                     builder: (_) =>
                                         OrderDetailScreen(orderId: o.id),
                                   ),
                                 );
-                                await _cubit.refresh();
                               },
                               child: Row(
                                 children: [

@@ -34,14 +34,18 @@ class _ClientStatementScreenState extends State<ClientStatementScreen> {
   bool _sharing = false;
 
   Future<void> _share() async {
+    if (_sharing) return;
     setState(() => _sharing = true);
-    await sharePdf(
-      context,
-      path: '/clients/${widget.clientId}/statement/pdf',
-      query: {'from': _from, 'to': _to},
-      fileName: pdfName('releve-$_to', 'releve'),
-    );
-    if (mounted) setState(() => _sharing = false);
+    try {
+      await sharePdf(
+        context,
+        path: '/clients/${widget.clientId}/statement/pdf',
+        query: {'from': _from, 'to': _to},
+        fileName: pdfName('releve-$_to', 'releve'),
+      );
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
   }
 
   @override

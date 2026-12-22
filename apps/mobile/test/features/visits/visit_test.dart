@@ -152,4 +152,21 @@ void main() {
       expectNoOverflow(tester);
     });
   }
+
+  testWidgets('a pre-vendeur is not offered Vente nor Versement seul', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      Scaffold(
+        body: VisitSheet(clientId: 'c1', start: start, docs: const VisitDocs()),
+      ),
+      locale: 'fr',
+      user: prevendeur(),
+    );
+    final values = tester
+        .widgetList<RadioListTile<String>>(find.byType(RadioListTile<String>))
+        .map((r) => r.value);
+    expect(values, [VisitOutcome.order, VisitOutcome.noSale]);
+  });
 }

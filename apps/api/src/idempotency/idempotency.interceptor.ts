@@ -12,7 +12,7 @@ import { setTimeout } from 'node:timers/promises';
 import { catchError, from, mergeMap, type Observable, of, switchMap } from 'rxjs';
 import { ErrorCode } from '@erp/shared';
 import { AppException } from '../common/app-exception';
-import { IDEMPOTENT_KEY } from './idempotent.decorator';
+import { IDEMPOTENT_KEY, type IdempotencyMode } from './idempotent.decorator';
 import { IdempotencyService, requestHash } from './idempotency.service';
 
 const KEY_PATTERN = /^[A-Za-z0-9_\-:.]{8,100}$/;
@@ -30,16 +30,18 @@ export class IdempotencyInterceptor implements NestInterceptor {
   ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const enabled = this.reflector.getAllAndOverride<boolean>(IDEMPOTENT_KEY, [
+    const mode = this.reflector.getAllAndOverride<IdempotencyMode | undefined>(IDEMPOTENT_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
-    if (!enabled) return next.handle();
+    if (!mode) return next.handle();
 
     const http = context.switchToHttp();
     const req = http.getRequest<Request>();
     const res = http.getResponse<Response>();
     const key = req.get('idempotency-key');
+    // Only a missing header passes: an empty or malformed one is a caller's mistake.
+    if (key === undefined && mode === 'optional') return next.handle();
     if (!key || !KEY_PATTERN.test(key)) {
       throw new AppException(
         ErrorCode.IDEMPOTENCY_KEY_REQUIRED,

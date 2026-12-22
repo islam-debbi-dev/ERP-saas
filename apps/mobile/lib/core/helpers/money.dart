@@ -71,6 +71,10 @@ class Money {
   /// `2 CRT × 960,00 DA`, `−5 %`). Parts inside should not be isolated again.
   static String ltr(String text) => '$ltrIsolateStart$text$ltrIsolateEnd';
 
+  /// [text] as one run that takes its own direction (first strong isolate),
+  /// so what surrounds it cannot reorder it.
+  static String isolated(String text) => '\u2068$text$ltrIsolateEnd';
+
   static String _group(String digits) {
     final out = StringBuffer();
     for (var i = 0; i < digits.length; i++) {

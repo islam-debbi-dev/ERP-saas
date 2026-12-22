@@ -157,9 +157,7 @@ class _BasketBarState extends State<BasketBar>
                               ),
                             const SizedBox(width: AppSpacing.xs),
                             Icon(
-                              Directionality.of(context) == TextDirection.rtl
-                                  ? Icons.chevron_left_rounded
-                                  : Icons.chevron_right_rounded,
+                              Icons.chevron_right_rounded,
                               color: fg,
                               size: 22,
                             ),

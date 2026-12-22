@@ -257,7 +257,11 @@ void main() {
   });
   tearDown(() => getIt.reset());
 
-  const sizes = {'320x568': Size(320, 568), '360x640': phone360};
+  const sizes = {
+    '320x568': Size(320, 568),
+    '360x640': phone360,
+    '393x852': Size(393, 852),
+  };
   for (final locale in ['ar', 'fr']) {
     for (final MapEntry(key: sizeName, value: size) in sizes.entries) {
       group('[$locale $sizeName]', () {
@@ -341,8 +345,7 @@ void main() {
             expect(a.top, b.top, reason: 'same line: $a vs $b');
             expect(a.height, b.height, reason: 'same height');
             expect(a.overlaps(b), isFalse, reason: '$a overlaps $b');
-            // The Assistant keeps its word where it fits (not at 320 dp in
-            // Arabic).
+            // Icon only up to 375 dp (M-04), its word above.
             expect(
               find.descendant(
                 of: assistant,
@@ -350,9 +353,7 @@ void main() {
                   locale == 'ar' ? 'اسأل المساعد' : 'Assistant',
                 ),
               ),
-              locale == 'ar' && size.width < 360
-                  ? findsNothing
-                  : findsOneWidget,
+              size.width > 375 ? findsOneWidget : findsNothing,
             );
             expectHittable(tester, add, 'Nouveau client');
             expectHittable(tester, assistant, 'Assistant');

@@ -107,10 +107,13 @@ class _TruckBody extends StatelessWidget {
                       AlgiersDay.display(day.day),
                       style: text.bodySmall?.copyWith(color: context.textMuted),
                     ),
+                    // Under the name: beside it, large text broke the truck
+                    // name inside a word (M-12).
+                    AppSpacing.gapXs,
+                    _SessionChip(session: day.session),
                   ],
                 ),
               ),
-              _SessionChip(session: day.session),
             ],
           ),
         ),
@@ -351,7 +354,7 @@ class _TransferTile extends StatelessWidget {
             [
               t.number ?? '—',
               AlgiersDay.time(t.validatedAt),
-              context.tr('truck.line_count', args: {'n': t.lines.length}),
+              context.trCount('truck.line_count', t.lines.length),
             ].join(' · '),
             style: text.bodySmall?.copyWith(color: context.textMuted),
           ),
