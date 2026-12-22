@@ -351,7 +351,7 @@ class _TransferTile extends StatelessWidget {
             [
               t.number ?? '—',
               AlgiersDay.time(t.validatedAt),
-              context.tr('truck.line_count', args: {'n': t.lines.length}),
+              context.trCount('truck.line_count', t.lines.length),
             ].join(' · '),
             style: text.bodySmall?.copyWith(color: context.textMuted),
           ),

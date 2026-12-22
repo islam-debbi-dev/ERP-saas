@@ -177,7 +177,7 @@ class _Body extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                context.tr('truck.line_count', args: {'n': f.lines.length}),
+                context.trCount('truck.line_count', f.lines.length),
                 style: text.titleSmall,
               ),
             ),
@@ -357,9 +357,9 @@ class TransferPickTarget implements PickTarget {
             AppSpacing.sm,
           ),
           child: AppButton(
-            label: context.tr(
+            label: context.trCount(
               'transfer.back_to_form',
-              args: {'n': s.form.lines.length},
+              s.form.lines.length,
             ),
             icon: Icons.checklist_rtl,
             onPressed: done,
@@ -742,7 +742,7 @@ Future<bool> confirmTransfer(
                   Text(s.depot!.label, style: text.bodyMedium),
                 AppSpacing.gapSm,
                 Text(
-                  c.tr('truck.line_count', args: {'n': f.lines.length}),
+                  c.trCount('truck.line_count', f.lines.length),
                   style: text.bodyLarge,
                 ),
                 Text(

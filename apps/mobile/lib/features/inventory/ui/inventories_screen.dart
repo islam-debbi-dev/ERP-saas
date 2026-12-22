@@ -227,7 +227,7 @@ class InventoryTile extends StatelessWidget {
                   [
                     depot,
                     AlgiersDay.displayDateTime(c.validatedAt ?? c.createdAt),
-                    context.tr('truck.line_count', args: {'n': c.lineCount}),
+                    context.trCount('truck.line_count', c.lineCount),
                   ].join(' · '),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
