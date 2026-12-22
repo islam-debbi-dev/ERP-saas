@@ -120,6 +120,7 @@ void setUpMoneyScreens() {
     servers = {
       '/sales/quick': IdemServer('/sales/quick', saleResultJson),
       '/payments': IdemServer('/payments', versement.paymentJson),
+      '/clients': IdemServer('/clients', clientJson),
       '/orders/o1/deliver': IdemServer(
         '/orders/o1/deliver',
         () => delivery.deliverResultJson(),

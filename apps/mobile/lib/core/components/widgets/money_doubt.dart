@@ -6,8 +6,9 @@ import '../../design/design.dart';
 import '../../localization/tr.dart';
 import '../../network/money_action.dart';
 
-/// The four field writes whose answer can be lost.
-enum MoneyKind { sale, versement, delivery, visit }
+/// The field writes whose answer can be lost (a new client included: its
+/// wording speaks of a client, not of money).
+enum MoneyKind { sale, versement, delivery, visit, client }
 
 /// Shown in place of a money form's action when its last answer was lost
 /// ([MoneyDoubt.unknown]: one big "Réessayer", which sends the same request

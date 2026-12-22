@@ -4,6 +4,7 @@ import '../../../../core/locations/wilayas.dart';
 import '../../../../core/models/paginated.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_result.dart';
+import '../../../../core/network/idempotency_key.dart';
 import '../../../sales/data/models/sale_summary.dart';
 import '../models/client.dart';
 
@@ -88,9 +89,16 @@ class ClientsRepository {
     decode: (json) => ClientStatement.fromJson(json.asMap),
   );
 
-  Future<ApiResult<Client>> create(NewClient client) => _api.post(
+  /// A new client (@Idempotent): the form's [key] and its [body] (see
+  /// [NewClient.toJson]) go together, so a retry after a lost answer is
+  /// replayed by the API instead of failing on the code it already took.
+  Future<ApiResult<Client>> create(
+    IdempotencyKey key,
+    Map<String, dynamic> body,
+  ) => _api.post(
     '/clients',
-    data: client.toJson(),
+    data: body,
+    idempotencyKey: key,
     decode: (json) => Client.fromJson(json.asMap),
   );
 

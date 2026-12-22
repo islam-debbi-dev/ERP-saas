@@ -94,11 +94,11 @@ class _ClientsViewState extends State<_ClientsView> {
                 final created = await context.push<Client>(
                   '${widget.basePath}/new',
                 );
+                if (!context.mounted) return;
+                // Closed in doubt (the answer was lost): he may be saved.
+                await cubit.refresh();
                 if (created != null && context.mounted) {
-                  await cubit.refresh();
-                  if (context.mounted) {
-                    context.push('${widget.basePath}/${created.id}');
-                  }
+                  context.push('${widget.basePath}/${created.id}');
                 }
               },
               child: const Icon(Icons.person_add_alt_1_outlined),
