@@ -30,6 +30,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useAdminAuth, useAdminTenants } from '@/lib/admin';
+import { usePartners } from '@/lib/admin-partners';
 import { useUrlFilters } from '@/lib/url-filters';
 import { useErrorMessage } from '@/lib/use-error-message';
 
@@ -42,6 +43,7 @@ const FILTERS = {
   atLimit: shape.atLimit,
   inactiveDays: shape.inactiveDays,
   trialEndingDays: shape.trialEndingDays,
+  partnerId: shape.partnerId,
 };
 /** The toggles, with the same values as the overview's links. */
 const TOGGLES = [
@@ -54,6 +56,7 @@ const TOGGLES = [
 export function AdminTenantsPage() {
   const t = useTranslations('admin');
   const tb = useTranslations('billing');
+  const tp = useTranslations('partners');
   const tf = useTranslations('features');
   const format = useFormatter();
   const errorMessage = useErrorMessage();
@@ -65,6 +68,7 @@ export function AdminTenantsPage() {
     q: deferredQ || undefined,
     ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')),
   } as AdminTenantsQuery;
+  const partners = usePartners(state.status === 'authenticated');
   const tenants = useAdminTenants(query, state.status === 'authenticated');
   const n = (v: number) => format.number(v);
 
@@ -127,6 +131,23 @@ export function AdminTenantsPage() {
           </NativeSelect>
         </div>
         <div>
+          <Label htmlFor="admin-partner-filter" className="sr-only">
+            {tp('filterPartner')}
+          </Label>
+          <NativeSelect
+            id="admin-partner-filter"
+            value={filters.partnerId}
+            onChange={(e) => setFilters({ partnerId: e.target.value })}
+          >
+            <option value="">{tp('allPartners')}</option>
+            {(partners.data ?? []).map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.fullName}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+        <div>
           <Label htmlFor="admin-free-filter" className="sr-only">
             {t('payment')}
           </Label>
@@ -183,6 +204,7 @@ export function AdminTenantsPage() {
                 <TableHead className="text-end">{t('colProducts')}</TableHead>
                 <TableHead className="text-end">{t('colDocs')}</TableHead>
                 <TableHead>{t('colActivity')}</TableHead>
+                <TableHead>{tp('colPartner')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -238,6 +260,22 @@ export function AdminTenantsPage() {
                     {r.lastActivityAt
                       ? format.relativeTime(new Date(r.lastActivityAt), new Date())
                       : t('never')}
+                  </TableCell>
+                  <TableCell data-label={tp('colPartner')} className="text-sm">
+                    {r.partner ? (
+                      <Link
+                        href={`/admin/partenaires/${r.partner.id}`}
+                        className="underline-offset-4 hover:underline"
+                      >
+                        {r.partner.name}
+                        <span className="block text-xs text-muted-foreground">
+                          {tp(`role${r.partner.role}`)},{' '}
+                          {format.number(Number(r.partner.ratePercent))} %
+                        </span>
+                      </Link>
+                    ) : (
+                      '-'
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

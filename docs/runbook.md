@@ -36,15 +36,16 @@ The rule behind everything here: **losing a client's credit book is not acceptab
     - [Memory per stack](#memory-per-stack)
 15. [Fiscal closings, signing keys and the backfill](#fiscal-closings-signing-keys-and-the-backfill)
     - [Signing keys](#signing-keys), [the deploy step](#the-deploy-step), [CLIs by hand](#clis-by-hand)
-16. [Rotate secrets](#rotate-secrets)
-17. [Move from Neon to the VPS](#move-from-neon-to-the-vps)
+16. [Partenaires](#partenaires)
+17. [Rotate secrets](#rotate-secrets)
+18. [Move from Neon to the VPS](#move-from-neon-to-the-vps)
     - [What the script does](#what-the-script-does)
     - [Two days before (D-2)](#two-days-before-d-2)
     - [The night (D-0)](#the-night-d-0)
     - [Rollback of the night](#rollback-of-the-night)
     - [After the cut-over](#after-the-cut-over)
     - [Cut-over night, commands only](#cut-over-night-commands-only)
-18. [Incidents](#incidents)
+19. [Incidents](#incidents)
 
 ## Layout
 
@@ -1296,6 +1297,30 @@ dc --profile migrate run --rm -T fiscal-backfill node dist/fiscal/fiscal-verify.
 Add `--tenant <id>` to any of them for one company. The backfill without `--check` also closes the past due periods at its end (`--no-close` skips that).
 
 When `fiscal:verify` reports a break: do not change a row. The break names the chain, the `seq`, the expected and the stored value. Take a base backup, then restore the database to a copy (see [Restore](#restore)) to find when the row changed, and report it to the owner.
+
+## Partenaires
+
+A partner brings companies to the platform and earns a commission on every payment recorded for them. Phase 46 P1 gives the super-admin the screens; the partner's own login and portal come with P2. All of this is in `/admin/partenaires` (admin menu, "Partenaires").
+
+### Create a partner and give him his links
+1. Open `/admin/partenaires`, press "Nouveau partenaire", fill name, e-mail, phone. The balance limit (default 300 000 DA) and the settlement delay (default 30 days) can stay as they are.
+2. After saving, the dialog shows two links: the referral link `<site>/inscription?ref=CODE` and the password link. Copy both and send them to the partner yourself.
+3. The password link is shown once and is valid 7 days. If it is lost or expired, open the partner page and press "Nouveau lien de mot de passe" (this also closes his open sessions). The page where he uses it is built in P2.
+4. A company signing up from the referral link is linked to him at 10 % (apport) while public signup is open. For any other company, open the company page, card "Partenaire", and choose the partner, the role (apport 10 %, apport et support 20 %) and, if needed, another rate. A change applies only to payments recorded after it.
+
+### Record a remittance (the partner gave you money)
+1. Open the partner page. The balance card says who owes whom ("Le partenaire doit à Debvora" or "Debvora doit au partenaire").
+2. Press "Enregistrer un versement reçu", enter amount, method and reference. The balance goes down.
+3. When Debvora pays him his commissions, press "Enregistrer un paiement au partenaire" instead.
+4. A wrong remittance or payout is undone with "Annuler l'écriture" on its row (a reason is required). The row stays visible and an opposite row is added. Collections and commissions are never reversed by hand: cancel the payment (below).
+
+### Cancel a payment
+1. Open the company page, section "Paiements", press "Annuler le paiement" on the row and give a reason.
+2. The payment stays in the list, struck through and marked "Annulé" (the company sees it the same way on its billing page). The subscription goes back to its earlier end date, and the collected and commission entries of the partner are reversed. Nothing is deleted.
+3. If the API refuses (already cancelled, not allowed), the screen shows its message and changes nothing.
+
+### The quantity hold job
+The automatic undo of a quantity raise that is not paid within 15 days is not built yet. It comes with P2. Until then no hold is created and nothing runs.
 
 ## Rotate secrets
 

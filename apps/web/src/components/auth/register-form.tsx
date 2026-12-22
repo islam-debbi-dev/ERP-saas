@@ -4,15 +4,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Building2, Loader2, LockKeyhole, Mail, Ship, Store, Truck, UserRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { type z } from 'zod';
 import { ACTIVITIES, type Activity, type RegisterInput, registerSchema } from '@erp/shared';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
+import { referralCode } from '@/lib/referral';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { AuthCard } from './auth-card';
 import { IconField, PasswordField } from './form-bits';
@@ -28,6 +29,11 @@ export function RegisterForm() {
   const errorMessage = useErrorMessage();
   const { register: registerCompany } = useAuth();
   const router = useRouter();
+  const ref = useSearchParams().get('ref');
+  // Keep the partner code as soon as the page opens, so it survives a reload.
+  useEffect(() => {
+    referralCode(ref);
+  }, [ref]);
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<z.input<typeof registerSchema>, unknown, RegisterInput>({
     resolver: zodResolver(registerSchema),
@@ -44,7 +50,8 @@ export function RegisterForm() {
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
     try {
-      await registerCompany(values);
+      const partnerCode = referralCode(ref);
+      await registerCompany(partnerCode ? { ...values, partnerCode } : values);
       router.replace('/tableau-de-bord');
     } catch (err) {
       setFormError(errorMessage(err));

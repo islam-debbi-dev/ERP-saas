@@ -6,6 +6,7 @@ import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import {
   type AdminTenantDetail,
+  type SubscriptionPaymentInfo,
   SUBSCRIPTION_PAYMENT_KINDS,
   type SubscriptionPaymentKind,
   money,
@@ -50,6 +51,7 @@ import { ModulesCard } from './modules-card';
 import { NoteCard } from './note-card';
 import { OfferCard } from './offer-card';
 import { type Prorata, ProrataDue } from './prorata-due';
+import { CancelPaymentDialog, TenantPartnerCard } from './tenant-partner-card';
 
 const MONTH_CHOICES = [1, 3, 6, 12];
 
@@ -172,6 +174,7 @@ function Detail({
   const t = useTranslations('admin');
   const tb = useTranslations('billing');
   const format = useFormatter();
+  const [cancelling, setCancelling] = useState<SubscriptionPaymentInfo | null>(null);
   const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'long' });
   // A card holds its own form state: a new stored value restarts it.
   const offerKey = [
@@ -267,6 +270,7 @@ function Detail({
           </Button>
         </div>
       ) : null}
+      <TenantPartnerCard d={d} />
       <OptionsCard d={d} />
       <ModulesCard
         key={`${d.edition.edition}:${d.featureGrants.join()}:${d.featureRevokes.join()}`}
@@ -279,7 +283,12 @@ function Detail({
         <h2 id="admin-payments" className="text-base font-semibold">
           {tb('payments')}
         </h2>
-        <PaymentsList payments={d.payments} />
+        <PaymentsList payments={d.payments} onCancel={setCancelling} />
+        <CancelPaymentDialog
+          tenantId={d.id}
+          payment={cancelling}
+          onClose={() => setCancelling(null)}
+        />
       </section>
 
       <HistoryCard id={d.id} />
