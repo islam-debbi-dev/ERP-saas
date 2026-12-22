@@ -107,10 +107,13 @@ class _TruckBody extends StatelessWidget {
                       AlgiersDay.display(day.day),
                       style: text.bodySmall?.copyWith(color: context.textMuted),
                     ),
+                    // Under the name: beside it, large text broke the truck
+                    // name inside a word (M-12).
+                    AppSpacing.gapXs,
+                    _SessionChip(session: day.session),
                   ],
                 ),
               ),
-              _SessionChip(session: day.session),
             ],
           ),
         ),
