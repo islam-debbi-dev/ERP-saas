@@ -9,6 +9,7 @@ import {
   type SubscriptionStatus,
   SubscriptionStatus as Status,
 } from '../subscription';
+import type { AdminTenantPartner } from '../partners';
 import { emailField } from './auth';
 import type {
   EditionInfo,
@@ -65,6 +66,8 @@ export const adminTenantsQuerySchema = z.object({
   inactiveDays: queryDays.optional(),
   /** In trial, ending within this many days. */
   trialEndingDays: queryDays.optional(),
+  /** Companies this partner has now. */
+  partnerId: z.uuid().optional(),
 });
 export type AdminTenantsQuery = z.infer<typeof adminTenantsQuerySchema>;
 
@@ -88,6 +91,8 @@ export interface AdminTenantRow {
   createdAt: string;
   /** Last request of any user of the tenant (session lastUsedAt). */
   lastActivityAt: string | null;
+  /** Current partner, role and rate (phase 46). Optional for older fixtures. */
+  partner?: AdminTenantPartner | null;
 }
 
 export interface AdminTenantDetail extends SubscriptionSummary {
@@ -105,6 +110,7 @@ export interface AdminTenantDetail extends SubscriptionSummary {
   /** The stored quantities priced with today's grid ("tarif actuel"), `"112000.00"`. */
   currentGridPrice: string;
   editions: AdminEditionInfo[];
+  partner?: AdminTenantPartner | null;
 }
 
 export const recordSubscriptionPaymentSchema = z

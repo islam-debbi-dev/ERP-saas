@@ -31,6 +31,7 @@ import { FeaturesService } from '../billing/features.service';
 import { AppException } from '../common/app-exception';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { AdminPartnersService } from '../partners/admin-partners.service';
 import type { CurrentAdminInfo } from './admin.types';
 import { moduleRowCounts } from './module-data';
 import { PlatformAuditService } from './platform-audit.service';
@@ -54,17 +55,19 @@ export class AdminTenantsService {
     private readonly platformAudit: PlatformAuditService,
     private readonly jwt: JwtService,
     private readonly aiConfig: AiConfigService,
+    private readonly partners: AdminPartnersService,
   ) {}
 
   async detail(tenantId: string): Promise<AdminTenantDetail> {
     const tenant = await this.prisma.db.tenant.findUnique({ where: { id: tenantId } });
     if (!tenant) throw new AppException(ErrorCode.NOT_FOUND, 'Tenant not found');
-    const [summary, sub, editions, owner, activity] = await Promise.all([
+    const [summary, sub, editions, owner, activity, partner] = await Promise.all([
       this.billing.summary(tenantId),
       this.billing.load(this.prisma.db, tenantId),
       this.billing.editions(),
       this.owner(tenantId),
       this.prisma.db.session.aggregate({ where: { tenantId }, _max: { lastUsedAt: true } }),
+      this.partners.partnersOf([tenantId]),
     ]);
     return {
       ...summary,
@@ -79,6 +82,7 @@ export class AdminTenantsService {
       adminNote: sub.adminNote,
       currentGridPrice: priceOf(sub).currentGridPrice,
       editions,
+      partner: partner.get(tenantId) ?? null,
     };
   }
 

@@ -4407,25 +4407,28 @@ enum PartnerActorKind {
 }
 
 model Partner {
-  id               String        @id @default(uuid()) @db.Uuid
+  id                   String        @id @default(uuid()) @db.Uuid
   /// Referral code, uppercase, generated (e.g. P7K2QX).
-  code             String        @unique @db.VarChar(12)
-  fullName         String        @db.VarChar(120)
-  email            String        @unique @db.VarChar(254)
-  phone            String        @db.VarChar(30)
-  passwordHash     String?       @db.VarChar(255)
-  status           PartnerStatus @default(ACTIVE)
+  code                 String        @unique @db.VarChar(12)
+  fullName             String        @db.VarChar(120)
+  email                String        @unique @db.VarChar(254)
+  phone                String        @db.VarChar(30)
+  passwordHash         String?       @db.VarChar(255)
+  /// sha256 of the one-time set-password token (admin reset link), cleared when used.
+  setPasswordTokenHash String?       @unique @db.Char(64)
+  setPasswordExpiresAt DateTime?     @db.Timestamptz(3)
+  status               PartnerStatus @default(ACTIVE)
   /// The most money he may hold for Debvora.
-  maxBalance       Decimal       @default(300000) @db.Decimal(14, 2)
-  settlementDays   Int           @default(30)
+  maxBalance           Decimal       @default(300000) @db.Decimal(14, 2)
+  settlementDays       Int           @default(30)
   /// Editions he may use when creating a company.
-  allowedEditions  Edition[]     @default([ESSENTIEL, DISTRIBUTION])
-  failedLoginCount Int           @default(0) @db.SmallInt
-  lockedUntil      DateTime?     @db.Timestamptz(3)
-  deletedAt        DateTime?     @db.Timestamptz(3)
-  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
-  createdByAdminId String?       @db.Uuid
+  allowedEditions      Edition[]     @default([ESSENTIEL, DISTRIBUTION])
+  failedLoginCount     Int           @default(0) @db.SmallInt
+  lockedUntil          DateTime?     @db.Timestamptz(3)
+  deletedAt            DateTime?     @db.Timestamptz(3)
+  createdAt            DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @db.Timestamptz(3)
+  createdByAdminId     String?       @db.Uuid
 
   sessions    PartnerSession[]
   assignments PartnerAssignment[]

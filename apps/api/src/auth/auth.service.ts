@@ -28,6 +28,7 @@ import { AuditService } from '../audit/audit.service';
 import { BillingService } from '../billing/billing.service';
 import { FeaturesService } from '../billing/features.service';
 import { CatalogService } from '../catalog/catalog.service';
+import { assignReferral } from '../partners/referral';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { ScopeService } from '../sales-force/scope.service';
@@ -125,6 +126,7 @@ export class AuthService {
             data: DEFAULT_EXPENSE_CATEGORIES.map((c) => ({ tenantId: tenant.id, ...c })),
           });
           await this.billing.createTrial(tx, tenant.id, ACTIVITY_EDITION[input.activity]);
+          await assignReferral(tx, tenant.id, input.partnerCode);
           const user = await tx.user.create({
             data: {
               tenantId: tenant.id,

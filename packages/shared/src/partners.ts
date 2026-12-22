@@ -145,6 +145,7 @@ const optionalText = (max: number) =>
     .default(null);
 
 const phone = z.string().trim().min(6).max(30);
+
 const editionField = z.enum(EDITIONS as [Edition, ...Edition[]]);
 
 /** Admin: create a partner account. */
@@ -257,3 +258,116 @@ export const partnerSetPasswordSchema = z.object({
   password: passwordField,
 });
 export type PartnerSetPasswordInput = z.infer<typeof partnerSetPasswordSchema>;
+
+// ---------------------------------------------------------------------------
+// Admin responses (explicit DTOs, never a database row)
+// ---------------------------------------------------------------------------
+
+/** The partner who has a company now, as the company list and page show him. */
+export interface AdminTenantPartner {
+  id: string;
+  code: string;
+  name: string;
+  role: PartnerRole;
+  /** `"10.00"`, frozen on each commission. */
+  ratePercent: string;
+}
+
+export interface PartnerDto {
+  id: string;
+  code: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  status: PartnerStatus;
+  maxBalance: string;
+  settlementDays: number;
+  allowedEditions: Edition[];
+  /** False until he has set a password from the link. */
+  hasPassword: boolean;
+  /** Companies he has now. */
+  clients: number;
+  createdAt: string;
+}
+
+export interface PartnerClientDto {
+  tenantId: string;
+  name: string;
+  status: string;
+  currentPeriodEnd: string;
+  role: PartnerRole;
+  ratePercent: string;
+  since: string;
+}
+
+export interface PartnerDetailDto extends PartnerDto {
+  clientList: PartnerClientDto[];
+}
+
+export interface PartnerResetLinkDto {
+  /** `/partenaire/mot-de-passe?token=...`, shown once. */
+  url: string;
+  expiresAt: string;
+}
+
+export interface PartnerLedgerEntryDto {
+  id: string;
+  kind: PartnerEntryKind;
+  /** Signed: positive = the partner owes Debvora. */
+  amount: string;
+  baseAmount: string | null;
+  ratePercent: string | null;
+  tenantId: string | null;
+  subscriptionPaymentId: string | null;
+  reversesId: string | null;
+  /** True when a REVERSAL row exists for this entry. */
+  reversed: boolean;
+  method: SubscriptionPaymentMethod | null;
+  reference: string | null;
+  note: string | null;
+  createdByKind: 'ADMIN' | 'PARTNER' | 'SYSTEM';
+  createdAt: string;
+}
+
+export interface PartnerLedgerPageDto {
+  items: PartnerLedgerEntryDto[];
+  nextCursor: string | null;
+  /** Signed sum of the whole account. */
+  balance: string;
+  settlementBlock: SettlementBlock | null;
+  maxBalance: string;
+  settlementDays: number;
+}
+
+/** What a remittance, payout or reversal returns: the new entry only, so a replay is identical. */
+export interface PartnerMovementDto {
+  entry: PartnerLedgerEntryDto;
+}
+
+export interface PartnerOverviewRow {
+  id: string;
+  code: string;
+  fullName: string;
+  status: PartnerStatus;
+  clients: { total: number; paying: number; trial: number; late: number };
+  collectedThisMonth: string;
+  commissionsThisMonth: string;
+  balance: string;
+  blocked: SettlementBlock | null;
+}
+
+export interface PartnerOverviewDto {
+  partners: PartnerOverviewRow[];
+  totals: {
+    /** What Debvora owes the partners (sum of the negative balances), positive number. */
+    commissionsDue: string;
+    /** What the partners hold for Debvora (sum of the positive balances). */
+    moneyHeld: string;
+  };
+}
+
+export const adminPartnerLedgerQuerySchema = z.object({
+  cursor: z.uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type AdminPartnerLedgerQuery = z.infer<typeof adminPartnerLedgerQuerySchema>;

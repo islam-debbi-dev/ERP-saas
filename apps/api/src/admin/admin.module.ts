@@ -20,6 +20,8 @@ import {
   AdminPayrollRatesController,
   AdminTenantsController,
 } from './admin.controller';
+import { AdminPartnersController } from '../partners/admin-partners.controller';
+import { AdminPartnersService } from '../partners/admin-partners.service';
 import { PlatformAuditService } from './platform-audit.service';
 
 /** Super-admin area (phase 13): separate identity with TOTP, outside every tenant. */
@@ -45,12 +47,14 @@ import { PlatformAuditService } from './platform-audit.service';
     AdminPackagePricesController,
     AdminOverviewController,
     AdminFeaturesController,
+    AdminPartnersController,
   ],
   providers: [
     AdminAuthGuard,
     AdminAuthService,
     AdminCompaniesService,
     AdminPackagePricesService,
+    AdminPartnersService,
     AdminPayrollRatesService,
     AdminTenantUsageService,
     AdminTenantsService,
