@@ -108,9 +108,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       centerTitle: true,
       titleTextStyle: textTheme.headlineMedium,
       iconTheme: IconThemeData(color: text),
-      systemOverlayStyle: dark
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
+      systemOverlayStyle: systemOverlay(brightness, navigationBar: bg),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
@@ -282,5 +280,27 @@ ThemeData buildAppTheme(Brightness brightness) {
       radius: const Radius.circular(AppRadius.pill),
       thumbColor: WidgetStateProperty.all(outline),
     ),
+  );
+}
+
+/// The system bars over a screen of [brightness] whose bottom is
+/// [navigationBar]: without the navigation part Android keeps a light strip
+/// under a dark screen (M-02).
+SystemUiOverlayStyle systemOverlay(
+  Brightness brightness, {
+  required Color navigationBar,
+}) {
+  final icons = brightness == Brightness.dark
+      ? Brightness.light
+      : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: icons,
+    // iOS names the bar's own brightness, not the icons'.
+    statusBarBrightness: brightness,
+    systemNavigationBarColor: navigationBar,
+    systemNavigationBarDividerColor: navigationBar,
+    systemNavigationBarIconBrightness: icons,
+    systemNavigationBarContrastEnforced: false,
   );
 }
