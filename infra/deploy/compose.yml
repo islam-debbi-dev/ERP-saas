@@ -159,6 +159,7 @@ services:
       MOBILE_MIN_VERSION: ${MOBILE_MIN_VERSION:-}
       MOBILE_APK_URL: ${MOBILE_APK_URL:-}
       MOBILE_RELEASE_NOTES: ${MOBILE_RELEASE_NOTES:-}
+      SIGNUP_CODE: ${SIGNUP_CODE:-}
       # Git sha of this deploy (deploy.sh exports it as APP_TAG); tags Sentry events.
       SENTRY_RELEASE: ${APP_TAG:?}
       # APP_VERSION (release id printed on documents) comes from the api image, not from here.

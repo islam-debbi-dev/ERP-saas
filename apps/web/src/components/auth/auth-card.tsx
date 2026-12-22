@@ -17,7 +17,7 @@ export function AuthCard({
     <Card className="w-full shadow-sm">
       <CardHeader className="space-y-3">
         <div className="flex items-center gap-2">
-          <BrandMark className="size-10 rounded-xl" />
+          <BrandMark motion="intro" className="size-10 rounded-xl" />
           <div>
             <p className="text-lg font-bold leading-none tracking-tight">{t('name')}</p>
             <h1 className="text-xs font-normal text-muted-foreground">{title}</h1>

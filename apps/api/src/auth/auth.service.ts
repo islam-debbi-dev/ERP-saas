@@ -37,6 +37,7 @@ import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { DEFAULT_WAREHOUSE_NAME } from '../stock/warehouses.service';
 import type { ClientMeta, CurrentUserInfo } from './auth.types';
 import { LoginLimiter } from './login-limiter';
+import { signupAllowed } from './signup-code';
 import { TokenService } from './token.service';
 
 /** Tokens issued by login/register/refresh. The controller decides where the refresh token goes. */
@@ -103,6 +104,9 @@ export class AuthService {
 
   /** Creates the company (tenant) and its OWNER in one transaction, then logs them in. */
   async register(input: RegisterInput, meta: ClientMeta): Promise<IssuedTokens> {
+    if (!signupAllowed(this.config.SIGNUP_CODE, input.signupCode)) {
+      throw new AppException(ErrorCode.SIGNUP_CODE_INVALID, 'Company sign-up needs a valid access code');
+    }
     const passwordHash = await hashPassword(input.password);
     return tenantContext.runAsSystem(async () => {
       try {
