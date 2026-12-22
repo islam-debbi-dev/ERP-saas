@@ -233,7 +233,13 @@ export function PaymentsList({ payments }: { payments: SubscriptionPaymentInfo[]
                   from: format.dateTime(new Date(p.periodFrom), { dateStyle: 'medium' }),
                   to: format.dateTime(new Date(p.periodTo), { dateStyle: 'medium' }),
                 })}{' '}
-                <span className="text-muted-foreground">({t('months', { count: p.months })})</span>
+                {p.kind === 'PRORATA' ? (
+                  <Badge variant="secondary">{t('prorata')}</Badge>
+                ) : (
+                  <span className="text-muted-foreground">
+                    ({t('months', { count: p.months })})
+                  </span>
+                )}
               </TableCell>
               <TableCell data-label={t('colMethod')} className="text-sm">
                 {t(`method${p.method}`)}

@@ -2098,7 +2098,8 @@
     "seatsDetail": "{office, plural, one {# compte bureau} other {# comptes bureau}}, {extra, plural, =0 {aucun compte terrain} one {# compte terrain} other {# comptes terrain}} au-delà des gratuits.",
     "fieldUsers": "Vendeurs et livreurs : {used}, {free} gratuits avec vos camions.",
     "meterFull": "Limite atteinte",
-    "meterOver": "Au-dessus de la limite"
+    "meterOver": "Au-dessus de la limite",
+    "prorata": "Prorata"
   },
   "onboarding": {
     "title": "Bien démarrer",
@@ -2321,7 +2322,12 @@
       "assistantConversations": "Conversations avec l’IA",
       "cashAccounts": "Caisses et comptes",
       "cashMovements": "Mouvements de trésorerie"
-    }
+    },
+    "prorataDue": "À payer maintenant : <amount></amount> ({duration} jusqu'au <ltr>{date}</ltr>)",
+    "prorataDays": "{count, plural, one {# jour} other {# jours}}",
+    "recordProrata": "Enregistrer le paiement prorata",
+    "recordProrataHelp": "Ce paiement couvre la période jusqu’à l’échéance. La date de renouvellement ne change pas.",
+    "prorataRecorded": "Paiement prorata enregistré. La date de renouvellement ne change pas."
   },
   "support": {
     "title": "Vue support",

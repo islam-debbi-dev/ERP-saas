@@ -28,13 +28,21 @@ import { ApiError } from '@/lib/api-client';
 import { type OfferForm, offerPatch, parsePrice } from '@/lib/admin-offer';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { OfferPreviewDialog } from './offer-preview-dialog';
+import { isDue, type Prorata } from './prorata-due';
 import { QuantityStepper } from './quantity-stepper';
 
 /**
  * Edition, bought quantities and the yearly price. Saving goes through the preview; a
  * stored price only moves when the offer does, or with "recompute".
  */
-export function OfferCard({ d }: { d: AdminTenantDetail }) {
+export function OfferCard({
+  d,
+  onSaved,
+}: {
+  d: AdminTenantDetail;
+  /** What the saved change leaves to pay now, from its preview; null when nothing. */
+  onSaved?: (prorata: Prorata | null) => void;
+}) {
   const t = useTranslations('admin');
   const tb = useTranslations('billing');
   const tf = useTranslations('features');
@@ -102,6 +110,9 @@ export function OfferCard({ d }: { d: AdminTenantDetail }) {
     const callbacks = {
       onSuccess: () => {
         toast.success(t('saved'));
+        // Only the preview knows it: once saved, the price no longer differs.
+        const { prorata } = pending.preview;
+        onSaved?.(isDue(prorata) ? prorata : null);
         setPending(null);
       },
       // The rates changed since the preview: show the new one before anything is stored.

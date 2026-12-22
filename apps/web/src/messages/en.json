@@ -2098,7 +2098,8 @@
     "seatsDetail": "{office, plural, one {# office account} other {# office accounts}}, {extra, plural, one {# field account} other {# field accounts}} beyond the free ones.",
     "fieldUsers": "Sellers and drivers: {used}, {free} free with your trucks.",
     "meterFull": "Limit reached",
-    "meterOver": "Above the limit"
+    "meterOver": "Above the limit",
+    "prorata": "Prorata"
   },
   "onboarding": {
     "title": "Getting started",
@@ -2321,7 +2322,12 @@
       "assistantConversations": "AI conversations",
       "cashAccounts": "Tills and accounts",
       "cashMovements": "Cash movements"
-    }
+    },
+    "prorataDue": "To pay now: <amount></amount> ({duration} until <ltr>{date}</ltr>)",
+    "prorataDays": "{count, plural, one {# day} other {# days}}",
+    "recordProrata": "Record the prorata payment",
+    "recordProrataHelp": "This payment covers the time left until the renewal date. The renewal date does not change.",
+    "prorataRecorded": "Prorata payment recorded. The renewal date does not change."
   },
   "support": {
     "title": "Support view",
