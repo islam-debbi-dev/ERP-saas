@@ -26,6 +26,11 @@ import { toBaseLines } from './unit-conversion';
 import { WarehousesService } from './warehouses.service';
 import { BUSINESS_TX } from '../prisma/business-tx';
 
+/** STOCK_ADJUST cancels any open count; its creator only while nothing is counted. */
+function mayCancel(user: CurrentUserInfo, createdBy: string | null, lineCount: number): boolean {
+  return can(user, Permission.STOCK_ADJUST) || (createdBy === user.id && lineCount === 0);
+}
+
 /**
  * Inventaire: count what is on the shelves of one dépôt, then validate. Validation
  * compares the counts with that dépôt's stock at that moment and writes INVENTORY
@@ -133,6 +138,8 @@ export class InventoriesService {
       createdAt: inv.createdAt.toISOString(),
       validatedAt: inv.validatedAt?.toISOString() ?? null,
       cancelledAt: inv.cancelledAt?.toISOString() ?? null,
+      canCancel:
+        inv.status === InventoryStatus.OPEN && mayCancel(viewer, inv.createdBy, inv.lines.length),
       lines: inv.lines.map((l) => {
         const counted = qty(l.countedQtyBase.toString());
         const base = {
@@ -257,10 +264,25 @@ export class InventoriesService {
     return this.read(id, user, {});
   }
 
+  /**
+   * Abandons an open count; no stock moves. The rule is read after the row lock, which
+   * `setLines` takes too: a line saved just before the cancel is seen, one after is refused.
+   */
   async cancel(id: string, user: CurrentUserInfo): Promise<InventoryDto> {
     await this.prisma.db.$transaction(async (tx) => {
       await this.assertInScope(tx, user, id);
       await this.lockOpen(tx, id);
+      const inv = await tx.inventory.findUniqueOrThrow({
+        where: { id },
+        select: { createdBy: true, _count: { select: { lines: true } } },
+      });
+      const lineCount = inv._count.lines;
+      if (!mayCancel(user, inv.createdBy, lineCount)) {
+        throw new AppException(ErrorCode.FORBIDDEN, 'You may not cancel this inventory', {
+          permission: Permission.STOCK_ADJUST,
+          lineCount,
+        });
+      }
       await tx.inventory.update({
         where: { id },
         data: { status: InventoryStatus.CANCELLED, cancelledAt: new Date() },
@@ -269,6 +291,7 @@ export class InventoriesService {
         action: 'INVENTORY_CANCELLED',
         entity: 'Inventory',
         entityId: id,
+        after: { lineCount },
       });
     }, BUSINESS_TX);
     return this.read(id, user, {});

@@ -152,6 +152,9 @@ class InventoryCountCubit extends Cubit<InventoryCountState> {
 
   final IdempotencyKey validateKey = IdempotencyKey();
 
+  /// Kept across retries: a cancel whose answer was lost is replayed.
+  final IdempotencyKey cancelKey = IdempotencyKey();
+
   Future<void> load() async {
     emit(state.copyWith(loading: true));
     final r = await _repo.get(inventoryId);
@@ -252,6 +255,34 @@ class InventoryCountCubit extends Cubit<InventoryCountState> {
         };
         emit(state.copyWith(inventory: data, changes: left));
         return true;
+    }
+  }
+
+  /// Abandons the count, with what was typed and not saved.
+  Future<bool> cancel() async {
+    if (state.busy || !state.isOpen || !state.inventory!.canCancel) {
+      return false;
+    }
+    emit(state.copyWith(busy: true, clearError: true));
+    final r = await noGeoRunner.run(
+      cancelKey,
+      (k, _) => _repo.cancel(inventoryId, key: k),
+    );
+    if (isClosed) return false;
+    switch (r) {
+      case Success(:final data):
+        emit(state.copyWith(busy: false, inventory: data, changes: const {}));
+        return true;
+      case Failure(:final error):
+        emit(state.copyWith(busy: false, error: error));
+        // Someone counted a line or closed it meanwhile: show what is true.
+        if (error.fromApi) {
+          final now = await _repo.get(inventoryId);
+          if (!isClosed && now is Success<Inventory>) {
+            emit(state.copyWith(inventory: now.data));
+          }
+        }
+        return false;
     }
   }
 

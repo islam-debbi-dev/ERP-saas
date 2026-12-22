@@ -253,7 +253,7 @@
   "POST /inventories": ["OWNER", "MANAGER", "STOREKEEPER"],
   "PUT /inventories/:id/lines": ["OWNER", "MANAGER", "STOREKEEPER"],
   "POST /inventories/:id/validate": null,
-  "POST /inventories/:id/cancel": ["OWNER", "MANAGER"],
+  "POST /inventories/:id/cancel": null,
   "GET /stock": null,
   "GET /stock/reconcile": ["OWNER"],
   "GET /stock/:productId": null,

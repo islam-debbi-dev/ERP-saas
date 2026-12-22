@@ -18,6 +18,7 @@ import '../stock_transfers/transfer_fixtures.dart';
 
 Map<String, dynamic> inventoryJson({
   String status = 'OPEN',
+  bool canCancel = false,
   List<Map<String, dynamic>>? lines,
 }) => {
   'id': 'i1',
@@ -28,6 +29,7 @@ Map<String, dynamic> inventoryJson({
   'createdAt': '2026-11-23T07:00:00.000Z',
   'validatedAt': status == 'VALIDATED' ? '2026-11-23T10:00:00.000Z' : null,
   'cancelledAt': null,
+  'canCancel': canCancel,
   'lines':
       lines ??
       [
@@ -166,6 +168,60 @@ void main() {
     await c.close();
   });
 
+  test(
+    'cancel: only when the API allows it, one key, drops the typing',
+    () async {
+      var cancels = 0;
+      final adapter = fakeStockApi({
+        ...routes(),
+        'GET /inventories/i1': (_) =>
+            FakeReply(200, inventoryJson(canCancel: true)),
+        'POST /inventories/i1/cancel': (_) => ++cancels == 1
+            ? const FakeReply.fail(DioExceptionType.receiveTimeout)
+            : FakeReply(200, inventoryJson(status: 'CANCELLED')),
+      });
+      final c = cubit();
+      await c.load();
+      c.add(water, crt, Decimal.one);
+      expect(await c.cancel(), isFalse); // the answer is lost
+      expect(c.state.dirty, isTrue);
+      expect(await c.cancel(), isTrue);
+      expect(c.state.isOpen, isFalse);
+      expect(c.state.dirty, isFalse);
+      final sent = adapter.sent
+          .where((r) => r.path.endsWith('/cancel'))
+          .toList();
+      expect(sent, hasLength(2));
+      expect(
+        sent[0].headers[IdempotencyKey.header],
+        sent[1].headers[IdempotencyKey.header],
+      );
+      // Cancelling saves no line first.
+      expect(adapter.sent.where((r) => r.method == 'PUT'), isEmpty);
+      await c.close();
+    },
+  );
+
+  test('cancel refused: the count is read again, the typing is kept', () async {
+    var reads = 0;
+    fakeStockApi({
+      ...routes(),
+      'GET /inventories/i1': (_) =>
+          FakeReply(200, inventoryJson(canCancel: ++reads == 1)),
+      'POST /inventories/i1/cancel': (_) =>
+          const FakeReply(403, {'code': 'FORBIDDEN', 'message': ''}),
+    });
+    final c = cubit();
+    await c.load();
+    c.add(water, crt, Decimal.one);
+    expect(await c.cancel(), isFalse);
+    expect(c.state.error?.code, 'FORBIDDEN');
+    expect(c.state.inventory!.canCancel, isFalse);
+    expect(c.state.isOpen, isTrue);
+    expect(c.state.dirty, isTrue);
+    await c.close();
+  });
+
   test('a new count keeps its key across retries, per dépôt', () async {
     var creates = 0;
     final adapter = fakeStockApi({
@@ -265,6 +321,58 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('validate-count')), findsNothing);
         expectNoOverflow(tester);
+      });
+
+      testWidgets('cancel says how many lines are lost', (tester) async {
+        final adapter = fakeStockApi({
+          ...routes(),
+          'GET /inventories/i1': (_) =>
+              FakeReply(200, inventoryJson(canCancel: true)),
+          'POST /inventories/i1/cancel': (_) =>
+              FakeReply(200, inventoryJson(status: 'CANCELLED')),
+        });
+        await pumpScreen(
+          tester,
+          const InventoryCountScreen(inventoryId: 'i1'),
+          locale: locale,
+          user: storekeeper(),
+        );
+        const button = Key('cancel-count');
+        await tester.ensureVisible(find.byKey(button));
+        await tester.tap(find.byKey(button));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining(
+            locale == 'fr' ? '1 ligne comptée' : 'سطر واحد محسوب',
+          ),
+          findsOneWidget,
+        );
+        expectNoOverflow(tester);
+        // Keeping the count sends nothing.
+        await tester.tap(
+          find.text(locale == 'fr' ? 'Continuer le comptage' : 'متابعة العدّ'),
+        );
+        await tester.pumpAndSettle();
+        expect(adapter.sent.where((r) => r.method == 'POST'), isEmpty);
+
+        await tester.tap(find.byKey(button));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('confirm-cancel-count')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(button), findsNothing);
+        expect(find.byKey(const Key('save-count')), findsNothing);
+        expectNoOverflow(tester);
+      });
+
+      testWidgets('no cancel button for the others', (tester) async {
+        fakeStockApi(routes());
+        await pumpScreen(
+          tester,
+          const InventoryCountScreen(inventoryId: 'i1'),
+          locale: locale,
+          user: storekeeper(),
+        );
+        expect(find.byKey(const Key('cancel-count')), findsNothing);
       });
 
       testWidgets('a validated count is read only', (tester) async {

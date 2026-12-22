@@ -171,6 +171,16 @@ class _CountView extends StatelessWidget {
                       onRemove: () => cubit.remove(cubit.productFor(l)),
                     ),
                   ),
+                if (s.isOpen && inv.canCancel) ...[
+                  AppSpacing.gapMd,
+                  AppButton(
+                    key: const Key('cancel-count'),
+                    label: context.tr('inventory.cancel'),
+                    icon: Icons.block,
+                    variant: AppButtonVariant.outline,
+                    onPressed: s.busy ? null : () => _cancel(context, lines),
+                  ),
+                ],
                 if (s.error != null) ...[
                   AppSpacing.gapSm,
                   FormErrorBanner(
@@ -187,6 +197,39 @@ class _CountView extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// Says how many counted lines are lost, the unsaved ones included.
+  Future<void> _cancel(BuildContext context, List<CountLine> lines) async {
+    final cubit = context.read<InventoryCountCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final done = context.tr('inventory.cancelled_done');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(c.tr('inventory.cancel_title')),
+        content: Text(
+          lines.isEmpty
+              ? c.tr('inventory.cancel_empty')
+              : c.trCount('inventory.cancel_lines', lines.length),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(false),
+            child: Text(c.tr('inventory.cancel_keep')),
+          ),
+          FilledButton(
+            key: const Key('confirm-cancel-count'),
+            onPressed: () => Navigator.of(c).pop(true),
+            child: Text(c.tr('inventory.cancel')),
+          ),
+        ],
+      ),
+    );
+    if (!(ok ?? false)) return;
+    if (await cubit.cancel()) {
+      messenger.showSnackBar(SnackBar(content: Text(done)));
+    }
   }
 
   Future<void> _openPicker(BuildContext context, String? depot) {

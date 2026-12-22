@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { useState } from 'react';
@@ -124,7 +124,7 @@ describe('GEO_POSITION_REQUIRED', () => {
     send.mockRejectedValueOnce(refusal('GEO_POSITION_REQUIRED'));
     submit();
     await screen.findByText(t.positionBody);
-    act(() => tap(t.noteCancel));
+    tap(t.noteCancel);
     await waitFor(() => expect(outcome()).toBe('cancelled'));
     expect(send).toHaveBeenCalledTimes(1);
     expect(typed()).toBe('1500');
