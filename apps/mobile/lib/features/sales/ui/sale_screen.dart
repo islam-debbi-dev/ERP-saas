@@ -697,7 +697,8 @@ class BasketLineTile extends StatelessWidget {
               Text(
                 context.tr(
                   'sale.promo',
-                  args: {'name': priced.promotion!.name},
+                  // Its "-5 %" must not be split up in Arabic (M-05).
+                  args: {'name': Money.ltr(priced.promotion!.name)},
                 ),
                 style: text.labelSmall?.copyWith(color: AppColors.success),
               ),
