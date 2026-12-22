@@ -41,7 +41,10 @@ class SaleOfflineSender {
         clientId: state.client?.id,
         clientName: state.client?.name,
         amount: Money.toApi(preview.totalTtc),
-        display: displayJson(preview, state),
+        display: {
+          ..._rules.documentHead(body['warehouseId'] as String?),
+          ...displayJson(preview, state),
+        },
       ),
       whyNotIssue: (op) => _rules.whyNotSale(
         op,

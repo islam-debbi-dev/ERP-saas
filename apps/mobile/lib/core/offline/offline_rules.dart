@@ -24,6 +24,31 @@ class OfflineRules {
   /// A permission of the signed-in user.
   final bool Function(String permission) can;
 
+  /// Who gives the bon, kept with it: the company, the vendeur, the truck.
+  Json documentHead(String? truckId) {
+    final day = _store.current;
+    if (day == null) return const {};
+    final s = day.settings;
+    final truck = day.myDay?['vehicle'] as Json?;
+    return {
+      'company': s['raisonSociale'] ?? s['name'],
+      'address': s['adresse'],
+      'phone': s['telephone'],
+      'ids': [
+        for (final (label, key) in const [
+          ('RC', 'rc'),
+          ('NIF', 'nif'),
+          ('NIS', 'nis'),
+          ('AI', 'ai'),
+        ])
+          if ((s[key] as String? ?? '').isNotEmpty) '$label ${s[key]}',
+      ],
+      'seller': (s['user'] as Json?)?['fullName'],
+      if (truck != null && (truckId == null || truckId == truck['id']))
+        'truck': '${truck['code']} ${truck['name']}',
+    };
+  }
+
   /// The reason the sale [op] may not be issued, or null.
   Future<ApiError?> whyNotSale(
     OfflineOp op, {

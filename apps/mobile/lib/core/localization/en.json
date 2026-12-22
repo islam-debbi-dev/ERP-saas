@@ -1191,6 +1191,8 @@
     "day_ready": "Data from {time}. You can sell without a connection.",
     "day_missing": "Day not prepared: you cannot sell without a connection.",
     "day_prepare": "Prepare my day",
-    "strip_local": "No connection. Data from {time}"
+    "strip_local": "No connection. Data from {time}",
+    "was_sale": "Provisional note {ref}",
+    "was_payment": "Provisional receipt {ref}"
   }
 }

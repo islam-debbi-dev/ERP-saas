@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -199,6 +202,36 @@ void main() {
         locale: locale,
       );
       expect(find.text(sale.ref), findsOneWidget);
+      expect(find.text('Grossiste Demo'), findsOneWidget);
+      expect(find.textContaining('Vendeur'), findsOneWidget);
+      final shown = jsonDecode(sale.display) as Map<String, dynamic>;
+      for (final l in shown['lines'] as List<dynamic>) {
+        expect(
+          find.text((l as Map<String, dynamic>)['designation'] as String),
+          findsWidgets,
+        );
+      }
+      // Never the name of a numbered document before the API gave the number.
+      expect(find.textContaining('BL-'), findsNothing);
+      expect(
+        find.textContaining(RegExp('facture', caseSensitive: false)),
+        findsNothing,
+      );
+      expectNoOverflow(tester);
+
+      await pumpScreen(
+        tester,
+        ProvisionalDocumentView(
+          op: sale.copyWith(
+            state: OfflineOpState.sent,
+            resultNumber: const Value('BL-2026-000042'),
+          ),
+          key: const ValueKey('sent'),
+        ),
+        locale: locale,
+      );
+      expect(find.text('BL-2026-000042'), findsOneWidget);
+      expect(find.textContaining(sale.ref), findsOneWidget);
       expectNoOverflow(tester);
       await tester.pumpWidget(const SizedBox());
       // The stream's cancel timer runs on the fake clock: first the clock, then close.

@@ -1191,6 +1191,8 @@
     "day_ready": "Données de {time}. Vous pouvez vendre sans connexion.",
     "day_missing": "Journée non préparée : sans connexion, la vente est impossible.",
     "day_prepare": "Préparer ma journée",
-    "strip_local": "Sans connexion. Données de {time}"
+    "strip_local": "Sans connexion. Données de {time}",
+    "was_sale": "Bon provisoire {ref}",
+    "was_payment": "Reçu provisoire {ref}"
   }
 }

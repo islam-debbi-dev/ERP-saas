@@ -32,7 +32,11 @@ class PaymentOfflineSender {
         clientId: client.id,
         clientName: client.name,
         amount: Money.toApi(form.amount!),
-        display: {'mode': form.mode.api, 'reference': form.reference},
+        display: {
+          ..._rules.documentHead(null),
+          'mode': form.mode.api,
+          'reference': form.reference,
+        },
       ),
       whyNotIssue: (op) async => _rules.whyNotPosition(op, fix: geo),
       askGeoNote: askGeoNote,
