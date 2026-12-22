@@ -147,7 +147,7 @@ export function AdminPartnerPage({ id }: { id: string }) {
                     {t('blockNotice')} ({t(`block${first.settlementBlock.reason}`)})
                   </p>
                 ) : null}
-                <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                   <Button className="min-h-11" onClick={() => setDialog('remit')}>
                     <HandCoins aria-hidden />
                     {t('recordRemittance')}
