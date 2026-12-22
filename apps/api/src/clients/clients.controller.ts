@@ -195,8 +195,10 @@ export class ClientsController {
     return this.clients.statement(id, query, user);
   }
 
+  /** The key is optional: the web form and the app up to 1.2.1 send none. */
   @Post()
   @RequirePermission(Permission.CLIENTS_CREATE)
+  @Idempotent({ optional: true })
   create(
     @Body(new ZodValidationPipe(createClientSchema)) body: CreateClientInput,
     @CurrentUser() user: CurrentUserInfo,

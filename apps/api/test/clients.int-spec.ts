@@ -113,6 +113,113 @@ describe('clients', () => {
   });
   afterAll(() => t.close());
 
+  describe('POST /clients with an Idempotency-Key', () => {
+    const body = (extra: object = {}) => ({ code: `C${++codeSeq}`, name: 'Client clé', ...extra });
+    const saved = (who: RegisteredTenant, code: string) =>
+      asTenant(who.tenantId, async () => {
+        const rows = await t.prisma.db.client.findMany({ where: { code }, select: { id: true } });
+        const audits = await t.prisma.db.auditLog.count({
+          where: { action: 'CLIENT_CREATED', entityId: { in: rows.map((r) => r.id) } },
+        });
+        return { ids: rows.map((r) => r.id), audits };
+      });
+
+    it('the same key and body twice gives the same client, saved and audited once', async () => {
+      const key = randomUUID();
+      const input = body();
+      const first = await as(a).post('/clients', input, key).expect(201);
+      expect(first.headers['idempotent-replayed']).toBeUndefined();
+      const replay = await as(a).post('/clients', input, key).expect(201);
+      expect(replay.headers['idempotent-replayed']).toBe('true');
+      expect(replay.body).toEqual(first.body);
+      const { id } = first.body as ClientDto;
+      expect(await saved(a, input.code)).toEqual({ ids: [id], audits: 1 });
+    });
+
+    it('two at once give one client, and a later retry gets it', async () => {
+      const key = randomUUID();
+      const input = body();
+      const both = await Promise.all([
+        as(a).post('/clients', input, key),
+        as(a).post('/clients', input, key),
+      ]);
+      // The loser is a replay, or is told to wait: never CLIENT_CODE_TAKEN.
+      expect(both.some((r) => r.status === 201)).toBe(true);
+      for (const r of both.filter((x) => x.status !== 201)) {
+        expect(r.status).toBe(409);
+        expect(r.body).toMatchObject({ code: ErrorCode.IDEMPOTENCY_REQUEST_IN_PROGRESS });
+      }
+      const retry = await as(a).post('/clients', input, key).expect(201);
+      const { id } = retry.body as ClientDto;
+      for (const r of both.filter((x) => x.status === 201)) expect(r.body).toMatchObject({ id });
+      expect(await saved(a, input.code)).toEqual({ ids: [id], audits: 1 });
+    });
+
+    it('the same key with another body is refused and saves nothing', async () => {
+      const key = randomUUID();
+      await as(a).post('/clients', body(), key).expect(201);
+      const other = body();
+      const res = await as(a).post('/clients', other, key).expect(409);
+      expect(res.body).toMatchObject({ code: ErrorCode.IDEMPOTENCY_KEY_REUSED });
+      expect(await saved(a, other.code)).toEqual({ ids: [], audits: 0 });
+    });
+
+    it('a refused client frees the key: the corrected form can use it', async () => {
+      const key = randomUUID();
+      const taken = await newClient(a);
+      const refused = await as(a)
+        .post('/clients', body({ code: taken.code }), key)
+        .expect(409);
+      expect(refused.body).toMatchObject({ code: ErrorCode.CLIENT_CODE_TAKEN });
+      await as(a).post('/clients', body(), key).expect(201);
+    });
+
+    it('no key works as before: saved, and the same code again is refused', async () => {
+      const input = body();
+      const first = await as(a).post('/clients', input, null).expect(201);
+      expect(first.headers['idempotent-replayed']).toBeUndefined();
+      const again = await as(a).post('/clients', input, null).expect(409);
+      expect(again.body).toMatchObject({ code: ErrorCode.CLIENT_CODE_TAKEN });
+      const { id } = first.body as ClientDto;
+      expect(await saved(a, input.code)).toEqual({ ids: [id], audits: 1 });
+    });
+
+    it.each(['short', '', 'has a space in it'])('refuses the malformed key "%s"', async (key) => {
+      const input = body();
+      const res = await t
+        .http()
+        .post('/clients')
+        .set(...bearer(a.auth.accessToken))
+        .set('Idempotency-Key', key)
+        .send(input)
+        .expect(400);
+      expect(res.body).toMatchObject({ code: ErrorCode.IDEMPOTENCY_KEY_REQUIRED });
+      expect(await saved(a, input.code)).toEqual({ ids: [], audits: 0 });
+    });
+
+    it('the same key and body in another company is a new client there', async () => {
+      const key = randomUUID();
+      const input = body();
+      const ra = await as(a).post('/clients', input, key).expect(201);
+      const rb = await as(b).post('/clients', input, key).expect(201);
+      expect(rb.headers['idempotent-replayed']).toBeUndefined();
+      const [idA, idB] = [(ra.body as ClientDto).id, (rb.body as ClientDto).id];
+      expect(idB).not.toBe(idA);
+      expect(await saved(a, input.code)).toEqual({ ids: [idA], audits: 1 });
+      expect(await saved(b, input.code)).toEqual({ ids: [idB], audits: 1 });
+      await as(b).get(`/clients/${idA}`).expect(404);
+    });
+
+    it('a money route still refuses a request without a key', async () => {
+      const c = await newClient(a);
+      const res = await as(a)
+        .post(`/clients/${c.id}/opening-balance`, { amount: '100.00' }, null)
+        .expect(400);
+      expect(res.body).toMatchObject({ code: ErrorCode.IDEMPOTENCY_KEY_REQUIRED });
+      expect((await fetchClient(a, c.id)).hasOpening).toBe(false);
+    });
+  });
+
   it('creates a client with a plafond and no balance yet', async () => {
     const c = await newClient(a, {
       name: 'Épicerie Benali',
