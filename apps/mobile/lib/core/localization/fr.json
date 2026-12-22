@@ -1194,5 +1194,32 @@
     "strip_local": "Sans connexion. Données de {time}",
     "was_sale": "Bon provisoire {ref}",
     "was_payment": "Reçu provisoire {ref}"
+  },
+  "printer": {
+    "title": "Imprimante",
+    "print": "Imprimer",
+    "reprint": "Réimprimer",
+    "printed": "Ticket imprimé",
+    "choose": "Choisissez votre imprimante",
+    "choose_hint": "Les appareils Bluetooth déjà associés à ce téléphone.",
+    "none_title": "Aucun appareil associé",
+    "none_hint": "Allumez l'imprimante, associez-la dans les réglages Bluetooth du téléphone, puis revenez ici.",
+    "pair": "Associer une imprimante",
+    "refresh": "Actualiser",
+    "selected": "Choisie",
+    "test": "Imprimer un ticket de test",
+    "test_done": "Ticket de test envoyé",
+    "preview": "Exemple de ticket",
+    "allow": "Ouvrir les réglages de l'application",
+    "settings": "Changer d'imprimante",
+    "later": "Plus tard",
+    "error_title": "Ticket non imprimé",
+    "error_permission": "Autorisez l'application à utiliser les appareils à proximité (Bluetooth).",
+    "error_bluetoothOff": "Le Bluetooth du téléphone est éteint. Allumez-le puis réessayez.",
+    "error_unreachable": "L'imprimante ne répond pas. Vérifiez qu'elle est allumée, proche, et qu'aucun autre téléphone ne l'utilise.",
+    "error_noPaper": "L'imprimante n'a plus de papier. Mettez un rouleau puis réessayez.",
+    "error_paperEnded": "Le papier s'est terminé pendant l'impression. Changez le rouleau puis réimprimez.",
+    "error_interrupted": "La connexion avec l'imprimante a été coupée : le ticket est peut-être incomplet.",
+    "error_unknown": "L'impression n'a pas marché. Réessayez."
   }
 }

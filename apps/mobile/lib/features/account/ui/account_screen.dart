@@ -10,6 +10,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/session/session_cubit.dart';
 import '../../offline/ui/my_operations_screen.dart';
 import '../../offline/ui/offline_strip.dart';
+import '../../printing/data/ticket_print_service.dart';
 import 'widgets/user_card.dart';
 import 'widgets/version_rows.dart';
 import '../../main_screen/ui/widgets/custom_bottom_navigation.dart';
@@ -83,6 +84,13 @@ class _AccountScreenState extends State<AccountScreen> {
               Icons.lock_outline,
               () => context.push(Routes.changePassword),
             ),
+            if (TicketPrintService.available)
+              _item(
+                context,
+                'printer.title',
+                Icons.print_outlined,
+                () => context.push(Routes.printer),
+              ),
             SectionTitle(context.tr('account.support')),
             _item(
               context,

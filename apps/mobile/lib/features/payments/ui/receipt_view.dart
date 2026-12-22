@@ -6,6 +6,8 @@ import '../../../core/helpers/algiers_day.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/share/pdf_share.dart';
 import '../../../core/share/pdf_share_button.dart';
+import '../../printing/data/receipt_ticket.dart';
+import '../../printing/ui/ticket_print_button.dart';
 import '../data/models/payment.dart';
 
 /// A versement as the API saved it, with "Partager reçu" (the API's PDF).
@@ -33,7 +35,8 @@ class _ReceiptViewState extends State<ReceiptView> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Row(
+          child: TicketActions(
+            ticket: ReceiptTicket(p),
             children: [
               Expanded(
                 child: PdfShareButton(
