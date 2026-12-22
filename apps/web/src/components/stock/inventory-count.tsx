@@ -124,7 +124,11 @@ export function InventoryCount({ id }: { id: string }) {
       void queryClient.invalidateQueries({ queryKey: stockKeys.all });
       toast.success(action === 'validate' ? t('validated') : t('cancelled'));
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    onError: (err) => {
+      toast.error(errorMessage(err));
+      // Someone may have counted a line or closed it meanwhile: show what is true now.
+      void queryClient.invalidateQueries({ queryKey: stockKeys.inventory(id) });
+    },
   });
 
   function onPick(product: ProductDto, typed: string) {
@@ -365,28 +369,32 @@ export function InventoryCount({ id }: { id: string }) {
 
       {open ? (
         <StickyActions className="justify-between md:sticky md:bottom-0 md:z-20 md:-mx-4 md:border-t md:bg-background/95 md:px-4 md:py-3 md:backdrop-blur lg:-mx-6 lg:px-6">
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline" disabled={close.isPending}>
-                {t('cancelInventory')}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t('cancelTitle')}</AlertDialogTitle>
-                <AlertDialogDescription>{t('cancelBody')}</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t('keep')}</AlertDialogCancel>
-                <AlertDialogAction onClick={() => close.mutate('cancel')}>
+          {/* The API's own rule: STOCK_ADJUST, or the creator while nothing is counted. */}
+          {inv.canCancel ? (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" disabled={close.isPending}>
                   {t('cancelInventory')}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t('cancelTitle')}</AlertDialogTitle>
+                  <AlertDialogDescription>{t('cancelBody')}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t('keep')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => close.mutate('cancel')}>
+                    {t('cancelInventory')}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          ) : null}
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button
+                className="md:ms-auto"
                 disabled={close.isPending || !inv || inv.lines.length === 0 || !canValidate}
                 title={canValidate ? undefined : t('validateNeedsPermission')}
               >

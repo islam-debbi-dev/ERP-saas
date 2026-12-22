@@ -179,8 +179,8 @@ export class InventoriesController {
     return this.inventories.validate(id, user);
   }
 
+  /** STOCK_ADJUST, or the creator of a still empty count: checked in the service. */
   @Post(':id/cancel')
-  @RequirePermission(Permission.STOCK_ADJUST)
   @Idempotent()
   @HttpCode(HttpStatus.OK)
   cancel(

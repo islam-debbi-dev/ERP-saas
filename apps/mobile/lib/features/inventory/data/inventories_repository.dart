@@ -91,6 +91,7 @@ class Inventory {
     this.note,
     this.validatedAt,
     this.cancelledAt,
+    this.canCancel = false,
     this.lines = const [],
   });
 
@@ -102,6 +103,10 @@ class Inventory {
   final DateTime createdAt;
   final DateTime? validatedAt;
   final DateTime? cancelledAt;
+
+  /// The API's answer for this user: STOCK_ADJUST, or the creator while no
+  /// line is counted. False from an API that does not say.
+  final bool canCancel;
   final List<InventoryLine> lines;
 
   bool get isOpen => status == InventoryStatus.open;
@@ -115,6 +120,7 @@ class Inventory {
     createdAt: DateTime.parse(json['createdAt'] as String),
     validatedAt: _date(json['validatedAt']),
     cancelledAt: _date(json['cancelledAt']),
+    canCancel: json['canCancel'] as bool? ?? false,
     lines: [
       for (final l in json['lines'] as List<dynamic>? ?? const [])
         InventoryLine.fromJson(l as Map<String, dynamic>),
@@ -170,6 +176,16 @@ class InventoriesRepository {
     required IdempotencyKey key,
   }) => _api.post(
     '/inventories/$id/validate',
+    idempotencyKey: key,
+    decode: (json) => Inventory.fromJson(json.asMap),
+  );
+
+  /// Abandons an open count; no stock moves (see [Inventory.canCancel]).
+  Future<ApiResult<Inventory>> cancel(
+    String id, {
+    required IdempotencyKey key,
+  }) => _api.post(
+    '/inventories/$id/cancel',
     idempotencyKey: key,
     decode: (json) => Inventory.fromJson(json.asMap),
   );

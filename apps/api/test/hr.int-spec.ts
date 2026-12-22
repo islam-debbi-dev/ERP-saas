@@ -1108,6 +1108,23 @@ describe('hr attendance (phase 31)', () => {
       const checks = await read<{ status: string }[]>`
         SELECT status FROM geo_checks WHERE "userId" = ${far.id}::uuid`;
       expect(checks).toEqual([{ status: 'FAR' }]);
+
+      // "Position obligatoire" is for sales, versements and visits: attendance ignores it.
+      const required = (geoPositionRequired: boolean) =>
+        t
+          .http()
+          .patch('/tenant/settings')
+          .set(...bearer(d.auth.accessToken))
+          .send({ geoPositionRequired })
+          .expect(200);
+      await required(true);
+      try {
+        await as(far)
+          .post('/attendance/check-out', { geo: { isMocked: false, note: 'Pas de réseau' } })
+          .expect(200);
+      } finally {
+        await required(false);
+      }
     });
 
     it('does not let a tap overrule a manager who marked the worker absent', async () => {

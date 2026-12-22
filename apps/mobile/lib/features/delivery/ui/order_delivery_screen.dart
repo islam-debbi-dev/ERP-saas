@@ -28,6 +28,7 @@ import '../../sales/data/models/pricing.dart';
 import '../../sales/data/repo/sales_repository.dart';
 import '../../sales/logic/basket.dart';
 import '../../sales/ui/sale_result_view.dart';
+import '../../geo/ui/position_required_card.dart';
 import '../../sales/ui/sale_screen.dart' show MoneyErrorCard;
 import '../../sales/ui/widgets/basket_summary.dart';
 import '../../sales/ui/widgets/doc_status_chip.dart';
@@ -132,6 +133,14 @@ class _DeliveryViewState extends State<_DeliveryView> {
     if (cubit.request.frozen) return _retry();
     if (!cubit.state.canSubmit || !await _confirm(cubit.state)) return;
     if (!mounted) return;
+    await _locateAndSend();
+  }
+
+  /// Also the retry of a "position obligatoire" refusal: the delivery was
+  /// already confirmed, so only the position is read again.
+  Future<void> _locateAndSend() async {
+    final cubit = context.read<DeliveryCubit>();
+    if (_locating || !cubit.state.canSubmit) return;
     FocusScope.of(context).unfocus();
     setState(() => _locating = true);
     final geo = await captureGeo(context);
@@ -226,7 +235,14 @@ class _DeliveryViewState extends State<_DeliveryView> {
                 : MoneyBottomArea(
                     kind: MoneyKind.delivery,
                     // The refusal in view, just above the button (M-11).
-                    notice: state.error == null ? null : _errorCard(state),
+                    notice: state.error == null
+                        ? null
+                        : isPositionRequired(state.error)
+                        ? PositionRequiredCard(
+                            onRetry: _locateAndSend,
+                            busy: _locating,
+                          )
+                        : _errorCard(state),
                     doubt: state.doubt,
                     busy: state.submitting,
                     onRetry: _retry,

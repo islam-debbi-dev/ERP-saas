@@ -151,9 +151,11 @@ model Tenant {
   livreurScope LivreurScope @default(ALL_CLIENTS)
 
   /// Géolocalisation (phase 17, GEO_CHECK): far operations are flagged (default) or blocked.
-  geoCheckMode    GeoCheckMode @default(FLAG)
-  geoRadiusM      Int          @default(150) @db.SmallInt
-  geoMaxAccuracyM Int          @default(200) @db.SmallInt
+  geoCheckMode        GeoCheckMode @default(FLAG)
+  geoRadiusM          Int          @default(150) @db.SmallInt
+  geoMaxAccuracyM     Int          @default(200) @db.SmallInt
+  /// A field operation without a position is refused (mode OFF ignores it).
+  geoPositionRequired Boolean      @default(false)
 
   /// Work calendar of the sales figures (phase 40e): ISO weekdays that are not worked
   /// (1 = Monday, 5 = Friday, 7 = Sunday; `Route.weekdays` uses 0 = Sunday). At least one

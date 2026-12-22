@@ -14,6 +14,7 @@ import '../../../core/localization/tr.dart';
 import '../../../core/network/error_messages.dart';
 import '../../../core/network/money_action.dart';
 import '../../auth/ui/widgets/form_error_banner.dart';
+import '../../geo/ui/position_required_card.dart';
 import '../../clients/data/models/client.dart';
 import '../../clients/data/repo/clients_repository.dart';
 import '../../sales/logic/basket.dart';
@@ -167,6 +168,8 @@ class _VersementViewState extends State<_VersementView> {
               // The refusal in view, just above the button (M-11).
               notice: state.error == null
                   ? null
+                  : isPositionRequired(state.error)
+                  ? PositionRequiredCard(onRetry: _submit, busy: _locating)
                   : FormErrorBanner(
                       message: [
                         apiErrorText(context, state.error!),

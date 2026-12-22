@@ -28,3 +28,34 @@ class MovingGeo implements GeoService {
   @override
   Future<void> openSettings() async {}
 }
+
+/// A phone whose permission the test decides: no position until [now] is
+/// granted.
+class GatedGeo extends MovingGeo {
+  GatedGeo(this.now, {this.answer = true});
+
+  GeoAccess now;
+
+  /// What the user taps in the system dialog.
+  bool answer;
+  int requests = 0;
+  int settings = 0;
+
+  @override
+  Future<GeoAccess> access() async => now;
+
+  @override
+  Future<bool> request() async {
+    requests++;
+    now = answer ? GeoAccess.granted : GeoAccess.blocked;
+    return answer;
+  }
+
+  @override
+  Future<GeoFix?> capture({
+    Duration timeout = const Duration(seconds: 10),
+  }) async => now == GeoAccess.granted ? super.capture() : null;
+
+  @override
+  Future<void> openSettings() async => settings++;
+}

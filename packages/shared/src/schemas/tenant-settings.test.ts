@@ -22,6 +22,7 @@ const valid = {
   geoCheckMode: 'FLAG',
   geoRadiusM: 150,
   geoMaxAccuracyM: 200,
+  geoPositionRequired: false,
   timbreEnabled: false,
   timbreTranches: [],
   timbreMin: null,

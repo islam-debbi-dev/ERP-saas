@@ -225,6 +225,11 @@ export interface InventoryDto {
   createdAt: string;
   validatedAt: string | null;
   cancelledAt: string | null;
+  /**
+   * The caller may cancel it now: open, and he has STOCK_ADJUST or he created it and it has
+   * no counted line. The API checks again when it cancels.
+   */
+  canCancel: boolean;
   lines: InventoryLineDto[];
 }
 

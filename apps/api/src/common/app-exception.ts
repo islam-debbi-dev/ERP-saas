@@ -93,6 +93,7 @@ const STATUS_BY_CODE: Record<ErrorCode, HttpStatus> = {
   [ErrorCode.GEO_NOTE_REQUIRED]: HttpStatus.CONFLICT,
   [ErrorCode.GEO_TOO_FAR]: HttpStatus.CONFLICT,
   [ErrorCode.GEO_MOCKED]: HttpStatus.CONFLICT,
+  [ErrorCode.GEO_POSITION_REQUIRED]: HttpStatus.CONFLICT,
   [ErrorCode.GEO_CHANGE_NEEDS_APPROVAL]: HttpStatus.FORBIDDEN,
   [ErrorCode.GEO_REQUEST_NOT_PENDING]: HttpStatus.CONFLICT,
   [ErrorCode.PERIOD_APPROVED]: HttpStatus.CONFLICT,

@@ -18,6 +18,7 @@ import '../../../core/network/error_messages.dart';
 import '../../../core/network/money_action.dart';
 import '../../../core/session/session_cubit.dart';
 import '../../auth/ui/widgets/form_error_banner.dart';
+import '../../geo/ui/position_required_card.dart';
 import '../../catalog/ui/product_picker_screen.dart';
 import '../../orders/data/repo/orders_repository.dart';
 import '../../orders/ui/order_result_view.dart';
@@ -256,6 +257,8 @@ class _SaleViewState extends State<_SaleView> {
               // The refusal in view, just above the button (M-11).
               notice: state.error == null
                   ? null
+                  : isPositionRequired(state.error)
+                  ? PositionRequiredCard(onRetry: _submit, busy: _locating)
                   : SaleErrorCard(error: state.error!, lines: state.lines),
               doubt: _isOrder ? MoneyDoubt.none : state.doubt,
               busy: state.submitting,

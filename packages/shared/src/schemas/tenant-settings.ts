@@ -80,6 +80,8 @@ export const tenantSettingsSchema = z.object({
   geoRadiusM: z.number().int().min(20).max(5000),
   /** A position less precise than this is LOW_ACCURACY, in metres. */
   geoMaxAccuracyM: z.number().int().min(10).max(5000),
+  /** A sale, delivery, versement or visit without a position is refused (not in mode OFF). */
+  geoPositionRequired: z.boolean(),
   // Timbre fiscal rule: off by default; values come from the current loi de finances.
   timbreEnabled: z.boolean(),
   timbreTranches: timbreTranchesSchema,
