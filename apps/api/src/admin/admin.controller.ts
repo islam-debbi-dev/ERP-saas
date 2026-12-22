@@ -27,6 +27,8 @@ import {
   CLIENT_TYPE_HEADER,
   ErrorCode,
   type ImpersonationResponse,
+  type CancelSubscriptionPaymentInput,
+  cancelSubscriptionPaymentSchema,
   type RecordSubscriptionPaymentInput,
   recordSubscriptionPaymentSchema,
   type SubscriptionSummary,
@@ -57,6 +59,9 @@ import {
   type PackageGridInput,
   packageGridSchema,
   type PackagePriceDto,
+  type AdminTenantPartner,
+  type AssignTenantPartnerInput,
+  assignTenantPartnerSchema,
   type SubscriptionPreview,
 } from '@erp/shared';
 import { z } from 'zod';
@@ -71,6 +76,7 @@ import {
   type AdminIssuedTokens,
   AdminAuthService,
 } from './admin-auth.service';
+import { AdminPartnersService } from '../partners/admin-partners.service';
 import { AdminCompaniesService } from './admin-companies.service';
 import { AdminPackagePricesService } from './admin-package-prices.service';
 import { AdminPayrollRatesService } from './admin-payroll-rates.service';
@@ -259,6 +265,7 @@ export class AdminTenantsController {
     private readonly tenants: AdminTenantsService,
     private readonly companies: AdminCompaniesService,
     private readonly reads: AdminTenantUsageService,
+    private readonly partners: AdminPartnersService,
   ) {}
 
   @Get()
@@ -288,6 +295,35 @@ export class AdminTenantsController {
     const { summary, replayed } = await this.tenants.recordPayment(admin, id, body, key);
     if (replayed) res.setHeader('Idempotent-Replayed', 'true');
     return summary;
+  }
+
+  @Post(':id/payments/:paymentId/cancel')
+  @HttpCode(HttpStatus.OK)
+  async cancelPayment(
+    @CurrentAdmin() admin: CurrentAdminInfo,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('paymentId', ParseUUIDPipe) paymentId: string,
+    @Body(new ZodValidationPipe(cancelSubscriptionPaymentSchema))
+    body: CancelSubscriptionPaymentInput,
+    @Headers('idempotency-key') key: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SubscriptionSummary> {
+    if (!key || key.length > 100) {
+      throw new AppException(ErrorCode.IDEMPOTENCY_KEY_REQUIRED, 'Idempotency-Key header required');
+    }
+    const { summary, replayed } = await this.tenants.cancelPayment(admin, id, paymentId, body, key);
+    if (replayed) res.setHeader('Idempotent-Replayed', 'true');
+    return summary;
+  }
+
+  /** Give the company to a partner, change his role or rate, or remove him (partner: null). */
+  @Put(':id/partner')
+  assignPartner(
+    @CurrentAdmin() admin: CurrentAdminInfo,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(assignTenantPartnerSchema)) body: AssignTenantPartnerInput,
+  ): Promise<{ partner: AdminTenantPartner | null }> {
+    return this.partners.assign(admin, id, body);
   }
 
   @Patch(':id/subscription')

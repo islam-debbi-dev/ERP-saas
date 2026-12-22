@@ -17,6 +17,7 @@ import {
   SubscriptionStatus,
   toMoneyString,
 } from '@erp/shared';
+import { AdminPartnersService } from '../partners/admin-partners.service';
 import { BillingService } from '../billing/billing.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -40,6 +41,7 @@ export class AdminCompaniesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly billing: BillingService,
+    private readonly partners: AdminPartnersService,
   ) {}
 
   async list(query: AdminTenantsQuery): Promise<AdminTenantRow[]> {
@@ -102,10 +104,11 @@ export class AdminCompaniesService {
 
   private async companies(): Promise<Company[]> {
     const now = this.billing.now();
-    const [usage, subs, grids] = await Promise.all([
+    const [usage, subs, grids, partners] = await Promise.all([
       this.billing.usageOfAll(),
       this.prisma.db.subscription.findMany(),
       this.billing.priceGrids(),
+      this.partners.partnersOf(),
     ]);
     const subByTenant = new Map(subs.map((s) => [s.tenantId, s]));
     const companies: Company[] = [];
@@ -146,6 +149,7 @@ export class AdminCompaniesService {
           },
           createdAt: u.createdAt.toISOString(),
           lastActivityAt: u.lastActivityAt?.toISOString() ?? null,
+          partner: partners.get(id) ?? null,
         },
       });
     }
@@ -159,6 +163,7 @@ export class AdminCompaniesService {
       (!q || row.name.toLowerCase().includes(q)) &&
       (!query.status || row.status === query.status) &&
       (!query.edition || row.edition === query.edition) &&
+      (!query.partnerId || row.partner?.id === query.partnerId) &&
       (query.free === undefined || row.isFree === query.free) &&
       (query.atLimit === undefined || atLimit === query.atLimit) &&
       // A company never used counts from its creation.

@@ -6,6 +6,8 @@ export interface PlatformAuditEntry {
   adminId: string | null;
   sessionId?: string | null;
   tenantId?: string | null;
+  /** The partner the action is about (phase 46). */
+  partnerId?: string | null;
   action: string;
   detail?: unknown;
   ip?: string | null;
@@ -20,6 +22,7 @@ export class PlatformAuditService {
         adminId: entry.adminId,
         sessionId: entry.sessionId ?? null,
         tenantId: entry.tenantId ?? null,
+        partnerId: entry.partnerId ?? null,
         action: entry.action,
         detail:
           entry.detail === undefined

@@ -327,6 +327,17 @@ export const ErrorCode = {
   STATS_BUSY: 'STATS_BUSY',
   /** A fiscal verification run ended on an error (stored on the run, never an HTTP answer). */
   FISCAL_VERIFY_FAILED: 'FISCAL_VERIFY_FAILED',
+  /** Partners (phase 46). */
+  PARTNER_NOT_FOUND: 'PARTNER_NOT_FOUND',
+  PARTNER_SUSPENDED: 'PARTNER_SUSPENDED',
+  /** The partner holds too much money or has held it too long: he must hand it over first. */
+  PARTNER_SETTLEMENT_BLOCKED: 'PARTNER_SETTLEMENT_BLOCKED',
+  PARTNER_FIELD_FORBIDDEN: 'PARTNER_FIELD_FORBIDDEN',
+  PARTNER_HOLD_OPEN: 'PARTNER_HOLD_OPEN',
+  /** This subscription payment was already cancelled. */
+  PAYMENT_ALREADY_CANCELLED: 'PAYMENT_ALREADY_CANCELLED',
+  /** Only the latest renewal (or a prorata) can be cancelled. */
+  PAYMENT_CANCEL_NOT_LATEST: 'PAYMENT_CANCEL_NOT_LATEST',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 

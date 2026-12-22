@@ -54,6 +54,12 @@ import {
   type SubscriptionPayment,
 } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
+import {
+  currentAssignment,
+  lockPartners,
+  type PaymentActor,
+  recordPartnerEffects,
+} from './partner-ledger';
 
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -497,7 +503,106 @@ export class BillingService {
         periodFrom: p.periodFrom.toISOString(),
         periodTo: p.periodTo.toISOString(),
         createdAt: p.createdAt.toISOString(),
+        cancelledAt: p.cancelledAt?.toISOString() ?? null,
+        cancelReason: p.cancelReason,
       })),
+    };
+  }
+
+  /**
+   * Cancels a recorded payment (never deletes it): the period goes back for a RENEWAL,
+   * every ledger entry of the payment gets an opposite REVERSAL, and the payment is marked.
+   * Only the latest not cancelled RENEWAL, or any PRORATA. Locks: partners, then the
+   * subscription, like recordPayment.
+   */
+  async cancelPayment(
+    tx: Tx,
+    tenantId: string,
+    paymentId: string,
+    adminId: string,
+    reason: string,
+  ): Promise<SubscriptionChange & { payment: SubscriptionPayment; reversed: number }> {
+    const linked = await tx.partnerLedgerEntry.findMany({
+      where: { subscriptionPaymentId: paymentId },
+      select: { partnerId: true },
+    });
+    await lockPartners(
+      tx,
+      linked.map((e) => e.partnerId),
+    );
+    const before = await this.lockForUpdate(tx, tenantId);
+    const modules = await this.modulesOf(tx, tenantId);
+    const payment = await tx.subscriptionPayment.findFirst({ where: { id: paymentId, tenantId } });
+    if (!payment) throw new AppException(ErrorCode.NOT_FOUND, 'Payment not found');
+    if (payment.cancelledAt) {
+      throw new AppException(
+        ErrorCode.PAYMENT_ALREADY_CANCELLED,
+        'This payment is already cancelled',
+      );
+    }
+    if (payment.kind === 'RENEWAL') {
+      const latest = await tx.subscriptionPayment.findFirst({
+        where: { tenantId, kind: 'RENEWAL', cancelledAt: null },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      });
+      if (latest?.id !== payment.id) {
+        throw new AppException(
+          ErrorCode.PAYMENT_CANCEL_NOT_LATEST,
+          'Only the latest renewal can be cancelled',
+          { latestPaymentId: latest?.id ?? null },
+        );
+      }
+      await tx.subscription.update({
+        where: { tenantId },
+        data: { currentPeriodEnd: payment.periodFrom },
+      });
+    }
+    const entries = await tx.partnerLedgerEntry.findMany({
+      where: { subscriptionPaymentId: paymentId, kind: { not: 'REVERSAL' } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    const done = new Set(
+      (
+        await tx.partnerLedgerEntry.findMany({
+          where: { reversesId: { in: entries.map((e) => e.id) } },
+          select: { reversesId: true },
+        })
+      ).map((e) => e.reversesId),
+    );
+    let reversed = 0;
+    for (const e of entries) {
+      if (done.has(e.id)) continue;
+      await tx.partnerLedgerEntry.create({
+        data: {
+          partnerId: e.partnerId,
+          tenantId: e.tenantId,
+          kind: 'REVERSAL',
+          amount: money(e.amount.toString()).neg().toFixed(2),
+          baseAmount: e.baseAmount,
+          ratePercent: e.ratePercent,
+          subscriptionPaymentId: e.subscriptionPaymentId,
+          reversesId: e.id,
+          method: e.method,
+          reference: e.reference,
+          note: reason.slice(0, 300),
+          createdByKind: 'ADMIN',
+          createdById: adminId,
+        },
+      });
+      reversed += 1;
+    }
+    // The cancel columns are the one change the database allows on a payment (trigger).
+    await tx.$executeRaw`
+      UPDATE subscription_payments
+      SET "cancelledAt" = ${this.now()}, "cancelledByAdminId" = ${adminId}::uuid, "cancelReason" = ${reason}
+      WHERE id = ${paymentId}::uuid AND "cancelledAt" IS NULL`;
+    const after = await this.load(tx, tenantId);
+    const fresh = await tx.subscriptionPayment.findUniqueOrThrow({ where: { id: paymentId } });
+    return {
+      before: snapshot(before, modules),
+      after: snapshot(after, modules),
+      payment: fresh,
+      reversed,
     };
   }
 
@@ -537,11 +642,22 @@ export class BillingService {
   async recordPayment(
     tx: Tx,
     tenantId: string,
-    adminId: string,
+    actor: PaymentActor,
     input: RecordSubscriptionPaymentInput,
     idempotencyKey: string,
   ): Promise<SubscriptionChange & { payment: SubscriptionPayment }> {
+    // Lock order: partners (by id), then the tenant and its subscription.
+    const assignedBefore = await currentAssignment(tx, tenantId);
+    await lockPartners(tx, [
+      ...('partnerId' in actor ? [actor.partnerId] : []),
+      ...(assignedBefore ? [assignedBefore.partnerId] : []),
+    ]);
     const before = await this.lockForUpdate(tx, tenantId);
+    // Read again under the lock: an assignment may have changed while we waited.
+    const assignment = await currentAssignment(tx, tenantId);
+    if (assignment && assignment.partnerId !== assignedBefore?.partnerId) {
+      await lockPartners(tx, [assignment.partnerId]);
+    }
     const modules = await this.modulesOf(tx, tenantId);
     const now = this.now();
     let months = 0;
@@ -580,10 +696,12 @@ export class BillingService {
         periodFrom: period.from,
         periodTo: period.to,
         planId: before.plan.id,
-        adminId,
+        adminId: 'adminId' in actor ? actor.adminId : null,
+        collectedByPartnerId: 'partnerId' in actor ? actor.partnerId : null,
         idempotencyKey,
       },
     });
+    await recordPartnerEffects(tx, payment, actor, assignment);
     const after = await this.load(tx, tenantId);
     return { before: snapshot(before, modules), after: snapshot(after, modules), payment };
   }

@@ -3,6 +3,7 @@
 import {
   Bot,
   Building2,
+  Handshake,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -30,6 +31,7 @@ import { cn } from '@/lib/utils';
 const LINKS = [
   { href: '/admin', label: 'dashboard', icon: LayoutDashboard },
   { href: '/admin/societes', label: 'tenants', icon: Building2 },
+  { href: '/admin/partenaires', label: 'partnersLink', icon: Handshake },
   { href: '/admin/tarifs', label: 'prices', icon: Tag },
   { href: '/admin/taux-paie', label: 'rateSets', icon: Percent },
   { href: '/admin/assistant', label: 'assistantLink', icon: Bot },

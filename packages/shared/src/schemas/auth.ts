@@ -17,6 +17,8 @@ export const registerSchema = z.object({
   /** Picks the edition of the trial. Older clients send nothing: grossiste. */
   activity: z.enum(ACTIVITIES as [Activity, ...Activity[]]).default(Activity.GROSSISTE),
   deviceName: z.string().trim().max(100).optional(),
+  /** Referral code of a partner (`/inscription?ref=CODE`). A wrong one is ignored. */
+  partnerCode: z.string().trim().max(40).optional(),
   /** Access code asked when the server sets SIGNUP_CODE (sign-up closed to the public). */
   signupCode: z.string().trim().max(200).optional(),
 });

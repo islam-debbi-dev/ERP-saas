@@ -204,7 +204,15 @@ export function UsageMeters({ s }: { s: Pick<SubscriptionSummary, 'usage' | 'qua
 }
 
 /** Subscription payments, newest first: cards on a phone, a table from `md`. */
-export function PaymentsList({ payments }: { payments: SubscriptionPaymentInfo[] }) {
+export function PaymentsList({
+  payments,
+  onCancel,
+}: {
+  payments: SubscriptionPaymentInfo[];
+  /** Admin only: shows a cancel button on each payment that is not cancelled yet. */
+  onCancel?: (payment: SubscriptionPaymentInfo) => void;
+}) {
+  const ta = useTranslations('admin');
   const t = useTranslations('billing');
   const format = useFormatter();
   return payments.length === 0 ? (
@@ -220,13 +228,36 @@ export function PaymentsList({ payments }: { payments: SubscriptionPaymentInfo[]
             <TableHead>{t('colPeriod')}</TableHead>
             <TableHead>{t('colMethod')}</TableHead>
             <TableHead className="text-end">{t('colAmount')}</TableHead>
+            {onCancel ? (
+              <TableHead>
+                <span className="sr-only">{ta('cancelPayment')}</span>
+              </TableHead>
+            ) : null}
           </TableRow>
         </TableHeader>
         <TableBody>
           {payments.map((p) => (
-            <TableRow key={p.id}>
+            <TableRow
+              key={p.id}
+              data-cancelled={p.cancelledAt ? 'true' : undefined}
+              className={p.cancelledAt ? 'text-muted-foreground' : undefined}
+            >
               <TableCell data-cell="main" className="font-medium">
-                {format.dateTime(new Date(p.createdAt), { dateStyle: 'medium' })}
+                <span className={cn(p.cancelledAt && 'line-through')}>
+                  {format.dateTime(new Date(p.createdAt), { dateStyle: 'medium' })}
+                </span>
+                {p.cancelledAt ? (
+                  <>
+                    <Badge variant="outline" className="ms-2">
+                      {t('cancelled')}
+                    </Badge>
+                    {p.cancelReason ? (
+                      <span className="block text-xs font-normal">
+                        {t('cancelledWhy', { reason: p.cancelReason })}
+                      </span>
+                    ) : null}
+                  </>
+                ) : null}
               </TableCell>
               <TableCell data-label={t('colPeriod')} className="text-sm">
                 {t('periodRange', {
@@ -250,8 +281,23 @@ export function PaymentsList({ payments }: { payments: SubscriptionPaymentInfo[]
                 ) : null}
               </TableCell>
               <TableCell data-cell="end" className="text-end font-medium">
-                <Amount value={p.amount} />
+                <Amount value={p.amount} className={cn(p.cancelledAt && 'line-through')} />
               </TableCell>
+              {onCancel ? (
+                <TableCell data-cell="actions" className="text-end">
+                  {p.cancelledAt ? null : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
+                      onClick={() => onCancel(p)}
+                    >
+                      {ta('cancelPayment')}
+                    </Button>
+                  )}
+                </TableCell>
+              ) : null}
             </TableRow>
           ))}
         </TableBody>

@@ -57,6 +57,7 @@ type TitleKey =
   | 'admin.dashboard'
   | 'admin.prices'
   | 'admin.tenants'
+  | 'admin.partnersLink'
   | 'admin.loginTitle'
   | 'support.title'
   | 'supplierAccount.title'

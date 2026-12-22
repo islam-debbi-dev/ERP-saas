@@ -179,6 +179,8 @@ describe('PaymentsList kinds', () => {
     periodFrom: '2026-12-22T10:00:00.000Z',
     periodTo: until,
     createdAt: '2026-12-22T10:00:00.000Z',
+    cancelledAt: null,
+    cancelReason: null,
   };
 
   it('marks a PRORATA row with a badge and no months', () => {
