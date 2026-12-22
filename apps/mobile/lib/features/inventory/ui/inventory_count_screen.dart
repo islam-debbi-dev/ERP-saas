@@ -140,17 +140,20 @@ class _CountView extends StatelessWidget {
                     ),
                   ],
                 ),
-                AppSpacing.gapSm,
-                Text(
-                  context.tr(
-                    showExpected
-                        ? 'inventory.hint_adjust'
-                        : 'inventory.hint_blind',
+                // Both say how to count: nothing to say once it is closed.
+                if (s.isOpen) ...[
+                  AppSpacing.gapSm,
+                  Text(
+                    context.tr(
+                      showExpected
+                          ? 'inventory.hint_adjust'
+                          : 'inventory.hint_blind',
+                    ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: context.textMuted),
                   ),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: context.textMuted),
-                ),
+                ],
                 AppSpacing.gapMd,
                 if (lines.isEmpty)
                   AppEmptyState(

@@ -148,7 +148,9 @@ export class InventoriesService {
           designation: l.product.designation,
           countedQtyBase: toQtyString(counted),
         };
-        if (!reveal) return { ...base, expectedQtyBase: null, diffQtyBase: null };
+        // A cancelled count froze no figure: "expected 0" would be made up.
+        const known = inv.status !== InventoryStatus.CANCELLED;
+        if (!reveal || !known) return { ...base, expectedQtyBase: null, diffQtyBase: null };
         const expected = l.expectedQtyBase
           ? qty(l.expectedQtyBase.toString())
           : (live.get(l.productId) ?? qty(0));

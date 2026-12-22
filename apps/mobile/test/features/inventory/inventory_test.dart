@@ -361,6 +361,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(button), findsNothing);
         expect(find.byKey(const Key('save-count')), findsNothing);
+        // The sentence on how to count goes with it.
+        expect(
+          find.textContaining(
+            locale == 'fr' ? 'Comptez ce que vous voyez' : 'عُدّ ما تراه',
+          ),
+          findsNothing,
+        );
         expectNoOverflow(tester);
       });
 

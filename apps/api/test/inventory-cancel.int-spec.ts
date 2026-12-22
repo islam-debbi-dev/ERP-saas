@@ -132,7 +132,10 @@ describe('cancel an inventaire', () => {
     const done = (await cancel(owner, inv.id).expect(200)).body as InventoryDto;
     expect(done).toMatchObject({ status: 'CANCELLED', canCancel: false });
     expect(done.cancelledAt).not.toBeNull();
-    expect(done.lines).toHaveLength(1);
+    // No expected quantity was frozen: unknown, not zero.
+    expect(done.lines).toMatchObject([
+      { countedQtyBase: '3.000', expectedQtyBase: null, diffQtyBase: null },
+    ]);
     expect(await stock()).toEqual(before);
     const log = await asTenant(owner.tenantId, () =>
       t.prisma.db.auditLog.findFirstOrThrow({
