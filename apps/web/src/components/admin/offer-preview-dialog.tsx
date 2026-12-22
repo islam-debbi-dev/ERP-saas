@@ -15,6 +15,7 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from '@/components/ui/responsive-dialog';
+import { isDue, ProrataDue } from './prorata-due';
 
 const QUANTITIES = [
   ['vehicles', 'trucks'],
@@ -85,7 +86,7 @@ function PreviewBody({ preview }: { preview: SubscriptionPreview }) {
   const t = useTranslations('admin');
   const tb = useTranslations('billing');
   const tf = useTranslations('features');
-  const { edition, price, quantities, modules } = preview;
+  const { edition, price, quantities, modules, prorata } = preview;
   const value = (p: SubscriptionPriceState) => (
     <>
       <Amount value={p.yearlyPrice} />
@@ -108,6 +109,11 @@ function PreviewBody({ preview }: { preview: SubscriptionPreview }) {
         </p>
         {price.after.priceBreakdown ? <PriceBreakdown lines={price.after.priceBreakdown} /> : null}
       </section>
+      {isDue(prorata) ? (
+        <div className="rounded-lg border border-primary/40 bg-primary/5 p-3">
+          <ProrataDue prorata={prorata} />
+        </div>
+      ) : null}
       <ul className="divide-y rounded-lg border">
         {QUANTITIES.map(([key, label]) => {
           const q = quantities[key];

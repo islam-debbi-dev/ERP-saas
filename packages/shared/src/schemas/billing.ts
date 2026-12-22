@@ -1,6 +1,7 @@
 import type { Edition, Feature } from '../features';
 import type {
   StoredSubscriptionStatus,
+  SubscriptionPaymentKind,
   SubscriptionPaymentMethod,
   SubscriptionStatus,
 } from '../subscription';
@@ -60,6 +61,8 @@ export interface SubscriptionPaymentInfo {
   amount: string;
   method: SubscriptionPaymentMethod;
   reference: string | null;
+  kind: SubscriptionPaymentKind;
+  /** 0 for a PRORATA payment. */
   months: number;
   periodFrom: string;
   periodTo: string;

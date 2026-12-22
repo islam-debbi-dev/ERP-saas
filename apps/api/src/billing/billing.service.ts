@@ -204,6 +204,14 @@ export interface PlannedChange {
   modulesAfter: ModuleLists;
 }
 
+/** Money can be asked mid-period only from a paying company whose period still runs. */
+export function prorataApplies(
+  sub: Pick<LoadedSubscription, 'status' | 'isFree' | 'currentPeriodEnd'>,
+  now: Date,
+): boolean {
+  return sub.status === 'ACTIVE' && !sub.isFree && sub.currentPeriodEnd.getTime() > now.getTime();
+}
+
 /**
  * The offer (bought quantities and yearly price, phase 38), trial and the subscription
  * status of a tenant (phase 13). The status is derived
@@ -484,6 +492,7 @@ export class BillingService {
         amount: p.amount.toFixed(2),
         method: p.method,
         reference: p.reference,
+        kind: p.kind,
         months: p.months,
         periodFrom: p.periodFrom.toISOString(),
         periodTo: p.periodTo.toISOString(),
@@ -520,9 +529,10 @@ export class BillingService {
   }
 
   /**
-   * A payment recorded by the super-admin (BaridiMob, virement, espèces): the period is
-   * extended by `months` from its end, or from now when it already ended, and the
-   * subscription becomes ACTIVE. Replays of the same key are handled by the caller.
+   * A payment recorded by the super-admin (BaridiMob, virement, espèces). A RENEWAL
+   * extends the period by `months` from its end, or from now when it already ended, and
+   * the subscription becomes ACTIVE. A PRORATA pays for quantities added mid-period: the
+   * period and the status do not move. Replays of the same key are handled by the caller.
    */
   async recordPayment(
     tx: Tx,
@@ -533,23 +543,40 @@ export class BillingService {
   ): Promise<SubscriptionChange & { payment: SubscriptionPayment }> {
     const before = await this.lockForUpdate(tx, tenantId);
     const modules = await this.modulesOf(tx, tenantId);
-    const period = extendPeriod(before.currentPeriodEnd, input.months, this.now());
-    await tx.subscription.update({
-      where: { tenantId },
-      data: {
-        status: 'ACTIVE',
-        currentPeriodEnd: period.to,
-        // A company that already pays keeps its quantities and its price.
-        ...(before.status === 'TRIAL' ? this.trialToPaid(before) : {}),
-      },
-    });
+    const now = this.now();
+    let months = 0;
+    let period: { from: Date; to: Date };
+    if (input.kind === 'PRORATA') {
+      if (!prorataApplies(before, now)) {
+        throw new AppException(
+          ErrorCode.VALIDATION_FAILED,
+          'A prorata needs a paid subscription whose period is still running',
+          { field: 'kind', rule: 'prorata_not_active' },
+        );
+      }
+      period = { from: now, to: before.currentPeriodEnd };
+    } else {
+      // The schema requires `months` for a renewal.
+      months = input.months!;
+      period = extendPeriod(before.currentPeriodEnd, months, now);
+      await tx.subscription.update({
+        where: { tenantId },
+        data: {
+          status: 'ACTIVE',
+          currentPeriodEnd: period.to,
+          // A company that already pays keeps its quantities and its price.
+          ...(before.status === 'TRIAL' ? this.trialToPaid(before) : {}),
+        },
+      });
+    }
     const payment = await tx.subscriptionPayment.create({
       data: {
         tenantId,
         amount: input.amount,
         method: input.method,
         reference: input.reference,
-        months: input.months,
+        kind: input.kind,
+        months,
         periodFrom: period.from,
         periodTo: period.to,
         planId: before.plan.id,

@@ -2101,7 +2101,8 @@
     "seatsDetail": "حسابات المكتب: {office}، حسابات الميدان فوق المجانية: {extra}.",
     "fieldUsers": "البائعون والموزعون: {used}، المجانيون مع شاحناتكم: {free}.",
     "meterFull": "بلغ الحد",
-    "meterOver": "فوق الحد"
+    "meterOver": "فوق الحد",
+    "prorata": "حساب تناسبي"
   },
   "onboarding": {
     "title": "بداية جيدة",
@@ -2324,7 +2325,15 @@
       "assistantConversations": "محادثات المساعد",
       "cashAccounts": "الصناديق والحسابات",
       "cashMovements": "حركات الخزينة"
-    }
+    },
+    "prorataDue": "المبلغ الواجب دفعه الآن: <amount></amount> ({duration} إلى غاية <ltr>{date}</ltr>)",
+    "prorataDays": "{count, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يوماً} other {# يوم}}",
+    "recordProrata": "تسجيل الدفعة التناسبية",
+    "recordProrataHelp": "تغطي هذه الدفعة المدة المتبقية حتى تاريخ التجديد. تاريخ التجديد لا يتغير.",
+    "prorataRecorded": "سُجّلت الدفعة التناسبية. تاريخ التجديد لم يتغير.",
+    "paymentKind": "نوع الدفعة",
+    "paymentKindRENEWAL": "تجديد",
+    "paymentKindPRORATA": "حساب تناسبي"
   },
   "support": {
     "title": "عرض الدعم",

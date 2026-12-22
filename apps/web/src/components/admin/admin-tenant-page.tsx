@@ -6,6 +6,8 @@ import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import {
   type AdminTenantDetail,
+  SUBSCRIPTION_PAYMENT_KINDS,
+  type SubscriptionPaymentKind,
   money,
   parseDA,
   SUBSCRIPTION_PAYMENT_METHODS,
@@ -47,6 +49,7 @@ import { HistoryCard } from './history-card';
 import { ModulesCard } from './modules-card';
 import { NoteCard } from './note-card';
 import { OfferCard } from './offer-card';
+import { type Prorata, ProrataDue } from './prorata-due';
 
 const MONTH_CHOICES = [1, 3, 6, 12];
 
@@ -56,7 +59,9 @@ export function AdminTenantPage({ id }: { id: string }) {
   const errorMessage = useErrorMessage();
   const { state } = useAdminAuth();
   const tenant = useAdminTenant(id, state.status === 'authenticated');
-  const [paying, setPaying] = useState(false);
+  const [paying, setPaying] = useState<'RENEWAL' | 'PRORATA' | null>(null);
+  // Kept here: the offer card restarts when the saved offer comes back.
+  const [prorata, setProrata] = useState<Prorata | null>(null);
   const impersonate = useImpersonate(id);
 
   const viewAs = () => {
@@ -120,21 +125,50 @@ export function AdminTenantPage({ id }: { id: string }) {
         </div>
       ) : (
         <>
-          <Detail d={d} />
+          <Detail
+            d={d}
+            prorata={prorata}
+            onOfferSaved={setProrata}
+            onPayProrata={() => setPaying('PRORATA')}
+          />
           <StickyActions>
-            <Button onClick={() => setPaying(true)} className="min-h-11">
+            <Button onClick={() => setPaying('RENEWAL')} className="min-h-11">
               <Wallet aria-hidden />
               {t('recordPayment')}
             </Button>
           </StickyActions>
-          <PaymentDialog d={d} open={paying} onOpenChange={setPaying} />
+          <PaymentDialog
+            d={d}
+            open={paying === 'RENEWAL'}
+            onOpenChange={(open) => setPaying(open ? 'RENEWAL' : null)}
+          />
+          {prorata ? (
+            <PaymentDialog
+              key={`${prorata.until}:${prorata.amount}`}
+              d={d}
+              prorata={prorata}
+              open={paying === 'PRORATA'}
+              onOpenChange={(open) => setPaying(open ? 'PRORATA' : null)}
+              onRecorded={() => setProrata(null)}
+            />
+          ) : null}
         </>
       )}
     </>
   );
 }
 
-function Detail({ d }: { d: AdminTenantDetail }) {
+function Detail({
+  d,
+  prorata,
+  onOfferSaved,
+  onPayProrata,
+}: {
+  d: AdminTenantDetail;
+  prorata: Prorata | null;
+  onOfferSaved: (prorata: Prorata | null) => void;
+  onPayProrata: () => void;
+}) {
   const t = useTranslations('admin');
   const tb = useTranslations('billing');
   const format = useFormatter();
@@ -220,7 +254,19 @@ function Detail({ d }: { d: AdminTenantDetail }) {
         </Card>
       </div>
 
-      <OfferCard key={offerKey} d={d} />
+      <OfferCard key={offerKey} d={d} onSaved={onOfferSaved} />
+      {prorata && !d.isFree ? (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm md:flex-row md:items-center md:justify-between"
+        >
+          <ProrataDue prorata={prorata} />
+          <Button type="button" className="min-h-11" onClick={onPayProrata}>
+            <Wallet aria-hidden />
+            {t('recordProrata')}
+          </Button>
+        </div>
+      ) : null}
       <OptionsCard d={d} />
       <ModulesCard
         key={`${d.edition.edition}:${d.featureGrants.join()}:${d.featureRevokes.join()}`}
@@ -322,14 +368,19 @@ function OptionsCard({ d }: { d: AdminTenantDetail }) {
   );
 }
 
-function PaymentDialog({
+export function PaymentDialog({
   d,
   open,
   onOpenChange,
+  prorata,
+  onRecorded,
 }: {
   d: AdminTenantDetail;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Set: a PRORATA payment of this amount, which does not extend the period. */
+  prorata?: Prorata;
+  onRecorded?: () => void;
 }) {
   const t = useTranslations('admin');
   const tb = useTranslations('billing');
@@ -337,13 +388,28 @@ function PaymentDialog({
   const key = useIdempotencyKey(open);
   const record = useRecordPayment(d.id);
   const [months, setMonths] = useState(12);
-  const [amount, setAmount] = useState('');
+  // A prorata field starts filled with what is owed; the admin may change it.
+  const [amount, setAmount] = useState(prorata?.amount ?? '');
   const [method, setMethod] = useState<SubscriptionPaymentMethod>('BARIDIMOB');
   const [reference, setReference] = useState('');
+  // The admin's own choice, for a prorata that was not recorded right after the change.
+  const [choice, setChoice] = useState<SubscriptionPaymentKind>('RENEWAL');
+  const canChoose =
+    !prorata && d.status === 'ACTIVE' && !d.isFree && new Date(d.currentPeriodEnd) > new Date();
+  const isProrata = !!prorata || (canChoose && choice === 'PRORATA');
+  // An amount belongs to its kind: it never carries over to the other one.
+  const choose = (kind: SubscriptionPaymentKind) => {
+    setChoice(kind);
+    setAmount('');
+  };
+  const changeOpen = (next: boolean) => {
+    if (!next && choice !== 'RENEWAL') choose('RENEWAL');
+    onOpenChange(next);
+  };
   // Until the admin types an amount, it is the company's yearly price for these months.
   const price = money(d.yearlyPrice);
   const suggested = price.gt(0) ? toMoneyString(round2(price.times(months).dividedBy(12))) : '';
-  const value = amount.trim() === '' ? suggested : amount;
+  const value = !isProrata && amount.trim() === '' ? suggested : amount;
   const parsed = parseDA(value);
   const valid = parsed !== null && parsed.gt(0) && parsed.decimalPlaces() <= 2;
 
@@ -351,12 +417,22 @@ function PaymentDialog({
     e.preventDefault();
     if (!valid || record.isPending) return;
     record.mutate(
-      { key, body: { amount: value, method, months, reference: reference.trim() || null } },
+      {
+        key,
+        body: {
+          amount: value,
+          method,
+          ...(isProrata ? { kind: 'PRORATA' as const } : { kind: 'RENEWAL' as const, months }),
+          reference: reference.trim() || null,
+        },
+      },
       {
         onSuccess: () => {
-          toast.success(t('paymentRecorded'));
+          toast.success(t(isProrata ? 'prorataRecorded' : 'paymentRecorded'));
+          onRecorded?.();
           setAmount('');
           setReference('');
+          setChoice('RENEWAL');
           onOpenChange(false);
         },
         onError: (err) => toast.error(errorMessage(err)),
@@ -365,30 +441,50 @@ function PaymentDialog({
   };
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialog open={open} onOpenChange={changeOpen}>
       <ResponsiveDialogContent className="md:max-w-lg">
         <form className="grid gap-4" onSubmit={submit}>
           <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>{t('recordPayment')}</ResponsiveDialogTitle>
+            <ResponsiveDialogTitle>
+              {t(prorata ? 'recordProrata' : 'recordPayment')}
+            </ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              {d.name}. {t('recordPaymentHelp')}
+              {d.name}. {t(isProrata ? 'recordProrataHelp' : 'recordPaymentHelp')}
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="pay-months">{t('months')}</Label>
-              <NativeSelect
-                id="pay-months"
-                value={months}
-                onChange={(e) => setMonths(Number(e.target.value))}
-              >
-                {MONTH_CHOICES.map((m) => (
-                  <option key={m} value={m}>
-                    {tb('months', { count: m })}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
+            {canChoose ? (
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="pay-kind">{t('paymentKind')}</Label>
+                <NativeSelect
+                  id="pay-kind"
+                  value={choice}
+                  onChange={(e) => choose(e.target.value as SubscriptionPaymentKind)}
+                >
+                  {SUBSCRIPTION_PAYMENT_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {t(`paymentKind${k}`)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+            ) : null}
+            {isProrata ? null : (
+              <div className="space-y-2">
+                <Label htmlFor="pay-months">{t('months')}</Label>
+                <NativeSelect
+                  id="pay-months"
+                  value={months}
+                  onChange={(e) => setMonths(Number(e.target.value))}
+                >
+                  {MONTH_CHOICES.map((m) => (
+                    <option key={m} value={m}>
+                      {tb('months', { count: m })}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="pay-amount">{t('amount')}</Label>
               <Input
@@ -396,13 +492,13 @@ function PaymentDialog({
                 inputMode="decimal"
                 dir="ltr"
                 className="num"
-                placeholder={suggested}
+                placeholder={isProrata ? undefined : suggested}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 aria-invalid={valid ? undefined : true}
-                aria-describedby={price.isZero() ? 'pay-amount-help' : undefined}
+                aria-describedby={!isProrata && price.isZero() ? 'pay-amount-help' : undefined}
               />
-              {price.isZero() ? (
+              {!isProrata && price.isZero() ? (
                 <p id="pay-amount-help" className="text-xs text-muted-foreground">
                   {t('setOfferFirst')}
                 </p>
@@ -434,7 +530,7 @@ function PaymentDialog({
             </div>
           </div>
           <ResponsiveDialogFooter>
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="ghost" onClick={() => changeOpen(false)}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={!valid || record.isPending}>
