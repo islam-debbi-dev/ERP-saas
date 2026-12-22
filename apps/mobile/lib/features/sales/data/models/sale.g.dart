@@ -29,6 +29,29 @@ Sale _$SaleFromJson(Map<String, dynamic> json) => Sale(
   validatedAt: json['validatedAt'] == null
       ? null
       : DateTime.parse(json['validatedAt'] as String),
+  clientSnapshot: json['clientSnapshot'] == null
+      ? null
+      : SaleClientSnapshot.fromJson(
+          json['clientSnapshot'] as Map<String, dynamic>,
+        ),
+  assujettiTva: json['assujettiTva'] as bool? ?? true,
+  tvaByRate:
+      (json['tvaByRate'] as List<dynamic>?)
+          ?.map((e) => SaleTva.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+  seller: json['seller'] == null
+      ? null
+      : SaleSeller.fromJson(json['seller'] as Map<String, dynamic>),
+  note: json['note'] as String?,
+  packaging:
+      (json['packaging'] as List<dynamic>?)
+          ?.map((e) => SalePackaging.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+  backdateReason: json['backdateReason'] as String?,
+  softwareVersion: json['softwareVersion'] as String?,
+  fiscalHash: json['fiscalHash'] as String?,
 );
 
 SaleLine _$SaleLineFromJson(Map<String, dynamic> json) => SaleLine(
@@ -43,4 +66,39 @@ SaleLine _$SaleLineFromJson(Map<String, dynamic> json) => SaleLine(
   lineHt: const DecimalConverter().fromJson(json['lineHt'] as String),
   unitName: json['unitName'] as String?,
   isFree: json['isFree'] as bool? ?? false,
+  promotion: json['promotion'] == null
+      ? null
+      : SalePromotion.fromJson(json['promotion'] as Map<String, dynamic>),
 );
+
+SalePromotion _$SalePromotionFromJson(Map<String, dynamic> json) =>
+    SalePromotion(name: json['name'] as String);
+
+SaleClientSnapshot _$SaleClientSnapshotFromJson(Map<String, dynamic> json) =>
+    SaleClientSnapshot(
+      name: json['name'] as String,
+      code: json['code'] as String?,
+      phone: json['phone'] as String?,
+      address: json['address'] as String?,
+      wilaya: json['wilaya'] as String?,
+      commune: json['commune'] as String?,
+      rc: json['rc'] as String?,
+      nif: json['nif'] as String?,
+      nis: json['nis'] as String?,
+      ai: json['ai'] as String?,
+    );
+
+SaleTva _$SaleTvaFromJson(Map<String, dynamic> json) => SaleTva(
+  rate: const DecimalConverter().fromJson(json['rate'] as String),
+  tva: const DecimalConverter().fromJson(json['tva'] as String),
+);
+
+SaleSeller _$SaleSellerFromJson(Map<String, dynamic> json) =>
+    SaleSeller(fullName: json['fullName'] as String);
+
+SalePackaging _$SalePackagingFromJson(Map<String, dynamic> json) =>
+    SalePackaging(
+      name: json['name'] as String,
+      given: (json['given'] as num).toInt(),
+      returned: (json['returned'] as num).toInt(),
+    );

@@ -18,6 +18,7 @@ class Routes {
 
   // Account (reached from the "Plus" tab of every role).
   static const changePassword = '/account/password';
+  static const printer = '/account/printer';
   static const helpCenter = '/account/help';
   static const privacyPolicy = '/account/privacy';
 }

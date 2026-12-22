@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/printing/ui/printer_screen.dart';
 import '../../features/account/ui/help_center_screen.dart';
 import '../../features/account/ui/privacy_policy_screen.dart';
 import '../../features/auth/ui/change_password_screen.dart';
@@ -98,6 +99,7 @@ final GoRouter appRouter = GoRouter(
       path: Routes.changePassword,
       builder: (_, _) => const ChangePasswordScreen(),
     ),
+    GoRoute(path: Routes.printer, builder: (_, _) => const PrinterScreen()),
     GoRoute(
       path: Routes.helpCenter,
       builder: (_, _) => const HelpCenterScreen(),

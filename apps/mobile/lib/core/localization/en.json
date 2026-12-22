@@ -1151,5 +1151,32 @@
     "client_continue": "Continue editing",
     "unsaved_title": "Leave without saving?",
     "keyboard_done": "Done"
+  },
+  "printer": {
+    "title": "Printer",
+    "print": "Print",
+    "reprint": "Print again",
+    "printed": "Ticket printed",
+    "choose": "Choose your printer",
+    "choose_hint": "Bluetooth devices already paired with this phone.",
+    "none_title": "No paired device",
+    "none_hint": "Turn the printer on, pair it in the phone's Bluetooth settings, then come back here.",
+    "pair": "Pair a printer",
+    "refresh": "Refresh",
+    "selected": "Selected",
+    "test": "Print a test ticket",
+    "test_done": "Test ticket sent",
+    "preview": "Ticket example",
+    "allow": "Open the app settings",
+    "settings": "Change printer",
+    "later": "Later",
+    "error_title": "Ticket not printed",
+    "error_permission": "Allow the app to use nearby devices (Bluetooth).",
+    "error_bluetoothOff": "The phone's Bluetooth is off. Turn it on and try again.",
+    "error_unreachable": "The printer does not answer. Check that it is on, close, and not used by another phone.",
+    "error_noPaper": "The printer is out of paper. Put in a roll and try again.",
+    "error_paperEnded": "The paper ended during printing. Change the roll and print again.",
+    "error_interrupted": "The connection to the printer was cut: the ticket may be incomplete.",
+    "error_unknown": "Printing did not work. Try again."
   }
 }

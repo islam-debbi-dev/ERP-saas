@@ -89,7 +89,7 @@ Every phase that adds a screen follows [`ui.md`](ui.md): phone first, RTL, Playw
 - Flutter desktop caisse with offline mode (SQLite/drift, operation queue, idempotent resync).
 - CRM (tasks, notes per client; visits are phase 16).
 - Lots and dates de péremption (DLC), stock reservation on orders, route optimisation, B2B ordering portal for retailers.
-- Thermal 80mm tickets.
+- Thermal 80mm tickets for the web caisse (the Debvora app prints them on a Bluetooth printer: `apps/mobile/docs/ticket-printing.md`).
 - E-invoicing / tax exports if the law requires it.
 
 ## Phase 30 (plan of 2026-11-04)

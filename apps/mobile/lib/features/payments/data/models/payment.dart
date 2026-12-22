@@ -22,6 +22,9 @@ class Payment {
     this.note,
     this.allocations = const [],
     this.geoCheck,
+    this.receivedBy,
+    this.softwareVersion,
+    this.fiscalHash,
   });
 
   final String id;
@@ -38,6 +41,11 @@ class Payment {
   final DateTime receivedAt;
   final List<PaymentAllocation> allocations;
   final Map<String, dynamic>? geoCheck;
+
+  // What only the printed receipt shows.
+  final PaymentReceiver? receivedBy;
+  final String? softwareVersion;
+  final String? fiscalHash;
 
   String? get geoStatus => geoCheck?['status'] as String?;
 
@@ -59,6 +67,16 @@ class PaymentClient {
 
   factory PaymentClient.fromJson(Map<String, dynamic> json) =>
       _$PaymentClientFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class PaymentReceiver {
+  const PaymentReceiver({required this.fullName});
+
+  final String fullName;
+
+  factory PaymentReceiver.fromJson(Map<String, dynamic> json) =>
+      _$PaymentReceiverFromJson(json);
 }
 
 @JsonSerializable(createToJson: false)

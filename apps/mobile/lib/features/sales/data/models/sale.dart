@@ -25,6 +25,15 @@ class Sale {
     this.paymentMode,
     this.lines = const [],
     this.validatedAt,
+    this.clientSnapshot,
+    this.assujettiTva = true,
+    this.tvaByRate = const [],
+    this.seller,
+    this.note,
+    this.packaging = const [],
+    this.backdateReason,
+    this.softwareVersion,
+    this.fiscalHash,
   });
 
   final String id;
@@ -46,6 +55,19 @@ class Sale {
   final String? paymentMode;
   final List<SaleLine> lines;
   final DateTime? validatedAt;
+
+  // What only the printed ticket shows.
+
+  /// The client as he was at the sale.
+  final SaleClientSnapshot? clientSnapshot;
+  final bool assujettiTva;
+  final List<SaleTva> tvaByRate;
+  final SaleSeller? seller;
+  final String? note;
+  final List<SalePackaging> packaging;
+  final String? backdateReason;
+  final String? softwareVersion;
+  final String? fiscalHash;
 
   /// What stays on the client's account from this document.
   Decimal get remaining {
@@ -70,6 +92,7 @@ class SaleLine {
     required this.lineHt,
     this.unitName,
     this.isFree = false,
+    this.promotion,
   });
 
   final String id;
@@ -87,11 +110,94 @@ class SaleLine {
   @DecimalConverter()
   final Decimal lineHt;
   final bool isFree;
+  final SalePromotion? promotion;
 
   String get unitLabel => unitName ?? unitCode;
 
   factory SaleLine.fromJson(Map<String, dynamic> json) =>
       _$SaleLineFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class SalePromotion {
+  const SalePromotion({required this.name});
+
+  final String name;
+
+  factory SalePromotion.fromJson(Map<String, dynamic> json) =>
+      _$SalePromotionFromJson(json);
+}
+
+/// The client's identity frozen on the document (`SaleClientSnapshot`).
+@JsonSerializable(createToJson: false)
+class SaleClientSnapshot {
+  const SaleClientSnapshot({
+    required this.name,
+    this.code,
+    this.phone,
+    this.address,
+    this.wilaya,
+    this.commune,
+    this.rc,
+    this.nif,
+    this.nis,
+    this.ai,
+  });
+
+  final String name;
+  final String? code;
+  final String? phone;
+  final String? address;
+  final String? wilaya;
+  final String? commune;
+  final String? rc;
+  final String? nif;
+  final String? nis;
+  final String? ai;
+
+  factory SaleClientSnapshot.fromJson(Map<String, dynamic> json) =>
+      _$SaleClientSnapshotFromJson(json);
+}
+
+/// The TVA of one rate.
+@JsonSerializable(createToJson: false)
+class SaleTva {
+  const SaleTva({required this.rate, required this.tva});
+
+  @DecimalConverter()
+  final Decimal rate;
+  @DecimalConverter()
+  final Decimal tva;
+
+  factory SaleTva.fromJson(Map<String, dynamic> json) =>
+      _$SaleTvaFromJson(json);
+}
+
+@JsonSerializable(createToJson: false)
+class SaleSeller {
+  const SaleSeller({required this.fullName});
+
+  final String fullName;
+
+  factory SaleSeller.fromJson(Map<String, dynamic> json) =>
+      _$SaleSellerFromJson(json);
+}
+
+/// Crates given and brought back with the sale.
+@JsonSerializable(createToJson: false)
+class SalePackaging {
+  const SalePackaging({
+    required this.name,
+    required this.given,
+    required this.returned,
+  });
+
+  final String name;
+  final int given;
+  final int returned;
+
+  factory SalePackaging.fromJson(Map<String, dynamic> json) =>
+      _$SalePackagingFromJson(json);
 }
 
 /// `SaleResultDto`: the saved sale, its warnings, the change given back and

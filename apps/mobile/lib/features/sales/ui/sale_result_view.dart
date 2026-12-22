@@ -7,6 +7,8 @@ import '../../../core/helpers/money.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/share/pdf_share.dart';
 import '../../../core/share/pdf_share_button.dart';
+import '../../printing/data/bl_ticket.dart';
+import '../../printing/ui/ticket_print_button.dart';
 import '../data/models/sale.dart';
 import 'widgets/basket_summary.dart';
 import 'widgets/doc_status_chip.dart';
@@ -57,7 +59,11 @@ class _SaleResultViewState extends State<SaleResultView> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Row(
+          child: TicketActions(
+            // A facture needs its full legal page: PDF only.
+            ticket: sale.type == 'BL' && sale.number != null
+                ? BlTicket(sale)
+                : null,
             children: [
               Expanded(
                 child: PdfShareButton(

@@ -20,6 +20,7 @@ import '../../features/team/data/team_repository.dart';
 import '../../features/team_orders/data/team_orders_repository.dart';
 import '../../features/delivery/data/deliveries_repository.dart';
 import '../../features/orders/data/repo/orders_repository.dart';
+import '../../features/printing/data/ticket_print_service.dart';
 import '../../features/payments/data/repo/payments_repository.dart';
 import '../../features/sales/data/repo/sales_repository.dart';
 import '../../features/truck/data/current_truck.dart';
@@ -33,6 +34,7 @@ import '../helpers/connectivity_services.dart';
 import '../localization/localization_service.dart';
 import '../map/client_map_repository.dart';
 import '../network/api_client.dart';
+import '../printing/ticket_printer.dart';
 import '../service/dio_generate.dart';
 import '../session/session_cubit.dart';
 
@@ -114,6 +116,10 @@ Future<void> setupGetIt() async {
   );
   getIt.registerLazySingleton<ObjectivesRepository>(
     () => ObjectivesRepository(getIt()),
+  );
+
+  getIt.registerLazySingleton<TicketPrintService>(
+    () => TicketPrintService(const AndroidTicketPrinter(), getIt()),
   );
 
   // ── App-wide state ──────────────────────────────────────────────────────

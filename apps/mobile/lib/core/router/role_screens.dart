@@ -207,6 +207,7 @@ class RoleScreens {
   /// Screens every signed-in field user may open (pushed over the shell).
   static const commonPaths = [
     Routes.changePassword,
+    Routes.printer,
     Routes.helpCenter,
     Routes.privacyPolicy,
   ];
