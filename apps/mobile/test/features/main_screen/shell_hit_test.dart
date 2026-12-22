@@ -108,6 +108,20 @@ GoRouter _router(AuthUser user, String tabPath) {
   );
 }
 
+/// The bottom system bar as the app sees it.
+enum _Bars {
+  /// iPhone home indicator or Android edge to edge: the bar sits over it.
+  homeIndicator(24, 24),
+
+  /// Android 3-button or gesture bar outside the app window: no padding, but
+  /// a view padding (seen on a Xiaomi 23021RAA2Y).
+  androidNavBar(0, 16);
+
+  const _Bars(this.padding, this.viewPadding);
+  final double padding;
+  final double viewPadding;
+}
+
 Future<void> _pump(
   WidgetTester tester,
   AuthUser user,
@@ -115,12 +129,13 @@ Future<void> _pump(
   required String locale,
   required Size size,
   ThemeMode theme = ThemeMode.light,
+  _Bars bars = _Bars.homeIndicator,
 }) async {
   rootBundle.clear();
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
-  // A phone with gesture navigation: the bar sits over the home indicator.
-  tester.view.padding = const FakeViewPadding(bottom: 24);
+  tester.view.padding = FakeViewPadding(bottom: bars.padding);
+  tester.view.viewPadding = FakeViewPadding(bottom: bars.viewPadding);
   addTearDown(tester.view.reset);
   final router = _router(user, tabPath);
   addTearDown(router.dispose);
@@ -279,9 +294,13 @@ void main() {
           expectNoOverflow(tester);
         });
 
-        for (final theme in [ThemeMode.light, ThemeMode.dark]) {
-          testWidgets('clients (${theme.name}): round Nouveau client level '
-              'with the Assistant, the last client clears both', (
+        for (final (theme, bars) in [
+          (ThemeMode.light, _Bars.homeIndicator),
+          (ThemeMode.dark, _Bars.homeIndicator),
+          (ThemeMode.light, _Bars.androidNavBar),
+        ]) {
+          testWidgets('clients (${theme.name}, ${bars.name}): round Nouveau '
+              'client level with the Assistant, the last client clears both', (
             tester,
           ) async {
             _fakeClients();
@@ -292,6 +311,7 @@ void main() {
               locale: locale,
               size: size,
               theme: theme,
+              bars: bars,
             );
             final add = _fab('new-client');
             final assistant = _fab('assistant-fab');
