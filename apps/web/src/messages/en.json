@@ -2327,7 +2327,10 @@
     "prorataDays": "{count, plural, one {# day} other {# days}}",
     "recordProrata": "Record the prorata payment",
     "recordProrataHelp": "This payment covers the time left until the renewal date. The renewal date does not change.",
-    "prorataRecorded": "Prorata payment recorded. The renewal date does not change."
+    "prorataRecorded": "Prorata payment recorded. The renewal date does not change.",
+    "paymentKind": "Payment type",
+    "paymentKindRENEWAL": "Renewal",
+    "paymentKindPRORATA": "Prorata"
   },
   "support": {
     "title": "Support view",

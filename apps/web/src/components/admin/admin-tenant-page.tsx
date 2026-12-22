@@ -6,6 +6,8 @@ import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import {
   type AdminTenantDetail,
+  SUBSCRIPTION_PAYMENT_KINDS,
+  type SubscriptionPaymentKind,
   money,
   parseDA,
   SUBSCRIPTION_PAYMENT_METHODS,
@@ -390,10 +392,24 @@ export function PaymentDialog({
   const [amount, setAmount] = useState(prorata?.amount ?? '');
   const [method, setMethod] = useState<SubscriptionPaymentMethod>('BARIDIMOB');
   const [reference, setReference] = useState('');
+  // The admin's own choice, for a prorata that was not recorded right after the change.
+  const [choice, setChoice] = useState<SubscriptionPaymentKind>('RENEWAL');
+  const canChoose =
+    !prorata && d.status === 'ACTIVE' && !d.isFree && new Date(d.currentPeriodEnd) > new Date();
+  const isProrata = !!prorata || (canChoose && choice === 'PRORATA');
+  // An amount belongs to its kind: it never carries over to the other one.
+  const choose = (kind: SubscriptionPaymentKind) => {
+    setChoice(kind);
+    setAmount('');
+  };
+  const changeOpen = (next: boolean) => {
+    if (!next && choice !== 'RENEWAL') choose('RENEWAL');
+    onOpenChange(next);
+  };
   // Until the admin types an amount, it is the company's yearly price for these months.
   const price = money(d.yearlyPrice);
   const suggested = price.gt(0) ? toMoneyString(round2(price.times(months).dividedBy(12))) : '';
-  const value = !prorata && amount.trim() === '' ? suggested : amount;
+  const value = !isProrata && amount.trim() === '' ? suggested : amount;
   const parsed = parseDA(value);
   const valid = parsed !== null && parsed.gt(0) && parsed.decimalPlaces() <= 2;
 
@@ -406,16 +422,17 @@ export function PaymentDialog({
         body: {
           amount: value,
           method,
-          ...(prorata ? { kind: 'PRORATA' as const } : { kind: 'RENEWAL' as const, months }),
+          ...(isProrata ? { kind: 'PRORATA' as const } : { kind: 'RENEWAL' as const, months }),
           reference: reference.trim() || null,
         },
       },
       {
         onSuccess: () => {
-          toast.success(t(prorata ? 'prorataRecorded' : 'paymentRecorded'));
+          toast.success(t(isProrata ? 'prorataRecorded' : 'paymentRecorded'));
           onRecorded?.();
           setAmount('');
           setReference('');
+          setChoice('RENEWAL');
           onOpenChange(false);
         },
         onError: (err) => toast.error(errorMessage(err)),
@@ -424,7 +441,7 @@ export function PaymentDialog({
   };
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialog open={open} onOpenChange={changeOpen}>
       <ResponsiveDialogContent className="md:max-w-lg">
         <form className="grid gap-4" onSubmit={submit}>
           <ResponsiveDialogHeader>
@@ -432,11 +449,27 @@ export function PaymentDialog({
               {t(prorata ? 'recordProrata' : 'recordPayment')}
             </ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              {d.name}. {t(prorata ? 'recordProrataHelp' : 'recordPaymentHelp')}
+              {d.name}. {t(isProrata ? 'recordProrataHelp' : 'recordPaymentHelp')}
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
-            {prorata ? null : (
+            {canChoose ? (
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="pay-kind">{t('paymentKind')}</Label>
+                <NativeSelect
+                  id="pay-kind"
+                  value={choice}
+                  onChange={(e) => choose(e.target.value as SubscriptionPaymentKind)}
+                >
+                  {SUBSCRIPTION_PAYMENT_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {t(`paymentKind${k}`)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+            ) : null}
+            {isProrata ? null : (
               <div className="space-y-2">
                 <Label htmlFor="pay-months">{t('months')}</Label>
                 <NativeSelect
@@ -459,13 +492,13 @@ export function PaymentDialog({
                 inputMode="decimal"
                 dir="ltr"
                 className="num"
-                placeholder={prorata ? undefined : suggested}
+                placeholder={isProrata ? undefined : suggested}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 aria-invalid={valid ? undefined : true}
-                aria-describedby={!prorata && price.isZero() ? 'pay-amount-help' : undefined}
+                aria-describedby={!isProrata && price.isZero() ? 'pay-amount-help' : undefined}
               />
-              {!prorata && price.isZero() ? (
+              {!isProrata && price.isZero() ? (
                 <p id="pay-amount-help" className="text-xs text-muted-foreground">
                   {t('setOfferFirst')}
                 </p>
@@ -497,7 +530,7 @@ export function PaymentDialog({
             </div>
           </div>
           <ResponsiveDialogFooter>
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="ghost" onClick={() => changeOpen(false)}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={!valid || record.isPending}>

@@ -2327,7 +2327,10 @@
     "prorataDays": "{count, plural, one {# jour} other {# jours}}",
     "recordProrata": "Enregistrer le paiement prorata",
     "recordProrataHelp": "Ce paiement couvre la période jusqu’à l’échéance. La date de renouvellement ne change pas.",
-    "prorataRecorded": "Paiement prorata enregistré. La date de renouvellement ne change pas."
+    "prorataRecorded": "Paiement prorata enregistré. La date de renouvellement ne change pas.",
+    "paymentKind": "Type de paiement",
+    "paymentKindRENEWAL": "Renouvellement",
+    "paymentKindPRORATA": "Prorata"
   },
   "support": {
     "title": "Vue support",

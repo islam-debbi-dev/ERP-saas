@@ -111,6 +111,51 @@ describe('PaymentDialog', () => {
     expect(key).toBeTruthy();
   });
 
+  const active = {
+    ...company,
+    status: 'ACTIVE',
+    isFree: false,
+    currentPeriodEnd: '2999-01-01T00:00:00.000Z',
+  } as AdminTenantDetail;
+
+  it('the general dialog can record a PRORATA: typed amount, no suggestion, no months', () => {
+    show(<PaymentDialog d={active} open onOpenChange={() => {}} />);
+    const kind = screen.getByLabelText<HTMLSelectElement>(messages.admin.paymentKind);
+    expect(kind.value).toBe('RENEWAL');
+    const amount = screen.getByLabelText<HTMLInputElement>(messages.admin.amount);
+    fireEvent.change(amount, { target: { value: '99' } });
+    fireEvent.change(kind, { target: { value: 'PRORATA' } });
+    expect(amount.value).toBe('');
+    expect(amount.placeholder).toBe('');
+    expect(screen.queryByLabelText(messages.admin.months)).toBeNull();
+    fireEvent.change(amount, { target: { value: '5000' } });
+    submit();
+    expect(sent().body).toEqual({
+      amount: '5000',
+      method: 'BARIDIMOB',
+      kind: 'PRORATA',
+      reference: null,
+    });
+  });
+
+  it('offers no kind choice on a trial, a free company or an ended period', () => {
+    for (const patch of [
+      { status: 'TRIAL' },
+      { isFree: true },
+      { currentPeriodEnd: '2000-01-01T00:00:00.000Z' },
+    ]) {
+      show(
+        <PaymentDialog
+          d={{ ...active, ...patch } as AdminTenantDetail}
+          open
+          onOpenChange={() => {}}
+        />,
+      );
+      expect(screen.queryByLabelText(messages.admin.paymentKind)).toBeNull();
+      cleanup();
+    }
+  });
+
   it('RENEWAL, as before: the months are sent', () => {
     show(<PaymentDialog d={company} open onOpenChange={() => {}} />);
     expect(screen.getByLabelText(messages.admin.months)).toBeTruthy();
