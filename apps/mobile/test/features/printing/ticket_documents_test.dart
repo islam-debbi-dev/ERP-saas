@@ -13,8 +13,6 @@ const company = TicketCompany(
   name: 'SARL Benali Distribution',
   address: 'Zone industrielle, Bordj Bou Arréridj',
   phone: '035 00 00 00',
-  rc: '34/00-0000000B00',
-  nif: '000000000000000',
   tvaMention: 'TVA non applicable',
 );
 
@@ -57,15 +55,16 @@ void main() {
         t,
         containsAll(<String>[
           'SARL Benali Distribution',
-          'NIF : 000000000000000',
+          'Tél. : 035 00 00 00',
           'BON DE LIVRAISON',
           'N° BL-2026-000130',
           'Date : 22/11/2026',
-          'Client : Supérette El Baraka (CL-001)',
+          'Client : Supérette El Baraka',
           'Eau minérale 1,5 L',
         ]),
       );
-      expect(amount(t, '2 CRT × 960,00'), '1 920,00');
+      expect(amount(t, 'Désignation'), 'Montant TTC');
+      expect(amount(t, '2 CRT × 1 142,40'), '2 284,80');
       expect(amount(t, 'Total HT'), '1 920,00 DA');
       expect(amount(t, 'TVA 19 %'), '364,80 DA');
       expect(amount(t, 'Total TTC'), '2 284,80 DA');
@@ -103,6 +102,8 @@ void main() {
       );
       expect(amount(t, 'Total'), '1 920,00 DA');
       expect(t, isNot(contains('Total HT')));
+      expect(amount(t, 'Désignation'), 'Montant');
+      expect(amount(t, '2 CRT × 960,00'), '1 920,00');
       expect(t, contains('TVA non applicable'));
     });
 
@@ -128,12 +129,41 @@ void main() {
         }),
       );
       expect(t, contains('Eau minérale 1,5 L — Ramadan'));
-      expect(t, contains('2 Carton × 960,00 − 5 %'));
+      expect(t, contains('2 Carton × 1 142,40 − 5 %'));
       expect(t, contains('Eau minérale 1,5 L — UG (Ramadan)'));
       expect(amount(t, '6 Pièce × 0,00'), '0,00');
     });
 
-    test('client identity frozen on the document, crates, note', () {
+    test('the TTC lines always add up to the total', () {
+      // 3 × 0,10 HT at 19 %: 0,12 a line, but 0,36 TTC in all (0,30 + 0,06).
+      // 3 × 33,33 at 19 %: 39,66 a line = 118,98; the API says 118,99.
+      Sale of(String lineHt, String total) => Sale.fromJson(
+        saleJson({
+          'totalTtc': total,
+          'lines': [
+            lineJson({'lineHt': lineHt}),
+            lineJson({'id': 'l2', 'lineHt': lineHt}),
+            lineJson({'id': 'l3', 'lineHt': lineHt}),
+          ],
+        }),
+      );
+      for (final (ht, total) in [('0.10', '0.36'), ('33.33', '118.99')]) {
+        final sale = of(ht, total);
+        expect(Money.sum(BlTicket.lineAmounts(sale)), sale.totalTtc);
+      }
+      expect(BlTicket.lineAmounts(of('33.33', '118.99')).map((d) => '$d'), [
+        '39.67',
+        '39.66',
+        '39.66',
+      ]);
+      // A gap that is not rounding is never hidden in a line.
+      expect(
+        BlTicket.lineAmounts(of('33.33', '150.00')).map((d) => '$d'),
+        everyElement('39.66'),
+      );
+    });
+
+    test('only the client name, as frozen on the document; crates, note', () {
       final t = textsOf(
         saleJson({
           'clientSnapshot': {
@@ -159,9 +189,11 @@ void main() {
           'note': 'Livrer derrière',
         }),
       );
-      expect(t, contains('Client : محل البركة (CL-001)'));
-      expect(t, contains('Rue 1, El Eulma, Sétif'));
-      expect(t, contains('RC : RC-9'));
+      expect(t, contains('Client : محل البركة'));
+      final all = t.join('\n');
+      for (final hidden in ['CL-001', '0550', 'Rue 1', 'El Eulma', 'RC-9']) {
+        expect(all, isNot(contains(hidden)));
+      }
       expect(amount(t, 'Caisse 24'), '5 / 3');
       expect(t, contains('Note : Livrer derrière'));
     });
@@ -220,7 +252,7 @@ void main() {
     expect(t, contains('REÇU DE VERSEMENT'));
     expect(t, contains('N° VER-2026-000012'));
     expect(t, contains('Reçu le 22/12/2026 10:31'));
-    expect(t, contains('Reçu de : محل البركة (CL-001)'));
+    expect(t, contains('Reçu de : محل البركة'));
     expect(amount(t, 'Mode'), 'Chèque');
     expect(amount(t, 'Chèque n°'), '00123');
     expect(amount(t, 'Échéance'), '30/12/2026');

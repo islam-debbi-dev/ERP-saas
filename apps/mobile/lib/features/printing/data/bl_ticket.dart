@@ -7,8 +7,10 @@ import '../../sales/data/models/sale.dart';
 import 'ticket_company.dart';
 import 'ticket_document.dart';
 
-/// A validated BL as the API saved it, on an 80 mm ticket. Every amount is
-/// the API's own; only what is left to pay is subtracted here, like the PDF.
+/// A validated BL as the API saved it, on an 80 mm ticket. Lines are TTC,
+/// the owner's choice: the client reads what he pays. The totals (HT, TVA, TTC)
+/// are the API's own; the TTC of a line does not exist there and is worked out
+/// here.
 class BlTicket extends TicketDocument {
   const BlTicket(this.sale);
 
@@ -33,6 +35,8 @@ class BlTicket extends TicketDocument {
   @override
   Ticket build(TicketCompany company, {required bool duplicate}) {
     final backdated = sale.backdateReason != null && sale.validatedAt != null;
+    final amounts = lineAmounts(sale);
+    final client = sale.clientSnapshot?.name ?? sale.client?.name;
     final date = AlgiersDay.display(sale.documentDate);
     return Ticket([
       ...TicketParts.header(
@@ -47,20 +51,27 @@ class BlTicket extends TicketDocument {
         duplicate: duplicate,
         cancelled: sale.status == 'CANCELLED' ? 'ANNULÉ' : null,
       ),
-      ..._client(),
+      // The name only, as frozen at the sale: the owner's choice for the ticket.
+      // The PDF carries the client's address and legal ids.
+      TicketText(
+        client == null
+            ? 'Client comptoir'
+            : 'Client : ${Money.isolated(client)}',
+        bold: true,
+      ),
       if (sale.seller != null)
         TicketText(
           'Vendeur : ${sale.seller!.fullName}',
           size: TicketSize.small,
         ),
       const TicketRule(),
-      const TicketPair(
+      TicketPair(
         'Désignation',
-        'Montant HT',
+        sale.assujettiTva ? 'Montant TTC' : 'Montant',
         size: TicketSize.small,
         bold: true,
       ),
-      for (final l in sale.lines) ..._line(l),
+      for (final (i, l) in sale.lines.indexed) ..._line(l, amounts[i]),
       const TicketRule(),
       ..._totals(),
       if (!sale.assujettiTva && (company.tvaMention ?? '').isNotEmpty)
@@ -87,35 +98,33 @@ class BlTicket extends TicketDocument {
     ]);
   }
 
-  List<TicketBlock> _client() {
-    final c = sale.clientSnapshot;
-    if (c == null) {
-      final ref = sale.client;
-      return [
-        TicketText(
-          ref == null ? 'Client comptoir' : _named(ref.name, ref.code),
-          bold: true,
-        ),
-      ];
-    }
-    final address = [
-      c.address,
-      c.commune,
-      c.wilaya,
-    ].where((s) => s != null && s.trim().isNotEmpty).join(', ');
-    return [
-      TicketText(_named(c.name, c.code), bold: true),
-      if (address.isNotEmpty) TicketText(address, size: TicketSize.small),
-      if ((c.phone ?? '').isNotEmpty)
-        TicketText('Tél. : ${c.phone}', size: TicketSize.small),
-      ...TicketParts.legalIds(c.rc, c.nif, c.nis, c.ai),
+  /// The TTC of each line, rounded, adding up to the document's own total. The
+  /// API rounds the TVA once per rate, not per line, so a few centimes can be
+  /// missing or too many: they go on the largest line.
+  static List<Decimal> lineAmounts(Sale sale) {
+    final amounts = [
+      for (final l in sale.lines)
+        sale.assujettiTva ? _withTva(l.lineHt, l.tvaRate) : l.lineHt,
     ];
+    final gap = sale.totalTtc - Money.sum(amounts);
+    // Half a centime per line and per rate at most; more is not rounding.
+    final most = Decimal.parse('0.01') * Decimal.fromInt(amounts.length);
+    if (gap == Decimal.zero || gap.abs() > most) return amounts;
+    var largest = 0;
+    for (var i = 1; i < amounts.length; i++) {
+      if (amounts[i] > amounts[largest]) largest = i;
+    }
+    amounts[largest] += gap;
+    return amounts;
   }
 
-  static String _named(String name, String? code) =>
-      'Client : ${Money.isolated(name)}${code == null ? '' : ' ($code)'}';
+  static Decimal _withTva(Decimal ht, Decimal rate) =>
+      Money.round2(ht + ht * rate * Decimal.parse('0.01'));
 
-  List<TicketBlock> _line(SaleLine l) {
+  Decimal _ttc(Decimal ht, SaleLine l) =>
+      sale.assujettiTva ? _withTva(ht, l.tvaRate) : ht;
+
+  List<TicketBlock> _line(SaleLine l, Decimal amount) {
     final promo = l.promotion?.name;
     final name = Money.isolated(l.designation);
     final unit = l.unitName ?? _units[l.unitCode] ?? l.unitCode;
@@ -131,9 +140,9 @@ class BlTicket extends TicketDocument {
       ),
       TicketPair(
         '${Qty.format(l.qty, isolate: false)} ${Money.isolated(unit)} × '
-        '${_amount(l.unitPriceHt)}'
+        '${_amount(_ttc(l.unitPriceHt, l))}'
         '${l.discountPct == Decimal.zero ? '' : ' − ${_rate(l.discountPct)} %'}',
-        _amount(l.lineHt),
+        _amount(amount),
       ),
     ];
   }

@@ -13,6 +13,9 @@ ticket printer. Android only: iOS gives apps no access to these printers.
   `GS v 0` slices, and `BluetoothPrinterChannel.kt` sends it.
 - **Printing never writes anything to the API.** A printer that fails cannot
   touch a sale or a versement.
+- **What it shows** (owner's choice): the company's name, address and phone, the
+  client's name only, TTC line prices, then Total HT, TVA and Total TTC. RC and
+  NIF stay on the PDF. Line amounts always add up to the document's total.
 - **DUPLICATA**: from the second ticket of a document *on this phone*, and after
   a cut in the middle of one. The API's PDF counts its own copies: the two do
   not know each other.

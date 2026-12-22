@@ -38,10 +38,7 @@ class ReceiptTicket extends TicketDocument {
         },
       ),
       if (client != null)
-        TicketText(
-          'Reçu de : ${Money.isolated(client.name)} (${client.code})',
-          bold: true,
-        ),
+        TicketText('Reçu de : ${Money.isolated(client.name)}', bold: true),
       TicketPair('Mode', _modes[p.mode] ?? p.mode),
       if ((p.reference ?? '').isNotEmpty)
         TicketPair(

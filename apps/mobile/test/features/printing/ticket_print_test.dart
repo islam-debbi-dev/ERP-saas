@@ -118,7 +118,7 @@ void main() {
       online = false;
       final offline = await service().company('t', 'Demo');
       expect(offline.name, 'SARL Benali');
-      expect(offline.nif, 'NIF-1');
+      expect(offline.phone, '036 00 00 00');
       // Another company on the same phone never gets this header.
       expect((await service().company('other', 'Autre')).name, 'Autre');
     });

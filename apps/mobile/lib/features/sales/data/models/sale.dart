@@ -89,6 +89,7 @@ class SaleLine {
     required this.qty,
     required this.unitPriceHt,
     required this.discountPct,
+    required this.tvaRate,
     required this.lineHt,
     this.unitName,
     this.isFree = false,
@@ -107,6 +108,8 @@ class SaleLine {
   final Decimal unitPriceHt;
   @DecimalConverter()
   final Decimal discountPct;
+  @DecimalConverter()
+  final Decimal tvaRate;
   @DecimalConverter()
   final Decimal lineHt;
   final bool isFree;
@@ -128,32 +131,12 @@ class SalePromotion {
       _$SalePromotionFromJson(json);
 }
 
-/// The client's identity frozen on the document (`SaleClientSnapshot`).
+/// The client frozen on the document (`SaleClientSnapshot`).
 @JsonSerializable(createToJson: false)
 class SaleClientSnapshot {
-  const SaleClientSnapshot({
-    required this.name,
-    this.code,
-    this.phone,
-    this.address,
-    this.wilaya,
-    this.commune,
-    this.rc,
-    this.nif,
-    this.nis,
-    this.ai,
-  });
+  const SaleClientSnapshot({required this.name});
 
   final String name;
-  final String? code;
-  final String? phone;
-  final String? address;
-  final String? wilaya;
-  final String? commune;
-  final String? rc;
-  final String? nif;
-  final String? nis;
-  final String? ai;
 
   factory SaleClientSnapshot.fromJson(Map<String, dynamic> json) =>
       _$SaleClientSnapshotFromJson(json);

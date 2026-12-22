@@ -63,6 +63,7 @@ SaleLine _$SaleLineFromJson(Map<String, dynamic> json) => SaleLine(
   qty: const DecimalConverter().fromJson(json['qty'] as String),
   unitPriceHt: const DecimalConverter().fromJson(json['unitPriceHt'] as String),
   discountPct: const DecimalConverter().fromJson(json['discountPct'] as String),
+  tvaRate: const DecimalConverter().fromJson(json['tvaRate'] as String),
   lineHt: const DecimalConverter().fromJson(json['lineHt'] as String),
   unitName: json['unitName'] as String?,
   isFree: json['isFree'] as bool? ?? false,
@@ -75,18 +76,7 @@ SalePromotion _$SalePromotionFromJson(Map<String, dynamic> json) =>
     SalePromotion(name: json['name'] as String);
 
 SaleClientSnapshot _$SaleClientSnapshotFromJson(Map<String, dynamic> json) =>
-    SaleClientSnapshot(
-      name: json['name'] as String,
-      code: json['code'] as String?,
-      phone: json['phone'] as String?,
-      address: json['address'] as String?,
-      wilaya: json['wilaya'] as String?,
-      commune: json['commune'] as String?,
-      rc: json['rc'] as String?,
-      nif: json['nif'] as String?,
-      nis: json['nis'] as String?,
-      ai: json['ai'] as String?,
-    );
+    SaleClientSnapshot(name: json['name'] as String);
 
 SaleTva _$SaleTvaFromJson(Map<String, dynamic> json) => SaleTva(
   rate: const DecimalConverter().fromJson(json['rate'] as String),

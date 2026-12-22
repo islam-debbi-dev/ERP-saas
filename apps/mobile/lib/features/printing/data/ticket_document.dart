@@ -36,7 +36,6 @@ class TicketParts {
         size: TicketSize.small,
         center: true,
       ),
-    ...legalIds(company.rc, company.nif, company.nis, company.ai, center: true),
     const TicketRule(),
     TicketText(title, size: TicketSize.large, bold: true, center: true),
     if (_has(number)) TicketText('N° $number', bold: true, center: true),
@@ -56,23 +55,6 @@ class TicketParts {
       const TicketText('DUPLICATA', bold: true, center: true, boxed: true),
     ],
     const TicketRule(),
-  ];
-
-  static List<TicketBlock> legalIds(
-    String? rc,
-    String? nif,
-    String? nis,
-    String? ai, {
-    bool center = false,
-  }) => [
-    for (final (label, value) in [
-      ('RC', rc),
-      ('NIF', nif),
-      ('NIS', nis),
-      ('AI', ai),
-    ])
-      if (_has(value))
-        TicketText('$label : $value', size: TicketSize.small, center: center),
   ];
 
   /// Signatures, the company's own footer, then what the fiscal rules ask on
