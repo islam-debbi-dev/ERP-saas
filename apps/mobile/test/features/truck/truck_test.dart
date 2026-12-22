@@ -148,6 +148,24 @@ void main() {
       expectNoOverflow(tester);
     });
 
+    testWidgets('largest text: the day badge does not squeeze the truck name', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      body = meDayJson(closed: true);
+      await pumpScreen(
+        tester,
+        const TruckScreen(),
+        locale: 'fr',
+        size: const Size(320, 568),
+      );
+      final name = tester.getRect(find.text('CAM-01 · Hyundai HD35'));
+      final badge = tester.getRect(find.text('Journée clôturée'));
+      expect(badge.top, greaterThanOrEqualTo(name.bottom));
+      expectNoOverflow(tester);
+    });
+
     testWidgets('a closed day shows the écart', (tester) async {
       body = meDayJson(closed: true);
       await pumpScreen(tester, const TruckScreen(), locale: 'fr');

@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Building2, Loader2, LockKeyhole, Mail, Ship, Store, Truck, UserRound } from 'lucide-react';
+import { Building2, KeyRound, Loader2, LockKeyhole, Mail, Ship, Store, Truck, UserRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -43,9 +43,16 @@ export function RegisterForm() {
       email: '',
       password: '',
       activity: 'GROSSISTE',
+      signupCode: '',
     },
   });
   const { errors, isSubmitting } = form.formState;
+
+  // The platform owner can share /inscription?code=... so the access code is filled in.
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('code');
+    if (code) form.setValue('signupCode', code);
+  }, [form]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
@@ -133,6 +140,14 @@ export function RegisterForm() {
           hint={t('auth.passwordHint')}
           error={errors.password && t('validation.passwordMin')}
           {...form.register('password')}
+        />
+        <PasswordField
+          id="signupCode"
+          label={t('auth.signupCode')}
+          icon={KeyRound}
+          autoComplete="off"
+          hint={t('auth.signupCodeHint')}
+          {...form.register('signupCode')}
         />
         <Button type="submit" className="w-full gap-2" disabled={isSubmitting}>
           {isSubmitting ? (

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/design/app_theme_builder.dart';
 import '../../../core/components/logo/debvora_logo.dart';
 import '../../../core/config/app_env.dart';
 import '../../../core/router/routes.dart';
@@ -108,10 +109,10 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+      // The splash is the brand colour in both themes.
+      value: systemOverlay(
+        Brightness.dark,
+        navigationBar: AppColors.primaryColor,
       ),
       child: Scaffold(
         backgroundColor: AppColors.primaryColor,

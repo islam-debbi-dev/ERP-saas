@@ -113,6 +113,11 @@ const envSchema = z.object({
     z.url({ protocol: /^https$/, error: 'MOBILE_APK_URL must be an https URL' }).optional(),
   ),
   /** What is new, shown on the phone with the update. One short text. */
+  /**
+   * When set, company sign-up (/auth/register) needs this access code: the public can't
+   * create companies, the platform owner still can. Unset = open sign-up (dev, e2e).
+   */
+  SIGNUP_CODE: z.preprocess(emptyIsUnset, z.string().min(12).optional()),
   MOBILE_RELEASE_NOTES: z.preprocess(emptyIsUnset, z.string().max(500).optional()),
 });
 

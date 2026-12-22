@@ -7,7 +7,7 @@ import type { IdempotencyService } from './idempotency.service';
 const original = new Error('the handler failed');
 
 function send(release: jest.Mock) {
-  const reflector = { getAllAndOverride: () => true, get: () => undefined };
+  const reflector = { getAllAndOverride: () => 'required', get: () => undefined };
   const service = { begin: () => Promise.resolve({ kind: 'new', id: 'rec-1' }), release };
   const interceptor = new IdempotencyInterceptor(
     reflector as unknown as Reflector,

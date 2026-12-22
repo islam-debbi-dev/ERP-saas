@@ -128,6 +128,11 @@ void main() {
       await tester.pumpAndSettle();
       // No truck filter: the truck is asked.
       expect(find.text('CAM-02 · Isuzu NPR'), findsOneWidget);
+      // M-09: on the same side as the driver's name under it.
+      expect(
+        tester.widget<Text>(find.text('CAM-02 · Isuzu NPR')).textAlign,
+        locale == 'ar' ? TextAlign.right : TextAlign.left,
+      );
       expectNoOverflow(tester);
     });
   }

@@ -278,3 +278,128 @@ select:not([multiple]):not([size]) {
 .dark select:not([multiple]):not([size]) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
+
+/*
+ * Debvora logo motion (components/shared/brand-mark.tsx). Short, eased, no bounce:
+ * the tile settles, the body opens from its centre, the notch slides into its corner.
+ */
+.brand-mark__body,
+.brand-mark__notch {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.brand-mark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.28) 50%, transparent 65%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.brand-mark--intro {
+  animation: brand-tile-in 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.brand-mark--intro .brand-mark__body {
+  animation: brand-body-in 720ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+}
+.brand-mark--intro .brand-mark__notch {
+  animation: brand-notch-in 560ms cubic-bezier(0.22, 1, 0.36, 1) 520ms both;
+}
+.brand-mark--intro::after {
+  animation: brand-sheen 900ms ease-in-out 900ms both;
+}
+
+.brand-mark--loading .brand-mark__notch {
+  animation: brand-notch-breathe 1600ms cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.brand-mark--loading::after {
+  animation: brand-sheen 1600ms ease-in-out infinite;
+}
+.brand-splash__name {
+  animation: brand-fade-up 600ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+}
+
+.brand-mark--hover {
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.brand-mark--hover .brand-mark__notch {
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+a:hover > .brand-mark--hover,
+a:focus-visible > .brand-mark--hover {
+  transform: scale(1.06);
+}
+a:hover > .brand-mark--hover .brand-mark__notch,
+a:focus-visible > .brand-mark--hover .brand-mark__notch {
+  transform: translate(6%, -6%);
+}
+
+@keyframes brand-tile-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes brand-body-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-90deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+@keyframes brand-notch-in {
+  from {
+    opacity: 0;
+    transform: translate(60%, -60%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+}
+@keyframes brand-notch-breathe {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(18%, -18%);
+  }
+}
+@keyframes brand-sheen {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+@keyframes brand-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark,
+  .brand-mark *,
+  .brand-mark::after,
+  .brand-splash__name {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+

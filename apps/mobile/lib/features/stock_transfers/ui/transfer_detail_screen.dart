@@ -11,6 +11,7 @@ import '../../../core/helpers/money.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/paging/load_cubit.dart';
 import '../../../core/share/pdf_share.dart';
+import '../../../core/share/pdf_share_button.dart';
 import '../../sales/ui/sale_screen.dart' show MoneyErrorCard;
 import '../data/stock_transfers_repository.dart';
 import '../data/transfer_models.dart';
@@ -171,6 +172,8 @@ class _Actions extends StatelessWidget {
         t.isDraft ? 'transfer.abandon_effect' : 'transfer.cancel_effect',
       ),
       minLength: TransferCancelCubit.minReason,
+      // "Annuler" alone would read as the action itself (M-19).
+      cancelLabel: context.tr('common.back'),
       confirmLabel: context.tr(
         t.isDraft ? 'transfer.abandon' : 'transfer.cancel',
       ),
@@ -204,18 +207,13 @@ class _Actions extends StatelessWidget {
                     await cubit.load();
                   },
           )
-        : AppButton(
+        : PdfShareButton(
             key: const Key('share-pdf'),
             label: context.tr('transfer.pdf'),
-            icon: Icons.picture_as_pdf_outlined,
             variant: AppButtonVariant.secondary,
-            onPressed: busy
-                ? null
-                : () => sharePdf(
-                    context,
-                    path: '/documents/TR/${t.id}/pdf',
-                    fileName: pdfName(t.number, 'chargement'),
-                  ),
+            enabled: !busy,
+            path: '/documents/TR/${t.id}/pdf',
+            fileName: pdfName(t.number, 'chargement'),
           );
     return SafeArea(
       child: Padding(

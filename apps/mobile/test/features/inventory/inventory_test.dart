@@ -197,6 +197,12 @@ void main() {
         );
         expect(find.byType(InventoryTile), findsNWidgets(2));
         expect(find.text('INV-2026-000004'), findsOneWidget);
+        // M-10: dépôt, date and count are three isolated runs.
+        final row = RegExp(
+          '\u2068[^\u2069]+\u2069 · \u2066[^\u2069]+\u2069 · '
+          '\u2068[^\u2069]+\u2069',
+        );
+        expect(find.textContaining(row), findsNWidgets(2));
         expectNoOverflow(tester);
         await tester.tap(find.byType(FloatingActionButton));
         await tester.pumpAndSettle();

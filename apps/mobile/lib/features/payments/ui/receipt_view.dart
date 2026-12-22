@@ -5,6 +5,7 @@ import '../../../core/design/design.dart';
 import '../../../core/helpers/algiers_day.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/share/pdf_share.dart';
+import '../../../core/share/pdf_share_button.dart';
 import '../data/models/payment.dart';
 
 /// A versement as the API saved it, with "Partager reçu" (the API's PDF).
@@ -19,18 +20,6 @@ class ReceiptView extends StatefulWidget {
 }
 
 class _ReceiptViewState extends State<ReceiptView> {
-  bool _sharing = false;
-
-  Future<void> _share() async {
-    setState(() => _sharing = true);
-    await sharePdf(
-      context,
-      path: '/payments/${widget.payment.id}/receipt.pdf',
-      fileName: pdfName(widget.payment.number, 'recu'),
-    );
-    if (mounted) setState(() => _sharing = false);
-  }
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -47,12 +36,10 @@ class _ReceiptViewState extends State<ReceiptView> {
           child: Row(
             children: [
               Expanded(
-                child: AppButton(
+                child: PdfShareButton(
                   label: context.tr('versement.share_receipt'),
-                  icon: Icons.picture_as_pdf_outlined,
-                  variant: AppButtonVariant.outline,
-                  loading: _sharing,
-                  onPressed: _share,
+                  path: '/payments/${widget.payment.id}/receipt.pdf',
+                  fileName: pdfName(widget.payment.number, 'recu'),
                 ),
               ),
               if (widget.onDone != null) ...[

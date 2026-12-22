@@ -74,6 +74,24 @@ void main() {
         await tester.tap(find.byKey(const Key('cancel-transfer')));
         await tester.pumpAndSettle();
         expectNoOverflow(tester);
+        // M-19: one button cancels the transfer, the other only closes.
+        String inDialog(Type type) => tester
+            .widget<Text>(
+              find.descendant(
+                of: find.descendant(
+                  of: find.byType(AlertDialog),
+                  matching: find.byType(type),
+                ),
+                matching: find.byType(Text),
+              ),
+            )
+            .data!;
+        final fr = locale == 'fr';
+        expect(
+          inDialog(FilledButton),
+          fr ? 'Annuler le transfert' : 'إلغاء التحويل',
+        );
+        expect(inDialog(TextButton), fr ? 'Retour' : 'رجوع');
         await tester.enterText(find.byType(TextField), 'Erreur de camion');
         await tester.pumpAndSettle();
         await tester.tap(find.byType(FilledButton).last);

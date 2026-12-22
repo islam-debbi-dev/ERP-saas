@@ -180,9 +180,10 @@ Future<GoRouter> _pump(
   String initial, {
   String locale = 'ar',
   bool assistant = true,
+  Size size = phone360,
 }) async {
   rootBundle.clear();
-  tester.view.physicalSize = phone360;
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   tester.view.padding = const FakeViewPadding(bottom: 24);
   addTearDown(tester.view.reset);
@@ -498,6 +499,7 @@ void main() {
   });
 
   group('assistant button', () {
+    const wide = Size(393, 852);
     final fab = find.byWidgetPredicate(
       (w) => w is FloatingActionButton && w.heroTag == 'assistant-fab',
     );
@@ -517,7 +519,13 @@ void main() {
     for (final locale in ['ar', 'fr']) {
       testWidgets('on a tab root, above the bar, at the start side in '
           '$locale', (tester) async {
-        await _pump(tester, seller(), '/seller/today', locale: locale);
+        await _pump(
+          tester,
+          seller(),
+          '/seller/today',
+          locale: locale,
+          size: wide,
+        );
         expect(fabShown(tester), isTrue);
         expect(
           find.descendant(
@@ -544,7 +552,7 @@ void main() {
           ),
         );
         // Start side: left in LTR (fr), right in RTL (ar).
-        final middle = phone360.width / 2;
+        final middle = wide.width / 2;
         expect(
           locale == 'ar' ? rect.center.dx > middle : rect.center.dx < middle,
           isTrue,
@@ -553,10 +561,31 @@ void main() {
       });
     }
 
+    for (final width in [360.0, 375.0]) {
+      testWidgets('icon only at rest on a $width dp screen (M-04)', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          seller(),
+          '/seller/today',
+          locale: 'fr',
+          size: Size(width, 667),
+        );
+        expect(fabShown(tester), isTrue);
+        expect(
+          find.descendant(of: fab, matching: find.text('Assistant')),
+          findsNothing,
+        );
+        expect(tester.getRect(fab).size, const Size(56, 56));
+        expect(find.byTooltip('Assistant'), findsOneWidget);
+      });
+    }
+
     testWidgets('the word fits inside the button (a pill, not a disc)', (
       tester,
     ) async {
-      await _pump(tester, seller(), '/seller/today', locale: 'fr');
+      await _pump(tester, seller(), '/seller/today', locale: 'fr', size: wide);
       final box = tester.getRect(fab);
       final word = tester.getRect(
         find.descendant(of: fab, matching: find.text('Assistant')),
@@ -569,17 +598,17 @@ void main() {
     testWidgets('shows only its icon while scrolling, the word after', (
       tester,
     ) async {
-      await _pump(tester, seller(), '/seller/today', locale: 'fr');
+      await _pump(tester, seller(), '/seller/today', locale: 'fr', size: wide);
       final word = find.descendant(of: fab, matching: find.text('Assistant'));
       expect(word, findsOneWidget);
-      final wide = tester.getRect(fab).width;
+      final full = tester.getRect(fab).width;
 
       final gesture = await tester.startGesture(const Offset(180, 300));
       await gesture.moveBy(const Offset(0, -120));
       await tester.pump(const Duration(milliseconds: 200));
       // Icon only: no word, a round 56 dp button, still labelled and tappable.
       expect(word, findsNothing);
-      expect(tester.getRect(fab).width, lessThan(wide));
+      expect(tester.getRect(fab).width, lessThan(full));
       expect(tester.getRect(fab).width, greaterThanOrEqualTo(48));
       expect(
         find.descendant(
@@ -594,7 +623,7 @@ void main() {
       await gesture.up();
       await tester.pump(const Duration(seconds: 2));
       expect(word, findsOneWidget);
-      expect(tester.getRect(fab).width, wide);
+      expect(tester.getRect(fab).width, full);
     });
 
     testWidgets('hides on a sub-page and comes back', (tester) async {

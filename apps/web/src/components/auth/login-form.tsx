@@ -2,7 +2,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2, LockKeyhole, LogIn, UserRound } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -85,15 +84,6 @@ export function LoginForm({ expired }: { expired: boolean }) {
           {isSubmitting ? <Loader2 className="animate-spin" aria-hidden /> : <LogIn aria-hidden />}
           {isSubmitting ? t('auth.loggingIn') : t('auth.login')}
         </Button>
-        <p className="text-center text-sm text-muted-foreground">
-          {t('auth.noAccount')}{' '}
-          <Link
-            href="/inscription"
-            className="font-medium text-primary underline-offset-4 hover:underline"
-          >
-            {t('auth.createCompany')}
-          </Link>
-        </p>
       </form>
     </AuthCard>
   );

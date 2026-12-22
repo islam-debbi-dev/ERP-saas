@@ -1,6 +1,6 @@
 'use client';
 
-import { Loader2 } from 'lucide-react';
+import { BrandSplash } from '@/components/shared/brand-mark';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
@@ -23,12 +23,6 @@ export default function Home() {
   }, [state.status, home, router]);
 
   return (
-    <div
-      className="flex min-h-svh items-center justify-center gap-2 text-muted-foreground"
-      role="status"
-    >
-      <Loader2 className="size-4 animate-spin" aria-hidden />
-      {t('loading')}
-    </div>
+    <BrandSplash label={t('loading')} />
   );
 }

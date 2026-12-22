@@ -19,6 +19,8 @@ export const registerSchema = z.object({
   deviceName: z.string().trim().max(100).optional(),
   /** Referral code of a partner (`/inscription?ref=CODE`). A wrong one is ignored. */
   partnerCode: z.string().trim().max(40).optional(),
+  /** Access code asked when the server sets SIGNUP_CODE (sign-up closed to the public). */
+  signupCode: z.string().trim().max(200).optional(),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 

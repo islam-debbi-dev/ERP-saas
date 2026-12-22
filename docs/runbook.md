@@ -1321,6 +1321,19 @@ A partner brings companies to the platform and earns a commission on every payme
 
 ### The quantity hold job
 The automatic undo of a quantity raise that is not paid within 15 days is not built yet. It comes with P2. Until then no hold is created and nothing runs.
+## Close company sign-up (SIGNUP_CODE)
+
+With `SIGNUP_CODE` empty, anyone who opens `/inscription` can create a company. Set it to close
+sign-up to the public: the API then refuses `POST /auth/register` (`SIGNUP_CODE_INVALID`) unless
+the form's "Code d'accès" matches. The login page has no sign-up link any more.
+
+1. Make a code (12 characters or more) and keep it in your password manager:
+   `openssl rand -hex 12`
+2. On the server, add `SIGNUP_CODE=<the code>` to `/srv/erp/production.env` (and `staging.env` if
+   wanted), then run the Deploy workflow (or restart the api container) so the API reads it.
+3. To create a client company: open `https://app.debvora.com/inscription?code=<the code>` (the code
+   is filled in) or type the code in the form. Never send that link to a client.
+4. To change the code, edit the env line and restart the api. Empty line = sign-up open again.
 
 ## Rotate secrets
 

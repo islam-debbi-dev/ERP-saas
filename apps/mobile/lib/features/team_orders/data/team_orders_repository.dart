@@ -69,12 +69,17 @@ class TeamOrdersRepository {
     this._orders,
     this._team, {
     DateTime Function()? clock,
+    this._me,
   }) : _clock = clock ?? DateTime.now;
 
   final ApiClient _api;
   final OrdersRepository _orders;
   final TeamRepository _team;
   final DateTime Function() _clock;
+
+  /// The signed-in user's id: the API counts him in his own team, the day's
+  /// list of road people does not.
+  final String? Function()? _me;
 
   /// Pages read at most (30 orders each), as on the livreur's list.
   static const maxPages = 10;
@@ -119,6 +124,13 @@ class TeamOrdersRepository {
       for (final d in (results[2] as Success<List<SellerDay>>).data)
         d.seller.id,
     };
+    // As the API's assertTeamTruck: a driven truck must have its driver in
+    // the team; one with no driver is left for the API to decide (M-22).
+    // Only a team lead reaches this screen (owners use the web).
+    final reach = {...team, ?_me?.call()};
+    trucks.removeWhere(
+      (t) => t.driver != null && !reach.contains(t.driver!.id),
+    );
     final deliverers = (results[1] as Success<List<Deliverer>>).data
         .where((d) => team.contains(d.id))
         .toList();

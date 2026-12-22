@@ -19,8 +19,8 @@ class DayBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Arrows follow the reading direction: "previous" points to the start.
-    final rtl = Directionality.of(context) == TextDirection.rtl;
+    // Both icons mirror themselves in Arabic (matchTextDirection): naming the
+    // left-to-right one is enough, swapping it too points it back (M-08).
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
@@ -31,9 +31,7 @@ class DayBar extends StatelessWidget {
           IconButton(
             tooltip: context.tr('team.previous_day'),
             onPressed: onPrevious,
-            icon: Icon(
-              rtl ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
-            ),
+            icon: Icon(Icons.chevron_left_rounded),
           ),
           Expanded(
             child: Text(
@@ -47,9 +45,7 @@ class DayBar extends StatelessWidget {
           IconButton(
             tooltip: context.tr('team.next_day'),
             onPressed: onNext,
-            icon: Icon(
-              rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-            ),
+            icon: Icon(Icons.chevron_right_rounded),
           ),
         ],
       ),

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'core/design/app_theme_builder.dart';
 import 'core/di/dependency_injection.dart';
 import 'core/localization/app_localizations.dart';
 import 'core/localization/locale_cubit.dart';
@@ -113,14 +114,15 @@ class _SoftSmartState extends State<Debvora> {
     final MediaQueryData media = MediaQuery.of(context);
     final Widget content = child ?? const SizedBox.shrink();
 
-    // Status bar icons for screens without an app bar; without this they stay
-    // white after the splash. An app bar or the splash overrides it.
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    // The system bars for screens without an app bar (without this the status
+    // icons stay white after the splash), and the bottom bar of every screen:
+    // an app bar only reaches the top one. The splash overrides it.
+    final theme = Theme.of(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
-        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+      value: systemOverlay(
+        theme.brightness,
+        navigationBar: theme.scaffoldBackgroundColor,
       ),
       child: MediaQuery(
         data: media.copyWith(

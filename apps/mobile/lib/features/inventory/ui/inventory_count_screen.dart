@@ -255,10 +255,7 @@ class InventoryPickTarget implements PickTarget {
             AppSpacing.sm,
           ),
           child: AppButton(
-            label: context.tr(
-              'transfer.back_to_form',
-              args: {'n': s.lines.length},
-            ),
+            label: context.trCount('transfer.back_to_form', s.lines.length),
             icon: Icons.checklist_rtl,
             onPressed: done,
           ),

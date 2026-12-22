@@ -4,6 +4,7 @@ import '../../../../core/locations/wilayas.dart';
 import '../../../../core/models/paginated.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_result.dart';
+import '../../../../core/network/idempotency_key.dart';
 import '../../../sales/data/models/sale_summary.dart';
 import '../models/client.dart';
 
@@ -88,9 +89,18 @@ class ClientsRepository {
     decode: (json) => ClientStatement.fromJson(json.asMap),
   );
 
-  Future<ApiResult<Client>> create(NewClient client) => _api.post(
+  /// A new client. The key is optional on this route (`@Idempotent({ optional:
+  /// true })`), and the app always sends it: the form's [key] and its [body]
+  /// (see [NewClient.toJson]) go together, so a retry after a lost answer gets
+  /// the saved client back. An API without that mode ignores the key and
+  /// answers CLIENT_CODE_TAKEN, so it must be live before this app is released.
+  Future<ApiResult<Client>> create(
+    IdempotencyKey key,
+    Map<String, dynamic> body,
+  ) => _api.post(
     '/clients',
-    data: client.toJson(),
+    data: body,
+    idempotencyKey: key,
     decode: (json) => Client.fromJson(json.asMap),
   );
 

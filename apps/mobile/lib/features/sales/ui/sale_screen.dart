@@ -300,7 +300,12 @@ class _SaleViewState extends State<_SaleView> {
                             child: AppEmptyState(
                               icon: Icons.shopping_basket_outlined,
                               title: context.tr('sale.empty_title'),
-                              message: context.tr('sale.empty_message'),
+                              // A commande is not taken from the truck (M-27).
+                              message: context.tr(
+                                _isOrder
+                                    ? 'order.empty_message'
+                                    : 'sale.empty_message',
+                              ),
                               actionLabel: context.tr('sale.add_products'),
                               onAction: _pick,
                             ),
@@ -624,7 +629,6 @@ class BasketLineTile extends StatelessWidget {
               ),
               IconButton(
                 tooltip: context.tr('sale.remove_line'),
-                visualDensity: VisualDensity.compact,
                 onPressed: () => cubit.remove(index),
                 icon: const Icon(Icons.delete_outline),
               ),
@@ -692,7 +696,8 @@ class BasketLineTile extends StatelessWidget {
               Text(
                 context.tr(
                   'sale.promo',
-                  args: {'name': priced.promotion!.name},
+                  // Its "-5 %" must not be split up in Arabic (M-05).
+                  args: {'name': Money.ltr(priced.promotion!.name)},
                 ),
                 style: text.labelSmall?.copyWith(color: AppColors.success),
               ),
