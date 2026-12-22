@@ -180,46 +180,60 @@ describe('super-admin: 2FA login, tenants, payments, read-only impersonation', (
     const codeAt = (s: string, delta: number) => totp(s, new Date(Date.now() + delta * 30_000));
     const withCode = (who: { email: string }, code: string) =>
       login({ email: who.email, password: PASSWORD, code });
+    /** Above Jest's 5 s limit: `awayFromStepEnd` alone can wait 5.1 s. */
+    const STEP_WAIT_TIMEOUT_MS = 15_000;
     /** Waits out the last seconds of a 30 s step, so a test's codes stay in their window. */
     const awayFromStepEnd = async () => {
       const left = 30_000 - (Date.now() % 30_000);
       if (left < 5_000) await new Promise((resolve) => setTimeout(resolve, left + 100));
     };
 
-    it('accepts a code once: a replay is refused like a wrong code', async () => {
-      const who = await newAdmin();
-      await awayFromStepEnd();
-      const code = codeAt(who.secret, 0);
-      await withCode(who, code).expect(200);
-      const replay = await withCode(who, code);
-      expect(replay.status).toBe(401);
-      expect(replay.body).toMatchObject({ code: ErrorCode.ADMIN_TOTP_INVALID });
-      const row = await system(() =>
-        t.prisma.db.platformAdmin.findUniqueOrThrow({ where: { email: who.email } }),
-      );
-      expect(row.failedLoginCount).toBe(1);
-    });
+    it(
+      'accepts a code once: a replay is refused like a wrong code',
+      async () => {
+        const who = await newAdmin();
+        await awayFromStepEnd();
+        const code = codeAt(who.secret, 0);
+        await withCode(who, code).expect(200);
+        const replay = await withCode(who, code);
+        expect(replay.status).toBe(401);
+        expect(replay.body).toMatchObject({ code: ErrorCode.ADMIN_TOTP_INVALID });
+        const row = await system(() =>
+          t.prisma.db.platformAdmin.findUniqueOrThrow({ where: { email: who.email } }),
+        );
+        expect(row.failedLoginCount).toBe(1);
+      },
+      STEP_WAIT_TIMEOUT_MS,
+    );
 
-    it('accepts newer codes in order and refuses an older one after a newer one', async () => {
-      await awayFromStepEnd();
-      const inOrder = await newAdmin();
-      await withCode(inOrder, codeAt(inOrder.secret, 0)).expect(200);
-      await withCode(inOrder, codeAt(inOrder.secret, 1)).expect(200);
+    it(
+      'accepts newer codes in order and refuses an older one after a newer one',
+      async () => {
+        await awayFromStepEnd();
+        const inOrder = await newAdmin();
+        await withCode(inOrder, codeAt(inOrder.secret, 0)).expect(200);
+        await withCode(inOrder, codeAt(inOrder.secret, 1)).expect(200);
 
-      const reversed = await newAdmin();
-      await withCode(reversed, codeAt(reversed.secret, 1)).expect(200);
-      const older = await withCode(reversed, codeAt(reversed.secret, 0));
-      expect(older.status).toBe(401);
-      expect(older.body).toMatchObject({ code: ErrorCode.ADMIN_TOTP_INVALID });
-    });
+        const reversed = await newAdmin();
+        await withCode(reversed, codeAt(reversed.secret, 1)).expect(200);
+        const older = await withCode(reversed, codeAt(reversed.secret, 0));
+        expect(older.status).toBe(401);
+        expect(older.body).toMatchObject({ code: ErrorCode.ADMIN_TOTP_INVALID });
+      },
+      STEP_WAIT_TIMEOUT_MS,
+    );
 
-    it('lets only one of two concurrent logins use a code', async () => {
-      const who = await newAdmin();
-      await awayFromStepEnd();
-      const code = codeAt(who.secret, 0);
-      const results = await Promise.all([withCode(who, code), withCode(who, code)]);
-      expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
-    });
+    it(
+      'lets only one of two concurrent logins use a code',
+      async () => {
+        const who = await newAdmin();
+        await awayFromStepEnd();
+        const code = codeAt(who.secret, 0);
+        const results = await Promise.all([withCode(who, code), withCode(who, code)]);
+        expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+      },
+      STEP_WAIT_TIMEOUT_MS,
+    );
 
     it('locks the account after 5 failures', async () => {
       const who = await newAdmin();
