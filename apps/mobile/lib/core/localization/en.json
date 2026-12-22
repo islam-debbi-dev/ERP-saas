@@ -376,6 +376,7 @@
     "CANCELLED": "Cancelled"
   },
   "order": {
+    "empty_message": "Add products by search or scan.",
     "title": "Order",
     "save": "Save the order",
     "confirm_again": "Confirm the order",

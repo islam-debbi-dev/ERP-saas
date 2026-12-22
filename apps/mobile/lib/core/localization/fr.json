@@ -376,6 +376,7 @@
     "CANCELLED": "Annulé"
   },
   "order": {
+    "empty_message": "Ajoutez des produits par recherche ou scan.",
     "title": "Bon de commande",
     "save": "Enregistrer la commande",
     "confirm_again": "Confirmer la commande",

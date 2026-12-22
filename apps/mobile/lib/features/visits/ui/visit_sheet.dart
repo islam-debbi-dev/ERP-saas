@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/models/erp_codes.dart';
+import '../../../core/session/session_cubit.dart';
 
 import '../../../core/components/widgets/money_doubt.dart';
 import '../../../core/components/widgets/text_prompt.dart';
@@ -83,6 +86,24 @@ class _VisitSheetState extends State<VisitSheet> {
   late ApiError? _error = _draft.error;
 
   bool get _locked => _busy || _request.inDoubt;
+
+  /// The outcomes this user can reach: a sale or a versement alone is not
+  /// offered without the right to make one (M-27).
+  List<String> get _outcomes {
+    final user = context.read<SessionCubit>().state.user;
+    if (user == null) return VisitOutcome.all;
+    return [
+      for (final o in VisitOutcome.all)
+        if (widget.docs.allows(o) &&
+                (o == VisitOutcome.sale || o == VisitOutcome.paymentOnly) ||
+            switch (o) {
+              VisitOutcome.sale => user.can(Permission.salesCreate),
+              VisitOutcome.paymentOnly => user.can(Permission.paymentsCreate),
+              _ => true,
+            })
+          o,
+    ];
+  }
 
   /// Keeps the typed note when the sheet reopens on the same visit.
   late final _note = TextEditingController(text: _form.note);
@@ -187,7 +208,7 @@ class _VisitSheetState extends State<VisitSheet> {
                         },
                         child: Column(
                           children: [
-                            for (final o in VisitOutcome.all)
+                            for (final o in _outcomes)
                               RadioListTile<String>(
                                 contentPadding: EdgeInsets.zero,
                                 value: o,

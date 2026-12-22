@@ -300,7 +300,12 @@ class _SaleViewState extends State<_SaleView> {
                             child: AppEmptyState(
                               icon: Icons.shopping_basket_outlined,
                               title: context.tr('sale.empty_title'),
-                              message: context.tr('sale.empty_message'),
+                              // A commande is not taken from the truck (M-27).
+                              message: context.tr(
+                                _isOrder
+                                    ? 'order.empty_message'
+                                    : 'sale.empty_message',
+                              ),
                               actionLabel: context.tr('sale.add_products'),
                               onAction: _pick,
                             ),
