@@ -171,7 +171,10 @@ export class AdminTenantsService {
     if (existing.cancelledAt) {
       const again = await replay();
       if (again) return again;
-      throw new AppException(ErrorCode.PAYMENT_ALREADY_CANCELLED, 'This payment is already cancelled');
+      throw new AppException(
+        ErrorCode.PAYMENT_ALREADY_CANCELLED,
+        'This payment is already cancelled',
+      );
     }
     try {
       await this.prisma.db.$transaction(async (tx) => {

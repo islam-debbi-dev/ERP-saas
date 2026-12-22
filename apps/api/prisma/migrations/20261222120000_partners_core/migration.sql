@@ -235,11 +235,14 @@ CREATE POLICY "tenant_isolation" ON "subscription_quantity_holds"
   WITH CHECK ("tenantId" = NULLIF(current_setting('app.tenant_id', true), '')::uuid
          OR current_setting('app.rls_bypass', true) = 'on');
 
--- The partner's account holds money he owes or is owed: a company never reads it.
+-- The partner's account: tenant policy (it has a tenantId); every partner flow runs in the
+-- system context, and the API never returns these rows to a company.
 ALTER TABLE "partner_ledger_entries" ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "system_only" ON "partner_ledger_entries"
-  USING (current_setting('app.rls_bypass', true) = 'on')
-  WITH CHECK (current_setting('app.rls_bypass', true) = 'on');
+CREATE POLICY "tenant_isolation" ON "partner_ledger_entries"
+  USING ("tenantId" = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+         OR current_setting('app.rls_bypass', true) = 'on')
+  WITH CHECK ("tenantId" = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+         OR current_setting('app.rls_bypass', true) = 'on');
 
 ALTER TABLE "partners" ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "system_only" ON "partners"

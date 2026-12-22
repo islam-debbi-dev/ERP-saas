@@ -10,10 +10,7 @@ import { money, type Money, parseDA, sum, toMoneyString, ZERO } from './money';
 import { emailField, passwordField } from './schemas/auth';
 import { amountString, normalizeDecimal } from './schemas/common';
 import { ACTIVITIES, type Activity, EDITIONS, type Edition } from './features';
-import {
-  SUBSCRIPTION_PAYMENT_METHODS,
-  type SubscriptionPaymentMethod,
-} from './subscription';
+import { SUBSCRIPTION_PAYMENT_METHODS, type SubscriptionPaymentMethod } from './subscription';
 
 export const PartnerRole = { APPORT: 'APPORT', APPORT_SUPPORT: 'APPORT_SUPPORT' } as const;
 export type PartnerRole = (typeof PartnerRole)[keyof typeof PartnerRole];
@@ -207,7 +204,9 @@ export const reversePartnerEntrySchema = z.object({ reason: z.string().trim().mi
 export type ReversePartnerEntryInput = z.infer<typeof reversePartnerEntrySchema>;
 
 /** Admin: cancel a recorded subscription payment. */
-export const cancelSubscriptionPaymentSchema = z.object({ reason: z.string().trim().min(3).max(200) });
+export const cancelSubscriptionPaymentSchema = z.object({
+  reason: z.string().trim().min(3).max(200),
+});
 export type CancelSubscriptionPaymentInput = z.infer<typeof cancelSubscriptionPaymentSchema>;
 
 /** Partner login. */

@@ -535,7 +535,10 @@ export class BillingService {
     const payment = await tx.subscriptionPayment.findFirst({ where: { id: paymentId, tenantId } });
     if (!payment) throw new AppException(ErrorCode.NOT_FOUND, 'Payment not found');
     if (payment.cancelledAt) {
-      throw new AppException(ErrorCode.PAYMENT_ALREADY_CANCELLED, 'This payment is already cancelled');
+      throw new AppException(
+        ErrorCode.PAYMENT_ALREADY_CANCELLED,
+        'This payment is already cancelled',
+      );
     }
     if (payment.kind === 'RENEWAL') {
       const latest = await tx.subscriptionPayment.findFirst({
