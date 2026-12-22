@@ -13,7 +13,6 @@ import '../../../core/helpers/money.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/network/error_messages.dart';
 import '../../../core/network/money_action.dart';
-import '../../../core/offline/offline_rules.dart';
 import '../../../core/offline/offline_service.dart';
 import '../../auth/ui/widgets/form_error_banner.dart';
 import '../../geo/ui/position_required_card.dart';
@@ -39,7 +38,11 @@ class VersementScreen extends StatelessWidget {
     final queue = OfflineService.activeQueue();
     return queue == null
         ? null
-        : PaymentOfflineSender(queue, OfflineRules(), client: client);
+        : PaymentOfflineSender(
+            queue,
+            OfflineService.rules(queue),
+            client: client,
+          );
   }
 
   @override

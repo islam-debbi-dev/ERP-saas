@@ -62,9 +62,30 @@ class OfflineStrip extends StatelessWidget {
           : _Pending(
               key: ObjectKey(q),
               queue: q,
-              builder: (context, waiting, refused) => waiting + refused == 0
-                  ? child!
-                  : _withStrip(context, q, waiting, refused, child!),
+              builder: (context, waiting, refused) => ListenableBuilder(
+                listenable: Listenable.merge([
+                  OfflineService.answers()?.serving,
+                  OfflineService.dayChanges(),
+                ]),
+                builder: (context, _) {
+                  final day = OfflineService.day();
+                  final from = OfflineService.answers()?.serving.value ?? false
+                      ? day?.label
+                      : null;
+                  final unprepared = day != null && !day.usable;
+                  return waiting + refused == 0 && from == null && !unprepared
+                      ? child!
+                      : _withStrip(
+                          context,
+                          q,
+                          waiting,
+                          refused,
+                          child!,
+                          from: from,
+                          unprepared: unprepared,
+                        );
+                },
+              ),
             ),
     );
   }
@@ -74,10 +95,19 @@ class OfflineStrip extends StatelessWidget {
     OfflineQueue q,
     int waiting,
     int refused,
-    Widget child,
-  ) {
+    Widget child, {
+    String? from,
+    bool unprepared = false,
+  }) {
     final evening = AlgiersDay.hourOf(q.clock.now()) >= eveningHour;
     final color = refused > 0 ? AppColors.error : AppColors.warning;
+    final icon = refused > 0
+        ? Icons.warning_amber_rounded
+        : waiting > 0
+        ? Icons.hourglass_top
+        : unprepared
+        ? Icons.download_for_offline_outlined
+        : Icons.cloud_off_outlined;
     return Column(
       children: [
         Material(
@@ -100,12 +130,7 @@ class OfflineStrip extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        refused > 0
-                            ? Icons.warning_amber_rounded
-                            : Icons.hourglass_top,
-                        color: color,
-                      ),
+                      Icon(icon, color: color),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
@@ -121,6 +146,13 @@ class OfflineStrip extends StatelessWidget {
                               context.tr(
                                 'offline.strip_refused',
                                 args: {'count': '$refused'},
+                              ),
+                            if (unprepared)
+                              context.tr('offline.day_missing')
+                            else if (from != null)
+                              context.tr(
+                                'offline.strip_local',
+                                args: {'time': from},
                               ),
                           ].join(' · '),
                           maxLines: 2,

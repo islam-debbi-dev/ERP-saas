@@ -4,6 +4,7 @@ import '../../../core/models/paginated.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/idempotency_key.dart';
+import '../../../core/offline/offline_service.dart';
 import '../../team/data/team_models.dart';
 import 'transfer_models.dart';
 
@@ -136,7 +137,7 @@ class StockTransfersRepository {
   Future<ApiResult<TransferResult>> validate(
     String id, {
     required IdempotencyKey key,
-  }) => _api.post(
+  }) => _moving(
     '/stock-transfers/$id/validate',
     idempotencyKey: key,
     decode: (json) => TransferResult.fromJson(json.asMap),
@@ -147,12 +148,29 @@ class StockTransfersRepository {
     String id, {
     required String reason,
     required IdempotencyKey key,
-  }) => _api.post(
+  }) => _moving(
     '/stock-transfers/$id/cancel',
     data: {'reason': reason},
     idempotencyKey: key,
     decode: (json) => TransferResult.fromJson(json.asMap),
   );
+
+  /// The truck of this phone's day may be the one that moved (phase 47).
+  Future<ApiResult<TransferResult>> _moving(
+    String path, {
+    Object? data,
+    required IdempotencyKey idempotencyKey,
+    required Decode<TransferResult> decode,
+  }) async {
+    final result = await _api.post(
+      path,
+      data: data,
+      idempotencyKey: idempotencyKey,
+      decode: decode,
+    );
+    if (result is Success<TransferResult>) OfflineService.truckMoved();
+    return result;
+  }
 
   /// The dépôts in reach (not the trucks), the default one first.
   Future<ApiResult<List<DepotOption>>> depots() =>

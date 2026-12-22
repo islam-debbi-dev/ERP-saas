@@ -27,6 +27,9 @@ class OfflineCode {
   static const tooOld = 'OFFLINE_UNSENT_TOO_OLD';
   static const clockBack = 'OFFLINE_CLOCK_BACK';
 
+  /// No day downloaded in the last 24 h: nothing to sell from.
+  static const dayMissing = 'OFFLINE_DAY_MISSING';
+
   static ApiError error(String code) =>
       ApiError(kind: ApiErrorKind.server, code: code, apiCode: false);
 }
@@ -142,6 +145,7 @@ class OfflineQueue {
   /// An operation unsent for this long blocks new sales.
   static const maxUnsent = Duration(hours: 20);
   static const issuedHeader = 'X-Offline-Issued';
+  static const noteRequired = 'GEO_NOTE_REQUIRED';
   static const _localPrefix = 'local:';
   static const _alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   static const _uuid = Uuid();
@@ -167,6 +171,12 @@ class OfflineQueue {
       await db.writeMeta('prefix', prefix);
     });
     await clock.load();
+  }
+
+  /// Another phone has these characters. Numbers go on: only new references change.
+  Future<void> changePrefix() async {
+    prefix = newPrefix();
+    await db.writeMeta('prefix', prefix);
   }
 
   static String newPrefix() {
@@ -224,6 +234,23 @@ class OfflineQueue {
           ))
           .get();
 
+  /// What this phone did lately, oldest first: the goods, or the money, changed hands.
+  /// (The API lists the recorded references of the last 7 days.)
+  Future<List<OfflineOp>> recent() {
+    final since = clock.device().subtract(const Duration(days: 6));
+    return (db.select(db.offlineOps)
+          ..where(
+            (o) =>
+                (o.issued | o.state.equalsValue(OfflineOpState.refused).not()) &
+                (o.createdAtMs.isBiggerOrEqualValue(
+                      since.millisecondsSinceEpoch,
+                    ) |
+                    o.state.equalsValue(OfflineOpState.sent).not()),
+          )
+          ..orderBy([(o) => OrderingTerm.asc(o.localId)]))
+        .get();
+  }
+
   Future<bool> tooOldUnsent() async {
     final limit = clock.device().subtract(maxUnsent).millisecondsSinceEpoch;
     return (await waiting()).any(
@@ -239,7 +266,7 @@ class OfflineQueue {
   Future<OfflineOutcome> submit(
     OfflineTicket ticket,
     OfflineDraft Function() draft, {
-    Future<ApiError?> Function()? whyNotIssue,
+    Future<ApiError?> Function(OfflineOp op)? whyNotIssue,
     Future<String?> Function(ApiError error)? askGeoNote,
   }) async {
     if (ticket.opId == null) {
@@ -258,7 +285,7 @@ class OfflineQueue {
           final error = report.error!;
           final op = await find(opId);
           if (op != null && op.issued) return OfflineIssued(op);
-          if (error.code == 'GEO_NOTE_REQUIRED' &&
+          if (error.code == noteRequired &&
               askGeoNote != null &&
               notes < MoneyActionRunner.maxNotes) {
             final note = (await askGeoNote(error))?.trim() ?? '';
@@ -271,8 +298,23 @@ class OfflineQueue {
           ticket.opId = null;
           return OfflineRefused(error);
         case _End.noAnswer:
-          final reason = await whyNotIssue?.call();
-          if (reason == null) {
+          final kept = (await find(opId))!;
+          final reason = kept.state == OfflineOpState.waiting
+              ? await whyNotIssue?.call(kept)
+              : null;
+          // It may be on its way with this body: only an untouched one takes a note.
+          final untouched = !kept.doubt && !_inFlight.containsKey(opId);
+          final wantsNote = reason?.code == noteRequired;
+          if (wantsNote && untouched && askGeoNote != null) {
+            if (notes < MoneyActionRunner.maxNotes) {
+              final note = (await askGeoNote(reason!))?.trim() ?? '';
+              if (note.isNotEmpty) {
+                await _addGeoNote(opId, note);
+                continue;
+              }
+            }
+          }
+          if (reason == null || (wantsNote && !untouched)) {
             final op = await _issue(opId);
             // The answer came while the reasons were checked.
             if (op.state != OfflineOpState.waiting) continue;
@@ -338,7 +380,7 @@ class OfflineQueue {
             path: draft.path,
             idempotencyKey: _uuid.v4(),
             body: jsonEncode(body),
-            dependsOn: Value(_parentOf(draft.body)),
+            dependsOn: Value(_parentsOf(draft.body)),
             capturedAtMs: identity.capturedAt.millisecondsSinceEpoch,
             createdAtMs: clock.device().millisecondsSinceEpoch,
             clientId: Value(draft.clientId),
@@ -355,11 +397,12 @@ class OfflineQueue {
       ? []
       : [for (final n in jsonDecode(raw) as List<dynamic>) n as int];
 
-  static String? _parentOf(Map<String, dynamic> body) {
-    for (final v in body.values) {
-      if (v is String && isLocalId(v)) return v.substring(_localPrefix.length);
-    }
-    return null;
+  static String? _parentsOf(Map<String, dynamic> body) {
+    final ids = {
+      for (final v in body.values)
+        if (v is String && isLocalId(v)) v.substring(_localPrefix.length),
+    };
+    return ids.isEmpty ? null : ids.join(',');
   }
 
   /// Marks the bon as given, **before** it is shown.
@@ -545,18 +588,18 @@ class OfflineQueue {
     return doubtOf(error, wasInDoubt: op.doubt) == MoneyDoubt.none;
   }
 
-  /// The body with the real ids, or null while the document it needs is not sent.
+  /// The body with the real ids, or null while a document it needs is not sent.
   Future<Map<String, dynamic>?> _readyBody(OfflineOp op) async {
     final body = jsonDecode(op.body) as Map<String, dynamic>;
-    final parentId = op.dependsOn;
-    if (parentId == null) return body;
-    final parent = await find(parentId);
-    final id = parent?.resultId;
-    if (id == null) return null;
-    return {
-      for (final e in body.entries)
-        e.key: e.value == localId(parentId) ? id : e.value,
-    };
+    final parents = op.dependsOn;
+    if (parents == null) return body;
+    final real = <String, String>{};
+    for (final parentId in parents.split(',')) {
+      final id = (await find(parentId))?.resultId;
+      if (id == null) return null;
+      real[localId(parentId)] = id;
+    }
+    return {for (final e in body.entries) e.key: real[e.value] ?? e.value};
   }
 
   static ({String id, String? number})? _documentOf(String kind, Object? json) {

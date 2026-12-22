@@ -32,7 +32,7 @@ class OfflineOps extends Table {
   /// The frozen request body (JSON).
   TextColumn get body => text()();
 
-  /// The operation whose document this one points to: it goes first.
+  /// The operations whose documents this one points to, comma separated: they go first.
   TextColumn get dependsOn => text().nullable()();
 
   /// The bon was shown to the client: the goods are gone.
@@ -80,8 +80,25 @@ class OfflineMeta extends Table {
   Set<Column<Object>> get primaryKey => {name};
 }
 
+/// The downloaded day (`GET /sync/*`): one row per dataset, whole.
+class DayDatasets extends Table {
+  TextColumn get name => text()();
+
+  /// The API's version of it (its ETag).
+  TextColumn get version => text()();
+
+  /// The answer, as JSON.
+  TextColumn get contents => text()();
+
+  /// By the server's clock, in milliseconds.
+  IntColumn get downloadedAtMs => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {name};
+}
+
 /// The local database of one user of one company, in the app's private folder.
-@DriftDatabase(tables: [OfflineOps, OfflineMeta])
+@DriftDatabase(tables: [OfflineOps, OfflineMeta, DayDatasets])
 class OfflineDb extends _$OfflineDb {
   OfflineDb(super.e);
 
@@ -89,7 +106,16 @@ class OfflineDb extends _$OfflineDb {
       OfflineDb(driftDatabase(name: 'offline_${tenantId}_$userId'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  /// An update of the app never loses an operation: tables are only added.
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(dayDatasets);
+    },
+  );
 
   Future<String?> readMeta(String name) async => (await (select(
     offlineMeta,

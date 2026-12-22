@@ -26,7 +26,8 @@
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "vectors:pricing": "node scripts/pricing-vectors.mjs"
   },
   "dependencies": {
     "decimal.js": "^10.6.0",

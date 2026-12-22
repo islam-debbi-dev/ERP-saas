@@ -22,7 +22,7 @@ void main() {
       db,
       api.client,
       clock: OfflineClock(db, device: () => device),
-      answerWait: const Duration(milliseconds: 60),
+      answerWait: const Duration(seconds: 1),
       inProgressWait: const Duration(milliseconds: 1),
     );
     await q.open();
@@ -68,7 +68,7 @@ void main() {
     body: {'clientId': 'c1', 'outcome': 'SALE', 'saleId': saleId},
   );
   Future<OfflineOutcome> submit(OfflineDraft d, {ApiError? whyNot}) =>
-      queue.submit(OfflineTicket(), () => d, whyNotIssue: () async => whyNot);
+      queue.submit(OfflineTicket(), () => d, whyNotIssue: (_) async => whyNot);
   Future<OfflineOp> issued(OfflineDraft d) async =>
       (await submit(d) as OfflineIssued).op;
   Future<List<OfflineOp>> all() => queue.db.select(queue.db.offlineOps).get();
@@ -206,6 +206,75 @@ void main() {
     expect(api.of('/visits').single['body'], containsPair('saleId', 'sale-1'));
   });
 
+  test('a visit after a sale and a versement waits for both', () async {
+    api.net = Net.down;
+    final s = await issued(sale());
+    final p = await issued(payment());
+    await issued(
+      OfflineDraft(
+        kind: OfflineKind.visit,
+        path: '/visits',
+        body: {
+          'clientId': 'c1',
+          'outcome': 'SALE',
+          'saleId': OfflineQueue.localId(s.opId),
+          'paymentId': OfflineQueue.localId(p.opId),
+        },
+      ),
+    );
+    api.net = Net.up;
+    await queue.drain(force: true);
+    final body = api.of('/visits').single['body'] as Json;
+    expect(body['saleId'], 'sale-1');
+    expect(body['paymentId'], 'pay-2');
+  });
+
+  test('offline, a far position asks for its note before the bon', () async {
+    api.net = Net.down;
+    final asked = <String>[];
+    final end = await queue.submit(
+      OfflineTicket(),
+      sale,
+      whyNotIssue: (op) async =>
+          ((jsonDecode(op.body) as Json)['geo'] as Json)['note'] == null
+          ? const ApiError(
+              kind: ApiErrorKind.server,
+              code: OfflineQueue.noteRequired,
+            )
+          : null,
+      askGeoNote: (e) async {
+        asked.add(e.code);
+        return 'Client au marché';
+      },
+    );
+    expect(end, isA<OfflineIssued>());
+    expect(asked, hasLength(1));
+    api.net = Net.up;
+    await queue.drain(force: true);
+    final body = api.of('/sales/quick').single['body'] as Json;
+    expect((body['geo'] as Json)['note'], 'Client au marché');
+  });
+
+  test('an update of the app keeps a full queue (schema 1 to 2)', () async {
+    api.net = Net.down;
+    for (var i = 0; i < 5; i++) {
+      await issued(sale());
+    }
+    // All but the retry counter: a round may still be trying.
+    Future<List<OfflineOp>> kept() async => [
+      for (final op in await all()) op.copyWith(attempts: 0),
+    ];
+    final before = await kept();
+    await queue.db.customStatement('DROP TABLE day_datasets');
+    await queue.db.customStatement('PRAGMA user_version = 1');
+    await killAndReopen();
+    expect(await kept(), before);
+    expect(await queue.db.select(queue.db.dayDatasets).get(), isEmpty);
+    api.net = Net.up;
+    await queue.drain(force: true);
+    expect(api.documents, hasLength(5));
+  });
+
   test('a refused operation stops only what depends on it', () async {
     api.net = Net.down;
     final s = await issued(sale());
@@ -268,7 +337,7 @@ void main() {
       api.net = Net.answerLost;
       final ticket = OfflineTicket();
       Future<OfflineOutcome> tap() =>
-          queue.submit(ticket, sale, whyNotIssue: () async => why);
+          queue.submit(ticket, sale, whyNotIssue: (_) async => why);
       expect(await tap(), isA<OfflineUnknown>());
       api.net = Net.up;
       expect(await tap(), isA<OfflineSent>());

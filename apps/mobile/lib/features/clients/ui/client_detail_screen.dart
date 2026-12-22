@@ -187,7 +187,11 @@ class _DetailBody extends StatelessWidget {
         AppSpacing.gapSm,
         if (detail.unpaid.isEmpty)
           Text(
-            context.tr('clients.no_unpaid'),
+            context.tr(
+              detail.unpaidFailed
+                  ? 'offline.needs_network'
+                  : 'clients.no_unpaid',
+            ),
             style: text.bodyMedium?.copyWith(color: context.textMuted),
           )
         else
@@ -207,7 +211,9 @@ class _DetailBody extends StatelessWidget {
         AppSpacing.gapSm,
         if (detail.lastSales.isEmpty)
           Text(
-            context.tr('clients.no_sales'),
+            context.tr(
+              detail.salesFailed ? 'offline.needs_network' : 'clients.no_sales',
+            ),
             style: text.bodyMedium?.copyWith(color: context.textMuted),
           )
         else

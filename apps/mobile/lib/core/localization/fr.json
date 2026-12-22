@@ -145,7 +145,8 @@
     "OFFLINE_TOTAL_MISMATCH": "Le total du bon ne correspond pas à ses lignes.",
     "OFFLINE_PRICE_CHANGED": "Les prix ont changé. Vérifiez le panier avant de valider.",
     "OFFLINE_UNSENT_TOO_OLD": "Une opération attend l'envoi depuis plus de 20 heures. Connectez-vous au réseau et envoyez-la avant une nouvelle vente.",
-    "OFFLINE_CLOCK_BACK": "L'heure de ce téléphone a reculé. Réglez la date et l'heure automatiques, puis réessayez."
+    "OFFLINE_CLOCK_BACK": "L'heure de ce téléphone a reculé. Réglez la date et l'heure automatiques, puis réessayez.",
+    "OFFLINE_DAY_MISSING": "Votre journée n'est pas sur ce téléphone, ou elle date de plus de 24 heures. Connectez-vous au réseau et touchez « Préparer ma journée » dans Mes opérations."
   },
   "help": {
     "title": "Centre d'aide",
@@ -1184,6 +1185,12 @@
     "kept_message": "Enregistré sur ce téléphone. L'envoi se fait tout seul dès que le réseau revient.",
     "no_edit": "Il ne peut plus être modifié ni supprimé ici. Une erreur se corrige après l'envoi, par une annulation ou un avoir.",
     "sent_as": "Envoyé : {number}",
-    "rest": "Reste à payer"
+    "rest": "Reste à payer",
+    "needs_network": "Cette liste demande une connexion.",
+    "day_title": "Ma journée",
+    "day_ready": "Données de {time}. Vous pouvez vendre sans connexion.",
+    "day_missing": "Journée non préparée : sans connexion, la vente est impossible.",
+    "day_prepare": "Préparer ma journée",
+    "strip_local": "Sans connexion. Données de {time}"
   }
 }

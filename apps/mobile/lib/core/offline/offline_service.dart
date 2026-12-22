@@ -10,11 +10,15 @@ import '../helpers/shared_pref_helper.dart';
 import '../models/auth_user.dart';
 import '../models/erp_codes.dart';
 import '../network/api_client.dart';
+import '../network/api_error.dart';
 import '../session/session_cubit.dart';
 import '../session/session_state.dart';
+import 'day_store.dart';
+import 'local_answers.dart';
 import 'offline_clock.dart';
 import 'offline_db.dart';
 import 'offline_queue.dart';
+import 'offline_rules.dart';
 
 /// Opens the queue of the signed-in user and sends it: when the network returns, when
 /// the app comes back to the front, and every minute.
@@ -39,6 +43,61 @@ class OfflineService with WidgetsBindingObserver {
   /// The open queue; null while signed out or while the mode was never on.
   final ValueNotifier<OfflineQueue?> queue = ValueNotifier(null);
 
+  DayStore? _day;
+  LocalAnswers? _answers;
+
+  /// The downloaded day of the signed-in user; null while the mode is off.
+  static DayStore? day() => activeQueue() == null ? null : _registered?._day;
+  static LocalAnswers? answers() =>
+      activeQueue() == null ? null : _registered?._answers;
+
+  /// The phone's checks for the forms, with [activeQueue].
+  static OfflineRules rules(OfflineQueue queue) {
+    final service = _registered!;
+    return OfflineRules(
+      service._day!,
+      queue,
+      can: (p) => service._session.state.user?.can(p) ?? false,
+    );
+  }
+
+  static OfflineService? get _registered =>
+      getIt.isRegistered<OfflineService>() ? getIt<OfflineService>() : null;
+
+  /// The day is downloaded again after this long, when the app is in front.
+  static const _dayEvery = Duration(minutes: 30);
+  DateTime? _dayTriedAt;
+
+  /// "Préparer ma journée". Null = done.
+  static Future<ApiError?> prepareDay() async {
+    final service = _registered;
+    final day = service?._day;
+    if (service == null || day == null) return null;
+    service._dayTriedAt = DateTime.now();
+    // What waits first: the figures then contain it.
+    await service.queue.value?.drain(force: true);
+    final error = await day.download();
+    service.dayChanged.value++;
+    return error;
+  }
+
+  /// Counts the downloads, for the screens that show their time.
+  final ValueNotifier<int> dayChanged = ValueNotifier(0);
+
+  /// A chargement changed the truck: the day on the phone is no longer right.
+  static void truckMoved() {
+    if (day()?.current != null) unawaited(prepareDay());
+  }
+
+  static ValueListenable<int>? dayChanges() => _registered?.dayChanged;
+
+  void _refreshDay() {
+    final last = _dayTriedAt;
+    if (_connectivity.isOffline.value || activeQueue() == null) return;
+    if (last != null && DateTime.now().difference(last) < _dayEvery) return;
+    unawaited(prepareDay());
+  }
+
   StreamSubscription<SessionState>? _sub;
   Timer? _timer;
   String? _openFor;
@@ -50,23 +109,25 @@ class OfflineService with WidgetsBindingObserver {
 
   /// The queue forms must use, or null: today's direct requests.
   static OfflineQueue? activeQueue() {
-    if (!getIt.isRegistered<OfflineService>()) return null;
-    final service = getIt<OfflineService>();
+    final service = _registered;
+    if (service == null) return null;
     final on = service._session.state.user?.offlineModeEnabled ?? false;
     return on ? service.queue.value : null;
   }
 
-  static ValueListenable<OfflineQueue?>? listenable() =>
-      getIt.isRegistered<OfflineService>()
-      ? getIt<OfflineService>().queue
-      : null;
+  static ValueListenable<OfflineQueue?>? listenable() => _registered?.queue;
 
   void start() {
     WidgetsBinding.instance.addObserver(this);
     _connectivity.isOffline.addListener(_onLink);
-    ServerTimeInterceptor.onServerTime = (t) => queue.value?.clock.contact(t);
+    ServerTimeInterceptor.onServerTime = (t) {
+      unawaited(queue.value?.clock.contact(t));
+    };
     _session.mayLogout = _mayLogout;
-    _sub = _session.stream.listen((s) => _follow(s.user));
+    _sub = _session.stream.listen((s) {
+      _setLocal();
+      _follow(s.user);
+    });
     _follow(_session.state.user);
   }
 
@@ -76,6 +137,9 @@ class OfflineService with WidgetsBindingObserver {
       .catchError((Object e) {
         debugPrint('OfflineService: $e');
       });
+
+  /// The phone answers only while the mode is on.
+  void _setLocal() => _api.local = activeQueue() == null ? null : _answers;
 
   static String _flag(AuthUser u) => 'offline_db_${u.tenantId}_${u.id}';
 
@@ -87,6 +151,10 @@ class OfflineService with WidgetsBindingObserver {
       final old = queue.value;
       queue.value = null;
       _openFor = null;
+      _day = null;
+      _answers = null;
+      _dayTriedAt = null;
+      _api.local = null;
       _timer?.cancel();
       await old?.close();
     }
@@ -100,22 +168,40 @@ class OfflineService with WidgetsBindingObserver {
     );
     await opened.open();
     await SharedPrefHelper.writeData(key, '1');
+    final day = DayStore(opened, _api);
+    await day.load();
+    _day = day;
+    _answers = LocalAnswers(
+      day,
+      opened,
+      noLink: () => _connectivity.isOffline.value,
+      onTruckMoved: truckMoved,
+    );
     _openFor = key;
     queue.value = opened;
-    _timer = Timer.periodic(_every, (_) => unawaited(opened.drain()));
+    _setLocal();
+    _timer = Timer.periodic(_every, (_) {
+      unawaited(opened.drain());
+      _refreshDay();
+    });
     unawaited(opened.drain(force: true));
+    _refreshDay();
   }
 
   Future<bool> _mayLogout() async =>
       (await queue.value?.unsentCount() ?? 0) == 0;
 
   void _onLink() {
-    if (!_connectivity.isOffline.value) _now();
+    if (_connectivity.isOffline.value) return;
+    _answers?.linkIsGood();
+    _now();
   }
 
   void _now() {
     final q = queue.value;
-    if (q != null) unawaited(q.drain(force: true));
+    if (q == null) return;
+    unawaited(q.drain(force: true));
+    _refreshDay();
   }
 
   @override
@@ -131,6 +217,7 @@ class OfflineService with WidgetsBindingObserver {
     _timer?.cancel();
     await _sub?.cancel();
     await _switching;
+    _api.local = null;
     await queue.value?.close();
     queue.value = null;
   }

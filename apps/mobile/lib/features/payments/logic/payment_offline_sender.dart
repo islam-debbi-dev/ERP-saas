@@ -34,7 +34,7 @@ class PaymentOfflineSender {
         amount: Money.toApi(form.amount!),
         display: {'mode': form.mode.api, 'reference': form.reference},
       ),
-      whyNotIssue: () => _rules.whyNotPosition(hasPosition: geo != null),
+      whyNotIssue: (op) async => _rules.whyNotPosition(op, fix: geo),
       askGeoNote: askGeoNote,
     );
     return formEnd(

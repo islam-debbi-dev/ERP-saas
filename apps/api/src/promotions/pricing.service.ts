@@ -268,11 +268,15 @@ export class PricingService {
     return plain;
   }
 
-  /** The promotions live on `day`, as the engine needs them. */
-  async rulesOf(tx: Tx, day: string): Promise<PromotionRule[]> {
-    const date = fromIsoDate(day);
+  /** The promotions live on `day`, or at some moment until `to`, as the engine needs them. */
+  async rulesOf(tx: Tx, day: string, to: string = day): Promise<PromotionRule[]> {
     const rows = await tx.promotion.findMany({
-      where: { deletedAt: null, active: true, validFrom: { lte: date }, validTo: { gte: date } },
+      where: {
+        deletedAt: null,
+        active: true,
+        validFrom: { lte: fromIsoDate(to) },
+        validTo: { gte: fromIsoDate(day) },
+      },
       include: {
         products: { select: { productId: true } },
         clients: { select: { clientId: true } },

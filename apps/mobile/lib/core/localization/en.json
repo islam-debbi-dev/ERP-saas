@@ -145,7 +145,8 @@
     "OFFLINE_TOTAL_MISMATCH": "The total of the note does not match its lines.",
     "OFFLINE_PRICE_CHANGED": "Prices have changed. Check the basket before you confirm.",
     "OFFLINE_UNSENT_TOO_OLD": "An operation has been waiting to be sent for more than 20 hours. Connect to the network and send it before a new sale.",
-    "OFFLINE_CLOCK_BACK": "The clock of this phone went back. Turn on automatic date and time, then try again."
+    "OFFLINE_CLOCK_BACK": "The clock of this phone went back. Turn on automatic date and time, then try again.",
+    "OFFLINE_DAY_MISSING": "Your day is not on this phone, or it is more than 24 hours old. Connect to the network and tap \"Prepare my day\" in My operations."
   },
   "help": {
     "title": "Help center",
@@ -1184,6 +1185,12 @@
     "kept_message": "Saved on this phone. It is sent by itself as soon as the network is back.",
     "no_edit": "It can no longer be changed or deleted here. A mistake is corrected after sending, by a cancellation or a credit note.",
     "sent_as": "Sent: {number}",
-    "rest": "Left to pay"
+    "rest": "Left to pay",
+    "needs_network": "This list needs a connection.",
+    "day_title": "My day",
+    "day_ready": "Data from {time}. You can sell without a connection.",
+    "day_missing": "Day not prepared: you cannot sell without a connection.",
+    "day_prepare": "Prepare my day",
+    "strip_local": "No connection. Data from {time}"
   }
 }

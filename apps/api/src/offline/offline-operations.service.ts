@@ -30,6 +30,8 @@ export const OFFLINE_ROLES: readonly Role[] = [...FIELD_SELLER_ROLES, Role.LIVRE
 
 const MISSING_CAP = 200;
 const REJECTED_CAP = 100;
+/** Longer than a phone keeps figures it downloaded. */
+const RECORDED_DAYS = 7;
 const userRef = { select: { id: true, fullName: true } } as const;
 
 /**
@@ -260,7 +262,34 @@ export class OfflineOperationsService {
    * The app of a field user, in a company that switched the mode on at least once. Switched
    * off since, the operations still on phones are accepted: they happened.
    */
-  private async assertAllowed(tx: Tx, user: CurrentUserInfo): Promise<void> {
+  /** The rule of the operations, for the day download: same phone, same people. */
+  async assertUser(user: CurrentUserInfo): Promise<void> {
+    await this.assertAllowed(this.prisma.db, user);
+  }
+
+  /** What this phone sent lately that is recorded: its figures already count it. */
+  async recordedRefs(deviceId: string, user: CurrentUserInfo): Promise<string[]> {
+    const since = new Date(this.clock.now().getTime() - RECORDED_DAYS * 86_400_000);
+    const rows = await this.prisma.db.offlineOperation.findMany({
+      where: { deviceId, userId: user.id, receivedAt: { gte: since } },
+      select: { ref: true },
+      orderBy: { seq: 'asc' },
+    });
+    return rows.map((r) => r.ref);
+  }
+
+  /** Another phone of the company already made references with these 4 characters. */
+  async prefixTaken(prefix: string, deviceId: string): Promise<boolean> {
+    const where = { ref: { startsWith: `HL-${prefix}-` }, deviceId: { not: deviceId } };
+    const select = { id: true } as const;
+    const [operation, rejection] = await Promise.all([
+      this.prisma.db.offlineOperation.findFirst({ where, select }),
+      this.prisma.db.offlineRejection.findFirst({ where, select }),
+    ]);
+    return operation !== null || rejection !== null;
+  }
+
+  private async assertAllowed(tx: Pick<Tx, 'tenant'>, user: CurrentUserInfo): Promise<void> {
     const refuse = (rule: string) =>
       new AppException(ErrorCode.OFFLINE_NOT_ALLOWED, 'Offline operations are not allowed', {
         rule,

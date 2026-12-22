@@ -60,6 +60,6 @@ import { VisitsService } from './visits.service';
     SellerSessionsService,
     TourneeReportsService,
   ],
-  exports: [OrdersService],
+  exports: [OrdersService, RoutesService, RouteDaysService, SellerSessionsService],
 })
 export class TourneesModule {}

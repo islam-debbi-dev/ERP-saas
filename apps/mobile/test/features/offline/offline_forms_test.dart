@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orvynt_starter/core/network/api_client.dart';
 import 'package:orvynt_starter/core/network/money_action.dart';
+import 'package:orvynt_starter/core/offline/day_store.dart' hide Json;
 import 'package:orvynt_starter/core/offline/offline_db.dart';
 import 'package:orvynt_starter/core/offline/offline_queue.dart';
 import 'package:orvynt_starter/core/offline/offline_rules.dart';
@@ -20,6 +21,7 @@ import 'package:orvynt_starter/features/sales/logic/basket.dart';
 import 'package:orvynt_starter/features/sales/logic/sale_basket_cubit.dart';
 import 'package:orvynt_starter/features/sales/logic/sale_offline_sender.dart';
 
+import '../../helpers/day_fixture.dart';
 import '../../helpers/fake_adapter.dart';
 import '../../helpers/fake_offline_api.dart';
 import '../../helpers/fixtures.dart';
@@ -36,6 +38,7 @@ Future<String?> _noNote(Object _) async => null;
 void main() {
   late FakeOfflineApi api;
   late OfflineQueue queue;
+  late OfflineRules rules;
   final product = Product.fromJson(productJson());
 
   /// The API of the online calls (prices): it still answers.
@@ -62,15 +65,22 @@ void main() {
     queue = OfflineQueue(
       OfflineDb(NativeDatabase.memory()),
       api.client,
-      answerWait: const Duration(milliseconds: 60),
+      answerWait: const Duration(seconds: 1),
     );
     await queue.open();
+    api
+      ..sync = dayFixture(DateTime.now())
+      ..net = Net.up;
+    final day = DayStore(queue, api.client);
+    await day.download();
+    api.net = Net.down;
+    rules = OfflineRules(day, queue, can: (_) => false);
   }
 
   SaleBasketCubit basket() => SaleBasketCubit(
     SalesRepository(prices),
     client: client,
-    offline: SaleOfflineSender(queue, const OfflineRules()),
+    offline: SaleOfflineSender(queue, rules),
   )..add(product, product.unitById('u-crt')!, Decimal.fromInt(10));
 
   test(
@@ -127,11 +137,7 @@ void main() {
       PaymentsRepository(prices),
       ClientsRepository(prices),
       clientId: 'c1',
-      offline: PaymentOfflineSender(
-        queue,
-        const OfflineRules(),
-        client: client,
-      ),
+      offline: PaymentOfflineSender(queue, rules, client: client),
     )..setAmount(Decimal.fromInt(5000));
     final paid = await cubit.submit(geo: null, runner: runner);
     expect(paid!.number, startsWith('HL-'));

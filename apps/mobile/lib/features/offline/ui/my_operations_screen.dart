@@ -12,6 +12,7 @@ import '../../../core/network/error_messages.dart';
 import '../../../core/offline/offline_db.dart';
 import '../../../core/offline/offline_queue.dart';
 import '../../../core/offline/offline_service.dart';
+import 'day_card.dart';
 
 /// Opens "Mes opérations" over the tabs.
 Future<void> openMyOperations(BuildContext context) => Navigator.of(
@@ -75,50 +76,57 @@ class _MyOperationsScreenState extends State<MyOperationsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('offline.title'))),
-      body: StreamBuilder<List<OfflineOp>>(
-        stream: _ops,
-        builder: (context, snapshot) {
-          // Never "everything is sent" before the phone has read its queue.
-          if (_ops != null && !snapshot.hasData) return const SizedBox.shrink();
-          final ops = snapshot.data ?? const <OfflineOp>[];
-          if (ops.isEmpty) {
-            return AppEmptyState(
-              icon: Icons.cloud_done_outlined,
-              title: context.tr('offline.empty_title'),
-              message: context.tr('offline.empty_message'),
-            );
-          }
-          final waiting = ops.any((o) => o.state == OfflineOpState.waiting);
-          return Column(
-            children: [
-              Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  itemCount: ops.length,
-                  separatorBuilder: (_, _) => AppSpacing.gapSm,
-                  itemBuilder: (context, i) =>
-                      _OperationCard(op: ops[i], queue: _queue!),
-                ),
-              ),
-              if (waiting)
-                SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: AppButton(
-                      label: context.tr('offline.send_now'),
-                      icon: Icons.cloud_upload_outlined,
-                      loading: _sending,
-                      onPressed: _sendNow,
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
+      body: Column(
+        children: [
+          const DayCard(),
+          Expanded(child: _list()),
+        ],
       ),
     );
   }
+
+  Widget _list() => StreamBuilder<List<OfflineOp>>(
+    stream: _ops,
+    builder: (context, snapshot) {
+      // Never "everything is sent" before the phone has read its queue.
+      if (_ops != null && !snapshot.hasData) return const SizedBox.shrink();
+      final ops = snapshot.data ?? const <OfflineOp>[];
+      if (ops.isEmpty) {
+        return AppEmptyState(
+          icon: Icons.cloud_done_outlined,
+          title: context.tr('offline.empty_title'),
+          message: context.tr('offline.empty_message'),
+        );
+      }
+      final waiting = ops.any((o) => o.state == OfflineOpState.waiting);
+      return Column(
+        children: [
+          Expanded(
+            child: ListView.separated(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              itemCount: ops.length,
+              separatorBuilder: (_, _) => AppSpacing.gapSm,
+              itemBuilder: (context, i) =>
+                  _OperationCard(op: ops[i], queue: _queue!),
+            ),
+          ),
+          if (waiting)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: AppButton(
+                  label: context.tr('offline.send_now'),
+                  icon: Icons.cloud_upload_outlined,
+                  loading: _sending,
+                  onPressed: _sendNow,
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 class _OperationCard extends StatelessWidget {

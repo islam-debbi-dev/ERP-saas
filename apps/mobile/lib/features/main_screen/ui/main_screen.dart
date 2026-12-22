@@ -9,6 +9,7 @@ import '../../../core/helpers/connectivity_services.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/router/role_screens.dart';
 import '../../../core/router/tab_badges.dart';
+import '../../../core/offline/offline_service.dart';
 import '../../../core/session/session_cubit.dart';
 import '../../assistant/logic/assistant_status_cubit.dart';
 import '../../offline/ui/offline_strip.dart';
@@ -110,7 +111,9 @@ class _MainScreenState extends State<MainScreen> {
             ),
             ValueListenableBuilder<bool>(
               valueListenable: _connectivity.isOffline,
-              builder: (_, isOffline, _) => isOffline
+              // The strip says it, with the age of the data, when the mode is on.
+              builder: (_, isOffline, _) =>
+                  isOffline && OfflineService.activeQueue() == null
                   ? const Positioned(
                       top: 0,
                       left: 0,

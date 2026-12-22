@@ -46,6 +46,19 @@ class FakeOfflineApi implements HttpClientAdapter {
   final Map<String, String> _bodies = {};
   final List<({String path, Json body, bool issued, String key})> requests = [];
   final List<Json> rejected = [];
+
+  /// `GET /sync/<name>`: the datasets, whole. [syncVersion] changes them all.
+  Map<String, Json> sync = {};
+  int syncVersion = 1;
+  int pageSize = 1000;
+  final List<String> syncReads = [];
+
+  /// Called before each answer of `/sync`: the network may go, the data move.
+  void Function(String name)? onSync;
+
+  /// Every other GET, in order.
+  final List<String> gets = [];
+  Json online = {'online': true};
   int _numbers = 0;
 
   ApiClient get client => ApiClient(
@@ -70,6 +83,12 @@ class FakeOfflineApi implements HttpClientAdapter {
         type: DioExceptionType.connectionError,
       );
     }
+    if (options.path.startsWith('/sync/')) return _sync(options);
+    if (options.method == 'GET' || options.path == '/pricing/preview') {
+      gets.add(options.path);
+      if (mode == Net.slow) await _held.future;
+      return _json(200, online);
+    }
     final body = jsonDecode(jsonEncode(options.data)) as Json;
     final issued = options.headers['X-Offline-Issued'] == '1';
     if (options.path == '/offline-operations/rejected') {
@@ -91,6 +110,38 @@ class FakeOfflineApi implements HttpClientAdapter {
       );
     }
     return reply;
+  }
+
+  ResponseBody _sync(RequestOptions options) {
+    final name = options.path.split('/').last;
+    onSync?.call(name);
+    if (net == Net.down) {
+      throw DioException(
+        requestOptions: options,
+        type: DioExceptionType.connectionError,
+      );
+    }
+    syncReads.add(name);
+    final version = '$name-$syncVersion';
+    if (options.headers['If-None-Match'] == '"$version"') {
+      return ResponseBody.fromString('', 304);
+    }
+    final data = sync[name]!;
+    final items = (data['items'] as List<dynamic>?)?.cast<Json>();
+    if (items == null || name == 'promotions') {
+      return _json(200, {...data, 'version': version});
+    }
+    final after = options.queryParameters['cursor'];
+    final from = after == null
+        ? 0
+        : items.indexWhere((i) => i['id'] == after) + 1;
+    final to = (from + pageSize).clamp(0, items.length);
+    return _json(200, {
+      ...data,
+      'version': version,
+      'items': items.sublist(from, to),
+      'nextCursor': to < items.length ? items[to - 1]['id'] : null,
+    });
   }
 
   ResponseBody _handle(String path, Json body, bool issued) {

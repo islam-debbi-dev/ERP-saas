@@ -663,7 +663,7 @@ class OfflineOp extends DataClass implements Insertable<OfflineOp> {
   /// The frozen request body (JSON).
   final String body;
 
-  /// The operation whose document this one points to: it goes first.
+  /// The operations whose documents this one points to, comma separated: they go first.
   final String? dependsOn;
 
   /// The bon was shown to the client: the goods are gone.
@@ -1633,16 +1633,350 @@ class OfflineMetaCompanion extends UpdateCompanion<OfflineMetaData> {
   }
 }
 
+class $DayDatasetsTable extends DayDatasets
+    with TableInfo<$DayDatasetsTable, DayDataset> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DayDatasetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<String> version = GeneratedColumn<String>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentsMeta = const VerificationMeta(
+    'contents',
+  );
+  @override
+  late final GeneratedColumn<String> contents = GeneratedColumn<String>(
+    'contents',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _downloadedAtMsMeta = const VerificationMeta(
+    'downloadedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> downloadedAtMs = GeneratedColumn<int>(
+    'downloaded_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    name,
+    version,
+    contents,
+    downloadedAtMs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'day_datasets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DayDataset> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('contents')) {
+      context.handle(
+        _contentsMeta,
+        contents.isAcceptableOrUnknown(data['contents']!, _contentsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentsMeta);
+    }
+    if (data.containsKey('downloaded_at_ms')) {
+      context.handle(
+        _downloadedAtMsMeta,
+        downloadedAtMs.isAcceptableOrUnknown(
+          data['downloaded_at_ms']!,
+          _downloadedAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_downloadedAtMsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {name};
+  @override
+  DayDataset map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DayDataset(
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}version'],
+      )!,
+      contents: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}contents'],
+      )!,
+      downloadedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}downloaded_at_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $DayDatasetsTable createAlias(String alias) {
+    return $DayDatasetsTable(attachedDatabase, alias);
+  }
+}
+
+class DayDataset extends DataClass implements Insertable<DayDataset> {
+  final String name;
+
+  /// The API's version of it (its ETag).
+  final String version;
+
+  /// The answer, as JSON.
+  final String contents;
+
+  /// By the server's clock, in milliseconds.
+  final int downloadedAtMs;
+  const DayDataset({
+    required this.name,
+    required this.version,
+    required this.contents,
+    required this.downloadedAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['name'] = Variable<String>(name);
+    map['version'] = Variable<String>(version);
+    map['contents'] = Variable<String>(contents);
+    map['downloaded_at_ms'] = Variable<int>(downloadedAtMs);
+    return map;
+  }
+
+  DayDatasetsCompanion toCompanion(bool nullToAbsent) {
+    return DayDatasetsCompanion(
+      name: Value(name),
+      version: Value(version),
+      contents: Value(contents),
+      downloadedAtMs: Value(downloadedAtMs),
+    );
+  }
+
+  factory DayDataset.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DayDataset(
+      name: serializer.fromJson<String>(json['name']),
+      version: serializer.fromJson<String>(json['version']),
+      contents: serializer.fromJson<String>(json['contents']),
+      downloadedAtMs: serializer.fromJson<int>(json['downloadedAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'name': serializer.toJson<String>(name),
+      'version': serializer.toJson<String>(version),
+      'contents': serializer.toJson<String>(contents),
+      'downloadedAtMs': serializer.toJson<int>(downloadedAtMs),
+    };
+  }
+
+  DayDataset copyWith({
+    String? name,
+    String? version,
+    String? contents,
+    int? downloadedAtMs,
+  }) => DayDataset(
+    name: name ?? this.name,
+    version: version ?? this.version,
+    contents: contents ?? this.contents,
+    downloadedAtMs: downloadedAtMs ?? this.downloadedAtMs,
+  );
+  DayDataset copyWithCompanion(DayDatasetsCompanion data) {
+    return DayDataset(
+      name: data.name.present ? data.name.value : this.name,
+      version: data.version.present ? data.version.value : this.version,
+      contents: data.contents.present ? data.contents.value : this.contents,
+      downloadedAtMs: data.downloadedAtMs.present
+          ? data.downloadedAtMs.value
+          : this.downloadedAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DayDataset(')
+          ..write('name: $name, ')
+          ..write('version: $version, ')
+          ..write('contents: $contents, ')
+          ..write('downloadedAtMs: $downloadedAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(name, version, contents, downloadedAtMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DayDataset &&
+          other.name == this.name &&
+          other.version == this.version &&
+          other.contents == this.contents &&
+          other.downloadedAtMs == this.downloadedAtMs);
+}
+
+class DayDatasetsCompanion extends UpdateCompanion<DayDataset> {
+  final Value<String> name;
+  final Value<String> version;
+  final Value<String> contents;
+  final Value<int> downloadedAtMs;
+  final Value<int> rowid;
+  const DayDatasetsCompanion({
+    this.name = const Value.absent(),
+    this.version = const Value.absent(),
+    this.contents = const Value.absent(),
+    this.downloadedAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DayDatasetsCompanion.insert({
+    required String name,
+    required String version,
+    required String contents,
+    required int downloadedAtMs,
+    this.rowid = const Value.absent(),
+  }) : name = Value(name),
+       version = Value(version),
+       contents = Value(contents),
+       downloadedAtMs = Value(downloadedAtMs);
+  static Insertable<DayDataset> custom({
+    Expression<String>? name,
+    Expression<String>? version,
+    Expression<String>? contents,
+    Expression<int>? downloadedAtMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (name != null) 'name': name,
+      if (version != null) 'version': version,
+      if (contents != null) 'contents': contents,
+      if (downloadedAtMs != null) 'downloaded_at_ms': downloadedAtMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DayDatasetsCompanion copyWith({
+    Value<String>? name,
+    Value<String>? version,
+    Value<String>? contents,
+    Value<int>? downloadedAtMs,
+    Value<int>? rowid,
+  }) {
+    return DayDatasetsCompanion(
+      name: name ?? this.name,
+      version: version ?? this.version,
+      contents: contents ?? this.contents,
+      downloadedAtMs: downloadedAtMs ?? this.downloadedAtMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<String>(version.value);
+    }
+    if (contents.present) {
+      map['contents'] = Variable<String>(contents.value);
+    }
+    if (downloadedAtMs.present) {
+      map['downloaded_at_ms'] = Variable<int>(downloadedAtMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DayDatasetsCompanion(')
+          ..write('name: $name, ')
+          ..write('version: $version, ')
+          ..write('contents: $contents, ')
+          ..write('downloadedAtMs: $downloadedAtMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$OfflineDb extends GeneratedDatabase {
   _$OfflineDb(QueryExecutor e) : super(e);
   $OfflineDbManager get managers => $OfflineDbManager(this);
   late final $OfflineOpsTable offlineOps = $OfflineOpsTable(this);
   late final $OfflineMetaTable offlineMeta = $OfflineMetaTable(this);
+  late final $DayDatasetsTable dayDatasets = $DayDatasetsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [offlineOps, offlineMeta];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    offlineOps,
+    offlineMeta,
+    dayDatasets,
+  ];
 }
 
 typedef $$OfflineOpsTableCreateCompanionBuilder =
@@ -2405,6 +2739,195 @@ typedef $$OfflineMetaTableProcessedTableManager =
       OfflineMetaData,
       PrefetchHooks Function()
     >;
+typedef $$DayDatasetsTableCreateCompanionBuilder =
+    DayDatasetsCompanion Function({
+      required String name,
+      required String version,
+      required String contents,
+      required int downloadedAtMs,
+      Value<int> rowid,
+    });
+typedef $$DayDatasetsTableUpdateCompanionBuilder =
+    DayDatasetsCompanion Function({
+      Value<String> name,
+      Value<String> version,
+      Value<String> contents,
+      Value<int> downloadedAtMs,
+      Value<int> rowid,
+    });
+
+class $$DayDatasetsTableFilterComposer
+    extends Composer<_$OfflineDb, $DayDatasetsTable> {
+  $$DayDatasetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contents => $composableBuilder(
+    column: $table.contents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get downloadedAtMs => $composableBuilder(
+    column: $table.downloadedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DayDatasetsTableOrderingComposer
+    extends Composer<_$OfflineDb, $DayDatasetsTable> {
+  $$DayDatasetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contents => $composableBuilder(
+    column: $table.contents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get downloadedAtMs => $composableBuilder(
+    column: $table.downloadedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DayDatasetsTableAnnotationComposer
+    extends Composer<_$OfflineDb, $DayDatasetsTable> {
+  $$DayDatasetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get contents =>
+      $composableBuilder(column: $table.contents, builder: (column) => column);
+
+  GeneratedColumn<int> get downloadedAtMs => $composableBuilder(
+    column: $table.downloadedAtMs,
+    builder: (column) => column,
+  );
+}
+
+class $$DayDatasetsTableTableManager
+    extends
+        RootTableManager<
+          _$OfflineDb,
+          $DayDatasetsTable,
+          DayDataset,
+          $$DayDatasetsTableFilterComposer,
+          $$DayDatasetsTableOrderingComposer,
+          $$DayDatasetsTableAnnotationComposer,
+          $$DayDatasetsTableCreateCompanionBuilder,
+          $$DayDatasetsTableUpdateCompanionBuilder,
+          (
+            DayDataset,
+            BaseReferences<_$OfflineDb, $DayDatasetsTable, DayDataset>,
+          ),
+          DayDataset,
+          PrefetchHooks Function()
+        > {
+  $$DayDatasetsTableTableManager(_$OfflineDb db, $DayDatasetsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DayDatasetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DayDatasetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DayDatasetsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> name = const Value.absent(),
+                Value<String> version = const Value.absent(),
+                Value<String> contents = const Value.absent(),
+                Value<int> downloadedAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DayDatasetsCompanion(
+                name: name,
+                version: version,
+                contents: contents,
+                downloadedAtMs: downloadedAtMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String name,
+                required String version,
+                required String contents,
+                required int downloadedAtMs,
+                Value<int> rowid = const Value.absent(),
+              }) => DayDatasetsCompanion.insert(
+                name: name,
+                version: version,
+                contents: contents,
+                downloadedAtMs: downloadedAtMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DayDatasetsTable, DayDataset>(table),
+                  BaseReferences<_$OfflineDb, $DayDatasetsTable, DayDataset>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DayDatasetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$OfflineDb,
+      $DayDatasetsTable,
+      DayDataset,
+      $$DayDatasetsTableFilterComposer,
+      $$DayDatasetsTableOrderingComposer,
+      $$DayDatasetsTableAnnotationComposer,
+      $$DayDatasetsTableCreateCompanionBuilder,
+      $$DayDatasetsTableUpdateCompanionBuilder,
+      (DayDataset, BaseReferences<_$OfflineDb, $DayDatasetsTable, DayDataset>),
+      DayDataset,
+      PrefetchHooks Function()
+    >;
 
 class $OfflineDbManager {
   final _$OfflineDb _db;
@@ -2413,4 +2936,6 @@ class $OfflineDbManager {
       $$OfflineOpsTableTableManager(_db, _db.offlineOps);
   $$OfflineMetaTableTableManager get offlineMeta =>
       $$OfflineMetaTableTableManager(_db, _db.offlineMeta);
+  $$DayDatasetsTableTableManager get dayDatasets =>
+      $$DayDatasetsTableTableManager(_db, _db.dayDatasets);
 }

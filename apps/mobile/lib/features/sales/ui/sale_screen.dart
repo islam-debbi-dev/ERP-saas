@@ -16,7 +16,6 @@ import '../../../core/network/api_error.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/error_messages.dart';
 import '../../../core/network/money_action.dart';
-import '../../../core/offline/offline_rules.dart';
 import '../../../core/offline/offline_service.dart';
 import '../../../core/session/session_cubit.dart';
 import '../../auth/ui/widgets/form_error_banner.dart';
@@ -63,7 +62,9 @@ class SaleScreen extends StatelessWidget {
   /// The phone's queue when the company works offline; a commande does not.
   SaleOfflineSender? _offlineSender() {
     final queue = mode == SaleMode.direct ? OfflineService.activeQueue() : null;
-    return queue == null ? null : SaleOfflineSender(queue, OfflineRules());
+    return queue == null
+        ? null
+        : SaleOfflineSender(queue, OfflineService.rules(queue));
   }
 
   @override

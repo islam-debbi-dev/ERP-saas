@@ -177,6 +177,17 @@ export class ClientsService {
     };
   }
 
+  /** Every live client the user sees, by id: the phone's clients (phase 47). */
+  async allInScope(user: CurrentUserInfo): Promise<ClientDto[]> {
+    const scope = await this.scope.of(user);
+    const rows = await this.prisma.db.client.findMany({
+      where: { AND: [{ deletedAt: null }, this.scope.clientWhere(scope)] },
+      include: clientInclude,
+      orderBy: { id: 'asc' },
+    });
+    return rows.map(toDto);
+  }
+
   /**
    * Outside the user's scope (phase 14) the client does not exist for him: 404. Without
    * a user (internal reads, share links) it is not scoped.

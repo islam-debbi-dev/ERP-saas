@@ -43,12 +43,11 @@ class SaleOfflineSender {
         amount: Money.toApi(preview.totalTtc),
         display: displayJson(preview, state),
       ),
-      whyNotIssue: () => _rules.whyNotSale(
-        clientId: state.client?.id,
-        lines: state.lines,
+      whyNotIssue: (op) => _rules.whyNotSale(
+        op,
         ttc: preview.totalTtc,
         paid: state.paidOrZero,
-        hasPosition: geo != null,
+        fix: geo,
       ),
       askGeoNote: askGeoNote,
     );

@@ -13,11 +13,17 @@ class ClientDetail {
     required this.client,
     this.unpaid = const [],
     this.lastSales = const [],
+    this.unpaidFailed = false,
+    this.salesFailed = false,
   });
 
   final Client client;
   final List<UnpaidDocument> unpaid;
   final List<SaleSummary> lastSales;
+
+  /// The list could not be read for want of a connection: not the same as empty.
+  final bool unpaidFailed;
+  final bool salesFailed;
 }
 
 /// The client, his unpaid documents and his last sales, in parallel. The
@@ -40,6 +46,11 @@ class ClientDetailCubit extends LoadCubit<ClientDetail> {
     return super.close();
   }
 
+  static bool _offline(ApiResult<Object?> r) => switch (r) {
+    Failure(:final error) => error.isOffline,
+    Success() => false,
+  };
+
   static Future<ApiResult<ClientDetail>> _load(
     ClientsRepository repo,
     String id,
@@ -61,6 +72,8 @@ class ClientDetailCubit extends LoadCubit<ClientDetail> {
             client: data,
             unpaid: unpaid is Success<List<UnpaidDocument>> ? unpaid.data : [],
             lastSales: sales is Success<List<SaleSummary>> ? sales.data : [],
+            unpaidFailed: _offline(unpaid),
+            salesFailed: _offline(sales),
           ),
         );
     }

@@ -23,6 +23,7 @@ import { GeoModule } from './geo/geo.module';
 import { IncentivesModule } from './incentives/incentives.module';
 import { MobileController } from './mobile/mobile.controller';
 import { OfflineModule } from './offline/offline.module';
+import { SyncModule } from './sync/sync.module';
 import { PackagingModule } from './packaging/packaging.module';
 import { PromotionsModule } from './promotions/promotions.module';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
@@ -120,6 +121,7 @@ import { UsersModule } from './users/users.module';
     TreasuryModule,
     TourneesModule,
     OfflineModule,
+    SyncModule,
     AssistantModule,
     AdminModule,
   ],

@@ -16,7 +16,6 @@ import '../../../core/network/error_messages.dart';
 import '../../../core/network/money_action.dart';
 import '../../../core/offline/offline_form.dart';
 import '../../../core/offline/offline_queue.dart';
-import '../../../core/offline/offline_rules.dart';
 import '../../../core/offline/offline_service.dart';
 import '../../auth/ui/widgets/form_error_banner.dart';
 import '../../geo/ui/position_required_card.dart';
@@ -145,8 +144,8 @@ class _VisitSheetState extends State<VisitSheet> {
         clientId: widget.clientId,
         clientName: widget.start.clientName,
       ),
-      whyNotIssue: () =>
-          OfflineRules().whyNotPosition(hasPosition: _draft.fix != null),
+      whyNotIssue: (op) async =>
+          OfflineService.rules(queue).whyNotPosition(op, fix: _draft.fix),
       askGeoNote: runner.askGeoNote,
     );
     final end = formEnd(

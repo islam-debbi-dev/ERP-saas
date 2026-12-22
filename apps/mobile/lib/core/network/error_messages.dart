@@ -103,6 +103,7 @@ class ErrorMessages {
     'OFFLINE_PRICE_CHANGED',
     'OFFLINE_UNSENT_TOO_OLD',
     'OFFLINE_CLOCK_BACK',
+    'OFFLINE_DAY_MISSING',
   };
 
   /// The i18n key for [error], or null when the API's message must be shown.
