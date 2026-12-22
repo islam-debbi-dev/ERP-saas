@@ -362,12 +362,7 @@ class DeliveryTile extends StatelessWidget {
             AppSpacing.gapSm,
             AmountText(order.totalTtc, style: text.titleSmall),
             if (onTap != null)
-              Icon(
-                Directionality.of(context) == TextDirection.rtl
-                    ? Icons.chevron_left_rounded
-                    : Icons.chevron_right_rounded,
-                color: context.textFaint,
-              ),
+              Icon(Icons.chevron_right_rounded, color: context.textFaint),
           ],
         ),
       ),
