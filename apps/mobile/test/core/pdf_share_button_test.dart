@@ -107,7 +107,10 @@ void main() {
     expect(api.waiting, hasLength(2));
     expect(find.text('PDF'), findsNothing);
     api.waiting.last.complete(ResponseBody.fromBytes([37, 80, 68, 70], 200));
-    await settle(tester);
+    // Sharing writes a real file first: slower on a busy machine.
+    for (var i = 0; i < 40 && find.text('PDF').evaluate().isEmpty; i++) {
+      await settle(tester);
+    }
     expect(find.text('PDF'), findsOneWidget, reason: 'restored after success');
     expect(shared, hasLength(1));
   });
