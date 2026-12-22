@@ -33,6 +33,7 @@ import '../helpers/connectivity_services.dart';
 import '../localization/localization_service.dart';
 import '../map/client_map_repository.dart';
 import '../network/api_client.dart';
+import '../offline/offline_service.dart';
 import '../service/dio_generate.dart';
 import '../session/session_cubit.dart';
 
@@ -118,6 +119,9 @@ Future<void> setupGetIt() async {
 
   // ── App-wide state ──────────────────────────────────────────────────────
   getIt.registerLazySingleton<SessionCubit>(() => SessionCubit(getIt()));
+  getIt.registerLazySingleton<OfflineService>(
+    () => OfflineService(getIt(), getIt(), getIt()),
+  );
   getIt.registerLazySingleton<AppUpdateRepository>(
     () => AppUpdateRepository(getIt()),
   );

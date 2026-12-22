@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../account/ui/account_screen.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/network/error_messages.dart';
 import '../../../core/session/session_cubit.dart';
@@ -85,7 +86,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       footer: widget.forced
           ? TextButton(
               style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-              onPressed: () => context.read<SessionCubit>().logout(),
+              onPressed: () => logoutOrExplain(context),
               child: Text(context.tr('account.logout')),
             )
           : null,

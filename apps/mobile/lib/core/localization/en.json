@@ -139,7 +139,13 @@
     "BACKDATE_REASON_REQUIRED": "Yesterday's date needs a reason. Sell with today's date.",
     "DOCUMENT_DATE_NOT_ALLOWED": "Date refused: a sale takes today's date.",
     "SALE_CANCEL_DAY_PASSED": "A sale can only be cancelled on the day it was validated. Ask the office for an avoir.",
-    "network": "The connection to the server was cut. Check the network."
+    "network": "The connection to the server was cut. Check the network.",
+    "OFFLINE_NOT_ALLOWED": "This offline operation is not accepted for this user or company.",
+    "OFFLINE_REF_REUSED": "This offline reference already exists with other contents.",
+    "OFFLINE_TOTAL_MISMATCH": "The total of the note does not match its lines.",
+    "OFFLINE_PRICE_CHANGED": "Prices have changed. Check the basket before you confirm.",
+    "OFFLINE_UNSENT_TOO_OLD": "An operation has been waiting to be sent for more than 20 hours. Connect to the network and send it before a new sale.",
+    "OFFLINE_CLOCK_BACK": "The clock of this phone went back. Turn on automatic date and time, then try again."
   },
   "help": {
     "title": "Help center",
@@ -1151,5 +1157,33 @@
     "client_continue": "Continue editing",
     "unsaved_title": "Leave without saving?",
     "keyboard_done": "Done"
+  },
+  "offline": {
+    "title": "My operations",
+    "empty_title": "Everything is sent",
+    "empty_message": "Your sales, payments and visits of the day appear here.",
+    "send_now": "Send now",
+    "state_waiting": "Waiting",
+    "state_sent": "Sent",
+    "state_refused": "To check",
+    "kind_SALE": "Sale",
+    "kind_PAYMENT": "Payment",
+    "kind_VISIT": "Visit",
+    "refused_help": "The server refused this operation. It stays on this phone and the office is told. Call your supervisor.",
+    "not_saved_help": "This operation was not saved. Enter it again if it took place.",
+    "resend": "Send again",
+    "seen": "Understood",
+    "strip_waiting": "{count} waiting to be sent",
+    "strip_evening": "{count} to send before the end of the day. Connect to the network.",
+    "strip_refused": "{count} to check",
+    "logout_title": "Send first",
+    "logout_message": "Some operations of this phone are not sent yet. Connect to the network, send them, then sign out.",
+    "doc_sale": "Provisional note",
+    "doc_payment": "Provisional receipt",
+    "doc_notice": "Provisional document. The numbered document is made when it is sent.",
+    "kept_message": "Saved on this phone. It is sent by itself as soon as the network is back.",
+    "no_edit": "It can no longer be changed or deleted here. A mistake is corrected after sending, by a cancellation or a credit note.",
+    "sent_as": "Sent: {number}",
+    "rest": "Left to pay"
   }
 }

@@ -54,8 +54,11 @@ class VisitStart {
     required this.startedAt,
     this.routeId,
     this.docs = const VisitDocs(),
+    this.clientName,
   });
 
+  /// For the list of the phone's operations.
+  final String? clientName;
   final DateTime startedAt;
   final String? routeId;
 

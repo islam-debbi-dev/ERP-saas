@@ -86,13 +86,16 @@ class ApiClient {
     Map<String, dynamic>? query,
     Decode<T>? decode,
     IdempotencyKey? idempotencyKey,
+    Map<String, String>? headers,
     CancelToken? cancelToken,
   }) => _send(
     () => _dio.post<Object?>(
       path,
       data: data,
       queryParameters: _clean(query),
-      options: idempotencyKey?.options,
+      options: idempotencyKey == null && headers == null
+          ? null
+          : Options(headers: {...?idempotencyKey?.headers, ...?headers}),
       cancelToken: cancelToken,
     ),
     decode,

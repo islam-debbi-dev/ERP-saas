@@ -4,6 +4,7 @@ import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
 import '../config/app_env.dart';
 import '../network/auth_interceptor.dart';
+import '../offline/offline_clock.dart';
 
 /// The app's single [Dio]: base URL from the env, the native client header,
 /// auth + language + refresh, and request logs in debug builds.
@@ -33,6 +34,7 @@ class DioGenerate {
       ),
     );
     dio.interceptors.add(AuthInterceptor(dio));
+    dio.interceptors.add(ServerTimeInterceptor());
     if (log) {
       dio.interceptors.add(
         PrettyDioLogger(

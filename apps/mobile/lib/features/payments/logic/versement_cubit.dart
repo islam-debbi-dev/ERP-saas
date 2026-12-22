@@ -7,11 +7,13 @@ import '../../../core/network/api_error.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/idempotency_key.dart';
 import '../../../core/network/money_action.dart';
+import '../../../core/offline/offline_db.dart';
 import '../../clients/data/models/client.dart';
 import '../../clients/data/repo/clients_repository.dart';
 import '../../sales/logic/basket.dart';
 import '../data/models/payment.dart';
 import '../data/repo/payments_repository.dart';
+import 'payment_offline_sender.dart';
 import 'versement_form.dart';
 
 class VersementState {
@@ -23,6 +25,7 @@ class VersementState {
     this.error,
     this.result,
     this.doubt = MoneyDoubt.none,
+    this.issued,
   });
 
   final VersementForm form;
@@ -37,6 +40,9 @@ class VersementState {
   /// The last save's answer was lost (or must be checked): the form is
   /// locked and only the same versement may be sent again.
   final MoneyDoubt doubt;
+
+  /// The versement kept on the phone, not sent yet (phase 47).
+  final OfflineOp? issued;
 
   /// Nothing in the form may change (saving, or the outcome is unknown).
   bool get locked => submitting || doubt != MoneyDoubt.none;
@@ -55,6 +61,7 @@ class VersementState {
     bool clearError = false,
     Payment? result,
     MoneyDoubt? doubt,
+    OfflineOp? issued,
   }) => VersementState(
     form: form ?? this.form,
     unpaid: unpaid ?? this.unpaid,
@@ -63,6 +70,7 @@ class VersementState {
     error: clearError ? null : (error ?? this.error),
     result: result ?? this.result,
     doubt: doubt ?? this.doubt,
+    issued: issued ?? this.issued,
   );
 }
 
@@ -70,12 +78,19 @@ class VersementState {
 /// kept for every retry of this versement (timeout, GEO note): the API
 /// replays instead of recording the money twice.
 class VersementCubit extends Cubit<VersementState> {
-  VersementCubit(this._payments, this._clients, {required this.clientId})
-    : super(const VersementState());
+  VersementCubit(
+    this._payments,
+    this._clients, {
+    required this.clientId,
+    this.offline,
+  }) : super(const VersementState());
 
   final PaymentsRepository _payments;
   final ClientsRepository _clients;
   final String clientId;
+
+  /// The offline mode: the versement goes through the queue. Null = off.
+  final PaymentOfflineSender? offline;
 
   /// The versement: its Idempotency-Key and, once sent, its frozen body.
   final MoneyRequest request = MoneyRequest();
@@ -122,6 +137,29 @@ class VersementCubit extends Cubit<VersementState> {
       return null;
     }
     emit(state.copyWith(submitting: true, clearError: true, showErrors: true));
+    final offline = this.offline;
+    if (offline != null) {
+      final end = await offline.submit(
+        body: state.form.toJson(clientId: clientId, geo: geo),
+        form: state.form,
+        geo: geo,
+        askGeoNote: runner.askGeoNote,
+      );
+      if (end.result != null || end.doubt != MoneyDoubt.none) {
+        ClientChanges.changed(clientId);
+      }
+      if (isClosed) return null;
+      emit(
+        state.copyWith(
+          submitting: false,
+          result: end.result,
+          issued: end.issued,
+          error: end.error,
+          doubt: end.doubt,
+        ),
+      );
+      return end.result;
+    }
     final result = await runner.send(
       request,
       () => state.form.toJson(clientId: clientId, geo: geo),

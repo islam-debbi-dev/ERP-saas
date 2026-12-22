@@ -16,6 +16,7 @@ PricingPreview _$PricingPreviewFromJson(Map<String, dynamic> json) =>
               ?.map((e) => PricedLine.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const [],
+      assujettiTva: json['assujettiTva'] as bool? ?? true,
     );
 
 PricedLine _$PricedLineFromJson(Map<String, dynamic> json) => PricedLine(
@@ -37,4 +38,7 @@ PricedLine _$PricedLineFromJson(Map<String, dynamic> json) => PricedLine(
   isFree: json['isFree'] as bool? ?? false,
   promotion: _promo(json['promotion']),
   freeOfPosition: (json['freeOfPosition'] as num?)?.toInt(),
+  factorToBase: const NullableDecimalConverter().fromJson(
+    json['factorToBase'] as String?,
+  ),
 );

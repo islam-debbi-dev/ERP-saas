@@ -16,10 +16,13 @@ import '../../../core/network/api_error.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/error_messages.dart';
 import '../../../core/network/money_action.dart';
+import '../../../core/offline/offline_rules.dart';
+import '../../../core/offline/offline_service.dart';
 import '../../../core/session/session_cubit.dart';
 import '../../auth/ui/widgets/form_error_banner.dart';
 import '../../geo/ui/position_required_card.dart';
 import '../../catalog/ui/product_picker_screen.dart';
+import '../../offline/ui/provisional_document_view.dart';
 import '../../orders/data/repo/orders_repository.dart';
 import '../../orders/ui/order_result_view.dart';
 import '../../truck/data/current_truck.dart';
@@ -28,6 +31,7 @@ import '../data/models/sale.dart';
 import '../data/repo/sales_repository.dart';
 import '../logic/basket.dart';
 import '../logic/sale_basket_cubit.dart';
+import '../logic/sale_offline_sender.dart';
 import 'sale_result_view.dart';
 import 'widgets/basket_summary.dart';
 import 'widgets/qty_stepper.dart';
@@ -56,6 +60,12 @@ class SaleScreen extends StatelessWidget {
   final BasketClient? client;
   final SaleMode mode;
 
+  /// The phone's queue when the company works offline; a commande does not.
+  SaleOfflineSender? _offlineSender() {
+    final queue = mode == SaleMode.direct ? OfflineService.activeQueue() : null;
+    return queue == null ? null : SaleOfflineSender(queue, OfflineRules());
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = context.read<SessionCubit>().state.user;
@@ -65,6 +75,7 @@ class SaleScreen extends StatelessWidget {
           getIt<SalesRepository>(),
           orders: mode == SaleMode.order ? getIt<OrdersRepository>() : null,
           client: client,
+          offline: _offlineSender(),
           policy: DiscountPolicy(
             canDiscount: user?.can(Permission.priceOverride) ?? false,
             aboveCeiling: user?.can(Permission.discountAboveX) ?? false,
@@ -214,6 +225,13 @@ class _SaleViewState extends State<_SaleView> {
           );
         }
         final result = state.result;
+        final issued = state.issued;
+        if (result != null && issued != null) {
+          return ProvisionalDocumentView(
+            op: issued,
+            onDone: () => Navigator.of(context).pop(result),
+          );
+        }
         if (result != null) {
           return SaleResultView(
             result: result,

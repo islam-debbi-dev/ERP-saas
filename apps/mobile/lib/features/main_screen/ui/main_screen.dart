@@ -11,6 +11,7 @@ import '../../../core/router/role_screens.dart';
 import '../../../core/router/tab_badges.dart';
 import '../../../core/session/session_cubit.dart';
 import '../../assistant/logic/assistant_status_cubit.dart';
+import '../../offline/ui/offline_strip.dart';
 import 'widgets/custom_bottom_navigation.dart';
 import 'widgets/no_connection_banner.dart';
 
@@ -105,7 +106,7 @@ class _MainScreenState extends State<MainScreen> {
           children: [
             NotificationListener<ScrollNotification>(
               onNotification: _onScroll,
-              child: widget.navigationShell,
+              child: OfflineStrip(child: widget.navigationShell),
             ),
             ValueListenableBuilder<bool>(
               valueListenable: _connectivity.isOffline,

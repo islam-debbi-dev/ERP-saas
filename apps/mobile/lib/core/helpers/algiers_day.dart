@@ -28,6 +28,13 @@ class AlgiersDay {
     return '${two(t.day)}/${two(t.month)}/${t.year} ${two(t.hour)}:${two(t.minute)}';
   }
 
+  /// When the Algiers day [isoDay] starts.
+  static DateTime startOf(String isoDay) =>
+      DateTime.parse('${isoDay}T00:00:00Z').subtract(offset);
+
+  /// The hour (0 to 23) in Algiers.
+  static int hourOf(DateTime instant) => instant.toUtc().add(offset).hour;
+
   static String time(DateTime instant) {
     final t = instant.toUtc().add(offset);
     String two(int v) => v.toString().padLeft(2, '0');
