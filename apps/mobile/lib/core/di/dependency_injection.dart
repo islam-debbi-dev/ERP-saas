@@ -88,7 +88,12 @@ Future<void> setupGetIt() async {
     () => ControlsRepository(getIt()),
   );
   getIt.registerLazySingleton<TeamOrdersRepository>(
-    () => TeamOrdersRepository(getIt(), getIt(), getIt()),
+    () => TeamOrdersRepository(
+      getIt(),
+      getIt(),
+      getIt(),
+      me: () => getIt<SessionCubit>().state.user?.id,
+    ),
   );
   getIt.registerLazySingleton<StatsRepository>(() => StatsRepository(getIt()));
   getIt.registerLazySingleton<RoutesRepository>(

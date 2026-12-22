@@ -83,13 +83,14 @@ FakeAdapter ordersApi({
   });
 }
 
-TeamOrdersRepository repoFor(FakeAdapter a) {
+TeamOrdersRepository repoFor(FakeAdapter a, {String? me}) {
   final api = apiWith(a);
   return TeamOrdersRepository(
     api,
     OrdersRepository(api),
     TeamRepository(api),
     clock: () => DateTime.utc(2026, 11, 22, 10),
+    me: () => me,
   );
 }
 
@@ -129,6 +130,13 @@ void main() {
       expect(options.trucks.map((t) => t.id), ['v1', 'v3']);
     },
   );
+
+  test('the truck the superviseur drives himself stays offered', () async {
+    final api = ordersApi(yacineInTeam: false);
+    final r = await repoFor(api, me: 'u9').options();
+    final options = (r as Success<AssignOptions>).data;
+    expect(options.trucks.map((t) => t.id), containsAll(['v1', 'v2', 'v3']));
+  });
 
   test('a truck or a person: the PATCH names one of them', () async {
     final api = ordersApi();
