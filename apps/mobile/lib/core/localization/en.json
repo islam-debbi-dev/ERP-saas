@@ -37,6 +37,7 @@
     "password_changed": "Password changed."
   },
   "common": {
+    "back": "Back",
     "cancel": "Cancel",
     "retry": "Try again",
     "loading": "Loading…",
@@ -771,7 +772,7 @@
     "load_hint": "From the depot to the truck",
     "unload_rest": "Unload the rest",
     "unload_hint": "What is left on the truck goes back to the depot",
-    "cancel": "Cancel",
+    "cancel": "Cancel transfer",
     "cancel_title": "Cancel this transfer?",
     "cancel_effect": "The goods go back where they came from. Nothing is deleted: the transfer stays, cancelled, with the reason.",
     "abandon": "Abandon",

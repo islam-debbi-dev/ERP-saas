@@ -37,6 +37,7 @@
     "password_changed": "Mot de passe changé."
   },
   "common": {
+    "back": "Retour",
     "cancel": "Annuler",
     "retry": "Réessayer",
     "loading": "Chargement…",
@@ -771,7 +772,7 @@
     "load_hint": "Du dépôt vers le camion",
     "unload_rest": "Décharger le reste",
     "unload_hint": "Ce qui reste dans le camion revient au dépôt",
-    "cancel": "Annuler",
+    "cancel": "Annuler le transfert",
     "cancel_title": "Annuler ce transfert ?",
     "cancel_effect": "Les marchandises reviennent d'où elles sont parties. Rien n'est supprimé : le transfert reste, annulé, avec le motif.",
     "abandon": "Abandonner",

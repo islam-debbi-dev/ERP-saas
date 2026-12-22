@@ -12,6 +12,7 @@ Future<String?> askText(
   int minLength = 1,
   int maxLength = 255,
   String? confirmLabel,
+  String? cancelLabel,
 }) => showDialog<String>(
   context: context,
   builder: (context) => _TextPrompt(
@@ -21,6 +22,7 @@ Future<String?> askText(
     minLength: minLength,
     maxLength: maxLength,
     confirmLabel: confirmLabel,
+    cancelLabel: cancelLabel,
   ),
 );
 
@@ -32,6 +34,7 @@ class _TextPrompt extends StatefulWidget {
     required this.maxLength,
     this.message,
     this.confirmLabel,
+    this.cancelLabel,
   });
 
   final String title;
@@ -40,6 +43,7 @@ class _TextPrompt extends StatefulWidget {
   final int minLength;
   final int maxLength;
   final String? confirmLabel;
+  final String? cancelLabel;
 
   @override
   State<_TextPrompt> createState() => _TextPromptState();
@@ -82,7 +86,7 @@ class _TextPromptState extends State<_TextPrompt> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(context.tr('common.cancel')),
+          child: Text(widget.cancelLabel ?? context.tr('common.cancel')),
         ),
         FilledButton(
           onPressed: _valid

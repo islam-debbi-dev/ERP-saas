@@ -171,6 +171,8 @@ class _Actions extends StatelessWidget {
         t.isDraft ? 'transfer.abandon_effect' : 'transfer.cancel_effect',
       ),
       minLength: TransferCancelCubit.minReason,
+      // "Annuler" alone would read as the action itself (M-19).
+      cancelLabel: context.tr('common.back'),
       confirmLabel: context.tr(
         t.isDraft ? 'transfer.abandon' : 'transfer.cancel',
       ),
