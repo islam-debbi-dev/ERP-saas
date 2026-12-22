@@ -55,3 +55,24 @@ export function BrandSplash({ label }: { label: string }) {
     </div>
   );
 }
+
+/**
+ * Quiet background for the sign-in pages, built from the theme's primary colour so it
+ * follows light and dark: a soft glow from the top, a fine dot grid that fades out,
+ * and a very faint oversized mark in the bottom corner. Fills its positioned parent.
+ */
+export function AuthBackdrop() {
+  return (
+    <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-muted/40" aria-hidden>
+      <div className="absolute inset-x-0 top-0 h-[70svh] bg-[radial-gradient(60%_100%_at_50%_0%,color-mix(in_oklch,var(--primary)_14%,transparent),transparent)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(color-mix(in_oklch,var(--primary)_16%,transparent)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(70%_60%_at_50%_30%,black,transparent)]" />
+      <svg
+        viewBox="267 266 547 547"
+        className="absolute -end-[14%] -bottom-[16%] w-[70vmin] max-w-[520px] text-primary opacity-[0.06]"
+        focusable="false"
+      >
+        <path fill="currentColor" fillRule="evenodd" d={`${BODY_PATH}${NOTCH_PATH}`} />
+      </svg>
+    </div>
+  );
+}

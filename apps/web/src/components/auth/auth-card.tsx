@@ -14,7 +14,7 @@ export function AuthCard({
 }) {
   const t = useTranslations('app');
   return (
-    <Card className="w-full shadow-sm">
+    <Card className="w-full shadow-xl shadow-black/5">
       <CardHeader className="space-y-3">
         <div className="flex items-center gap-2">
           <BrandMark motion="intro" className="size-10 rounded-xl" />
