@@ -605,7 +605,8 @@
     "no_people": "لا يوجد موزع في فريقك.",
     "delivery_truck": "توصيل",
     "done_truck": "{number} على الشاحنة {truck}.",
-    "done_person": "تم إسناد {number} إلى {name}."
+    "done_person": "تم إسناد {number} إلى {name}.",
+    "truck_not_in_team": "هذه الشاحنة ليست ضمن فريقك."
   },
   "controls": {
     "title": "المراقبة",

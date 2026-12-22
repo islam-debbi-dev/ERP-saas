@@ -119,6 +119,10 @@ class TeamOrdersRepository {
       for (final d in (results[2] as Success<List<SellerDay>>).data)
         d.seller.id,
     };
+    // As the API's assertTeamTruck: a driven truck must have its driver in
+    // the team; one with no driver is left for the API to decide (M-22).
+    // Only a team lead reaches this screen (owners use the web).
+    trucks.removeWhere((t) => t.driver != null && !team.contains(t.driver!.id));
     final deliverers = (results[1] as Success<List<Deliverer>>).data
         .where((d) => team.contains(d.id))
         .toList();

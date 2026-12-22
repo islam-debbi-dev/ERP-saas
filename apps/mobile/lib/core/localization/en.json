@@ -605,7 +605,8 @@
     "no_people": "No driver in your team.",
     "delivery_truck": "Delivery",
     "done_truck": "{number} is on truck {truck}.",
-    "done_person": "{number} is given to {name}."
+    "done_person": "{number} is given to {name}.",
+    "truck_not_in_team": "This truck is not in your team."
   },
   "controls": {
     "title": "Controls",

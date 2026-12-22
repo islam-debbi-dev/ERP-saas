@@ -51,8 +51,13 @@ List<Map<String, dynamic>> ordersJson() => [
 ];
 
 /// Orders, deliverers (one outside the team) and the team of today.
-FakeAdapter ordersApi({FakeReply Function(RequestOptions o)? onPatch}) {
-  final team = teamApi();
+FakeAdapter ordersApi({
+  FakeReply Function(RequestOptions o)? onPatch,
+  bool yacineInTeam = true,
+}) {
+  final team = teamApi(
+    team: [...teamJson(), if (yacineInTeam) dayJson('u9', 'Yacine Chauffeur')],
+  );
   return FakeAdapter((o) {
     if (o.method == 'PATCH') {
       return onPatch?.call(o) ??
@@ -113,6 +118,15 @@ void main() {
         (s) => s.path == '/seller-sessions',
       );
       expect(teamCall.query['date'], '2026-11-22');
+    },
+  );
+
+  test(
+    'a truck driven outside the team is not offered; a free one is',
+    () async {
+      final r = await repoFor(ordersApi(yacineInTeam: false)).options();
+      final options = (r as Success<AssignOptions>).data;
+      expect(options.trucks.map((t) => t.id), ['v1', 'v3']);
     },
   );
 
@@ -187,6 +201,36 @@ void main() {
         expect(find.byType(SnackBar), findsOneWidget);
         final patch = api.sent.singleWhere((s) => s.method == 'PATCH');
         expect(patch.body, {'deliveryVehicleId': 'v2'});
+        expectNoOverflow(tester);
+      });
+
+      testWidgets('a 403 on a truck says it is not in the team in $locale', (
+        tester,
+      ) async {
+        await getIt.unregister<TeamOrdersRepository>();
+        api = ordersApi(
+          onPatch: (_) =>
+              const FakeReply(403, {'code': 'FORBIDDEN', 'message': 'no'}),
+        );
+        getIt.registerSingleton<TeamOrdersRepository>(repoFor(api));
+        await pumpScreen(
+          tester,
+          const TeamOrdersScreen(tabPath: '/supervisor/orders'),
+          locale: locale,
+          user: supervisor(),
+        );
+        await tester.tap(find.byType(DeliveryTile).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('CAM-16 LIV 02 · Isuzu NPR'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            locale == 'fr'
+                ? "Ce camion n'est pas dans votre équipe."
+                : 'هذه الشاحنة ليست ضمن فريقك.',
+          ),
+          findsOneWidget,
+        );
         expectNoOverflow(tester);
       });
 

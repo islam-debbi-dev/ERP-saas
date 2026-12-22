@@ -605,7 +605,8 @@
     "no_people": "Aucun livreur dans votre équipe.",
     "delivery_truck": "Livraison",
     "done_truck": "{number} est sur le camion {truck}.",
-    "done_person": "{number} est confiée à {name}."
+    "done_person": "{number} est confiée à {name}.",
+    "truck_not_in_team": "Ce camion n'est pas dans votre équipe."
   },
   "controls": {
     "title": "Contrôles",
