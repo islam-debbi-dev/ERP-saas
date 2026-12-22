@@ -13,6 +13,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import {
   type AcceptInvitationInput,
@@ -26,6 +27,7 @@ import {
   type InvitationInfoDto,
   type LoginInput,
   loginSchema,
+  type ReferralInfoDto,
   type RefreshInput,
   refreshSchema,
   type RegisterInput,
@@ -90,6 +92,15 @@ export class AuthController {
       this.clearCookie(res);
       throw err;
     }
+  }
+
+  /** The sign-up page shows who recommended the company. Name only, no login. */
+  @Public()
+  @Get('referrals/:code')
+  // Public lookup of a code: 20 a minute per address, so codes cannot be guessed in bulk.
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  referral(@Param('code') code: string): Promise<ReferralInfoDto> {
+    return this.auth.referralInfo(code);
   }
 
   @Public()

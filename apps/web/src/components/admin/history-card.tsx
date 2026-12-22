@@ -8,18 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTenantHistory } from '@/lib/admin';
+import { knownAdminAction } from '@/lib/admin-actions';
 import { auditChanges, type AuditField } from '@/lib/admin-offer';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { Change } from './offer-preview-dialog';
-
-const ACTIONS = [
-  'SUBSCRIPTION_UPDATED',
-  'SUBSCRIPTION_REPRICED',
-  'SUBSCRIPTION_PAYMENT_RECORDED',
-  'AI_TENANT_KEY_ALLOWED',
-  'IMPERSONATION_STARTED',
-] as const;
-type Action = (typeof ACTIONS)[number];
 
 /** The platform audit rows of one company, newest first. */
 export function HistoryCard({ id }: { id: string }) {
@@ -71,7 +63,7 @@ function Row({ row }: { row: AdminAuditRow }) {
   const tb = useTranslations('billing');
   const tf = useTranslations('features');
   const format = useFormatter();
-  const action = ACTIONS.find((a): a is Action => a === row.action);
+  const action = knownAdminAction(row.action);
 
   const show = (field: AuditField, value: unknown): React.ReactNode => {
     if (value === null || value === undefined || value === '') return t('none');

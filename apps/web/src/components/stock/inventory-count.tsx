@@ -380,7 +380,9 @@ export function InventoryCount({ id }: { id: string }) {
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>{t('cancelTitle')}</AlertDialogTitle>
-                  <AlertDialogDescription>{t('cancelBody')}</AlertDialogDescription>
+                  <AlertDialogDescription>
+                    {t('cancelBody', { count: inv.lines.length })}
+                  </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>{t('keep')}</AlertDialogCancel>

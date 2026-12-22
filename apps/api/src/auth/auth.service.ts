@@ -17,6 +17,8 @@ import {
   type LoginInput,
   MOBILE_SEAT_ROLES,
   normalizePhone,
+  type ReferralInfoDto,
+  referralCodeSchema,
   type RegisterInput,
   Role,
   SessionClientType,
@@ -28,7 +30,7 @@ import { AuditService } from '../audit/audit.service';
 import { BillingService } from '../billing/billing.service';
 import { FeaturesService } from '../billing/features.service';
 import { CatalogService } from '../catalog/catalog.service';
-import { assignReferral } from '../partners/referral';
+import { assignReferral, referralPartnerName } from '../partners/referral';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { ScopeService } from '../sales-force/scope.service';
@@ -102,6 +104,18 @@ export class AuthService {
     private readonly scope: ScopeService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
+
+  /** The partner's name behind a referral link. One 404 for unknown, suspended or bad codes. */
+  async referralInfo(rawCode: string): Promise<ReferralInfoDto> {
+    const parsed = referralCodeSchema.safeParse(rawCode);
+    const name = parsed.success
+      ? await tenantContext.runAsSystem(() =>
+          this.prisma.db.$transaction((tx) => referralPartnerName(tx, parsed.data)),
+        )
+      : null;
+    if (!name) throw new AppException(ErrorCode.NOT_FOUND, 'Referral code not found');
+    return { name };
+  }
 
   /** Creates the company (tenant) and its OWNER in one transaction, then logs them in. */
   async register(input: RegisterInput, meta: ClientMeta): Promise<IssuedTokens> {

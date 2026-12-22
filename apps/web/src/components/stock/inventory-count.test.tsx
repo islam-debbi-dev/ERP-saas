@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,12 @@ import messages from '@/messages/fr.json';
 import { InventoryCount } from './inventory-count';
 
 const inventory = vi.hoisted(() => ({ data: undefined as InventoryDto | undefined }));
+const apiRequest = vi.hoisted(() => ({
+  current: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+}));
+vi.mock('@/lib/api-client', () => ({
+  api: { request: (...args: unknown[]) => apiRequest.current(...args) },
+}));
 vi.mock('@/lib/stock', async (original) => ({
   ...(await original<typeof Stock>()),
   useInventory: () => ({ data: inventory.data, isError: false }),
@@ -64,5 +70,42 @@ describe('cancel button of a count', () => {
     cleanup();
     show({ status: 'CANCELLED', canCancel: false });
     expect(button()).toBeNull();
+  });
+});
+
+describe('cancel dialog of a count', () => {
+  const line = (n: number) =>
+    ({
+      productId: `p${n}`,
+      designation: `Produit ${n}`,
+      reference: `REF${n}`,
+      countedQtyBase: '2.000',
+      expectedQtyBase: null,
+      diffQtyBase: null,
+    }) as unknown as InventoryDto['lines'][number];
+
+  it('says how many counted lines will be lost', () => {
+    show({ canCancel: true, lines: [line(1), line(2)] });
+    fireEvent.click(button()!);
+    expect(screen.getByText(/2 lignes comptées seront perdues/)).not.toBeNull();
+  });
+
+  it('keeps the plain text when nothing is counted', () => {
+    show({ canCancel: true });
+    fireEvent.click(button()!);
+    expect(screen.getByText(/Le comptage sera abandonné/)).not.toBeNull();
+    expect(screen.queryByText(/perdue/)).toBeNull();
+  });
+
+  it('still cancels on confirm', () => {
+    const request = vi.fn(() => Promise.resolve(count({})));
+    apiRequest.current = request;
+    show({ canCancel: true, lines: [line(1)] });
+    fireEvent.click(button()!);
+    const confirm = screen.getAllByRole('button', { name: messages.inventory.cancelInventory });
+    fireEvent.click(confirm[confirm.length - 1]!);
+    return vi.waitFor(() =>
+      expect(request).toHaveBeenCalledWith('/inventories/i1/cancel', expect.anything()),
+    );
   });
 });

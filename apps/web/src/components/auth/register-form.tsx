@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery } from '@tanstack/react-query';
 import { Building2, KeyRound, Loader2, LockKeyhole, Mail, Ship, Store, Truck, UserRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -9,9 +10,16 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { type z } from 'zod';
-import { ACTIVITIES, type Activity, type RegisterInput, registerSchema } from '@erp/shared';
+import {
+  ACTIVITIES,
+  type Activity,
+  type ReferralInfoDto,
+  type RegisterInput,
+  registerSchema,
+} from '@erp/shared';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { api } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { referralCode } from '@/lib/referral';
 import { useErrorMessage } from '@/lib/use-error-message';
@@ -34,6 +42,18 @@ export function RegisterForm() {
   useEffect(() => {
     referralCode(ref);
   }, [ref]);
+  // Who recommended the company. The code is read inside the query, which only runs in the
+  // browser (sessionStorage). Any failure shows nothing: sign-up works the same.
+  const referral = useQuery({
+    queryKey: ['referral', ref],
+    queryFn: () => {
+      const code = referralCode(ref);
+      return code
+        ? api.request<ReferralInfoDto>(`/auth/referrals/${encodeURIComponent(code)}`)
+        : null;
+    },
+    retry: false,
+  });
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<z.input<typeof registerSchema>, unknown, RegisterInput>({
     resolver: zodResolver(registerSchema),
@@ -68,6 +88,14 @@ export function RegisterForm() {
   return (
     <AuthCard title={t('auth.registerTitle')} description={t('auth.registerDescription')}>
       <form onSubmit={(e) => void onSubmit(e)} className="space-y-4" noValidate>
+        {referral.data ? (
+          <p className="break-words rounded-md border bg-primary/5 p-3 text-start text-sm font-medium">
+            {t.rich('auth.recommendedBy', {
+              name: referral.data.name,
+              bdi: (chunks) => <bdi>{chunks}</bdi>,
+            })}
+          </p>
+        ) : null}
         {formError ? (
           <Alert variant="destructive">
             <AlertDescription>{formError}</AlertDescription>
