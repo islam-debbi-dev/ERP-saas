@@ -17,7 +17,8 @@ enum GeoAccess {
 
 /// Reads the device position once, when an operation is saved. Never runs in
 /// the background (loi 18-07). A timeout or a refusal gives null: the request
-/// goes without a position and the API decides (NO_SIGNAL).
+/// goes without a position and the API decides (NO_SIGNAL, or a refusal when
+/// the company requires the position).
 abstract class GeoService {
   Future<GeoAccess> access();
 
@@ -90,6 +91,13 @@ class DeviceGeoService implements GeoService {
     }
   }
 
+  /// The phone's location switch when it is off, else the app's permissions.
   @override
-  Future<void> openSettings() => Geolocator.openAppSettings();
+  Future<void> openSettings() async {
+    if (await Geolocator.isLocationServiceEnabled()) {
+      await Geolocator.openAppSettings();
+    } else {
+      await Geolocator.openLocationSettings();
+    }
+  }
 }

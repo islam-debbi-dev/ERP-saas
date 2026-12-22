@@ -15,6 +15,7 @@ import '../../../core/network/api_result.dart';
 import '../../../core/network/error_messages.dart';
 import '../../../core/network/money_action.dart';
 import '../../auth/ui/widgets/form_error_banner.dart';
+import '../../geo/ui/position_required_card.dart';
 import '../data/visits_repository.dart';
 import '../logic/visit_form.dart';
 
@@ -130,7 +131,7 @@ class _VisitSheetState extends State<VisitSheet> {
       _busy = true;
       _error = null;
     });
-    // One position per visit: a retry sends the same one.
+    // One position per request: a retry after a lost answer sends the same.
     if (!_draft.located) {
       _draft.fix = await captureGeo(context);
       _draft.located = true;
@@ -155,6 +156,9 @@ class _VisitSheetState extends State<VisitSheet> {
       (k, b) => repo.create(b, k),
     );
     _draft.error = result is Failure<VisitSaved> ? result.error : null;
+    // Refused, nothing saved: the next try reads the position again, or a
+    // visit refused without one could never be saved.
+    if (!_request.frozen) _draft.located = false;
     if (!mounted) return;
     switch (result) {
       case Success(:final data):
@@ -188,7 +192,10 @@ class _VisitSheetState extends State<VisitSheet> {
               Text(context.tr('visit.title'), style: text.titleLarge),
               AppSpacing.gapMd,
               if (_error != null && !_request.inDoubt) ...[
-                FormErrorBanner(message: apiErrorText(context, _error!)),
+                if (isPositionRequired(_error))
+                  PositionRequiredCard(onRetry: _save, busy: _busy)
+                else
+                  FormErrorBanner(message: apiErrorText(context, _error!)),
                 AppSpacing.gapMd,
               ],
               IgnorePointer(
