@@ -4,7 +4,9 @@ import {
   type DocumentTotals,
   ErrorCode,
   money,
+  qty,
   type SaleLineInput,
+  toBase,
   toMoneyString,
 } from '@erp/shared';
 import { AppException } from '../common/app-exception';
@@ -57,6 +59,12 @@ export interface PriceOverride {
   priceChanged: boolean;
 }
 
+/** What a bon already given to the client printed (phase 47): kept whatever changed since. */
+export interface KeptFacts {
+  factorToBase: string;
+  tvaRate: string;
+}
+
 /** The client's price level, or the first level of the tenant (gros). */
 export async function resolvePriceLevel(tx: Tx, clientId: string | null): Promise<string | null> {
   if (clientId) {
@@ -78,19 +86,35 @@ export async function resolvePriceLevel(tx: Tx, clientId: string | null): Promis
  * and resolves the price of `priceLevelId`. An omitted price means the list price;
  * no list price and no typed price is PRICE_MISSING. Returns the overrides so the
  * caller can check the permission and audit them.
+ *
+ * `kept` (one per line, same order) is for goods that already left: the bon's unit factor and
+ * TVA win, and an archived product or unit is reported in `archived`, not refused.
  */
 export async function snapshotSaleLines(
   tx: Tx,
   lines: SaleLineInput[],
   priceLevelId: string | null,
   assujettiTva: boolean,
-): Promise<{ lines: SaleSnapshotLine[]; totals: DocumentTotals; overrides: PriceOverride[] }> {
-  const converted = await toBaseLines(tx, lines);
+  kept?: readonly KeptFacts[],
+): Promise<{
+  lines: SaleSnapshotLine[];
+  totals: DocumentTotals;
+  overrides: PriceOverride[];
+  /** With `kept`: a product or unit of the lines is archived now. */
+  archived: boolean;
+  /** With `kept`: a TVA rate or a unit factor is not today's. */
+  factsChanged: boolean;
+}> {
+  const converted = kept
+    ? lines.map((l, i) => ({ qtyBase: toBase(l.qty, kept[i]?.factorToBase ?? '1').toString() }))
+    : await toBaseLines(tx, lines);
+  let archived = false;
+  let factsChanged = false;
   const products = await tx.product.findMany({
     where: { id: { in: lines.map((l) => l.productId) } },
     include: {
       units: {
-        where: { deletedAt: null },
+        where: kept ? {} : { deletedAt: null },
         include: {
           unit: true,
           prices: priceLevelId ? { where: { priceLevelId } } : { take: 0 },
@@ -104,17 +128,25 @@ export async function snapshotSaleLines(
   const snap = lines.map((l, i): SaleSnapshotLine => {
     const product = byId.get(l.productId);
     if (!product) throw new AppException(ErrorCode.PRODUCT_NOT_FOUND, 'Product not found');
-    if (product.deletedAt) {
+    if (product.deletedAt && !kept) {
       throw new AppException(ErrorCode.PRODUCT_ARCHIVED, 'Archived product', {
         productId: product.id,
       });
     }
-    const unit = product.units.find((u) => u.unitId === l.unitId);
+    const units = product.units.filter((u) => u.unitId === l.unitId);
+    const unit = units.find((u) => !u.deletedAt) ?? units[0];
     if (!unit) {
       throw new AppException(ErrorCode.INVALID_PRODUCT_UNITS, 'Unit not defined for this product', {
         rule: 'unit_not_on_product',
         productId: l.productId,
       });
+    }
+    const fact = kept?.[i];
+    if (fact) {
+      archived ||= product.deletedAt !== null || unit.deletedAt !== null;
+      factsChanged ||=
+        !money(fact.tvaRate).eq(product.tvaRate.toString()) ||
+        !qty(fact.factorToBase).eq(unit.factorToBase.toString());
     }
     const listPrice = unit.prices[0]?.priceHt.toString() ?? null;
     const price = l.unitPriceHt ?? listPrice;
@@ -144,19 +176,19 @@ export async function snapshotSaleLines(
       designation: product.designation,
       unitCode: unit.unit.code,
       unitName: unit.unit.name,
-      factorToBase: unit.factorToBase.toString(),
+      factorToBase: fact?.factorToBase ?? unit.factorToBase.toString(),
       qty: l.qty,
       qtyBase: converted[i]?.qtyBase ?? '0',
       listPriceHt: listPrice,
       unitPriceHt: money(price).toString(),
       discountPct: discount.toString(),
-      tvaRate: product.tvaRate.toString(),
+      tvaRate: fact?.tvaRate ?? product.tvaRate.toString(),
       lineHt: '0',
       ...NO_PROMOTION,
     };
   });
   const totals = totalLines(snap, assujettiTva);
-  return { lines: snap, totals, overrides };
+  return { lines: snap, totals, overrides, archived, factsChanged };
 }
 
 /** Recomputes each line's HT and the document totals (after a remise changed). */

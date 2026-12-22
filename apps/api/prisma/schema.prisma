@@ -157,6 +157,11 @@ model Tenant {
   /// A field operation without a position is refused (mode OFF ignores it).
   geoPositionRequired Boolean      @default(false)
 
+  /// The app keeps operations made without a connection (phase 47).
+  offlineModeEnabled   Boolean   @default(false)
+  /// First time it was switched on; kept when it goes off, so phones can still send theirs.
+  offlineModeEnabledAt DateTime? @db.Timestamptz(3)
+
   /// Work calendar of the sales figures (phase 40e): ISO weekdays that are not worked
   /// (1 = Monday, 5 = Friday, 7 = Sunday; `Route.weekdays` uses 0 = Sunday). At least one
   /// day stays worked (CHECK in the migration). Not the DRH calendar below.
@@ -299,6 +304,9 @@ model Tenant {
   holidays                 TenantHoliday[]
   workCalendarVersions     TenantWorkCalendarVersion[]
 
+  offlineOperations OfflineOperation[]
+  offlineRejections OfflineRejection[]
+
   partnerAssignments        PartnerAssignment[]
   subscriptionQuantityHolds SubscriptionQuantityHold[]
 
@@ -371,6 +379,9 @@ model User {
   areaVisits             Visit[]                     @relation("VisitAreaManager")
   holidaysAdded          TenantHoliday[]             @relation("HolidayCreator")
   workCalendarVersions   TenantWorkCalendarVersion[] @relation("WorkCalendarVersionCreator")
+
+  offlineOperations OfflineOperation[]
+  offlineRejections OfflineRejection[]
 
   @@index([tenantId, role])
   @@index([tenantId, managerId])
@@ -4534,4 +4545,65 @@ model SubscriptionQuantityHold {
   @@index([tenantId, createdAt])
   @@index([expiresAt])
   @@map("subscription_quantity_holds")
+}
+
+enum OfflineKind {
+  SALE
+  PAYMENT
+  VISIT
+  ORDER
+  DELIVERY
+}
+
+/// An operation recorded on a phone and accepted here (phase 47). Written with its document,
+/// append-only (trigger). The same `ref` again answers the same document.
+model OfflineOperation {
+  id          String      @id @default(uuid()) @db.Uuid
+  tenantId    String      @db.Uuid
+  deviceId    String      @db.Uuid
+  seq         Int
+  ref         String      @db.VarChar(20)
+  kind        OfflineKind
+  userId      String      @db.Uuid
+  capturedAt  DateTime    @db.Timestamptz(3)
+  receivedAt  DateTime    @default(now()) @db.Timestamptz(3)
+  refType     String      @db.VarChar(30)
+  refId       String      @db.Uuid
+  refNumber   String?     @db.VarChar(20)
+  flags       String[]    @default([])
+  expectedTtc Decimal?    @db.Decimal(14, 2)
+  /// SHA-256 of the body: a ref that comes back with other contents is refused.
+  bodyHash    String      @db.Char(64)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, deviceId, seq])
+  @@unique([tenantId, ref])
+  @@index([tenantId, receivedAt])
+  @@index([tenantId, userId, receivedAt])
+  @@map("offline_operations")
+}
+
+/// An operation the server refused, as the phone reported it (phase 47). No document.
+model OfflineRejection {
+  id         String      @id @default(uuid()) @db.Uuid
+  tenantId   String      @db.Uuid
+  deviceId   String      @db.Uuid
+  seq        Int
+  ref        String      @db.VarChar(20)
+  kind       OfflineKind
+  userId     String      @db.Uuid
+  capturedAt DateTime    @db.Timestamptz(3)
+  receivedAt DateTime    @default(now()) @db.Timestamptz(3)
+  code       String      @db.VarChar(60)
+  message    String      @db.VarChar(500)
+  body       Json
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, ref, code])
+  @@index([tenantId, receivedAt])
+  @@map("offline_rejections")
 }

@@ -33,6 +33,7 @@ import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, RequirePermission } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { Idempotent } from '../idempotency/idempotent.decorator';
+import { OfflineMeta, type OfflineMetaInfo } from '../offline/offline-operation';
 import { PaymentsService } from './payments.service';
 
 @Controller('payments')
@@ -84,8 +85,9 @@ export class PaymentsController {
   create(
     @Body(new ZodValidationPipe(createPaymentSchema)) body: CreatePaymentInput,
     @CurrentUser() user: CurrentUserInfo,
+    @OfflineMeta() meta: OfflineMetaInfo,
   ): Promise<PaymentDto> {
-    return this.payments.create(body, user);
+    return this.payments.create(body, user, meta);
   }
 
   @Post(':id/cancel')

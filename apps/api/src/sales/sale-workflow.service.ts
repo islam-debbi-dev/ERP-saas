@@ -36,6 +36,9 @@ import {
   partCaisses,
   type EarlierPart,
   partWeightKg,
+  OfflineFlag,
+  OfflineKind,
+  type OfflineSaleInput,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
 import { ClockService } from '../clock/clock.service';
@@ -53,6 +56,13 @@ import { GeoCheckService } from '../geo/geo-check.service';
 import { Prisma } from '../generated/prisma/client';
 import { PaymentsService } from '../payments/payments.service';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
+import {
+  frenchDateTime,
+  type OfflineMetaInfo,
+  type OfflineOperationDraft,
+  withNote,
+} from '../offline/offline-operation';
+import { OfflineOperationsService } from '../offline/offline-operations.service';
 import { ScopeService } from '../sales-force/scope.service';
 import { StockService } from '../stock/stock.service';
 import { timbreRuleOf } from '../tenants/timbre-rule';
@@ -89,6 +99,13 @@ function earlierPart(
   return { qtyBase: qtyBase.toString(), caisses: caisses.toString() };
 }
 
+interface ValidateOptions {
+  collectedBy?: string;
+  takenOn?: string | null;
+  /** Recorded on a phone first (phase 47). */
+  offline?: { op: OfflineOperationDraft; sale: OfflineSaleInput };
+}
+
 /** The value all of `items` share, else null. */
 function sharedBy<T, V>(items: readonly T[], pick: (item: T) => V | null): V | null {
   const values = new Set(items.map(pick));
@@ -122,6 +139,7 @@ export class SaleWorkflowService {
     private readonly routePlan: RoutePlanService,
     private readonly journal: FiscalJournalService,
     private readonly cancellations: CancellationWriter,
+    private readonly offline: OfflineOperationsService,
     @Inject(APP_CONFIG) config: AppConfig,
   ) {
     this.version = softwareVersion(config);
@@ -169,8 +187,13 @@ export class SaleWorkflowService {
   }
 
   /** Fast sale screen: create and validate in one transaction (refused = nothing saved). */
-  async quick(input: QuickSaleInput, user: CurrentUserInfo): Promise<SaleResultDto> {
+  async quick(
+    input: QuickSaleInput,
+    user: CurrentUserInfo,
+    meta?: OfflineMetaInfo,
+  ): Promise<SaleResultDto> {
     const { id, result } = await this.prisma.db.$transaction(async (tx) => {
+      if (input.offline && meta) return this.quickOfflineInTx(tx, input, input.offline, user, meta);
       // No date sent (the Debvora app): the server's day.
       const documentDate = input.documentDate ?? algiersDay(this.clock.now());
       const saleId = await this.sales.createDraftInTx(tx, { ...input, documentDate }, user);
@@ -182,6 +205,45 @@ export class SaleWorkflowService {
   }
 
   /**
+   * A quick sale recorded on a phone first (phase 47): the same draft and validation, dated
+   * by when it happened. Once its bon was given (`issued`) what changed since is flagged.
+   */
+  private async quickOfflineInTx(
+    tx: Tx,
+    input: QuickSaleInput,
+    sale: OfflineSaleInput,
+    user: CurrentUserInfo,
+    meta: OfflineMetaInfo,
+  ): Promise<{ id: string; result: Omit<SaleResultDto, 'sale'> }> {
+    const { op, existingId } = await this.offline.open(tx, OfflineKind.SALE, sale, meta, user);
+    if (existingId) {
+      const { paidAmount } = await tx.sale.findUniqueOrThrow({
+        where: { id: existingId },
+        select: { paidAmount: true },
+      });
+      const change = toMoneyString(money(input.paidAmount).minus(paidAmount.toString()));
+      return { id: existingId, result: { warnings: [], change, geoCheck: null } };
+    }
+    const dated = {
+      ...input,
+      documentDate: op.documentDate,
+      backdateReason: op.backdateReason,
+      note: op.has(OfflineFlag.LATE)
+        ? withNote(input.note, `Vente hors ligne du ${frenchDateTime(op.capturedAt)}`)
+        : input.note,
+    };
+    const id = await this.sales.createDraftInTx(tx, dated, user, undefined, { op, sale });
+    const validated = await this.validateInTx(tx, id, dated, user, { offline: { op, sale } });
+    const geoCheck = await this.checkGeoInTx(tx, id, input, user, op);
+    const { number } = await tx.sale.findUniqueOrThrow({
+      where: { id },
+      select: { number: true },
+    });
+    await this.offline.record(tx, op, { refType: 'Sale', refId: id, refNumber: number }, user);
+    return { id, result: { ...validated, geoCheck } };
+  }
+
+  /**
    * The seller's position at validation (phase 17), in the sale's transaction: a refused
    * check (note missing, BLOCK mode) undoes the whole validation.
    */
@@ -190,6 +252,7 @@ export class SaleWorkflowService {
     saleId: string,
     input: ValidateSaleInput,
     user: CurrentUserInfo,
+    op?: OfflineOperationDraft,
   ): Promise<GeoCheckResultDto | null> {
     const sale = await tx.sale.findUniqueOrThrow({
       where: { id: saleId },
@@ -202,6 +265,7 @@ export class SaleWorkflowService {
       clientId: sale.clientId,
       geo: input.geo,
       user,
+      ...(op?.issued ? { onRefused: () => op.flag(OfflineFlag.GEO) } : {}),
     });
   }
 
@@ -248,7 +312,7 @@ export class SaleWorkflowService {
     id: string,
     input: ValidateSaleInput,
     user: CurrentUserInfo,
-    opts: { collectedBy?: string; takenOn?: string | null } = {},
+    opts: ValidateOptions = {},
   ): Promise<{ warnings: SaleWarning[]; change: string }> {
     const timer = new StepTimer('lockAndLoad');
     const logged: { number: string | null } = { number: null };
@@ -274,7 +338,7 @@ export class SaleWorkflowService {
     id: string,
     input: ValidateSaleInput,
     user: CurrentUserInfo,
-    opts: { collectedBy?: string; takenOn?: string | null },
+    opts: ValidateOptions,
   ): Promise<{ warnings: SaleWarning[]; change: string }> {
     const current = await lockSale(tx, id);
     if (current.status !== SaleStatus.DRAFT) {
@@ -292,6 +356,8 @@ export class SaleWorkflowService {
       toIsoDate(sale.documentDate),
       input.backdateReason ?? sale.backdateReason,
     );
+    // Set once the bon was given: the goods are gone, so what changed is flagged, not refused.
+    const issued = opts.offline?.op.issued ? opts.offline.op : null;
     const tenantId = tenantContext.requireTenantId();
     const tenant = await tx.tenant.findUniqueOrThrow({
       where: { id: tenantId },
@@ -305,12 +371,15 @@ export class SaleWorkflowService {
       },
     });
     const client = sale.clientId
-      ? await tx.client.findFirst({ where: { id: sale.clientId, deletedAt: null } })
+      ? await tx.client.findFirst({
+          where: { id: sale.clientId, ...(issued ? {} : { deletedAt: null }) },
+        })
       : null;
     if (sale.clientId && !client) {
       throw new AppException(ErrorCode.VALIDATION_FAILED, 'Unknown client', { field: 'clientId' });
     }
 
+    const assujettiTva = issued ? sale.assujettiTva : tenant.assujettiTva;
     timer.mark('snapshot');
     // Freeze the product as it is today; the price and the promotions were decided (and
     // checked) on the draft.
@@ -324,19 +393,21 @@ export class SaleWorkflowService {
         discountPct: l.discountPct.toString(),
       })),
       sale.priceLevelId,
-      tenant.assujettiTva,
+      assujettiTva,
+      issued ? opts.offline?.sale.lines : undefined,
     );
     const lines = carryPromotions(snapped, sale.lines);
     timer.mark('warehouseAndScope');
     // The chosen dépôt, else the seller's truck, else MAIN (phase 15).
-    const warehouseId = await this.warehouses.forSale(tx, sale.warehouseId, sale.sellerId);
+    const warehouseId =
+      issued?.truckId ?? (await this.warehouses.forSale(tx, sale.warehouseId, sale.sellerId));
     // Phase 24: only in a dépôt the user works in, and only what that dépôt sells.
-    await this.scope.assertWarehouse(tx, user, warehouseId);
-    await this.warehouses.assertSells(
+    await this.sales.assertSaleWarehouse(
       tx,
       user,
       warehouseId,
       sale.lines.map((l) => l.productId),
+      issued,
     );
     timer.mark('team');
     // Frozen with the sale (phase 40e): the seller's team and its posts (41a) at `now`, the
@@ -378,7 +449,9 @@ export class SaleWorkflowService {
     if (client && credit.gt(0)) {
       const check = await this.account.checkCreditLimit(tx, client.id, credit.toString());
       if (check.status !== 'OK') {
-        const forced = check.status === 'BLOCK';
+        issued?.flag(OfflineFlag.CREDIT);
+        // Nobody decided to go over the plafond of a sale already made: not an override.
+        const forced = check.status === 'BLOCK' && !issued;
         if (forced && !input.forceCredit) {
           throw new AppException(ErrorCode.CREDIT_LIMIT_EXCEEDED, 'Over the credit limit', check);
         }
@@ -403,6 +476,7 @@ export class SaleWorkflowService {
       tx,
       tenantId,
       sale.type === SaleType.FACTURE ? DocType.FAC : DocType.BL,
+      now,
     );
     logged.number = number;
     timer.mark('journal');
@@ -448,7 +522,9 @@ export class SaleWorkflowService {
         refId: id,
         note: number,
       })),
+      { alreadyLeft: issued !== null },
     );
+    if (moved.warnings.length > 0) issued?.flag(OfflineFlag.STOCK);
     for (const w of moved.warnings) warnings.push({ kind: 'NEGATIVE_STOCK', ...w });
 
     timer.mark('clientLedger');
@@ -522,7 +598,7 @@ export class SaleWorkflowService {
         ...team,
         teamFrozenAt: now,
         routeId,
-        assujettiTva: tenant.assujettiTva,
+        assujettiTva,
         totalHt: totals.totalHt.toString(),
         totalTva: totals.totalTva.toString(),
         totalTtc: ttc.toString(),

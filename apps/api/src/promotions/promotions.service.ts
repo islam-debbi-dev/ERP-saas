@@ -156,6 +156,7 @@ export class PromotionsService {
         assujettiTva,
       });
       return {
+        assujettiTva,
         lines: priced.lines.map((l, i) => ({
           position: l.position,
           productId: l.productId,
@@ -165,6 +166,7 @@ export class PromotionsService {
           unitName: l.unitName,
           qty: toQtyString(l.qty),
           qtyBase: toQtyString(l.qtyBase),
+          factorToBase: l.factorToBase,
           listPriceHt: l.listPriceHt === null ? null : toMoneyString(l.listPriceHt),
           unitPriceHt: toMoneyString(l.unitPriceHt),
           discountPct: l.discountPct,

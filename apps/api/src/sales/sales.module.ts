@@ -5,6 +5,7 @@ import { PaymentsModule } from '../payments/payments.module';
 import { GeoModule } from '../geo/geo.module';
 import { PackagingModule } from '../packaging/packaging.module';
 import { PromotionsModule } from '../promotions/promotions.module';
+import { OfflineModule } from '../offline/offline.module';
 import { SalesForceModule } from '../sales-force/sales-force.module';
 import { StockModule } from '../stock/stock.module';
 import { RoutePlanModule } from '../tournees/route-plan.module';
@@ -24,6 +25,7 @@ import { SalesService } from './sales.service';
     PromotionsModule,
     PackagingModule,
     RoutePlanModule,
+    OfflineModule,
   ],
   controllers: [SalesController, InvoicesController],
   providers: [SalesService, SaleWorkflowService],

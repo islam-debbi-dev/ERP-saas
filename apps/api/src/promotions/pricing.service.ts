@@ -76,7 +76,13 @@ export class PricingService {
   async priceLines(
     tx: Tx,
     input: SaleLineInput[],
-    ctx: { clientId: string | null; priceLevelId: string | null; assujettiTva: boolean },
+    ctx: {
+      clientId: string | null;
+      priceLevelId: string | null;
+      assujettiTva: boolean;
+      /** The Algiers day whose promotions apply; omitted = today. */
+      day?: string;
+    },
   ): Promise<PricedLines> {
     const base = await snapshotSaleLines(tx, input, ctx.priceLevelId, ctx.assujettiTva);
     const plain: PricedLines = {
@@ -85,7 +91,7 @@ export class PricingService {
       inputIndex: base.lines.map((_, i) => i),
     };
     if (input.length === 0 || !(await this.enabled())) return this.withoutPromotion(plain, input);
-    const day = algiersDay(this.clock.now());
+    const day = ctx.day ?? algiersDay(this.clock.now());
     const rules = await this.rulesOf(tx, day);
     if (rules.length === 0) return this.withoutPromotion(plain, input);
 

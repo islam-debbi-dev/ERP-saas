@@ -133,6 +133,12 @@ export class WarehousesService {
     return (await this.vehicles.currentVehicleOf(userId, tx))?.id ?? null;
   }
 
+  /** The truck this user drove at `at` (phase 47), whoever drives it now. */
+  async vehicleOfAt(tx: Tx, userId: string | null, at: Date): Promise<string | null> {
+    if (!userId || !(await this.enabled())) return null;
+    return this.vehicles.vehicleOfUserAt(userId, at, tx);
+  }
+
   /** Where a sale leaves from: the chosen dépôt, else the seller's truck, else MAIN. */
   async forSale(
     tx: Tx,

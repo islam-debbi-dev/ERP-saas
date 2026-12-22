@@ -3,6 +3,7 @@ import { PAYMENT_MODES, type PaymentMode, type PaymentStatus, type SaleType } fr
 import { parseDA } from '../money';
 import { amountString, normalizeDecimal, fitsMoney } from './common';
 import { type GeoCheckResultDto, geoInputSchema } from './geo';
+import { offlineInputSchema } from './offline';
 import type { CancellationRefDto } from './sales';
 
 const id = z.uuid();
@@ -53,6 +54,8 @@ export const createPaymentSchema = z.object({
    * the dépôt principal.
    */
   warehouseId: id.optional(),
+  /** Recorded on a phone first (phase 47). */
+  offline: offlineInputSchema.optional(),
 });
 export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
 

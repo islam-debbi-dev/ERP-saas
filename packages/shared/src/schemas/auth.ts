@@ -103,6 +103,8 @@ export interface AuthUser {
   statsWarehouseIds: string[] | null;
   /** The user's employee file (phase 31): "Mon pointage" only shows with one. */
   employeeId: string | null;
+  /** The company lets the app work without a connection (phase 47). */
+  offlineModeEnabled?: boolean;
   /** Set by a temporary password: every other route answers PASSWORD_CHANGE_REQUIRED. */
   mustChangePassword: boolean;
   /** A super-admin viewing the company read-only (phase 13). */

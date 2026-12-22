@@ -82,6 +82,8 @@ export const tenantSettingsSchema = z.object({
   geoMaxAccuracyM: z.number().int().min(10).max(5000),
   /** A sale, delivery, versement or visit without a position is refused (not in mode OFF). */
   geoPositionRequired: z.boolean(),
+  /** The app keeps sales, versements and visits made without a connection (phase 47). */
+  offlineModeEnabled: z.boolean(),
   // Timbre fiscal rule: off by default; values come from the current loi de finances.
   timbreEnabled: z.boolean(),
   timbreTranches: timbreTranchesSchema,

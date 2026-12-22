@@ -42,6 +42,7 @@ import type { CurrentUserInfo } from '../auth/auth.types';
 import { CurrentUser, RequirePermission } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { Idempotent } from '../idempotency/idempotent.decorator';
+import { OfflineMeta, type OfflineMetaInfo } from '../offline/offline-operation';
 import { SaleWorkflowService } from './sale-workflow.service';
 import { SalesService } from './sales.service';
 
@@ -106,8 +107,9 @@ export class SalesController {
   quick(
     @Body(new ZodValidationPipe(quickSaleSchema)) body: QuickSaleInput,
     @CurrentUser() user: CurrentUserInfo,
+    @OfflineMeta() meta: OfflineMetaInfo,
   ): Promise<SaleResultDto> {
-    return this.workflow.quick(body, user);
+    return this.workflow.quick(body, user, meta);
   }
 
   @Put(':id')

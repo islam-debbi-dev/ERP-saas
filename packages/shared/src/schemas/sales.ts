@@ -8,6 +8,7 @@ import {
 } from '../enums';
 import { amountString, normalizeDecimal, percentString, quantityString } from './common';
 import { type GeoCheckResultDto, geoInputSchema } from './geo';
+import { offlineSaleInputSchema } from './offline';
 
 const id = z.uuid();
 const optionalText = (max: number) =>
@@ -94,13 +95,20 @@ const paymentFields = {
 export const validateSaleSchema = z.object({ ...paymentFields, backdateReason });
 export type ValidateSaleInput = z.infer<typeof validateSaleSchema>;
 
-export const quickSaleSchema = z.object({
-  ...saleFields,
-  /** Omitted = today in Algiers (server clock). */
-  documentDate: dateString.optional(),
-  lines: saleFields.lines.min(1),
-  ...paymentFields,
-});
+export const quickSaleSchema = z
+  .object({
+    ...saleFields,
+    /** Omitted = today in Algiers (server clock). */
+    documentDate: dateString.optional(),
+    lines: saleFields.lines.min(1),
+    ...paymentFields,
+    /** Recorded on a phone first (phase 47); the document date then follows `capturedAt`. */
+    offline: offlineSaleInputSchema.optional(),
+  })
+  .refine((s) => !s.offline || s.type === SaleType.BL, {
+    message: 'offline_bl_only',
+    path: ['type'],
+  });
 export type QuickSaleInput = z.infer<typeof quickSaleSchema>;
 
 export const cancelSaleSchema = z.object({ reason: z.string().trim().min(3).max(255) });

@@ -91,6 +91,7 @@ import { RoutesService } from './routes.service';
 import { SellerSessionsService } from './seller-sessions.service';
 import { PLANNERS } from './tournee-scope';
 import { TourneeReportsService } from './tournee-reports.service';
+import { OfflineMeta, type OfflineMetaInfo } from '../offline/offline-operation';
 import { VisitsService } from './visits.service';
 
 /** Who takes orders and records visits. */
@@ -331,8 +332,9 @@ export class VisitsController {
   create(
     @Body(new ZodValidationPipe(createVisitSchema)) body: CreateVisitInput,
     @CurrentUser() user: CurrentUserInfo,
+    @OfflineMeta() meta: OfflineMetaInfo,
   ): Promise<VisitDto> {
-    return this.visits.create(body, user);
+    return this.visits.create(body, user, meta);
   }
 }
 

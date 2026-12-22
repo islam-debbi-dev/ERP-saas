@@ -60,6 +60,7 @@ interface UserForToken {
     name: string;
     featureGrants: string[];
     featureRevokes: string[];
+    offlineModeEnabled: boolean;
     subscription: { edition: Edition } | null;
   };
 }
@@ -73,6 +74,7 @@ const TENANT_FOR_TOKEN = {
     name: true,
     featureGrants: true,
     featureRevokes: true,
+    offlineModeEnabled: true,
     subscription: { select: { edition: true } },
   },
 } as const;
@@ -106,7 +108,10 @@ export class AuthService {
   /** Creates the company (tenant) and its OWNER in one transaction, then logs them in. */
   async register(input: RegisterInput, meta: ClientMeta): Promise<IssuedTokens> {
     if (!signupAllowed(this.config.SIGNUP_CODE, input.signupCode)) {
-      throw new AppException(ErrorCode.SIGNUP_CODE_INVALID, 'Company sign-up needs a valid access code');
+      throw new AppException(
+        ErrorCode.SIGNUP_CODE_INVALID,
+        'Company sign-up needs a valid access code',
+      );
     }
     const passwordHash = await hashPassword(input.password);
     return tenantContext.runAsSystem(async () => {
@@ -520,7 +525,7 @@ export class AuthService {
     const [tenant, { edition, features }, units, employeeId] = await Promise.all([
       this.prisma.db.tenant.findUniqueOrThrow({
         where: { id: user.tenantId },
-        select: { name: true },
+        select: { name: true, offlineModeEnabled: true },
       }),
       this.features.of(user.tenantId),
       this.scope.warehouses(user),
@@ -540,6 +545,7 @@ export class AuthService {
       warehouseIds: units.warehouseIds,
       statsWarehouseIds: units.statsWarehouseIds,
       employeeId,
+      offlineModeEnabled: tenant.offlineModeEnabled,
       mustChangePassword: user.mustChangePassword,
       ...(user.impersonatedBy ? { impersonating: true } : {}),
     };
@@ -660,6 +666,7 @@ export class AuthService {
         warehouseIds: units.warehouseIds,
         statsWarehouseIds: units.statsWarehouseIds,
         employeeId: await this.employeeIdOf(user),
+        offlineModeEnabled: user.tenant.offlineModeEnabled,
         mustChangePassword: user.mustChangePassword,
       },
     };

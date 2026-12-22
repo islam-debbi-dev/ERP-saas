@@ -65,6 +65,7 @@ function toForm(s: TenantSettingsResponse): FormInput {
     geoRadiusM: s.geoRadiusM,
     geoMaxAccuracyM: s.geoMaxAccuracyM,
     geoPositionRequired: s.geoPositionRequired,
+    offlineModeEnabled: s.offlineModeEnabled,
     timbreEnabled: s.timbreEnabled,
     timbreTranches: s.timbreTranches.map((tr) => ({
       upTo: tr.upTo === null ? null : formatDA(tr.upTo, { currency: false }),
@@ -229,6 +230,7 @@ function SettingsFormFields({ settings }: { settings: TenantSettingsResponse }) 
   const isOwner = state.status === 'authenticated' && state.user.role === Role.OWNER;
   const salesForce = useFeature(Feature.SALES_FORCE);
   const geoCheck = useFeature(Feature.GEO_CHECK);
+  const mobileApp = useFeature(Feature.MOBILE_APP);
   const treasuryOn = useFeature(Feature.TREASURY);
 
   const form = useForm<FormInput, unknown, TenantSettings>({
@@ -463,6 +465,29 @@ function SettingsFormFields({ settings }: { settings: TenantSettingsResponse }) 
             </FieldShell>
           ) : null}
         </Section>
+
+        {mobileApp ? (
+          <Section title={t('settings.offlineSection')} description={t('settings.offlineHelp')}>
+            <SwitchRow
+              id="offlineModeEnabled"
+              label={t('settings.offlineModeEnabled')}
+              hint={t('settings.offlineModeEnabledHint')}
+            >
+              <Controller
+                control={form.control}
+                name="offlineModeEnabled"
+                render={({ field }) => (
+                  <Switch
+                    id="offlineModeEnabled"
+                    aria-describedby="offlineModeEnabled-hint"
+                    checked={field.value ?? false}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
+              />
+            </SwitchRow>
+          </Section>
+        ) : null}
 
         {geoCheck ? (
           <Section title={t('settings.geoSection')} description={t('settings.geoHelp')}>

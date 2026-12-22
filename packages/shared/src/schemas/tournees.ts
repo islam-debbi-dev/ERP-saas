@@ -17,6 +17,7 @@ import {
 import { rangeLength } from '../periods';
 import { amountString, normalizeDecimal, quantityString, wilayaCodesQuery } from './common';
 import { type GeoCheckResultDto, geoInputSchema } from './geo';
+import { offlineInputSchema } from './offline';
 import { packagingReturnedSchema, saleLineInputSchema, type SaleWarning } from './sales';
 import { type VehicleRef, type VehicleTypeRef } from './vehicles';
 import { type StockTransferLineDto } from './warehouses';
@@ -371,6 +372,8 @@ export const createVisitSchema = z
     correctsVisitId: id.nullable().default(null),
     /** Device position (phase 17, GEO_CHECK); ignored when the module is off. */
     geo: geoInputSchema.optional(),
+    /** Recorded on a phone first (phase 47). */
+    offline: offlineInputSchema.optional(),
   })
   .superRefine((v, ctx) => {
     const issue = (path: string, message: string) =>

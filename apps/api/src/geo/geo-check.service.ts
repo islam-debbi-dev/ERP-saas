@@ -37,6 +37,11 @@ export interface GeoCheckRequest {
   clientId: string | null;
   geo: GeoInput | undefined;
   user: CurrentUserInfo;
+  /**
+   * Set for an operation that already happened (phase 47): called instead of refusing it.
+   * The check is still written, with its real status.
+   */
+  onRefused?: () => void;
 }
 
 /**
@@ -130,26 +135,30 @@ export class GeoCheckService {
     });
     const details: GeoErrorDetails = { status: result.status, distanceM: result.distanceM };
 
+    const refuse = (code: ErrorCode, message: string): void => {
+      if (!req.onRefused) throw new AppException(code, message, details);
+      req.onRefused();
+    };
+
     // The owner's choice, in FLAG as in BLOCK. A refused permission and a missing signal look
     // the same here, so both are refused, before asking for a note that would not help.
     if (tenant.geoPositionRequired && reading === null && !can(req.user, Permission.GEO_OVERRIDE)) {
-      throw new AppException(
+      refuse(
         ErrorCode.GEO_POSITION_REQUIRED,
         'Your company requires the position for this operation. Allow the location and try again.',
-        details,
       );
     }
     if (tenant.geoCheckMode === GeoCheckMode.BLOCK && !can(req.user, Permission.GEO_OVERRIDE)) {
       if (result.status === GeoStatus.FAR) {
-        throw new AppException(ErrorCode.GEO_TOO_FAR, 'Too far from the client', details);
+        refuse(ErrorCode.GEO_TOO_FAR, 'Too far from the client');
       }
       if (result.status === GeoStatus.MOCKED) {
-        throw new AppException(ErrorCode.GEO_MOCKED, 'Fake position detected', details);
+        refuse(ErrorCode.GEO_MOCKED, 'Fake position detected');
       }
     }
     const note = req.geo?.note ?? null;
     if (result.noteRequired && !note) {
-      throw new AppException(ErrorCode.GEO_NOTE_REQUIRED, 'A note is required', details);
+      refuse(ErrorCode.GEO_NOTE_REQUIRED, 'A note is required');
     }
 
     const row = await tx.geoCheck.create({

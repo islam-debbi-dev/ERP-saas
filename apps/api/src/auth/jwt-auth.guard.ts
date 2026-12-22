@@ -100,6 +100,7 @@ export class JwtAuthGuard implements CanActivate {
       fullName: user.fullName,
       permissions: effectivePermissions(user.role, user.permissionGrants, user.permissionRevokes),
       mustChangePassword: user.mustChangePassword,
+      clientType: session.clientType,
     };
     if (
       user.mustChangePassword &&

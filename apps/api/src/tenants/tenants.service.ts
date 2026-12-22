@@ -43,6 +43,7 @@ function toResponse(t: Tenant): TenantSettingsResponse {
     geoRadiusM: t.geoRadiusM,
     geoMaxAccuracyM: t.geoMaxAccuracyM,
     geoPositionRequired: t.geoPositionRequired,
+    offlineModeEnabled: t.offlineModeEnabled,
     timbreEnabled: t.timbreEnabled,
     timbreTranches: readTranches(t.timbreTranches),
     timbreMin: t.timbreMin ? toMoneyString(t.timbreMin) : null,
@@ -121,6 +122,9 @@ export class TenantsService {
           timbreThreshold: normalizeAmount(input.timbreThreshold),
           cashCountAlertThreshold: normalizeAmount(input.cashCountAlertThreshold) ?? undefined,
           monthlySalesTarget: target,
+          ...(input.offlineModeEnabled && !before.offlineModeEnabledAt
+            ? { offlineModeEnabledAt: new Date() }
+            : {}),
         },
       });
       if (targetChanged) {
