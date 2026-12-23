@@ -20,6 +20,7 @@ import { algiersRange } from '../common/algiers';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { Prisma, type Supplier, type SupplierBalance } from '../generated/prisma/client';
+import { BUSINESS_TX } from '../prisma/business-tx';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ImportCostsGate } from './import-costs-gate';
 
@@ -143,7 +144,7 @@ export class SuppliersService {
       this.prisma.db.$transaction(async (tx) => {
         const s = await this.createInTx(tx, input);
         return toDto({ ...s, balance: null }, showBalance);
-      }),
+      }, BUSINESS_TX),
     );
   }
 
@@ -171,7 +172,7 @@ export class SuppliersService {
           include: { balance: true },
         });
         return toDto(after, showBalance);
-      }),
+      }, BUSINESS_TX),
     );
   }
 
@@ -214,7 +215,7 @@ export class SuppliersService {
         entityId: id,
         before,
       });
-    });
+    }, BUSINESS_TX);
   }
 
   // ---------------------------------------------------------------- account (phase 21)

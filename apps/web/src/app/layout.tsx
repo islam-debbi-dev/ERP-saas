@@ -16,6 +16,9 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: t('name'), template: `%s · ${t('name')}` },
     description: t('tagline'),
     robots: { index: false, follow: false, nocache: true },
+    // The app ships its own ar/fr/en texts. Browser page translation rewrites text nodes
+    // under React and crashes the page on the next render (Sentry ERP-SAAS-3, /login).
+    other: { google: 'notranslate' },
   };
 }
 
@@ -35,6 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang={locale}
       dir={dir}
+      translate="no"
       suppressHydrationWarning
       className={`${cairo.variable} ${inter.variable}`}
     >

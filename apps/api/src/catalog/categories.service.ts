@@ -8,6 +8,7 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
+import { BUSINESS_TX } from '../prisma/business-tx';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 
 @Injectable()
@@ -51,7 +52,7 @@ export class CategoriesService {
         after: c,
       });
       return { id: c.id, name: c.name, parentId: c.parentId, children: [] };
-    });
+    }, BUSINESS_TX);
   }
 
   async update(id: string, input: UpdateCategoryInput): Promise<CategoryDto> {
@@ -80,7 +81,7 @@ export class CategoriesService {
         after,
       });
       return { id: after.id, name: after.name, parentId: after.parentId, children: [] };
-    });
+    }, BUSINESS_TX);
   }
 
   /** Soft delete, refused while live products or subcategories use it. */
@@ -105,7 +106,7 @@ export class CategoriesService {
         entityId: id,
         before,
       });
-    });
+    }, BUSINESS_TX);
   }
 
   /** Live category ids to filter products by: the category and its subcategories. */

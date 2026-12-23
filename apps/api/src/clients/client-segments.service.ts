@@ -9,6 +9,7 @@ import { AuditService } from '../audit/audit.service';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { Prisma } from '../generated/prisma/client';
+import { BUSINESS_TX } from '../prisma/business-tx';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 
 /**
@@ -48,7 +49,7 @@ export class ClientSegmentsService {
         after: input,
       });
       return row.id;
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -64,7 +65,7 @@ export class ClientSegmentsService {
         before: { code: before.code, name: before.name },
         after: input,
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -79,7 +80,7 @@ export class ClientSegmentsService {
         entityId: id,
         before: { code: before.code, name: before.name },
       });
-    });
+    }, BUSINESS_TX);
   }
 
   /** A live segment of this company, for a client being saved; else NOT_FOUND on the field. */

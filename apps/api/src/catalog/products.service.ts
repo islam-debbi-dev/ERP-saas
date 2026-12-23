@@ -15,6 +15,7 @@ import { AppException } from '../common/app-exception';
 import { chunks } from '../common/chunks';
 import { tenantContext } from '../common/tenant-context';
 import { Prisma } from '../generated/prisma/client';
+import { BUSINESS_TX } from '../prisma/business-tx';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { WarehousesService } from '../stock/warehouses.service';
 import { CategoriesService } from './categories.service';
@@ -106,7 +107,7 @@ export class ProductsService {
           after: dto,
         });
         return dto;
-      }),
+      }, BUSINESS_TX),
     );
   }
 
@@ -116,7 +117,7 @@ export class ProductsService {
    */
   async update(id: string, input: UpdateProductInput): Promise<ProductDto> {
     return this.withUniqueErrors(() =>
-      this.prisma.db.$transaction((tx) => this.updateInTx(tx, id, input)),
+      this.prisma.db.$transaction((tx) => this.updateInTx(tx, id, input), BUSINESS_TX),
     );
   }
 
@@ -230,7 +231,7 @@ export class ProductsService {
         after: { archivedAt: after.archivedAt },
       });
       return after;
-    });
+    }, BUSINESS_TX);
   }
 
   async get(id: string): Promise<ProductDto> {
