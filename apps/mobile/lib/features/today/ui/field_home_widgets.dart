@@ -451,9 +451,14 @@ class _CountRow extends StatelessWidget {
 /// % per product, big bars, in the API's order: caisses when the product
 /// has a caisses objectif, else DA, else "pas d'objectif".
 class ProductsCard extends StatelessWidget {
-  const ProductsCard({super.key, required this.products});
+  const ProductsCard({
+    super.key,
+    required this.products,
+    this.titleKey = 'home.products_title',
+  });
 
   final List<ObjectiveRow> products;
+  final String titleKey;
 
   @override
   Widget build(BuildContext context) {
@@ -462,7 +467,7 @@ class ProductsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(context.tr('home.products_title'), style: AppTextStyles.h3),
+          Text(context.tr(titleKey), style: AppTextStyles.h3),
           for (final p in products) ...[
             const SizedBox(height: AppSpacing.md),
             _ProductRow(row: p),

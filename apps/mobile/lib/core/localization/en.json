@@ -506,7 +506,8 @@
     "metric_STRIKE_RATE": "Strike rate",
     "metric_RECOUVREMENT_PCT": "Recovery rate",
     "metric_GEO_FLAGS": "GPS flags",
-    "team_title": "Team targets"
+    "team_title": "Team targets",
+    "families_title": "By family"
   },
   "delivery": {
     "title": "Deliveries",

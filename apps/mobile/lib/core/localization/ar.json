@@ -506,7 +506,8 @@
     "metric_STRIKE_RATE": "نسبة الزيارات المنتجة",
     "metric_RECOUVREMENT_PCT": "نسبة التحصيل",
     "metric_GEO_FLAGS": "تنبيهات الموقع",
-    "team_title": "أهداف الفريق"
+    "team_title": "أهداف الفريق",
+    "families_title": "حسب العائلة"
   },
   "delivery": {
     "title": "التوصيلات",

@@ -506,7 +506,8 @@
     "metric_STRIKE_RATE": "Taux de visites productives",
     "metric_RECOUVREMENT_PCT": "Taux de recouvrement",
     "metric_GEO_FLAGS": "Alertes GPS",
-    "team_title": "Objectifs de l'équipe"
+    "team_title": "Objectifs de l'équipe",
+    "families_title": "Par famille"
   },
   "delivery": {
     "title": "Livraisons",
