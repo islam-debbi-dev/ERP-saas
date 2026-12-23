@@ -2,10 +2,12 @@ import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orvynt_starter/core/design/design.dart';
 import 'package:orvynt_starter/core/di/dependency_injection.dart';
 import 'package:orvynt_starter/core/models/erp_codes.dart';
 import 'package:orvynt_starter/core/network/idempotency_key.dart';
 import 'package:orvynt_starter/features/catalog/data/models/product.dart';
+import 'package:orvynt_starter/features/catalog/ui/product_picker_screen.dart';
 import 'package:orvynt_starter/features/inventory/data/inventories_repository.dart';
 import 'package:orvynt_starter/features/inventory/logic/inventory_count_cubit.dart';
 import 'package:orvynt_starter/features/inventory/ui/inventories_screen.dart';
@@ -291,6 +293,54 @@ void main() {
         expect(find.textContaining('16 CRT'), findsNothing);
         expectNoOverflow(tester);
         expectNoMoney(tester, figures: moneyFigures);
+      });
+
+      testWidgets('none left: 0 is counted, from the list and on a line', (
+        tester,
+      ) async {
+        final adapter = fakeStockApi(routes());
+        await pumpScreen(
+          tester,
+          const InventoryCountScreen(inventoryId: 'i1'),
+          locale: locale,
+          user: storekeeper(),
+        );
+        final sheet = find.byType(AddProductSheet);
+        Future<void> countZero() async {
+          await tester.enterText(
+            find.descendant(of: sheet, matching: find.byType(TextField)),
+            '0',
+          );
+          await tester.pumpAndSettle();
+          expectNoOverflow(tester);
+          await tester.tap(
+            find.descendant(of: sheet, matching: find.byType(AppButton)),
+          );
+          await tester.pumpAndSettle();
+          expect(sheet, findsNothing);
+        }
+
+        await tester.tap(find.byType(CountLineTile));
+        await tester.pumpAndSettle();
+        await countZero();
+
+        await tester.tap(find.byKey(const Key('add-count')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text("Jus d'orange 1 L"));
+        await tester.pumpAndSettle();
+        await countZero();
+        await tester.tap(find.byType(AppButton)); // back to the count
+        await tester.pumpAndSettle();
+        expect(find.byType(CountLineTile), findsNWidgets(2));
+        expectNoOverflow(tester);
+
+        await tester.tap(find.byKey(const Key('save-count')));
+        await tester.pumpAndSettle();
+        final put = adapter.sent.singleWhere((r) => r.method == 'PUT');
+        expect((put.body as Map)['lines'], [
+          {'productId': 'p1', 'unitId': 'u-pce', 'qty': '0.000'},
+          {'productId': 'p2', 'unitId': 'u-pce', 'qty': '0.000'},
+        ]);
       });
 
       testWidgets('with STOCK_ADJUST: expected, écart and Valider', (
