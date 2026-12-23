@@ -12,9 +12,12 @@ import 'ticket_document.dart';
 /// totals are the API's own; the TTC of a line does not exist there and is
 /// worked out here.
 class BlTicket extends TicketDocument {
-  const BlTicket(this.sale);
+  const BlTicket(this.sale, {this.provisional});
 
   final Sale sale;
+
+  /// Set for the bon provisoire of a sale the API does not have yet.
+  final TicketProvisional? provisional;
 
   @override
   String get key => 'sale:${sale.id}';
@@ -41,9 +44,11 @@ class BlTicket extends TicketDocument {
     return Ticket([
       ...TicketParts.header(
         company,
-        title: 'BON DE LIVRAISON',
+        title: provisional == null ? 'BON DE LIVRAISON' : 'BON PROVISOIRE',
         number: sale.number,
-        date: backdated
+        date: provisional != null
+            ? 'Date : ${AlgiersDay.displayDateTime(provisional!.at)}'
+            : backdated
             ? 'Date du document : $date (saisie le '
                   '${AlgiersDay.display(AlgiersDay.of(sale.validatedAt))}, '
                   'motif : ${sale.backdateReason})'
@@ -64,6 +69,8 @@ class BlTicket extends TicketDocument {
           'Vendeur : ${sale.seller!.fullName}',
           size: TicketSize.small,
         ),
+      if (provisional?.truck != null)
+        TicketText('Camion : ${provisional!.truck}', size: TicketSize.small),
       const TicketRule(),
       TicketPair(
         'Désignation',
@@ -93,6 +100,7 @@ class BlTicket extends TicketDocument {
         company,
         right: 'Cachet et signature',
         fiscalHash: sale.fiscalHash,
+        provisional: provisional,
       ),
     ]);
   }

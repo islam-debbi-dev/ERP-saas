@@ -13,6 +13,7 @@ import '../../../core/offline/offline_db.dart';
 import '../../../core/offline/offline_queue.dart';
 import '../../../core/offline/offline_service.dart';
 import 'day_card.dart';
+import 'provisional_document_view.dart';
 
 /// Opens "Mes opérations" over the tabs.
 Future<void> openMyOperations(BuildContext context) => Navigator.of(
@@ -141,6 +142,16 @@ class _OperationCard extends StatelessWidget {
     final amount = op.amount;
     final refused = op.state == OfflineOpState.refused;
     return AppCard(
+      // The bon again, to show it or print it.
+      onTap: op.kind == OfflineKind.visit
+          ? null
+          : () => unawaited(
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ProvisionalDocumentView(op: op, queue: queue),
+                ),
+              ),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

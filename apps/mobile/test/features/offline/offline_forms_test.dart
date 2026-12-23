@@ -19,6 +19,8 @@ import 'package:orvynt_starter/features/offline/ui/provisional_document_view.dar
 import 'package:orvynt_starter/features/payments/data/repo/payments_repository.dart';
 import 'package:orvynt_starter/features/payments/logic/payment_offline_sender.dart';
 import 'package:orvynt_starter/features/payments/logic/versement_cubit.dart';
+import 'package:orvynt_starter/features/printing/data/provisional_ticket.dart';
+import 'package:orvynt_starter/features/printing/data/ticket_company.dart';
 import 'package:orvynt_starter/features/sales/data/repo/sales_repository.dart';
 import 'package:orvynt_starter/features/sales/logic/basket.dart';
 import 'package:orvynt_starter/features/sales/logic/sale_basket_cubit.dart';
@@ -101,6 +103,16 @@ void main() {
       expect(result.sale.totalTtc, Decimal.parse('10852.80'));
       expect(result.sale.paidAmount, Decimal.parse('10852.80'));
       expect(result.change, Decimal.parse('147.20'));
+      // The ticket says the same as the bon on the screen.
+      final ticket = ticketOfOperation(op)!
+          .build(const TicketCompany(name: 'X'), duplicate: false)
+          .texts
+          .join(' | ')
+          .replaceAll(RegExp('[\u202f\u00a0]'), ' ');
+      expect(ticket, contains('BON PROVISOIRE'));
+      expect(ticket, contains(op.ref));
+      expect(ticket, contains('Total TTC | 10 852,80 DA'));
+      expect(ticket, contains('Grossiste Demo'));
 
       api.net = Net.up;
       await queue.drain(force: true);
@@ -145,6 +157,13 @@ void main() {
     final paid = await cubit.submit(geo: null, runner: runner);
     expect(paid!.number, startsWith('HL-'));
     expect(cubit.state.issued, isNotNull);
+    final ticket = ticketOfOperation(cubit.state.issued!)!
+        .build(const TicketCompany(name: 'X'), duplicate: false)
+        .texts
+        .join(' | ')
+        .replaceAll(RegExp('[\u202f\u00a0]'), ' ');
+    expect(ticket, contains('REÇU PROVISOIRE'));
+    expect(ticket, contains('Montant | 5 000,00 DA'));
     api.net = Net.up;
     await queue.drain(force: true);
     await queue.drain(force: true);

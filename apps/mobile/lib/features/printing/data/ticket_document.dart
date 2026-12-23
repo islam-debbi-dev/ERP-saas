@@ -13,6 +13,17 @@ abstract class TicketDocument {
   Ticket build(TicketCompany company, {required bool duplicate});
 }
 
+/// What a ticket says when the API has not given the document its number yet.
+class TicketProvisional {
+  const TicketProvisional({required this.notice, required this.at, this.truck});
+
+  final String notice;
+
+  /// When it happened, on the phone.
+  final DateTime at;
+  final String? truck;
+}
+
 /// The parts every ticket shares.
 class TicketParts {
   TicketParts._();
@@ -63,7 +74,12 @@ class TicketParts {
     TicketCompany company, {
     required String right,
     required String? fiscalHash,
+    TicketProvisional? provisional,
   }) => [
+    if (provisional != null) ...[
+      const TicketRule(),
+      TicketText(provisional.notice, size: TicketSize.small, center: true),
+    ],
     const TicketGap(12),
     TicketPair('Le client', right, size: TicketSize.small),
     const TicketGap(110),

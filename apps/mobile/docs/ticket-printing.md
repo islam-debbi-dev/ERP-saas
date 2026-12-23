@@ -21,6 +21,10 @@ ticket printer. Android only: iOS gives apps no access to these printers.
   a cut in the middle of one. The API's PDF counts its own copies: the two do
   not know each other.
 - **Offline**: needs no connection once the company header was read once.
+- **Bon and reçu provisoires**: a sale or a versement made without a connection
+  prints from the phone's own copy (`provisional_ticket.dart`), with the phone's
+  `HL-` reference and no fingerprint. Once the API gave the number, "Mes
+  opérations" prints the numbered document instead.
 - **New document**: extend `TicketDocument` and put it in `TicketActions`.
 
 ## Check on the real printer
@@ -31,4 +35,5 @@ ticket printer. Android only: iOS gives apps no access to these printers.
 3. Printer off, then paper out, then switched off in the middle: a clear
    message each time, and "Réimprimer" works after.
 4. Print the same BL twice: the second says DUPLICATA.
-5. Airplane mode with Bluetooth on: still prints.
+5. Airplane mode with Bluetooth on: a BL already saved still prints, and a new
+   sale prints its bon provisoire.

@@ -60,6 +60,13 @@ class _TicketPrintButtonState extends State<TicketPrintButton> {
     _readPrinted();
   }
 
+  /// The bon provisoire became the numbered document: another ticket.
+  @override
+  void didUpdateWidget(TicketPrintButton old) {
+    super.didUpdateWidget(old);
+    if (old.document.key != widget.document.key) _readPrinted();
+  }
+
   Future<void> _readPrinted() async {
     final printed = await _service.store.wasPrinted(widget.document.key);
     if (mounted && printed != _printed) setState(() => _printed = printed);

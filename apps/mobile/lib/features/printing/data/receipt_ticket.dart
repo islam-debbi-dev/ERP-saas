@@ -7,9 +7,12 @@ import 'ticket_document.dart';
 
 /// A versement as the API saved it, on an 80 mm ticket.
 class ReceiptTicket extends TicketDocument {
-  const ReceiptTicket(this.payment);
+  const ReceiptTicket(this.payment, {this.provisional});
 
   final Payment payment;
+
+  /// Set for the reçu provisoire of a versement the API does not have yet.
+  final TicketProvisional? provisional;
 
   @override
   String get key => 'payment:${payment.id}';
@@ -27,7 +30,7 @@ class ReceiptTicket extends TicketDocument {
     return Ticket([
       ...TicketParts.header(
         company,
-        title: 'REÇU DE VERSEMENT',
+        title: provisional == null ? 'REÇU DE VERSEMENT' : 'REÇU PROVISOIRE',
         number: p.number,
         date: 'Reçu le ${AlgiersDay.displayDateTime(p.receivedAt)}',
         duplicate: duplicate,
@@ -78,6 +81,7 @@ class ReceiptTicket extends TicketDocument {
         company,
         right: 'Le caissier',
         fiscalHash: p.fiscalHash,
+        provisional: provisional,
       ),
     ]);
   }

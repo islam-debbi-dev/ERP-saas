@@ -11,6 +11,9 @@ import '../../../core/localization/tr.dart';
 import '../../../core/offline/offline_db.dart';
 import '../../../core/offline/offline_queue.dart';
 import '../../../core/offline/offline_service.dart';
+import '../../printing/data/provisional_ticket.dart';
+import '../../printing/data/ticket_print_service.dart';
+import '../../printing/ui/ticket_print_button.dart';
 import 'my_operations_screen.dart';
 
 /// The bon (or reçu) provisoire of an operation kept on the phone, as it was given to
@@ -49,6 +52,7 @@ class _ProvisionalDocumentViewState extends State<ProvisionalDocumentView> {
     final bon = jsonDecode(op.display) as Map<String, dynamic>;
     Decimal? figure(String key) =>
         bon[key] == null ? null : Decimal.parse(bon[key] as String);
+    final ticket = TicketPrintService.available ? ticketOfOperation(op) : null;
     final muted = text.bodySmall?.copyWith(color: context.textMuted);
     return Scaffold(
       appBar: AppBar(
@@ -57,14 +61,23 @@ class _ProvisionalDocumentViewState extends State<ProvisionalDocumentView> {
           context.tr(sale ? 'offline.doc_sale' : 'offline.doc_payment'),
         ),
       ),
-      bottomNavigationBar: widget.onDone == null
+      bottomNavigationBar: widget.onDone == null && ticket == null
           ? null
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
-                child: AppButton(
-                  label: context.tr('sale.done'),
-                  onPressed: widget.onDone,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (ticket != null) TicketPrintButton(document: ticket),
+                    if (ticket != null && widget.onDone != null)
+                      AppSpacing.gapMd,
+                    if (widget.onDone != null)
+                      AppButton(
+                        label: context.tr('sale.done'),
+                        onPressed: widget.onDone,
+                      ),
+                  ],
                 ),
               ),
             ),
