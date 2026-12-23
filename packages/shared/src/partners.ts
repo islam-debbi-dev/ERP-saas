@@ -371,3 +371,15 @@ export const adminPartnerLedgerQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 export type AdminPartnerLedgerQuery = z.infer<typeof adminPartnerLedgerQuerySchema>;
+
+/** The partner code of a referral link, as typed or kept: letters and digits, any case. */
+export const referralCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9]{3,20}$/);
+
+/** What the sign-up page may learn about a referral code: the partner's name, nothing else. */
+export interface ReferralInfoDto {
+  name: string;
+}
