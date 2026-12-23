@@ -3,8 +3,12 @@ import {
   CancellationTargetType,
   FiscalJournalKind,
   type CreateSaleInput,
+  computeTotals,
   ErrorCode,
   money,
+  OfflineFlag,
+  type OfflineSaleInput,
+  qty,
   Permission,
   type PricePreviewDto,
   type PricePreviewQuery,
@@ -31,13 +35,14 @@ import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { type Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
+import type { OfflineOperationDraft } from '../offline/offline-operation';
 import { ScopeService } from '../sales-force/scope.service';
 import { WarehousesService } from '../stock/warehouses.service';
 import { teamOf } from '../sales-force/team-of';
 import { cancellationRefs } from '../documents/cancellation-writer.service';
 import { fromIsoDate, saleInclude, toIsoDate, toSaleDto } from './sale.mapper';
 import { PackagingLedgerService } from '../packaging/packaging-ledger.service';
-import { PricingService } from '../promotions/pricing.service';
+import { type PricedLines, PricingService } from '../promotions/pricing.service';
 import {
   carryPromotions,
   type PriceOverride,
@@ -82,31 +87,40 @@ export class SalesService {
       /** The order lines' promotion fields, same order as `input.lines` (phase 20). */
       promotions: PromotionFields[];
     },
+    /** Recorded on a phone first (phase 47): its bon must match, and wins once issued. */
+    offline?: { op: OfflineOperationDraft; sale: OfflineSaleInput },
   ): Promise<string> {
     const tenantId = tenantContext.requireTenantId();
-    await this.checkClient(tx, input.clientId, user);
+    const issued = offline?.op.issued ? offline.op : null;
+    await this.checkClient(tx, input.clientId, user, issued);
     const sellerId = fromOrder
       ? fromOrder.sellerId
       : ((await this.resolveSeller(tx, user, input.sellerId, undefined)) ?? null);
     // Checked now (exists, module); the final choice is made at validation. A user who
     // works in one dépôt only sells from it (phase 24), unless the seller drives a truck:
     // then no dépôt is fixed here and validation takes the truck (phase 15; audit 02, A-1).
-    const warehouseId = input.warehouseId
-      ? await this.warehouses.resolve(tx, input.warehouseId)
-      : (await this.warehouses.vehicleOf(tx, sellerId))
-        ? null
-        : await this.scope.onlyWarehouse(user, tx);
+    // Goods already gone left the truck he drove then, not the one he drives now.
+    if (issued && !input.warehouseId) {
+      issued.truckId = await this.warehouses.vehicleOfAt(tx, sellerId, issued.capturedAt);
+    }
+    const warehouseId = issued?.truckId
+      ? issued.truckId
+      : input.warehouseId
+        ? await this.warehouses.resolve(tx, input.warehouseId)
+        : (await this.warehouses.vehicleOf(tx, sellerId))
+          ? null
+          : await this.scope.onlyWarehouse(user, tx);
     if (warehouseId) {
-      await this.scope.assertWarehouse(tx, user, warehouseId);
-      await this.warehouses.assertSells(
+      await this.assertSaleWarehouse(
         tx,
         user,
         warehouseId,
         input.lines.map((l) => l.productId),
+        issued,
       );
     }
     const priceLevelId = await resolvePriceLevel(tx, input.clientId);
-    const assujetti = await this.assujettiTva(tx);
+    const assujetti = offline?.sale.assujettiTva ?? (await this.assujettiTva(tx));
     // An order's BL keeps the order's lines as they are, free lines included (phase 20).
     const { lines, totals, overrides, promoOverrides } = fromOrder
       ? await snapshotSaleLines(tx, input.lines, priceLevelId, assujetti).then((r) => ({
@@ -114,12 +128,14 @@ export class SalesService {
           lines: carryPromotions(r.lines, fromOrder.promotions),
           promoOverrides: [],
         }))
-      : await this.pricing.priceLines(tx, input.lines, {
-          clientId: input.clientId,
-          priceLevelId,
-          assujettiTva: assujetti,
-        });
-    if (!fromOrder) await this.checkOverrides(tx, overrides, user);
+      : offline
+        ? await this.priceOffline(tx, input, priceLevelId, user, offline)
+        : await this.pricing.priceLines(tx, input.lines, {
+            clientId: input.clientId,
+            priceLevelId,
+            assujettiTva: assujetti,
+          });
+    if (!fromOrder && !issued) await this.checkOverrides(tx, overrides, user);
     const sale = await tx.sale.create({
       data: {
         tenantId,
@@ -157,11 +173,183 @@ export class SalesService {
         promoOverrides,
       },
     });
-    await this.pricing.checkPromoOverrides(tx, promoOverrides, user, {
-      entity: 'Sale',
-      id: sale.id,
-    });
+    if (!issued) {
+      await this.pricing.checkPromoOverrides(tx, promoOverrides, user, {
+        entity: 'Sale',
+        id: sale.id,
+      });
+    }
     return sale.id;
+  }
+
+  /** The dépôt is in his reach and sells the products; goods already gone are only flagged. */
+  async assertSaleWarehouse(
+    tx: Tx,
+    user: CurrentUserInfo,
+    warehouseId: string,
+    productIds: string[],
+    issued: OfflineOperationDraft | null,
+  ): Promise<void> {
+    if (issued?.truckId !== warehouseId) await this.scope.assertWarehouse(tx, user, warehouseId);
+    await acceptWhen(
+      issued !== null,
+      () => this.warehouses.assertSells(tx, user, warehouseId, productIds),
+      ErrorCode.PRODUCT_NOT_IN_WAREHOUSE,
+      () => issued?.flag(OfflineFlag.ARCHIVED),
+    );
+  }
+
+  /**
+   * Prices an offline sale as today's server would, and compares with the bon. Same lines:
+   * the server's are used. Different and not issued: refused, the client is still there.
+   * Different and issued: the bon's lines are kept and flagged.
+   */
+  private async priceOffline(
+    tx: Tx,
+    input: CreateSaleInput,
+    priceLevelId: string | null,
+    user: CurrentUserInfo,
+    { op, sale }: { op: OfflineOperationDraft; sale: OfflineSaleInput },
+  ): Promise<PricedLines> {
+    const phone = sale.lines;
+    const total = computeTotals(
+      phone.map((l) => ({
+        qty: l.qty,
+        unitPrice: l.unitPriceHt,
+        tvaRate: l.tvaRate,
+        discountPct: l.discountPct,
+      })),
+      sale.assujettiTva,
+    ).totalTtc;
+    if (!total.eq(sale.expectedTtc)) {
+      throw new AppException(
+        ErrorCode.OFFLINE_TOTAL_MISMATCH,
+        'The total of the bon is not the total of its lines',
+        { expectedTtc: sale.expectedTtc, recomputedTtc: toMoneyString(total) },
+      );
+    }
+    const paid = phone.filter((l) => !l.isFree);
+    const sameBasket =
+      paid.length === input.lines.length &&
+      paid.every((l, i) => {
+        const line = input.lines[i];
+        return (
+          line?.productId === l.productId && line.unitId === l.unitId && qty(line.qty).eq(l.qty)
+        );
+      });
+    const freeLinesFit = phone.every(
+      (l) => !l.isFree || phone[(l.freeOfPosition ?? 0) - 1]?.isFree === false,
+    );
+    const promotionIds = [...new Set(phone.flatMap((l) => l.promotionId ?? []))];
+    const knownPromotions = await tx.promotion.count({ where: { id: { in: promotionIds } } });
+    if (!sameBasket || !freeLinesFit || knownPromotions !== promotionIds.length) {
+      throw new AppException(ErrorCode.VALIDATION_FAILED, 'The bon is not this basket', {
+        field: 'offline.lines',
+      });
+    }
+
+    const assujettiToday = await this.assujettiTva(tx);
+    let server: PricedLines | null = null;
+    try {
+      server = await this.pricing.priceLines(tx, input.lines, {
+        clientId: input.clientId,
+        priceLevelId,
+        assujettiTva: assujettiToday,
+        day: op.documentDate,
+      });
+    } catch (err) {
+      // Archived since, no price any more...: only the bon's own lines are left.
+      if (!op.issued || !(err instanceof AppException)) throw err;
+    }
+    const same =
+      server !== null &&
+      assujettiToday === sale.assujettiTva &&
+      server.lines.length === phone.length &&
+      server.lines.every((l, i) => {
+        const p = phone[i];
+        return (
+          p !== undefined &&
+          l.productId === p.productId &&
+          l.unitId === p.unitId &&
+          l.isFree === p.isFree &&
+          qty(l.qty).eq(p.qty) &&
+          qty(l.factorToBase).eq(p.factorToBase) &&
+          money(l.unitPriceHt).eq(p.unitPriceHt) &&
+          money(l.discountPct).eq(p.discountPct) &&
+          money(l.tvaRate).eq(p.tvaRate)
+        );
+      });
+    if (server && same) {
+      if (op.issued) await this.flagOverrides(tx, server, user, op);
+      return server;
+    }
+    if (!op.issued) {
+      throw new AppException(ErrorCode.OFFLINE_PRICE_CHANGED, 'Prices changed: price it again', {
+        expectedTtc: sale.expectedTtc,
+        currentTtc: server ? toMoneyString(server.totals.totalTtc) : null,
+      });
+    }
+
+    const kept = await snapshotSaleLines(tx, phone, priceLevelId, sale.assujettiTva, phone);
+    const lines = carryPromotions(kept.lines, phone);
+    const free = new Set(lines.filter((l) => l.isFree).map((l) => l.position));
+    const overrides = kept.overrides.filter((o) => !free.has(o.position));
+    if (kept.archived) op.flag(OfflineFlag.ARCHIVED);
+    if (
+      server !== null ||
+      kept.factsChanged ||
+      assujettiToday !== sale.assujettiTva ||
+      overrides.some((o) => o.priceChanged)
+    ) {
+      op.flag(OfflineFlag.PRICE);
+    }
+    const promoted = new Set(lines.filter((l) => l.promotionId).map((l) => l.position));
+    const result: PricedLines = {
+      lines,
+      totals: kept.totals,
+      overrides,
+      promoOverrides: [],
+      inputIndex: [],
+    };
+    // A remise a promotion gave is not the vendeur's; a changed price is already flagged.
+    await this.flagOverrides(
+      tx,
+      {
+        ...result,
+        overrides: overrides
+          .filter((o) => !promoted.has(o.position))
+          .map((o) => ({ ...o, priceChanged: false })),
+      },
+      user,
+      op,
+    );
+    return result;
+  }
+
+  /** What an issued sale changed without the right to: flagged, not refused. */
+  private async flagOverrides(
+    tx: Tx,
+    priced: PricedLines,
+    user: CurrentUserInfo,
+    op: OfflineOperationDraft,
+  ): Promise<void> {
+    if (priced.overrides.some((o) => o.priceChanged) && !can(user, Permission.PRICE_OVERRIDE)) {
+      op.flag(OfflineFlag.PRICE);
+    }
+    await acceptWhen(
+      true,
+      () =>
+        this.checkOverrides(
+          tx,
+          priced.overrides.map((o) => ({ ...o, priceChanged: false })),
+          user,
+        ),
+      ErrorCode.PRICE_OVERRIDE_FORBIDDEN,
+      () => op.flag(OfflineFlag.DISCOUNT),
+    );
+    if (priced.promoOverrides.length > 0 && !can(user, Permission.PROMO_OVERRIDE)) {
+      op.flag(OfflineFlag.DISCOUNT);
+    }
   }
 
   /** Replaces the draft (header and lines). `version` guards against concurrent edits. */
@@ -608,9 +796,17 @@ export class SalesService {
     }
   }
 
-  async checkClient(tx: Tx, clientId: string | null, user: CurrentUserInfo): Promise<void> {
+  async checkClient(
+    tx: Tx,
+    clientId: string | null,
+    user: CurrentUserInfo,
+    issued: OfflineOperationDraft | null = null,
+  ): Promise<void> {
     if (!clientId) return;
-    const c = await tx.client.findFirst({ where: { id: clientId, deletedAt: null } });
+    const c = await tx.client.findFirst({
+      where: { id: clientId, ...(issued ? {} : { deletedAt: null }) },
+    });
+    if (c?.deletedAt) issued?.flag(OfflineFlag.ARCHIVED);
     if (!c) {
       throw new AppException(ErrorCode.VALIDATION_FAILED, 'Unknown client', { field: 'clientId' });
     }
@@ -664,6 +860,21 @@ export class SalesService {
       select: { assujettiTva: true },
     });
     return t.assujettiTva;
+  }
+}
+
+/** Runs `check`; when `accept`, its refusal with `code` calls `onRefused` and is not thrown. */
+async function acceptWhen(
+  accept: boolean,
+  check: () => Promise<void>,
+  code: ErrorCode,
+  onRefused: () => void,
+): Promise<void> {
+  try {
+    await check();
+  } catch (err) {
+    if (!accept || !(err instanceof AppException) || err.code !== code) throw err;
+    onRefused();
   }
 }
 

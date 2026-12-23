@@ -41,6 +41,9 @@ class SessionCubit extends Cubit<SessionState> {
 
   AuthUser? get user => state.user;
 
+  /// Whether the user may sign out now (phase 47: nothing waits to be sent).
+  Future<bool> Function()? mayLogout;
+
   /// Splash: checks the stored session with `GET /auth/me`. Offline, the last
   /// known user is used so a seller can open the app without network (the
   /// offline banner shows; every call still goes to the API).
@@ -104,11 +107,14 @@ class SessionCubit extends Cubit<SessionState> {
     if (await _auth.me() case Success(:final data)) await _evaluate(data);
   }
 
-  Future<void> logout() async {
+  /// False, and still signed in, while operations of this phone are not sent.
+  Future<bool> logout() async {
+    if (await mayLogout?.call() == false) return false;
     await _auth.logout();
     await _cache.clear();
     TabBadges.reset();
     emit(const SessionState.signedOut());
+    return true;
   }
 
   /// From a refusal screen back to the login form.

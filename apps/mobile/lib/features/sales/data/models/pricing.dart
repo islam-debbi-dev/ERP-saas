@@ -15,9 +15,13 @@ class PricingPreview {
     required this.totalTva,
     required this.totalTtc,
     this.lines = const [],
+    this.assujettiTva = true,
   });
 
   final List<PricedLine> lines;
+
+  /// The TVA regime these totals were computed with (older APIs do not say).
+  final bool assujettiTva;
   @DecimalConverter()
   final Decimal totalHt;
   @DecimalConverter()
@@ -62,6 +66,7 @@ class PricedLine {
     this.isFree = false,
     this.promotion,
     this.freeOfPosition,
+    this.factorToBase,
   });
 
   final int position;
@@ -86,6 +91,10 @@ class PricedLine {
   @JsonKey(fromJson: _promo)
   final NamedPromo? promotion;
   final int? freeOfPosition;
+
+  /// Base units in one unit; null from an API older than phase 47.
+  @NullableDecimalConverter()
+  final Decimal? factorToBase;
   final int inputIndex;
 
   String get unitLabel => unitName ?? unitCode;

@@ -10,6 +10,7 @@ import '../../../core/network/api_error.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/idempotency_key.dart';
 import '../../../core/network/money_action.dart';
+import '../../../core/offline/offline_db.dart';
 import '../../catalog/data/models/product.dart';
 import '../../orders/data/models/order.dart';
 import '../../orders/data/repo/orders_repository.dart';
@@ -18,6 +19,7 @@ import '../data/models/pricing.dart';
 import '../data/models/sale.dart';
 import '../data/repo/sales_repository.dart';
 import 'basket.dart';
+import 'sale_offline_sender.dart';
 
 class SaleBasketState {
   const SaleBasketState({
@@ -35,6 +37,7 @@ class SaleBasketState {
     this.order,
     this.orderDraft,
     this.doubt = MoneyDoubt.none,
+    this.issued,
   });
 
   /// Null = vente comptoir (nothing may stay on credit).
@@ -70,6 +73,10 @@ class SaleBasketState {
   /// The last save's answer was lost (or must be checked): the basket is
   /// locked and only the same sale may be sent again.
   final MoneyDoubt doubt;
+
+  /// The sale kept on the phone, not sent yet (phase 47): [result] then has the
+  /// phone's figures, and the client gets a bon provisoire.
+  final OfflineOp? issued;
 
   /// Nothing in the basket may change (saving, or the outcome is unknown).
   /// Back would lose the chosen products (M-03).
@@ -115,6 +122,7 @@ class SaleBasketState {
     Order? order,
     Order? orderDraft,
     MoneyDoubt? doubt,
+    OfflineOp? issued,
   }) => SaleBasketState(
     client: clearClient ? null : (client ?? this.client),
     lines: lines ?? this.lines,
@@ -132,6 +140,7 @@ class SaleBasketState {
     order: order ?? this.order,
     orderDraft: orderDraft ?? this.orderDraft,
     doubt: doubt ?? this.doubt,
+    issued: issued ?? this.issued,
   );
 }
 
@@ -149,10 +158,14 @@ class SaleBasketCubit extends Cubit<SaleBasketState> {
     BasketClient? client,
     this.policy = const DiscountPolicy.none(),
     this.debounce = const Duration(milliseconds: 350),
+    this.offline,
   }) : _orders = orders == null ? null : OrderSubmitter(orders),
        super(SaleBasketState(client: client));
 
   final OrderSubmitter? _orders;
+
+  /// The offline mode: the sale goes through the phone's queue. Null = off.
+  final SaleOfflineSender? offline;
 
   final SalesRepository _repo;
   final Duration debounce;
@@ -354,6 +367,15 @@ class SaleBasketCubit extends Cubit<SaleBasketState> {
   }) async {
     if (state.submitting || state.lines.isEmpty) return null;
     if (state.doubt == MoneyDoubt.check) return null;
+    final offline = this.offline;
+    if (offline != null) {
+      return _submitOffline(
+        offline,
+        truckId: truckId,
+        geo: geo,
+        runner: runner,
+      );
+    }
     emit(state.copyWith(submitting: true, clearError: true));
     final result = await runner.send(
       request,
@@ -380,6 +402,45 @@ class SaleBasketCubit extends Cubit<SaleBasketState> {
         );
         return null;
     }
+  }
+
+  Future<SaleResult?> _submitOffline(
+    SaleOfflineSender offline, {
+    required String? truckId,
+    required GeoFix? geo,
+    required MoneyActionRunner runner,
+  }) async {
+    emit(state.copyWith(submitting: true, clearError: true));
+    // The bon says what the basket costs now, never an older price.
+    if (state.doubt == MoneyDoubt.none &&
+        (state.pricing || state.preview == null)) {
+      await priceNow();
+      if (isClosed) return null;
+      if (state.preview == null || state.pricingError != null) {
+        emit(state.copyWith(submitting: false, error: state.pricingError));
+        return null;
+      }
+    }
+    final end = await offline.submit(
+      body: body(truckId: truckId, geo: geo),
+      state: state,
+      geo: geo,
+      askGeoNote: runner.askGeoNote,
+    );
+    if (end.result != null || end.doubt != MoneyDoubt.none) {
+      ClientChanges.changed(state.client?.id);
+    }
+    if (isClosed) return null;
+    emit(
+      state.copyWith(
+        submitting: false,
+        result: end.result,
+        issued: end.issued,
+        error: end.error,
+        doubt: end.doubt,
+      ),
+    );
+    return end.result;
   }
 
   /// Records the basket as a confirmed order (no GPS in the order schema).
@@ -420,6 +481,7 @@ class SaleBasketCubit extends Cubit<SaleBasketState> {
     _timer?.cancel();
     _generation++;
     request.release();
+    offline?.startNew();
     key.renew();
     emit(SaleBasketState(client: keepClient ? state.client : null));
   }

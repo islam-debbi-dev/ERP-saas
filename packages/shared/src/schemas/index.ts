@@ -6,6 +6,8 @@ export * from './purchases';
 export * from './stock';
 export * from './tenant-settings';
 export * from './sales';
+export * from './offline';
+export * from './sync';
 export * from './payments';
 export * from './cancellations';
 export * from './fiscal';

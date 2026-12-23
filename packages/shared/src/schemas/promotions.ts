@@ -164,6 +164,8 @@ export interface PricedLineDto {
   unitName: string | null;
   qty: string;
   qtyBase: string;
+  /** What the phone freezes on an offline bon (phase 47). */
+  factorToBase: string;
   listPriceHt: string | null;
   unitPriceHt: string;
   discountPct: string;
@@ -178,6 +180,8 @@ export interface PricedLineDto {
 }
 
 export interface PricingPreviewDto {
+  /** The TVA regime these totals were computed with. */
+  assujettiTva: boolean;
   lines: PricedLineDto[];
   totalHt: string;
   totalTva: string;

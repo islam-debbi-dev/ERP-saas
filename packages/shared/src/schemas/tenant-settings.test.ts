@@ -23,6 +23,7 @@ const valid = {
   geoRadiusM: 150,
   geoMaxAccuracyM: 200,
   geoPositionRequired: false,
+  offlineModeEnabled: false,
   timbreEnabled: false,
   timbreTranches: [],
   timbreMin: null,

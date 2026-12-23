@@ -340,6 +340,14 @@ export const ErrorCode = {
   PAYMENT_ALREADY_CANCELLED: 'PAYMENT_ALREADY_CANCELLED',
   /** Only the latest renewal (or a prorata) can be cancelled. */
   PAYMENT_CANCEL_NOT_LATEST: 'PAYMENT_CANCEL_NOT_LATEST',
+  /** Offline operations (phase 47): only the app of a field user, in a company that uses them. */
+  OFFLINE_NOT_ALLOWED: 'OFFLINE_NOT_ALLOWED',
+  /** This HL reference was already recorded with other contents. */
+  OFFLINE_REF_REUSED: 'OFFLINE_REF_REUSED',
+  /** The total of the bon is not the total of its own lines. */
+  OFFLINE_TOTAL_MISMATCH: 'OFFLINE_TOTAL_MISMATCH',
+  /** Prices changed since the phone's data, and the bon was not given yet: price it again. */
+  OFFLINE_PRICE_CHANGED: 'OFFLINE_PRICE_CHANGED',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 

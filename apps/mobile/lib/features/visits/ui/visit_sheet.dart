@@ -14,6 +14,9 @@ import '../../../core/network/api_error.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/error_messages.dart';
 import '../../../core/network/money_action.dart';
+import '../../../core/offline/offline_form.dart';
+import '../../../core/offline/offline_queue.dart';
+import '../../../core/offline/offline_service.dart';
 import '../../auth/ui/widgets/form_error_banner.dart';
 import '../../geo/ui/position_required_card.dart';
 import '../data/visits_repository.dart';
@@ -44,6 +47,9 @@ Future<VisitSaved?> showVisitSheet(
 /// body), the form and the position read for it.
 class VisitDraft {
   final MoneyRequest request = MoneyRequest();
+
+  /// The same visit in the phone's queue (offline mode).
+  final OfflineTicket ticket = OfflineTicket();
   VisitForm? form;
   GeoFix? fix;
   bool located = false;
@@ -75,7 +81,7 @@ class _VisitSheetState extends State<VisitSheet> {
   // A frozen visit (answer lost) reopens on its own form; otherwise the
   // documents made since then count.
   late VisitForm _form =
-      (_request.frozen ? _draft.form : null) ??
+      (_request.frozen || _request.inDoubt ? _draft.form : null) ??
       VisitForm(
         clientId: widget.clientId,
         start: widget.start,
@@ -120,6 +126,45 @@ class _VisitSheetState extends State<VisitSheet> {
     setState(() => _form = _draft.form = form);
   }
 
+  /// The visit through the phone's queue (phase 47).
+  Future<void> _saveOffline(
+    OfflineQueue queue,
+    MoneyActionRunner runner,
+  ) async {
+    final body = _form.toJson(
+      endedAt: DateTime.now(),
+      geo: geoInputJson(_draft.fix),
+    );
+    final outcome = await queue.submit(
+      _draft.ticket,
+      () => OfflineDraft(
+        kind: OfflineKind.visit,
+        path: '/visits',
+        body: body,
+        clientId: widget.clientId,
+        clientName: widget.start.clientName,
+      ),
+      whyNotIssue: (op) async =>
+          OfflineService.rules(queue).whyNotPosition(op, fix: _draft.fix),
+      askGeoNote: runner.askGeoNote,
+    );
+    final end = formEnd(
+      outcome,
+      decode: (json) => VisitSaved.fromJson(json! as Map<String, dynamic>),
+      provisional: (op) =>
+          VisitSaved(id: OfflineQueue.localId(op.opId), outcome: _form.outcome),
+    );
+    _request.doubt = end.doubt;
+    _draft.error = end.error;
+    if (end.doubt == MoneyDoubt.none) _draft.located = false;
+    if (!mounted) return;
+    if (end.result != null) return Navigator.of(context).pop(end.result);
+    setState(() {
+      _busy = false;
+      _error = end.error;
+    });
+  }
+
   Future<void> _save() async {
     if (_busy || _request.doubt == MoneyDoubt.check) return;
     if (!_request.frozen && _form.errors.isNotEmpty) {
@@ -148,6 +193,8 @@ class _VisitSheetState extends State<VisitSheet> {
         confirmLabel: context.tr('geo.note_send'),
       ),
     );
+    final queue = OfflineService.activeQueue();
+    if (queue != null && !_request.frozen) return _saveOffline(queue, runner);
     // The end time is frozen with the body: a retry sends the same one.
     final result = await runner.send(
       _request,

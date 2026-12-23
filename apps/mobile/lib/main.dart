@@ -9,6 +9,7 @@ import 'core/di/dependency_injection.dart';
 import 'core/helpers/bloc_observer.dart';
 import 'core/helpers/connectivity_services.dart';
 import 'core/locations/communes_licence.dart';
+import 'core/offline/offline_service.dart';
 import 'core/localization/locale_cubit.dart';
 import 'core/theme/cubit/theme_cubit.dart';
 import 'debvora.dart';
@@ -52,6 +53,7 @@ Future<void> main() async {
 
       await setupGetIt();
       await getIt<ConnectivityService>().init();
+      getIt<OfflineService>().start();
 
       // Initialize the localization service
 

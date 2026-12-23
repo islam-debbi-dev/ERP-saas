@@ -272,6 +272,25 @@ export class ProductsService {
     return { items, nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null };
   }
 
+  /** Every live product, by id: the phone's catalogue (phase 47). */
+  async allLive(): Promise<ProductDto[]> {
+    const rows = await this.prisma.db.product.findMany({
+      where: { deletedAt: null },
+      include: productInclude,
+      orderBy: { id: 'asc' },
+    });
+    return rows.map(toProductDto);
+  }
+
+  async liveIds(where: Prisma.ProductWhereInput): Promise<string[]> {
+    const rows = await this.prisma.db.product.findMany({
+      where: { AND: [{ deletedAt: null }, where] },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+    });
+    return rows.map((r) => r.id);
+  }
+
   /** For the sale screen: the live product and the unit whose barcode was scanned. */
   async byBarcode(code: string): Promise<BarcodeMatchDto> {
     const unit = await this.prisma.db.productUnit.findFirst({

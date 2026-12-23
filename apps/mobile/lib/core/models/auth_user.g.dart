@@ -32,6 +32,7 @@ AuthUser _$AuthUserFromJson(Map<String, dynamic> json) => AuthUser(
   employeeId: json['employeeId'] as String?,
   mustChangePassword: json['mustChangePassword'] as bool? ?? false,
   impersonating: json['impersonating'] as bool? ?? false,
+  offlineModeEnabled: json['offlineModeEnabled'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$AuthUserToJson(AuthUser instance) => <String, dynamic>{
@@ -50,6 +51,7 @@ Map<String, dynamic> _$AuthUserToJson(AuthUser instance) => <String, dynamic>{
   'employeeId': instance.employeeId,
   'mustChangePassword': instance.mustChangePassword,
   'impersonating': instance.impersonating,
+  'offlineModeEnabled': instance.offlineModeEnabled,
 };
 
 AuthSession _$AuthSessionFromJson(Map<String, dynamic> json) => AuthSession(

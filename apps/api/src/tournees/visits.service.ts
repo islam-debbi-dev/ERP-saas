@@ -3,6 +3,8 @@ import {
   algiersDayBounds,
   type CreateVisitInput,
   ErrorCode,
+  OfflineFlag,
+  OfflineKind,
   OrderStatus,
   PaymentStatus,
   SaleStatus,
@@ -20,6 +22,8 @@ import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { type Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
+import type { OfflineMetaInfo } from '../offline/offline-operation';
+import { OfflineOperationsService } from '../offline/offline-operations.service';
 import { ScopeService } from '../sales-force/scope.service';
 import { type FrozenTeam, teamOf } from '../sales-force/team-of';
 import { VehiclesService } from '../stock/vehicles.service';
@@ -74,16 +78,28 @@ export class VisitsService {
     private readonly geo: GeoCheckService,
     private readonly vehicles: VehiclesService,
     private readonly clock: ClockService,
+    private readonly offline: OfflineOperationsService,
   ) {}
 
-  async create(input: CreateVisitInput, user: CurrentUserInfo): Promise<VisitDto> {
+  async create(
+    input: CreateVisitInput,
+    user: CurrentUserInfo,
+    meta?: OfflineMetaInfo,
+  ): Promise<VisitDto> {
     const { id, geoCheck } = await this.prisma.db.$transaction(async (tx) => {
+      const opened =
+        input.offline && meta
+          ? await this.offline.open(tx, OfflineKind.VISIT, input.offline, meta, user)
+          : null;
+      if (opened?.existingId) return { id: opened.existingId, geoCheck: null };
+      const op = opened?.op ?? null;
       const sellerId = await resolveTourneeSeller(tx, this.scope, user, input.sellerId);
       const client = await tx.client.findFirst({
-        where: { id: input.clientId, deletedAt: null },
-        select: { id: true },
+        where: { id: input.clientId, ...(op?.issued ? {} : { deletedAt: null }) },
+        select: { id: true, deletedAt: true },
       });
       if (!client) throw new AppException(ErrorCode.NOT_FOUND, 'Client not found');
+      if (client.deletedAt) op?.flag(OfflineFlag.ARCHIVED);
       await this.scope.assertClient(tx, user, input.clientId);
       const startedAt = new Date(input.startedAt);
       const { corrected, saleLeft } = await this.checkLinks(tx, input, sellerId);
@@ -135,7 +151,11 @@ export class VisitsService {
         clientId: input.clientId,
         geo: input.geo,
         user,
+        ...(op?.issued ? { onRefused: () => op.flag(OfflineFlag.GEO) } : {}),
       });
+      if (op) {
+        await this.offline.record(tx, op, { refType: 'Visit', refId: v.id, refNumber: null }, user);
+      }
       return { id: v.id, geoCheck };
     });
     return { ...(await this.get(id, user)), geoCheck };

@@ -13,12 +13,15 @@ import '../../../core/helpers/money.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/network/error_messages.dart';
 import '../../../core/network/money_action.dart';
+import '../../../core/offline/offline_service.dart';
 import '../../auth/ui/widgets/form_error_banner.dart';
 import '../../geo/ui/position_required_card.dart';
 import '../../clients/data/models/client.dart';
 import '../../clients/data/repo/clients_repository.dart';
 import '../../sales/logic/basket.dart';
+import '../../offline/ui/provisional_document_view.dart';
 import '../data/repo/payments_repository.dart';
+import '../logic/payment_offline_sender.dart';
 import '../logic/versement_cubit.dart';
 import 'receipt_view.dart';
 
@@ -30,6 +33,18 @@ class VersementScreen extends StatelessWidget {
 
   final BasketClient client;
 
+  /// The phone's queue when the company works offline.
+  PaymentOfflineSender? _offlineSender() {
+    final queue = OfflineService.activeQueue();
+    return queue == null
+        ? null
+        : PaymentOfflineSender(
+            queue,
+            OfflineService.rules(queue),
+            client: client,
+          );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
@@ -37,6 +52,7 @@ class VersementScreen extends StatelessWidget {
         getIt<PaymentsRepository>(),
         getIt<ClientsRepository>(),
         clientId: client.id,
+        offline: _offlineSender(),
       )..loadUnpaid(),
       child: _VersementView(client: client),
     );
@@ -130,6 +146,13 @@ class _VersementViewState extends State<_VersementView> {
     return BlocBuilder<VersementCubit, VersementState>(
       builder: (context, state) {
         final payment = state.result;
+        final issued = state.issued;
+        if (payment != null && issued != null) {
+          return ProvisionalDocumentView(
+            op: issued,
+            onDone: () => Navigator.of(context).pop(payment),
+          );
+        }
         if (payment != null) {
           return ReceiptView(
             payment: payment,

@@ -29,6 +29,23 @@ Sale _$SaleFromJson(Map<String, dynamic> json) => Sale(
   validatedAt: json['validatedAt'] == null
       ? null
       : DateTime.parse(json['validatedAt'] as String),
+  clientSnapshot: json['clientSnapshot'] == null
+      ? null
+      : SaleClientSnapshot.fromJson(
+          json['clientSnapshot'] as Map<String, dynamic>,
+        ),
+  assujettiTva: json['assujettiTva'] as bool? ?? true,
+  seller: json['seller'] == null
+      ? null
+      : SaleSeller.fromJson(json['seller'] as Map<String, dynamic>),
+  note: json['note'] as String?,
+  packaging:
+      (json['packaging'] as List<dynamic>?)
+          ?.map((e) => SalePackaging.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+  backdateReason: json['backdateReason'] as String?,
+  fiscalHash: json['fiscalHash'] as String?,
 );
 
 SaleLine _$SaleLineFromJson(Map<String, dynamic> json) => SaleLine(
@@ -40,7 +57,27 @@ SaleLine _$SaleLineFromJson(Map<String, dynamic> json) => SaleLine(
   qty: const DecimalConverter().fromJson(json['qty'] as String),
   unitPriceHt: const DecimalConverter().fromJson(json['unitPriceHt'] as String),
   discountPct: const DecimalConverter().fromJson(json['discountPct'] as String),
+  tvaRate: const DecimalConverter().fromJson(json['tvaRate'] as String),
   lineHt: const DecimalConverter().fromJson(json['lineHt'] as String),
   unitName: json['unitName'] as String?,
   isFree: json['isFree'] as bool? ?? false,
+  promotion: json['promotion'] == null
+      ? null
+      : SalePromotion.fromJson(json['promotion'] as Map<String, dynamic>),
 );
+
+SalePromotion _$SalePromotionFromJson(Map<String, dynamic> json) =>
+    SalePromotion(name: json['name'] as String);
+
+SaleClientSnapshot _$SaleClientSnapshotFromJson(Map<String, dynamic> json) =>
+    SaleClientSnapshot(name: json['name'] as String);
+
+SaleSeller _$SaleSellerFromJson(Map<String, dynamic> json) =>
+    SaleSeller(fullName: json['fullName'] as String);
+
+SalePackaging _$SalePackagingFromJson(Map<String, dynamic> json) =>
+    SalePackaging(
+      name: json['name'] as String,
+      given: (json['given'] as num).toInt(),
+      returned: (json['returned'] as num).toInt(),
+    );

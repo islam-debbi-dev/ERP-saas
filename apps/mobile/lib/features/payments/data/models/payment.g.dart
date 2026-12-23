@@ -26,6 +26,10 @@ Payment _$PaymentFromJson(Map<String, dynamic> json) => Payment(
           .toList() ??
       const [],
   geoCheck: json['geoCheck'] as Map<String, dynamic>?,
+  receivedBy: json['receivedBy'] == null
+      ? null
+      : PaymentReceiver.fromJson(json['receivedBy'] as Map<String, dynamic>),
+  fiscalHash: json['fiscalHash'] as String?,
 );
 
 PaymentClient _$PaymentClientFromJson(Map<String, dynamic> json) =>
@@ -34,6 +38,9 @@ PaymentClient _$PaymentClientFromJson(Map<String, dynamic> json) =>
       code: json['code'] as String,
       name: json['name'] as String,
     );
+
+PaymentReceiver _$PaymentReceiverFromJson(Map<String, dynamic> json) =>
+    PaymentReceiver(fullName: json['fullName'] as String);
 
 PaymentAllocation _$PaymentAllocationFromJson(Map<String, dynamic> json) =>
     PaymentAllocation(

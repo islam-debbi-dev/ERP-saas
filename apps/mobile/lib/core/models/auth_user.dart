@@ -24,6 +24,7 @@ class AuthUser {
     this.employeeId,
     this.mustChangePassword = false,
     this.impersonating = false,
+    this.offlineModeEnabled = false,
   });
 
   final String id;
@@ -45,6 +46,9 @@ class AuthUser {
   /// A temporary password: every other route answers PASSWORD_CHANGE_REQUIRED.
   final bool mustChangePassword;
   final bool impersonating;
+
+  /// The company switched the offline mode on (phase 47); off = nothing changes.
+  final bool offlineModeEnabled;
 
   /// The user holds [permission] and his role may hold it (a pré-vendeur
   /// never sells or collects, whatever the list says).

@@ -8,6 +8,9 @@ import '../../../core/design/design.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/session/session_cubit.dart';
+import '../../offline/ui/my_operations_screen.dart';
+import '../../offline/ui/offline_strip.dart';
+import '../../printing/data/ticket_print_service.dart';
 import 'widgets/user_card.dart';
 import 'widgets/version_rows.dart';
 import '../../main_screen/ui/widgets/custom_bottom_navigation.dart';
@@ -72,6 +75,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   () => item.onTap(context),
                 ),
             ],
+            const MyOperationsTile(),
             SectionTitle(context.tr('account.settings')),
             const ThemeAndLangWidget(),
             _item(
@@ -80,6 +84,13 @@ class _AccountScreenState extends State<AccountScreen> {
               Icons.lock_outline,
               () => context.push(Routes.changePassword),
             ),
+            if (TicketPrintService.available)
+              _item(
+                context,
+                'printer.title',
+                Icons.print_outlined,
+                () => context.push(Routes.printer),
+              ),
             SectionTitle(context.tr('account.support')),
             _item(
               context,
@@ -142,8 +153,34 @@ class _AccountScreenState extends State<AccountScreen> {
       ),
     );
     if (ok != true || !context.mounted) return;
-    await context.read<SessionCubit>().logout();
+    await logoutOrExplain(context);
   }
+}
+
+/// Signs out, or says why not: operations of this phone still wait to be sent.
+Future<void> logoutOrExplain(BuildContext context) async {
+  final done = await context.read<SessionCubit>().logout();
+  if (done || !context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: Text(dialog.tr('offline.logout_title')),
+      content: Text(dialog.tr('offline.logout_message')),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog),
+          child: Text(dialog.tr('common.cancel')),
+        ),
+        TextButton(
+          onPressed: () {
+            Navigator.pop(dialog);
+            openMyOperations(context);
+          },
+          child: Text(dialog.tr('offline.title')),
+        ),
+      ],
+    ),
+  );
 }
 
 class SectionTitle extends StatelessWidget {

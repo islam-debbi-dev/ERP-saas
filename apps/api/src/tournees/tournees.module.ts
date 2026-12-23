@@ -4,6 +4,7 @@ import { DocumentsModule } from '../documents/documents.module';
 import { SalesModule } from '../sales/sales.module';
 import { GeoModule } from '../geo/geo.module';
 import { PromotionsModule } from '../promotions/promotions.module';
+import { OfflineModule } from '../offline/offline.module';
 import { SalesForceModule } from '../sales-force/sales-force.module';
 import { StockModule } from '../stock/stock.module';
 import { TenantsModule } from '../tenants/tenants.module';
@@ -39,6 +40,7 @@ import { VisitsService } from './visits.service';
     GeoModule,
     PromotionsModule,
     TenantsModule,
+    OfflineModule,
   ],
   controllers: [
     RoutesController,
@@ -58,6 +60,6 @@ import { VisitsService } from './visits.service';
     SellerSessionsService,
     TourneeReportsService,
   ],
-  exports: [OrdersService],
+  exports: [OrdersService, RoutesService, RouteDaysService, SellerSessionsService],
 })
 export class TourneesModule {}

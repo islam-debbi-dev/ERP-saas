@@ -27,6 +27,8 @@ export interface CurrentUserInfo {
   /** Effective permissions, read from the database on every request. */
   permissions: Permission[];
   mustChangePassword: boolean;
+  /** WEB or NATIVE (the phone app), as set when the session was opened. */
+  clientType?: string | null;
   /** Set when a super-admin views the tenant (read-only, phase 13). */
   impersonatedBy?: { adminId: string; adminSessionId: string };
 }

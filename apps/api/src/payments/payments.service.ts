@@ -10,6 +10,8 @@ import {
   type CreatePaymentInput,
   DocType,
   ErrorCode,
+  OfflineFlag,
+  OfflineKind,
   money,
   type Money,
   type PaymentDto,
@@ -41,6 +43,8 @@ import { DocumentNumberingService, documentYear } from '../documents/document-nu
 import { FiscalJournalService } from '../documents/fiscal-journal.service';
 import { GeoCheckService } from '../geo/geo-check.service';
 import { Prisma } from '../generated/prisma/client';
+import { type OfflineMetaInfo, withNote, frenchDateTime } from '../offline/offline-operation';
+import { OfflineOperationsService } from '../offline/offline-operations.service';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { type DataScope, ScopeService } from '../sales-force/scope.service';
 import { WarehousesService } from '../stock/warehouses.service';
@@ -130,6 +134,7 @@ export class PaymentsService {
     private readonly clock: ClockService,
     private readonly journal: FiscalJournalService,
     private readonly cancellations: CancellationWriter,
+    private readonly offline: OfflineOperationsService,
     @Inject(APP_CONFIG) config: AppConfig,
   ) {
     this.version = softwareVersion(config);
@@ -342,15 +347,29 @@ export class PaymentsService {
 
   // ---------------------------------------------------------------- versements
 
-  async create(input: CreatePaymentInput, user: CurrentUserInfo): Promise<PaymentDto> {
+  async create(
+    input: CreatePaymentInput,
+    user: CurrentUserInfo,
+    meta?: OfflineMetaInfo,
+  ): Promise<PaymentDto> {
     const { id, geoCheck } = await this.prisma.db.$transaction(async (tx) => {
       const tenantId = tenantContext.requireTenantId();
-      const client = await tx.client.findFirst({ where: { id: input.clientId, deletedAt: null } });
+      const opened =
+        input.offline && meta
+          ? await this.offline.open(tx, OfflineKind.PAYMENT, input.offline, meta, user)
+          : null;
+      if (opened?.existingId) return { id: opened.existingId, geoCheck: null };
+      const op = opened?.op ?? null;
+      const issued = op?.issued ?? false;
+      const client = await tx.client.findFirst({
+        where: { id: input.clientId, ...(issued ? {} : { deletedAt: null }) },
+      });
       if (!client) {
         throw new AppException(ErrorCode.VALIDATION_FAILED, 'Unknown client', {
           field: 'clientId',
         });
       }
+      if (client.deletedAt) op?.flag(OfflineFlag.ARCHIVED);
       await this.scope.assertClient(tx, user, client.id);
       const warehouseId = await this.warehouseFor(tx, input.warehouseId, user);
       const cashAccountId = await this.cash.resolve(
@@ -378,7 +397,9 @@ export class PaymentsService {
           reference: input.reference,
           bank: input.bank,
           dueDate: input.dueDate ? new Date(`${input.dueDate}T00:00:00.000Z`) : null,
-          note: input.note,
+          note: op?.issued
+            ? withNote(input.note, `Encaissé hors ligne le ${frenchDateTime(op.capturedAt)}`)
+            : input.note,
           receivedBy: user.id,
           // A seller who takes the money collected it himself (phase 14).
           collectedBy: user.role === Role.SELLER ? user.id : null,
@@ -449,7 +470,16 @@ export class PaymentsService {
         clientId: client.id,
         geo: input.geo,
         user,
+        ...(op?.issued ? { onRefused: () => op.flag(OfflineFlag.GEO) } : {}),
       });
+      if (op) {
+        await this.offline.record(
+          tx,
+          op,
+          { refType: 'Payment', refId: payment.id, refNumber: number },
+          user,
+        );
+      }
       return { id: payment.id, geoCheck };
     }, BUSINESS_TX);
     return { ...(await this.get(id)), geoCheck };

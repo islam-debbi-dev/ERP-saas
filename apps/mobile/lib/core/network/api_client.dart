@@ -7,6 +7,7 @@ import '../service/dio_generate.dart';
 import 'api_error.dart';
 import 'api_result.dart';
 import 'idempotency_key.dart';
+import '../offline/local_answers.dart';
 
 /// Decodes the JSON body of a successful response (an object, a list or a
 /// scalar, depending on the endpoint).
@@ -24,12 +25,61 @@ class ApiClient {
 
   Dio get dio => _dio;
 
+  /// The phone's own answers when the connection does not (phase 47); null = off.
+  LocalAnswers? local;
+
+  Future<ApiResult<T>> _read<T>(
+    String method,
+    String path,
+    Map<String, dynamic>? query,
+    Object? body,
+    Future<Response<Object?>> Function() call,
+    Decode<T>? decode,
+  ) async {
+    final local = this.local;
+    if (local == null || !local.covers(method, path)) {
+      return _send(call, decode);
+    }
+    final answer = await local.through(
+      path,
+      _clean(query) ?? const {},
+      body,
+      () => _send(call, (json) => json),
+    );
+    return switch (answer) {
+      Failure(:final error) => ApiResult.failure(error),
+      Success(:final data) => _decoded(data, decode),
+    };
+  }
+
+  /// A versioned dataset; null when [version] is still the API's (304).
+  Future<ApiResult<Map<String, dynamic>?>> getIfChanged(
+    String path, {
+    Map<String, dynamic>? query,
+    String? version,
+  }) => _send(
+    () => _dio.get<Object?>(
+      path,
+      queryParameters: _clean(query),
+      options: Options(
+        headers: {if (version != null) 'If-None-Match': '"$version"'},
+        validateStatus: (s) => s != null && (s == 304 || s >= 200 && s < 300),
+      ),
+    ),
+    (json) => json is Map<String, dynamic> ? json : null,
+    notModified: true,
+  );
+
   Future<ApiResult<T>> get<T>(
     String path, {
     Map<String, dynamic>? query,
     Decode<T>? decode,
     CancelToken? cancelToken,
-  }) => _send(
+  }) => _read(
+    'GET',
+    path,
+    query,
+    null,
     () => _dio.get<Object?>(
       path,
       queryParameters: _clean(query),
@@ -86,13 +136,20 @@ class ApiClient {
     Map<String, dynamic>? query,
     Decode<T>? decode,
     IdempotencyKey? idempotencyKey,
+    Map<String, String>? headers,
     CancelToken? cancelToken,
-  }) => _send(
+  }) => _read(
+    'POST',
+    path,
+    query,
+    data,
     () => _dio.post<Object?>(
       path,
       data: data,
       queryParameters: _clean(query),
-      options: idempotencyKey?.options,
+      options: idempotencyKey == null && headers == null
+          ? null
+          : Options(headers: {...?idempotencyKey?.headers, ...?headers}),
       cancelToken: cancelToken,
     ),
     decode,
@@ -125,8 +182,9 @@ class ApiClient {
 
   Future<ApiResult<T>> _send<T>(
     Future<Response<Object?>> Function() call,
-    Decode<T>? decode,
-  ) async {
+    Decode<T>? decode, {
+    bool notModified = false,
+  }) async {
     final Response<Object?> response;
     try {
       response = await call();
@@ -134,12 +192,16 @@ class ApiClient {
       return ApiResult.failure(ApiError.fromDio(e));
     }
     final status = response.statusCode ?? 0;
-    if (status < 200 || status >= 300) {
+    if (!(notModified && status == 304) && (status < 200 || status >= 300)) {
       return ApiResult.failure(ApiError.fromResponse(response));
     }
-    if (decode == null) return ApiResult.success(response.data as T);
+    return _decoded(response.data, decode);
+  }
+
+  static ApiResult<T> _decoded<T>(Object? data, Decode<T>? decode) {
+    if (decode == null) return ApiResult.success(data as T);
     try {
-      return ApiResult.success(decode(response.data));
+      return ApiResult.success(decode(data));
     } catch (e) {
       // A DTO the app cannot read is a bug to report, not a silent null.
       return ApiResult.failure(ApiError.unexpected('Cannot read response: $e'));

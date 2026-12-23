@@ -91,7 +91,15 @@ export function warehouseQtySql(tenantId: string, stockAlias = 'ps'): Prisma.Sql
  */
 @Injectable()
 export class StockService {
-  async applyMovements(tx: Tx, movements: MovementInput[]): Promise<ApplyResult> {
+  /**
+   * `alreadyLeft` (phase 47): the goods left before this call, so an empty dépôt or an
+   * archived product is a warning, never a refusal.
+   */
+  async applyMovements(
+    tx: Tx,
+    movements: MovementInput[],
+    opts: { alreadyLeft?: boolean } = {},
+  ): Promise<ApplyResult> {
     if (movements.length === 0) return { movementIds: [], warnings: [] };
     const tenantId = tenantContext.requireTenantId();
     const userId = tenantContext.get()?.userId ?? null;
@@ -105,7 +113,7 @@ export class StockService {
       throw new AppException(ErrorCode.PRODUCT_NOT_FOUND, 'Unknown product in stock movement');
     }
     const archived = products.find((p) => p.deletedAt);
-    if (archived) {
+    if (archived && !opts.alreadyLeft) {
       throw new AppException(ErrorCode.PRODUCT_ARCHIVED, 'Archived product', {
         productId: archived.id,
       });
@@ -192,13 +200,13 @@ export class StockService {
             // Named only off the main dépôt, so single-dépôt tenants see what they always saw.
             ...(place.isDefault ? {} : { warehouseId: m.warehouseId }),
           };
-          if (negativeStockMode === NegativeStockMode.BLOCK) {
+          if (negativeStockMode === NegativeStockMode.BLOCK && !opts.alreadyLeft) {
             throw new AppException(ErrorCode.STOCK_INSUFFICIENT, 'Not enough stock', {
               ...warning,
               requested: toQtyString(delta.abs()),
             });
           }
-          if (negativeStockMode === NegativeStockMode.WARN) warnings.push(warning);
+          if (negativeStockMode !== NegativeStockMode.ALLOW) warnings.push(warning);
         }
         place.qty = after;
         level.qty = level.qty.plus(delta);
