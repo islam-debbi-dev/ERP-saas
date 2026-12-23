@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orvynt_starter/core/di/dependency_injection.dart';
+import 'package:orvynt_starter/core/helpers/client_changes.dart';
 import 'package:orvynt_starter/core/helpers/connectivity_services.dart';
 import 'package:orvynt_starter/core/models/auth_user.dart';
 import 'package:orvynt_starter/core/network/api_client.dart';
@@ -19,6 +20,7 @@ import 'package:orvynt_starter/core/session/session_state.dart';
 import 'package:orvynt_starter/features/auth/data/repo/auth_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/day_fixture.dart';
 import '../../helpers/fake_offline_api.dart';
 
 class _Auth extends AuthRepository {
@@ -58,6 +60,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory dir;
   late FakeOfflineApi api;
+  late ApiClient client;
   late _Auth auth;
   late _Session session;
   late OfflineService service;
@@ -70,13 +73,15 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
     dir = await Directory.systemTemp.createTemp('offline_service_test');
     api = FakeOfflineApi();
+    client = api.client;
     auth = _Auth();
     session = _Session(auth);
     service = OfflineService(
       session,
-      api.client,
+      client,
       ConnectivityService(),
       openDb: (u) => OfflineDb(NativeDatabase(File('${dir.path}/${u.id}.db'))),
+      probeEvery: const Duration(milliseconds: 40),
     )..start();
     getIt.registerSingleton<OfflineService>(service);
   });
@@ -230,6 +235,70 @@ void main() {
       service.didChangeAppLifecycleState(AppLifecycleState.resumed);
       await settle();
       expect(api.requests, hasLength(tries));
+    });
+  });
+
+  group('the link stayed on, the internet comes back', () {
+    /// The phone answers from its own day: the "offline" strip shows.
+    Future<void> offlineStrip() async {
+      api.sync = dayFixture(DateTime.now().toUtc());
+      session.become(_user('a'));
+      await settle();
+      expect(OfflineService.day()!.usable, isTrue);
+      api.net = Net.down;
+      await client.get<Object?>('/clients');
+      expect(OfflineService.answers()!.serving.value, isTrue);
+    }
+
+    test('the strip goes by itself, without a refresh', () async {
+      await offlineStrip();
+      await settle();
+      expect(OfflineService.answers()!.serving.value, isTrue);
+      final reads = <String>[];
+      final sub = ClientChanges.stream.listen(reads.add);
+      addTearDown(sub.cancel);
+
+      api
+        ..online = {'status': 'ok'}
+        ..net = Net.up;
+      await settle();
+      expect(OfflineService.answers()!.serving.value, isFalse);
+      expect(reads, hasLength(1), reason: 'the open screens read again');
+      expect(ClientChanges.concerns(reads.single, 'any-client'), isTrue);
+      final asked = api.gets.where((p) => p == '/health').length;
+      await settle();
+      expect(
+        api.gets.where((p) => p == '/health').length,
+        asked,
+        reason: 'online, the API is not asked any more',
+      );
+    });
+
+    test('the page of a captive portal is not the API', () async {
+      await offlineStrip();
+      api
+        ..online = {'page': 'login'}
+        ..net = Net.up;
+      await settle();
+      expect(api.gets, contains('/health'));
+      expect(OfflineService.answers()!.serving.value, isTrue);
+    });
+
+    test('what waits goes at once, once', () async {
+      session.become(_user('a'));
+      await settle();
+      api.net = Net.down;
+      await pay();
+      await service.queue.value!.drain(force: true);
+      expect(service.queue.value!.unreachable, isTrue);
+
+      api
+        ..online = {'status': 'ok'}
+        ..net = Net.up;
+      await settle();
+      expect(api.documents, hasLength(1));
+      expect(await service.queue.value!.waiting(), isEmpty);
+      expect(service.queue.value!.unreachable, isFalse);
     });
   });
 

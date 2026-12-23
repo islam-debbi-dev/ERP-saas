@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -11,6 +12,7 @@ import '../models/auth_user.dart';
 import '../models/erp_codes.dart';
 import '../network/api_client.dart';
 import '../network/api_error.dart';
+import '../network/api_result.dart';
 import '../session/session_cubit.dart';
 import '../session/session_state.dart';
 import 'day_store.dart';
@@ -31,6 +33,7 @@ class OfflineService with WidgetsBindingObserver {
     this._api,
     this._connectivity, {
     OfflineDb Function(AuthUser user)? openDb,
+    this.probeEvery = const Duration(seconds: 10),
   }) : _openDb =
            openDb ??
            ((u) => OfflineDb.open(tenantId: u.tenantId, userId: u.id));
@@ -39,6 +42,9 @@ class OfflineService with WidgetsBindingObserver {
   final ApiClient _api;
   final ConnectivityService _connectivity;
   final OfflineDb Function(AuthUser user) _openDb;
+
+  /// While the network is there but nothing answers, the API is asked this often.
+  final Duration probeEvery;
 
   /// The open queue; null while signed out or while the mode was never on.
   final ValueNotifier<OfflineQueue?> queue = ValueNotifier(null);
@@ -101,6 +107,8 @@ class OfflineService with WidgetsBindingObserver {
   StreamSubscription<SessionState>? _sub;
   bool _passwordAsked = false;
   Timer? _timer;
+  Timer? _probeTimer;
+  bool _probing = false;
   String? _openFor;
   Future<void> _switching = Future.value();
 
@@ -159,6 +167,7 @@ class OfflineService with WidgetsBindingObserver {
       _dayTriedAt = null;
       _api.local = null;
       _timer?.cancel();
+      _probeTimer?.cancel();
       await old?.close();
     }
     if (wanted == null || key == null) return;
@@ -191,8 +200,48 @@ class OfflineService with WidgetsBindingObserver {
       unawaited(opened.drain());
       _refreshDay();
     });
+    _probeTimer = Timer.periodic(probeEvery, (_) => unawaited(_probe()));
     unawaited(opened.resume());
     _refreshDay();
+  }
+
+  /// The phone does not say when the internet is back if its link stayed on (Wi-Fi,
+  /// 4G without data). While screens show the phone's own data, or an operation got no
+  /// answer, ask the API: once it answers, the "offline" strip goes and what waits is
+  /// sent, without a refresh by hand.
+  Future<void> _probe() async {
+    final q = queue.value;
+    final answers = _answers;
+    if (_probing || q == null || answers == null) return;
+    if (!answers.serving.value && !q.unreachable) return;
+    // Without any link, the connectivity service says when it returns.
+    if (_connectivity.isOffline.value) return;
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != null && state != AppLifecycleState.resumed) return;
+    _probing = true;
+    final cancel = CancelToken();
+    try {
+      final result = await _api
+          .get<bool>(
+            '/health',
+            // Not the page of a captive portal.
+            decode: (json) => json is Map && json['status'] == 'ok',
+            cancelToken: cancel,
+          )
+          .timeout(
+            // Slower than this, the phone's own answers are still the better ones.
+            answers.wait,
+            onTimeout: () {
+              cancel.cancel();
+              return Failure(ApiError.local(ApiErrorKind.timeout));
+            },
+          );
+      if (result is! Success<bool> || !result.data) return;
+      if (!identical(q, queue.value)) return;
+      unawaited(_backOnline());
+    } finally {
+      _probing = false;
+    }
   }
 
   Future<bool> _mayLogout() async =>
@@ -200,8 +249,20 @@ class OfflineService with WidgetsBindingObserver {
 
   void _onLink() {
     if (_connectivity.isOffline.value) return;
-    _answers?.linkIsGood();
-    _now();
+    unawaited(_backOnline());
+  }
+
+  /// Sends what waits, then the home, the client lists and the client page read their
+  /// figures again when what they show came from the phone.
+  Future<void> _backOnline() async {
+    final answers = _answers;
+    final q = queue.value;
+    final old = answers?.serving.value ?? false;
+    answers?.linkIsGood();
+    if (q == null) return;
+    _refreshDay();
+    await q.drain(force: true);
+    if (old && identical(q, queue.value)) ClientChanges.all();
   }
 
   void _now() {
@@ -216,6 +277,7 @@ class OfflineService with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed) return;
     unawaited(queue.value?.resume());
     _refreshDay();
+    unawaited(_probe());
   }
 
   Future<void> dispose() async {
@@ -224,6 +286,7 @@ class OfflineService with WidgetsBindingObserver {
     ServerTimeInterceptor.onServerTime = null;
     _session.mayLogout = null;
     _timer?.cancel();
+    _probeTimer?.cancel();
     await _sub?.cancel();
     await _switching;
     _api.local = null;

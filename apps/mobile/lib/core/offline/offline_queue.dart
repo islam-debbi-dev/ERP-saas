@@ -488,6 +488,10 @@ class OfflineQueue {
 
   // ------------------------------------------------------------- sending
 
+  /// The last sending got no answer at all: something waits for the network.
+  bool get unreachable => _unreachable;
+  bool _unreachable = false;
+
   /// Sends what waits, oldest first. An operation that waits for another, a refused
   /// one, or one the API fails on does not stop the rest; a lost connection does.
   Future<void> drain({bool force = false}) {
@@ -526,6 +530,7 @@ class OfflineQueue {
       failed = true;
     }
     if (failed) return _slowDown();
+    _unreachable = false;
     _failures = 0;
     _pauseUntil = null;
   }
@@ -560,10 +565,11 @@ class OfflineQueue {
   /// it cannot. Always 1 when nothing answers: the network may be back any moment, and
   /// the phone does not say so when its link stayed on.
   void _slowDown([ApiError? error]) {
+    final unreachable = error != null && !error.fromApi;
+    _unreachable = unreachable;
     final pause = _pauseUntil;
     // Forced tries during a pause do not make it longer.
     if (pause != null && clock.device().isBefore(pause)) return;
-    final unreachable = error != null && !error.fromApi;
     final minutes = unreachable ? 1 : 1 << min(_failures++, 2);
     _pauseUntil = clock.device().add(Duration(seconds: minutes * 60 - 5));
   }

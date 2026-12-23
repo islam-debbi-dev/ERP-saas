@@ -9,10 +9,20 @@ class ClientChanges {
 
   static final _controller = StreamController<String>.broadcast(sync: true);
 
-  /// The ids of the clients whose balance may have changed.
+  /// The clients whose balance may have changed: an id each time, or [all].
   static Stream<String> get stream => _controller.stream;
+
+  static const _all = '*';
 
   static void changed(String? clientId) {
     if (clientId != null) _controller.add(clientId);
   }
+
+  /// The network is back after the phone answered from its own data: any client on
+  /// screen may be old.
+  static void all() => _controller.add(_all);
+
+  /// Whether an event of [stream] is about [clientId].
+  static bool concerns(String event, String clientId) =>
+      event == clientId || event == _all;
 }
