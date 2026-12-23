@@ -30,6 +30,10 @@ abstract class PickTarget {
   /// The sheet's button ("Ajouter au panier", "Ajouter").
   String get addLabelKey;
 
+  /// Whether 0 is a quantity: only a count ("none left"), never a sale or
+  /// a chargement.
+  bool get allowsZero;
+
   /// The bar under the list; [done] goes back to the form.
   Widget bottomBar(BuildContext context, VoidCallback done);
 }
@@ -51,6 +55,9 @@ class SaleBasketPickTarget implements PickTarget {
 
   @override
   String get addLabelKey => 'sale.add_to_basket';
+
+  @override
+  bool get allowsZero => false;
 
   @override
   Widget bottomBar(BuildContext context, VoidCallback done) =>
@@ -171,6 +178,7 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
         leftBase: _left(product),
         stockLabelKey: widget.stockLabelKey,
         actionLabelKey: _target.addLabelKey,
+        allowZero: _target.allowsZero,
       ),
     );
     if (picked == null || !mounted) return;
@@ -397,6 +405,7 @@ class AddProductSheet extends StatefulWidget {
     this.stockLabelKey = 'catalog.on_truck',
     this.actionLabelKey = 'sale.add_to_basket',
     this.actionIcon = Icons.add_shopping_cart,
+    this.allowZero = false,
   });
 
   final Product product;
@@ -408,6 +417,9 @@ class AddProductSheet extends StatefulWidget {
   final String stockLabelKey;
   final String actionLabelKey;
   final IconData actionIcon;
+
+  /// See [PickTarget.allowsZero].
+  final bool allowZero;
 
   @override
   State<AddProductSheet> createState() => _AddProductSheetState();
@@ -521,7 +533,10 @@ class _AddProductSheetState extends State<AddProductSheet> {
               AppButton(
                 label: context.tr(widget.actionLabelKey),
                 icon: widget.actionIcon,
-                onPressed: unit == null || _qty <= Decimal.zero
+                onPressed:
+                    unit == null ||
+                        _qty < Decimal.zero ||
+                        (_qty == Decimal.zero && !widget.allowZero)
                     ? null
                     : () => Navigator.of(context).pop((unit, _qty)),
               ),

@@ -346,6 +346,9 @@ class TransferPickTarget implements PickTarget {
   String get addLabelKey => 'transfer.add_line';
 
   @override
+  bool get allowsZero => false;
+
+  @override
   Widget bottomBar(BuildContext context, VoidCallback done) =>
       BlocBuilder<TransferEditorCubit, TransferEditorState>(
         bloc: cubit,

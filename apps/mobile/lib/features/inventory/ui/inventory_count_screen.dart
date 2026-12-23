@@ -267,6 +267,7 @@ class _CountView extends StatelessWidget {
         initialQty: line.counted,
         actionLabelKey: 'inventory.set_count',
         actionIcon: Icons.check,
+        allowZero: true,
       ),
     );
     if (picked != null) cubit.set(product, picked.$1, picked.$2);
@@ -288,6 +289,10 @@ class InventoryPickTarget implements PickTarget {
 
   @override
   String get addLabelKey => 'inventory.add_count';
+
+  /// None left on the shelf: a product left out of the count keeps its stock.
+  @override
+  bool get allowsZero => true;
 
   @override
   Widget bottomBar(BuildContext context, VoidCallback done) =>

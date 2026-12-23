@@ -23,12 +23,21 @@ Future<void> addFirstProduct(WidgetTester tester) async {
   expect(find.byType(AddProductSheet), findsOneWidget);
   expectNoOverflow(tester);
   expectNoMoney(tester, figures: moneyFigures);
-  await tester.tap(
-    find.descendant(
-      of: find.byType(AddProductSheet),
-      matching: find.byType(AppButton),
-    ),
+  final add = find.descendant(
+    of: find.byType(AddProductSheet),
+    matching: find.byType(AppButton),
   );
+  final qty = find.descendant(
+    of: find.byType(AddProductSheet),
+    matching: find.byType(TextField),
+  );
+  // Nothing to load: 0 is only for a count.
+  await tester.enterText(qty, '0');
+  await tester.pumpAndSettle();
+  expect(tester.widget<AppButton>(add).onPressed, isNull);
+  await tester.enterText(qty, '1');
+  await tester.pumpAndSettle();
+  await tester.tap(add);
   await tester.pumpAndSettle();
   // Back to the form from the picker's bar.
   await tester.tap(find.byType(AppButton).last);
