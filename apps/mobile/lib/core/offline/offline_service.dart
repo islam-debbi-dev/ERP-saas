@@ -34,6 +34,7 @@ class OfflineService with WidgetsBindingObserver {
     this._connectivity, {
     OfflineDb Function(AuthUser user)? openDb,
     this.probeEvery = const Duration(seconds: 10),
+    this.quietFor = const Duration(seconds: 20),
   }) : _openDb =
            openDb ??
            ((u) => OfflineDb.open(tenantId: u.tenantId, userId: u.id));
@@ -45,6 +46,10 @@ class OfflineService with WidgetsBindingObserver {
 
   /// While the network is there but nothing answers, the API is asked this often.
   final Duration probeEvery;
+
+  /// The API is also asked when no screen had an answer from it for this long.
+  final Duration quietFor;
+  int _misses = 0;
 
   /// The open queue; null while signed out or while the mode was never on.
   final ValueNotifier<OfflineQueue?> queue = ValueNotifier(null);
@@ -196,6 +201,8 @@ class OfflineService with WidgetsBindingObserver {
     _openFor = key;
     queue.value = opened;
     _setLocal();
+    _misses = 0;
+    if (_connectivity.isOffline.value) _answers!.linkIsBad();
     _timer = Timer.periodic(_every, (_) {
       unawaited(opened.drain());
       _refreshDay();
@@ -205,15 +212,20 @@ class OfflineService with WidgetsBindingObserver {
     _refreshDay();
   }
 
-  /// The phone does not say when the internet is back if its link stayed on (Wi-Fi,
-  /// 4G without data). While screens show the phone's own data, or an operation got no
-  /// answer, ask the API: once it answers, the "offline" strip goes and what waits is
-  /// sent, without a refresh by hand.
+  /// The phone does not say when the internet goes or comes back if its link stayed on
+  /// (Wi-Fi, 4G without data), so ask the API. After two questions without an answer the
+  /// "offline" strip shows, even on a screen that reads nothing. Once the API answers,
+  /// the strip goes and what waits is sent, without a refresh by hand.
   Future<void> _probe() async {
     final q = queue.value;
     final answers = _answers;
     if (_probing || q == null || answers == null) return;
-    if (!answers.serving.value && !q.unreachable) return;
+    final lost = answers.serving.value || q.unreachable;
+    final asked = q.clock.device();
+    if (!lost && asked.difference(answers.goodAt) < quietFor) {
+      _misses = 0;
+      return;
+    }
     // Without any link, the connectivity service says when it returns.
     if (_connectivity.isOffline.value) return;
     final state = WidgetsBinding.instance.lifecycleState;
@@ -236,9 +248,23 @@ class OfflineService with WidgetsBindingObserver {
               return Failure(ApiError.local(ApiErrorKind.timeout));
             },
           );
-      if (result is! Success<bool> || !result.data) return;
       if (!identical(q, queue.value)) return;
-      unawaited(_backOnline());
+      switch (result) {
+        case Success(data: true):
+          _misses = 0;
+          if (lost) {
+            unawaited(_backOnline());
+          } else {
+            answers.linkIsGood();
+          }
+        // The server is there, but not well: not a lost connection.
+        case Failure(:final error) when !error.isOffline:
+          break;
+        case _:
+          // A screen had its answer meanwhile.
+          if (answers.goodAt.isAfter(asked)) return;
+          if (++_misses > 1 && activeQueue() != null) answers.linkIsBad();
+      }
     } finally {
       _probing = false;
     }
@@ -248,7 +274,10 @@ class OfflineService with WidgetsBindingObserver {
       (await queue.value?.unsentCount() ?? 0) == 0;
 
   void _onLink() {
-    if (_connectivity.isOffline.value) return;
+    if (_connectivity.isOffline.value) {
+      if (activeQueue() != null) _answers?.linkIsBad();
+      return;
+    }
     unawaited(_backOnline());
   }
 

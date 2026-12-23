@@ -65,6 +65,9 @@ class FakeOfflineApi implements HttpClientAdapter {
   /// Every other GET, in order.
   final List<String> gets = [];
   Json online = {'online': true};
+
+  /// The status of every other GET.
+  int getStatus = 200;
   int _numbers = 0;
 
   ApiClient get client => ApiClient(
@@ -93,7 +96,7 @@ class FakeOfflineApi implements HttpClientAdapter {
     if (options.method == 'GET' || options.path == '/pricing/preview') {
       gets.add(options.path);
       if (mode == Net.slow) await _held.future;
-      return _json(200, online);
+      return _json(getStatus, online);
     }
     final body = jsonDecode(jsonEncode(options.data)) as Json;
     final issued = options.headers['X-Offline-Issued'] == '1';

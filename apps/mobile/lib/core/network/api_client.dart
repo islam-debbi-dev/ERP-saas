@@ -70,6 +70,16 @@ class ApiClient {
     notModified: true,
   );
 
+  /// A GET whose screen can do without it: see [LocalAnswers.optional].
+  Future<ApiResult<T>> getOptional<T>(
+    String path, {
+    Map<String, dynamic>? query,
+    Decode<T>? decode,
+  }) {
+    Future<ApiResult<T>> online() => get(path, query: query, decode: decode);
+    return local?.optional(online) ?? online();
+  }
+
   Future<ApiResult<T>> get<T>(
     String path, {
     Map<String, dynamic>? query,

@@ -13,6 +13,7 @@ import 'package:orvynt_starter/core/offline/offline_queue.dart';
 import 'package:orvynt_starter/core/offline/offline_rules.dart';
 import 'package:orvynt_starter/features/catalog/data/repo/catalog_repository.dart';
 import 'package:orvynt_starter/features/clients/data/repo/clients_repository.dart';
+import 'package:orvynt_starter/features/clients/logic/client_detail_cubit.dart';
 import 'package:orvynt_starter/features/sales/data/models/pricing.dart';
 import 'package:orvynt_starter/features/sales/data/repo/sales_repository.dart';
 import 'package:orvynt_starter/features/today/data/repo/today_repository.dart';
@@ -221,6 +222,33 @@ void main() {
       await repo.myDay();
       expect(api.gets, hasLength(2));
       expect(answers.serving.value, isFalse);
+    });
+
+    test(
+      'a list the phone does not have never holds the client page',
+      () async {
+        await store.download();
+        api.net = Net.slow;
+        final watch = Stopwatch()..start();
+        final page = ClientDetailCubit(ClientsRepository(client), c1);
+        addTearDown(page.close);
+        await page.load();
+        expect(page.state.data!.client.id, c1);
+        expect(page.state.data!.unpaidFailed, isTrue);
+        expect(page.state.data!.salesFailed, isTrue);
+        expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+      },
+    );
+
+    test('slow but alive: an optional list is waited for', () async {
+      await store.download();
+      api
+        ..online = {'late': true}
+        ..net = Net.slow;
+      final list = client.getOptional<Object?>('/sales');
+      await Future<void>.delayed(answers.wait * 3);
+      api.answerNow();
+      expect(ok(await list), {'late': true});
     });
 
     test('a chargement seen online downloads the day again', () async {

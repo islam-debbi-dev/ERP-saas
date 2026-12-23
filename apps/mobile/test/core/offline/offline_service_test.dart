@@ -64,6 +64,7 @@ void main() {
   late _Auth auth;
   late _Session session;
   late OfflineService service;
+  late ConnectivityService link;
 
   Future<void> settle() =>
       Future<void>.delayed(const Duration(milliseconds: 150));
@@ -79,9 +80,10 @@ void main() {
     service = OfflineService(
       session,
       client,
-      ConnectivityService(),
+      link = ConnectivityService(),
       openDb: (u) => OfflineDb(NativeDatabase(File('${dir.path}/${u.id}.db'))),
       probeEvery: const Duration(milliseconds: 40),
+      quietFor: const Duration(milliseconds: 100),
     )..start();
     getIt.registerSingleton<OfflineService>(service);
   });
@@ -265,13 +267,6 @@ void main() {
       expect(OfflineService.answers()!.serving.value, isFalse);
       expect(reads, hasLength(1), reason: 'the open screens read again');
       expect(ClientChanges.concerns(reads.single, 'any-client'), isTrue);
-      final asked = api.gets.where((p) => p == '/health').length;
-      await settle();
-      expect(
-        api.gets.where((p) => p == '/health').length,
-        asked,
-        reason: 'online, the API is not asked any more',
-      );
     });
 
     test('the page of a captive portal is not the API', () async {
@@ -299,6 +294,93 @@ void main() {
       expect(api.documents, hasLength(1));
       expect(await service.queue.value!.waiting(), isEmpty);
       expect(service.queue.value!.unreachable, isFalse);
+    });
+  });
+
+  group('nobody touches the phone', () {
+    Future<void> prepared() async {
+      api
+        ..sync = dayFixture(DateTime.now().toUtc())
+        ..online = {'status': 'ok'};
+      session.become(_user('a'));
+      await settle();
+      expect(OfflineService.day()!.usable, isTrue);
+      expect(OfflineService.answers()!.serving.value, isFalse);
+    }
+
+    bool strip() => OfflineService.answers()!.serving.value;
+
+    test(
+      'the internet goes, the link stays: the strip shows, then goes',
+      () async {
+        await prepared();
+        api.net = Net.down;
+        await settle();
+        await settle();
+        expect(strip(), isTrue);
+        expect(api.gets.where((p) => p != '/health'), isEmpty);
+        api.net = Net.up;
+        await settle();
+        expect(strip(), isFalse);
+      },
+    );
+
+    test('airplane mode: the strip shows at once, and goes with it', () async {
+      await prepared();
+      api.net = Net.down;
+      link.isOffline.value = true;
+      expect(strip(), isTrue);
+      api.net = Net.up;
+      link.isOffline.value = false;
+      expect(strip(), isFalse);
+    });
+
+    test('opened without any link: the strip shows', () async {
+      await prepared();
+      session.become(null);
+      await settle();
+      api.net = Net.down;
+      link.isOffline.value = true;
+      session.become(_user('a'));
+      await settle();
+      expect(strip(), isTrue);
+    });
+
+    test('an API that answers never shows the strip, even an error', () async {
+      await prepared();
+      final shown = <bool>[];
+      OfflineService.answers()!.serving.addListener(() => shown.add(strip()));
+      await settle();
+      await settle();
+      api.getStatus = 503;
+      await settle();
+      await settle();
+      expect(api.gets, contains('/health'));
+      expect(shown, isEmpty);
+    });
+
+    test('while screens get their answers, the API is not asked', () async {
+      await prepared();
+      final asked = api.gets.where((p) => p == '/health').length;
+      for (var i = 0; i < 12; i++) {
+        await client.get<Object?>('/clients');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(
+        api.gets.where((p) => p == '/health').length,
+        lessThanOrEqualTo(asked + 1),
+      );
+    });
+
+    test('mode switched off: no strip', () async {
+      await prepared();
+      session.become(_user('a', on: false));
+      await settle();
+      final answers = service.queue.value;
+      expect(answers, isNotNull);
+      link.isOffline.value = true;
+      session.become(_user('a'));
+      expect(strip(), isFalse);
     });
   });
 
