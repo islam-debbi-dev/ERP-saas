@@ -3,6 +3,7 @@ library;
 
 import 'dart:io';
 
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -116,6 +117,7 @@ void expectSameRequest(String path, int count) {
 /// A fresh fake API (one [IdemServer] per money endpoint) for each test.
 void setUpMoneyScreens() {
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     geo = MovingGeo();
     servers = {
       '/sales/quick': IdemServer('/sales/quick', saleResultJson),

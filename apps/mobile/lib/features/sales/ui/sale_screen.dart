@@ -113,6 +113,9 @@ class _SaleView extends StatefulWidget {
 class _SaleViewState extends State<_SaleView> {
   String? _truckId;
   List<PackagingType> _packagingTypes = const [];
+
+  /// No network, and this phone never read the list.
+  bool _packagingMissing = false;
   bool _locating = false;
   final _paidText = TextEditingController();
   final _note = TextEditingController();
@@ -127,11 +130,13 @@ class _SaleViewState extends State<_SaleView> {
       if (mounted) setState(() => _truckId = v?.id);
     });
     final user = context.read<SessionCubit>().state.user;
-    if (!_isOrder && (user?.hasFeature(Feature.packaging) ?? false)) {
-      getIt<SalesRepository>().packagingTypes().then((r) {
-        if (mounted && r is Success<List<PackagingType>>) {
-          setState(() => _packagingTypes = r.data);
-        }
+    if (!_isOrder && user != null && user.hasFeature(Feature.packaging)) {
+      getIt<SalesRepository>().packagingTypes(user.tenantId).then((types) {
+        if (!mounted) return;
+        setState(() {
+          _packagingTypes = types ?? const [];
+          _packagingMissing = types == null;
+        });
       });
     }
   }
@@ -387,6 +392,10 @@ class _SaleViewState extends State<_SaleView> {
                                 totalTva: state.preview!.totalTva,
                                 totalTtc: state.preview!.totalTtc,
                               ),
+                          ],
+                          if (_packagingMissing) ...[
+                            AppSpacing.gapXl,
+                            Text(context.tr('sale.packaging_needs_network')),
                           ],
                           if (!_isOrder && _packagingTypes.isNotEmpty) ...[
                             AppSpacing.gapXl,

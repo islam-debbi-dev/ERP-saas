@@ -404,6 +404,39 @@ void main() {
     },
   );
 
+  test('nothing answers for long: still a try every minute', () async {
+    api.net = Net.down;
+    final op = await issued(sale());
+    for (var i = 0; i < 6; i++) {
+      device = device.add(const Duration(minutes: 1));
+      await queue.drain();
+    }
+    // The server is back, the phone's own link never moved.
+    api.net = Net.up;
+    device = device.add(const Duration(minutes: 1));
+    await queue.drain();
+    expect((await queue.find(op.opId))!.state, OfflineOpState.sent);
+  });
+
+  test('a busy API gets longer pauses', () async {
+    api.net = Net.down;
+    final op = await issued(sale());
+    api
+      ..net = Net.up
+      ..failRef[op.ref] = (503, 'SERVER_BUSY');
+    device = device.add(const Duration(minutes: 1));
+    await queue.drain();
+    device = device.add(const Duration(minutes: 1));
+    await queue.drain();
+    api.failRef.clear();
+    device = device.add(const Duration(minutes: 1));
+    await queue.drain();
+    expect((await queue.find(op.opId))!.state, OfflineOpState.waiting);
+    device = device.add(const Duration(minutes: 1));
+    await queue.drain();
+    expect((await queue.find(op.opId))!.state, OfflineOpState.sent);
+  });
+
   test(
     'automatic tries slow down, "Envoyer maintenant" does not wait',
     () async {

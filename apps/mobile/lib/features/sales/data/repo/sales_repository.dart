@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:decimal/decimal.dart';
 
+import '../../../../core/helpers/shared_pref_helper.dart';
 import '../../../../core/models/paginated.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_result.dart';
@@ -48,12 +51,28 @@ class SalesRepository {
     decode: (json) => Paginated.fromJson(json.asMap, SaleSummary.fromJson),
   );
 
-  Future<ApiResult<List<PackagingType>>> packagingTypes() => _api.get(
-    '/packaging-types',
-    decode: (json) => [
-      for (final p in json.asList) PackagingType.fromJson(p.asMap),
-    ],
-  );
+  /// The kinds of packaging of [tenantId]. Without an answer, the last ones this phone
+  /// read, so returned crates can be entered without a connection; null when it never
+  /// read them.
+  Future<List<PackagingType>?> packagingTypes(String tenantId) async {
+    final key = 'packaging_types_$tenantId';
+    final result = await _api.get(
+      '/packaging-types',
+      decode: (json) => [
+        for (final p in json.asList) PackagingType.fromJson(p.asMap),
+      ],
+    );
+    if (result case Success(:final data)) {
+      await SharedPrefHelper.writeData(key, jsonEncode(data));
+      return data;
+    }
+    final kept = await SharedPrefHelper.readData(key);
+    if (kept == null) return null;
+    return [
+      for (final p in jsonDecode(kept) as List<dynamic>)
+        PackagingType.fromJson(p as Map<String, dynamic>),
+    ];
+  }
 
   /// `maxDiscountPct` of the tenant: the remise anyone may give.
   Future<ApiResult<Decimal>> maxDiscountPct() => _api.get(

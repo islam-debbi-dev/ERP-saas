@@ -341,6 +341,7 @@
     "free_line": "Free: {qty} {name}",
     "free_qty": "Free: {qty}",
     "packaging_returned": "Packaging returned",
+    "packaging_needs_network": "Returned packaging needs a connection. Open one sale with the network, then you can enter it without a connection.",
     "payment": "Payment",
     "paid_now": "Amount collected",
     "invalid_amount": "Invalid amount",

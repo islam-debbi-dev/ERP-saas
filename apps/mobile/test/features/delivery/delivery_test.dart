@@ -14,6 +14,7 @@ import 'package:orvynt_starter/features/orders/data/models/order.dart';
 import 'package:orvynt_starter/features/orders/data/repo/orders_repository.dart';
 import 'package:orvynt_starter/features/sales/data/repo/sales_repository.dart';
 import 'package:orvynt_starter/features/sales/logic/basket.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_adapter.dart';
 import '../../helpers/fixtures.dart';
@@ -373,6 +374,7 @@ void main() {
     var status = 'CONFIRMED';
     setUp(() {
       status = 'CONFIRMED';
+      SharedPreferences.setMockInitialValues({});
       final client = apiWith(
         FakeAdapter((o) {
           if (o.path == '/orders/o1') {
