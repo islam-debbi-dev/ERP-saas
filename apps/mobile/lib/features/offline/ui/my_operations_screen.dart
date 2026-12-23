@@ -187,6 +187,10 @@ class _OperationCard extends StatelessWidget {
           ),
           AppSpacing.gapSm,
           OperationMark(state: op.state),
+          if (OfflineQueue.hasProblem(op)) ...[
+            AppSpacing.gapSm,
+            Text(context.tr('offline.problem_help')),
+          ],
           if (refused) ...[
             AppSpacing.gapSm,
             Text(

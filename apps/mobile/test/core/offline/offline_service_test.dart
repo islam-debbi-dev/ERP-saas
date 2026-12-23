@@ -2,12 +2,15 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orvynt_starter/core/di/dependency_injection.dart';
 import 'package:orvynt_starter/core/helpers/connectivity_services.dart';
 import 'package:orvynt_starter/core/models/auth_user.dart';
 import 'package:orvynt_starter/core/network/api_client.dart';
+import 'package:orvynt_starter/core/network/api_error.dart';
+import 'package:orvynt_starter/core/network/api_result.dart';
 import 'package:orvynt_starter/core/offline/offline_db.dart';
 import 'package:orvynt_starter/core/offline/offline_queue.dart';
 import 'package:orvynt_starter/core/offline/offline_service.dart';
@@ -21,6 +24,13 @@ import '../../helpers/fake_offline_api.dart';
 class _Auth extends AuthRepository {
   _Auth() : super(ApiClient(dio: Dio()));
   int logouts = 0;
+  int reads = 0;
+
+  @override
+  Future<ApiResult<AuthUser>> me() async {
+    reads++;
+    return Failure(ApiError.local(ApiErrorKind.offline));
+  }
 
   @override
   Future<void> logout() async => logouts++;
@@ -28,6 +38,7 @@ class _Auth extends AuthRepository {
 
 class _Session extends SessionCubit {
   _Session(super.auth);
+  void mustChange(AuthUser user) => emit(SessionState.mustChangePassword(user));
   void become(AuthUser? user) => emit(
     user == null ? const SessionState.signedOut() : SessionState.signedIn(user),
   );
@@ -149,4 +160,97 @@ void main() {
       expect(api.documents, hasLength(1));
     },
   );
+
+  group('refused for the company', () {
+    Future<List<OfflineOpState>> states() async {
+      final db = service.queue.value!.db;
+      return [for (final o in await db.select(db.offlineOps).get()) o.state];
+    }
+
+    Future<void> twoRefused(String code) async {
+      session.become(_user('a'));
+      await settle();
+      api.net = Net.down;
+      await pay();
+      await pay();
+      api
+        ..net = Net.up
+        ..refuseAll = code
+        ..refuseStatus = 403;
+      await service.queue.value!.drain(force: true);
+      expect(await states(), everyElement(OfflineOpState.refused));
+      expect(api.rejected, hasLength(2));
+    }
+
+    test('sent again at the next start, without a tap', () async {
+      await twoRefused('SUBSCRIPTION_SUSPENDED');
+      session.become(null);
+      await settle();
+      api.refuseAll = null;
+      session.become(_user('a'));
+      await settle();
+      expect(await states(), everyElement(OfflineOpState.sent));
+      expect(api.documents, hasLength(2));
+    });
+
+    for (final code in ['FEATURE_NOT_IN_PLAN', 'OFFLINE_NOT_ALLOWED']) {
+      test('$code: each time the app comes back, not every minute', () async {
+        await twoRefused(code);
+        final tries = api.requests.length;
+        await service.queue.value!.drain(force: true);
+        expect(api.requests, hasLength(tries));
+
+        // Still refused: it stays so, and the office is not told again.
+        service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        await settle();
+        expect(api.requests, hasLength(tries + 2));
+        expect(await states(), everyElement(OfflineOpState.refused));
+        expect(api.rejected, hasLength(2));
+
+        // Without a network it stays "to check", and logout is still allowed.
+        api.net = Net.down;
+        service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        await settle();
+        expect(await states(), everyElement(OfflineOpState.refused));
+        expect(await service.queue.value!.unsentCount(), 0);
+
+        api
+          ..net = Net.up
+          ..refuseAll = null;
+        service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        await settle();
+        expect(await states(), everyElement(OfflineOpState.sent));
+        expect(api.documents, hasLength(2));
+      });
+    }
+
+    test('another refusal is for a person: no automatic try', () async {
+      await twoRefused('NOT_FOUND');
+      final tries = api.requests.length;
+      service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await settle();
+      expect(api.requests, hasLength(tries));
+    });
+  });
+
+  test('after the password change what waits goes at once', () async {
+    session.become(_user('a'));
+    await settle();
+    api.net = Net.down;
+    await pay();
+    api
+      ..net = Net.up
+      ..refuseAll = 'PASSWORD_CHANGE_REQUIRED'
+      ..refuseStatus = 403;
+    await service.queue.value!.drain(force: true);
+    // The vendeur must be led to the screen that asks for it.
+    expect(auth.reads, isPositive);
+    session.mustChange(_user('a'));
+    await settle();
+    expect(api.documents, isEmpty);
+    api.refuseAll = null;
+    session.become(_user('a'));
+    await settle();
+    expect(api.documents, hasLength(1));
+  });
 }

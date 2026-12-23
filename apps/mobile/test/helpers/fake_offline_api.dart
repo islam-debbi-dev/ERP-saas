@@ -41,6 +41,12 @@ class FakeOfflineApi implements HttpClientAdapter {
   String? refuseAll;
   int refuseStatus = 422;
 
+  /// Answers one operation, by its ref, with this status and code.
+  final Map<String, (int, String)> failRef = {};
+
+  /// Answers the reports of refused operations with this status and code.
+  (int, String)? failReports;
+
   /// Recorded documents by ref.
   final Map<String, Json> documents = {};
   final Map<String, String> _bodies = {};
@@ -92,6 +98,9 @@ class FakeOfflineApi implements HttpClientAdapter {
     final body = jsonDecode(jsonEncode(options.data)) as Json;
     final issued = options.headers['X-Offline-Issued'] == '1';
     if (options.path == '/offline-operations/rejected') {
+      if (failReports case (final status, final code)) {
+        return _json(status, {'code': code, 'message': 'no'});
+      }
       rejected.add(body);
       return _json(201, {'id': 'r${rejected.length}'});
     }
@@ -151,6 +160,9 @@ class FakeOfflineApi implements HttpClientAdapter {
       return _bodies[ref] == jsonEncode(body)
           ? _json(201, known['answer'] as Json)
           : _json(409, {'code': 'OFFLINE_REF_REUSED', 'message': ''});
+    }
+    if (failRef[ref] case (final status, final code)) {
+      return _json(status, {'code': code, 'message': 'no'});
     }
     final code = refuseAll ?? (issued ? null : refuseUnissued);
     if (code != null) {

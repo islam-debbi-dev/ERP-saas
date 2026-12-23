@@ -30,6 +30,9 @@ class OfflineCode {
   /// No day downloaded in the last 24 h: nothing to sell from.
   static const dayMissing = 'OFFLINE_DAY_MISSING';
 
+  /// The operation it depends on was refused.
+  static const parentRefused = 'OFFLINE_PARENT_REFUSED';
+
   static ApiError error(String code) =>
       ApiError(kind: ApiErrorKind.server, code: code, apiCode: false);
 }
@@ -142,10 +145,25 @@ class OfflineQueue {
   /// An operation was recorded by the API (screens reload the client).
   void Function(OfflineOp op)? onSent;
 
+  /// The API wants a new password before it takes anything.
+  void Function()? onPasswordChange;
+
   /// An operation unsent for this long blocks new sales.
   static const maxUnsent = Duration(hours: 20);
   static const issuedHeader = 'X-Offline-Issued';
   static const noteRequired = 'GEO_NOTE_REQUIRED';
+  static const _passwordChange = 'PASSWORD_CHANGE_REQUIRED';
+
+  /// Refusals about the company or the account, not about the operation: they end
+  /// without anyone touching the phone.
+  static const _accountCodes = [
+    'SUBSCRIPTION_SUSPENDED',
+    'FEATURE_NOT_IN_PLAN',
+    'OFFLINE_NOT_ALLOWED',
+  ];
+
+  /// After this many failures of the API on one operation, a person must know.
+  static const problemTries = 5;
   static const _localPrefix = 'local:';
   static const _alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   static const _uuid = Uuid();
@@ -153,6 +171,9 @@ class OfflineQueue {
   late String deviceId;
   late String prefix;
   bool _closed = false;
+
+  /// The operations a form is waiting on.
+  final Set<String> _inForm = {};
   final Map<String, Future<_Report>> _inFlight = {};
   Future<void>? _draining;
   bool _again = false;
@@ -251,10 +272,18 @@ class OfflineQueue {
         .get();
   }
 
+  /// It waits because the API keeps failing on it, not for the network.
+  static bool hasProblem(OfflineOp op) =>
+      op.state == OfflineOpState.waiting && op.serverErrors >= problemTries;
+
+  /// One with a problem does not count: the vendeur can do nothing about it.
   Future<bool> tooOldUnsent() async {
     final limit = clock.device().subtract(maxUnsent).millisecondsSinceEpoch;
     return (await waiting()).any(
-      (o) => o.kind != OfflineKind.visit && o.createdAtMs < limit,
+      (o) =>
+          o.kind != OfflineKind.visit &&
+          o.createdAtMs < limit &&
+          !hasProblem(o),
     );
   }
 
@@ -275,6 +304,20 @@ class OfflineQueue {
       ticket.opId = (await _enqueue(draft())).opId;
     }
     final opId = ticket.opId!;
+    _inForm.add(opId);
+    try {
+      return await _follow(ticket, opId, whyNotIssue, askGeoNote);
+    } finally {
+      _inForm.remove(opId);
+    }
+  }
+
+  Future<OfflineOutcome> _follow(
+    OfflineTicket ticket,
+    String opId,
+    Future<ApiError?> Function(OfflineOp op)? whyNotIssue,
+    Future<String?> Function(ApiError error)? askGeoNote,
+  ) async {
     for (var notes = 0; ; notes++) {
       final report = await _firstOf(opId);
       switch (report.end) {
@@ -445,8 +488,8 @@ class OfflineQueue {
 
   // ------------------------------------------------------------- sending
 
-  /// Sends what waits, oldest first. An operation that waits for another, or a refused
-  /// one, does not stop the rest; a lost connection does.
+  /// Sends what waits, oldest first. An operation that waits for another, a refused
+  /// one, or one the API fails on does not stop the rest; a lost connection does.
   Future<void> drain({bool force = false}) {
     if (_closed) return Future.value();
     final pause = _pauseUntil;
@@ -466,17 +509,51 @@ class OfflineQueue {
   }
 
   Future<void> _drain() async {
+    var failed = false;
     for (final op in await waiting()) {
       if (_closed) return;
       final report = await _send(op.opId);
-      if (report.end == _End.noAnswer && !report.blocked) return _slowDown();
+      if (report.end != _End.noAnswer || report.blocked) continue;
+      if (report.error?.code == _passwordChange) onPasswordChange?.call();
+      if (!_failedOnThisOne(report.error)) return _slowDown();
+      failed = true;
     }
     for (final op in await _unreported()) {
       if (_closed) return;
-      if (!await _report(op)) return _slowDown();
+      final error = await _report(op);
+      if (error == null) continue;
+      if (!_failedOnThisOne(error)) return _slowDown();
+      failed = true;
     }
+    if (failed) return _slowDown();
     _failures = 0;
     _pauseUntil = null;
+  }
+
+  /// The API works, but not for this operation: the next ones may pass.
+  static bool _failedOnThisOne(ApiError? error) =>
+      error != null && error.fromApi && error.code == 'INTERNAL_ERROR';
+
+  /// The app starts or comes back to the front: what was refused for the company is
+  /// tried again, then what waits. It stays "to check" until the API accepts it.
+  Future<void> resume() async {
+    if (_closed) return;
+    final refused =
+        await (db.select(db.offlineOps)
+              ..where(
+                (o) =>
+                    o.state.equalsValue(OfflineOpState.refused) &
+                    o.issued &
+                    o.errorCode.isIn(_accountCodes),
+              )
+              ..orderBy([(o) => OrderingTerm.asc(o.localId)]))
+            .get();
+    for (final op in refused) {
+      if (_closed) return;
+      final report = await _send(op.opId, again: true);
+      if (report.end == _End.noAnswer && !_failedOnThisOne(report.error)) break;
+    }
+    await drain(force: true);
   }
 
   /// 1, 2, then 4 minutes at most between automatic tries.
@@ -499,23 +576,34 @@ class OfflineQueue {
     await drain(force: true);
   }
 
-  Future<_Report> _send(String opId) =>
-      _inFlight[opId] ??= _sendNow(opId).whenComplete(() {
+  /// [again]: a refused operation too.
+  Future<_Report> _send(String opId, {bool again = false}) =>
+      _inFlight[opId] ??= _sendNow(opId, again).whenComplete(() {
         _inFlight.remove(opId);
       });
 
-  Future<_Report> _sendNow(String opId) async {
+  Future<_Report> _sendNow(String opId, bool again) async {
     var renewed = false;
     var inProgress = 0;
     while (true) {
       final op = await find(opId);
       if (op == null) return const _Report(_End.noAnswer, blocked: true);
       if (op.state == OfflineOpState.sent) return const _Report(_End.sent);
-      if (op.state == OfflineOpState.refused) {
+      if (op.state == OfflineOpState.refused && !again) {
         return _Report(_End.refused, error: _errorOf(op));
       }
       final body = await _readyBody(op);
-      if (body == null) return const _Report(_End.noAnswer, blocked: true);
+      if (body == null) {
+        // An open form first gives its bon.
+        final held = !op.issued && _inForm.contains(opId);
+        if (held || !await _refuseWithParent(op)) {
+          return const _Report(_End.noAnswer, blocked: true);
+        }
+        return _Report(
+          _End.refused,
+          error: OfflineCode.error(OfflineCode.parentRefused),
+        );
+      }
 
       final result = await _api.post<Object?>(
         op.path,
@@ -561,7 +649,13 @@ class OfflineQueue {
             attempts: Value(op.attempts + 1),
             errorCode: Value(error.code),
             errorMessage: Value(error.message),
-            reported: const Value(false),
+            serverErrors: const Value(0),
+            // The same refusal as before: the office knows it.
+            reported: Value(
+              op.state == OfflineOpState.refused &&
+                  op.reported &&
+                  op.errorCode == error.code,
+            ),
           ),
         );
         return _Report(_End.refused, error: error);
@@ -570,8 +664,16 @@ class OfflineQueue {
         opId,
         OfflineOpsCompanion(
           attempts: Value(op.attempts + 1),
-          // Never connected: it cannot be saved. Anything else may be.
-          doubt: Value(op.doubt || error.kind != ApiErrorKind.offline),
+          serverErrors: Value(
+            op.serverErrors + (_failedOnThisOne(error) ? 1 : 0),
+          ),
+          // Never connected, or stopped at the door: it cannot be saved. Anything
+          // else may be.
+          doubt: Value(
+            op.doubt ||
+                (error.kind != ApiErrorKind.offline &&
+                    error.code != _passwordChange),
+          ),
         ),
       );
       return _Report(_End.noAnswer, error: error);
@@ -584,6 +686,7 @@ class OfflineQueue {
     if (!error.fromApi || status >= 500 || status == 401 || status == 429) {
       return false;
     }
+    if (error.code == _passwordChange) return false;
     if (op.issued) return error.code != 'IDEMPOTENCY_REQUEST_IN_PROGRESS';
     return doubtOf(error, wasInDoubt: op.doubt) == MoneyDoubt.none;
   }
@@ -602,6 +705,49 @@ class OfflineQueue {
     return {for (final e in body.entries) e.key: real[e.value] ?? e.value};
   }
 
+  /// Refuses [op] when an operation it depends on is refused; the office is told like
+  /// for any other. [_markSent] of that operation puts it back.
+  Future<bool> _refuseWithParent(OfflineOp op) => db.transaction(() async {
+    for (final parentId in op.dependsOn!.split(',')) {
+      final parent = await find(parentId);
+      if (parent?.state != OfflineOpState.refused) continue;
+      await _write(
+        op.opId,
+        OfflineOpsCompanion(
+          state: const Value(OfflineOpState.refused),
+          errorCode: const Value(OfflineCode.parentRefused),
+          errorMessage: Value('${parent!.ref}: ${parent.errorCode}'),
+        ),
+      );
+      return true;
+    }
+    return false;
+  });
+
+  /// What was refused only because of [opId] waits again.
+  Future<void> _freeChildren(String opId) async {
+    final children =
+        await (db.select(db.offlineOps)..where(
+              (o) =>
+                  o.state.equalsValue(OfflineOpState.refused) &
+                  o.errorCode.equals(OfflineCode.parentRefused),
+            ))
+            .get();
+    for (final child in children) {
+      if (!child.dependsOn!.split(',').contains(opId)) continue;
+      await _write(
+        child.opId,
+        const OfflineOpsCompanion(
+          state: Value(OfflineOpState.waiting),
+          errorCode: Value(null),
+          errorMessage: Value(null),
+        ),
+      );
+      // The round that is running did not see it.
+      _again = true;
+    }
+  }
+
   static ({String id, String? number})? _documentOf(String kind, Object? json) {
     if (json is! Map) return null;
     final doc = kind == OfflineKind.sale ? json['sale'] : json;
@@ -611,24 +757,28 @@ class OfflineQueue {
 
   Future<void> _markSent(OfflineOp op, Object? json) async {
     final document = _documentOf(op.kind, json)!;
-    await _write(
-      op.opId,
-      OfflineOpsCompanion(
-        state: const Value(OfflineOpState.sent),
-        attempts: Value(op.attempts + 1),
-        resultId: Value(document.id),
-        resultNumber: Value(document.number),
-        resultBody: Value(jsonEncode(json)),
-        sentAtMs: Value(clock.device().millisecondsSinceEpoch),
-        errorCode: const Value(null),
-        errorMessage: const Value(null),
-      ),
-    );
+    await db.transaction(() async {
+      await _write(
+        op.opId,
+        OfflineOpsCompanion(
+          state: const Value(OfflineOpState.sent),
+          attempts: Value(op.attempts + 1),
+          resultId: Value(document.id),
+          resultNumber: Value(document.number),
+          resultBody: Value(jsonEncode(json)),
+          sentAtMs: Value(clock.device().millisecondsSinceEpoch),
+          errorCode: const Value(null),
+          errorMessage: const Value(null),
+        ),
+      );
+      await _freeChildren(op.opId);
+    });
     final sent = await find(op.opId);
     if (sent != null) onSent?.call(sent);
   }
 
-  Future<bool> _report(OfflineOp op) async {
+  /// Tells the office about a refusal; the error when it must be tried again.
+  Future<ApiError?> _report(OfflineOp op) async {
     final body = jsonDecode(op.body) as Map<String, dynamic>;
     final offline = body['offline'] as Map<String, dynamic>;
     final result = await _api.post<Object?>(
@@ -642,18 +792,18 @@ class OfflineQueue {
       },
       decode: (json) => json,
     );
-    final done = switch (result) {
-      Success() => true,
-      // The report itself is refused: sending it again changes nothing.
-      Failure(:final error) =>
-        error.fromApi &&
-            const {400, 403, 409, 413, 422}.contains(error.statusCode),
-    };
-    if (done) {
-      await _write(op.opId, const OfflineOpsCompanion(reported: Value(true)));
+    if (result case Failure(:final error) when !_reportRefused(error)) {
+      return error;
     }
-    return done;
+    await _write(op.opId, const OfflineOpsCompanion(reported: Value(true)));
+    return null;
   }
+
+  /// The report itself is refused: sending it again changes nothing.
+  static bool _reportRefused(ApiError error) =>
+      error.fromApi &&
+      error.code != _passwordChange &&
+      const {400, 403, 409, 413, 422}.contains(error.statusCode);
 
   static ApiError _errorOf(OfflineOp op) => ApiError(
     kind: ApiErrorKind.server,

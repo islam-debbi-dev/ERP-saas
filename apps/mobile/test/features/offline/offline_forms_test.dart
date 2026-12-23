@@ -200,6 +200,15 @@ void main() {
             amount: '1234567.89',
           ),
         );
+        // The API failed several times on the versement.
+        final db = queue.db;
+        await (db.update(
+          db.offlineOps,
+        )..where((o) => o.opId.isNotValue(sale.opId))).write(
+          const OfflineOpsCompanion(
+            serverErrors: Value(OfflineQueue.problemTries),
+          ),
+        );
       });
       await pumpScreen(
         tester,
@@ -213,6 +222,14 @@ void main() {
       expect(find.byIcon(Icons.hourglass_top), findsOneWidget);
       expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
       expect(find.byIcon(Icons.cloud_upload_outlined), findsOneWidget);
+      expect(
+        find.textContaining(switch (locale) {
+          'ar' => 'اتصل بالمكتب',
+          'fr' => 'Appelez le bureau',
+          _ => 'Call the office',
+        }),
+        findsOneWidget,
+      );
       expectNoOverflow(tester);
 
       await pumpScreen(

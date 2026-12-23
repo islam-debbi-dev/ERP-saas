@@ -45,6 +45,9 @@ class OfflineOps extends Table {
   BoolColumn get doubt => boolean().withDefault(const Constant(false))();
   IntColumn get attempts => integer().withDefault(const Constant(0))();
 
+  /// How many tries the API itself failed on (`INTERNAL_ERROR`).
+  IntColumn get serverErrors => integer().withDefault(const Constant(0))();
+
   /// By the server's clock, in milliseconds (what the document says).
   IntColumn get capturedAtMs => integer()();
 
@@ -106,14 +109,15 @@ class OfflineDb extends _$OfflineDb {
       OfflineDb(driftDatabase(name: 'offline_${tenantId}_$userId'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
-  /// An update of the app never loses an operation: tables are only added.
+  /// An update of the app never loses an operation: tables and columns are only added.
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.createTable(dayDatasets);
+      if (from < 3) await m.addColumn(offlineOps, offlineOps.serverErrors);
     },
   );
 

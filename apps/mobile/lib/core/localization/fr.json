@@ -146,7 +146,8 @@
     "OFFLINE_PRICE_CHANGED": "Les prix ont changé. Vérifiez le panier avant de valider.",
     "OFFLINE_UNSENT_TOO_OLD": "Une opération attend l'envoi depuis plus de 20 heures. Connectez-vous au réseau et envoyez-la avant une nouvelle vente.",
     "OFFLINE_CLOCK_BACK": "L'heure de ce téléphone a reculé. Réglez la date et l'heure automatiques, puis réessayez.",
-    "OFFLINE_DAY_MISSING": "Votre journée n'est pas sur ce téléphone, ou elle date de plus de 24 heures. Connectez-vous au réseau et touchez « Préparer ma journée » dans Mes opérations."
+    "OFFLINE_DAY_MISSING": "Votre journée n'est pas sur ce téléphone, ou elle date de plus de 24 heures. Connectez-vous au réseau et touchez « Préparer ma journée » dans Mes opérations.",
+    "OFFLINE_PARENT_REFUSED": "La vente ou le versement lié à cette visite a été refusé. La visite partira après lui, une fois accepté."
   },
   "help": {
     "title": "Centre d'aide",
@@ -1172,6 +1173,7 @@
     "kind_VISIT": "Visite",
     "refused_help": "Le serveur a refusé cette opération. Elle reste sur ce téléphone et le bureau est prévenu. Appelez votre superviseur.",
     "not_saved_help": "Cette opération n'a pas été enregistrée. Refaites-la si elle a eu lieu.",
+    "problem_help": "Le serveur n'arrive pas à enregistrer cette opération. Elle reste sur ce téléphone et l'envoi continue tout seul. Appelez le bureau.",
     "resend": "Renvoyer",
     "seen": "J'ai compris",
     "strip_waiting": "{count} en attente d'envoi",

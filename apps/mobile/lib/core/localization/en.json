@@ -146,7 +146,8 @@
     "OFFLINE_PRICE_CHANGED": "Prices have changed. Check the basket before you confirm.",
     "OFFLINE_UNSENT_TOO_OLD": "An operation has been waiting to be sent for more than 20 hours. Connect to the network and send it before a new sale.",
     "OFFLINE_CLOCK_BACK": "The clock of this phone went back. Turn on automatic date and time, then try again.",
-    "OFFLINE_DAY_MISSING": "Your day is not on this phone, or it is more than 24 hours old. Connect to the network and tap \"Prepare my day\" in My operations."
+    "OFFLINE_DAY_MISSING": "Your day is not on this phone, or it is more than 24 hours old. Connect to the network and tap \"Prepare my day\" in My operations.",
+    "OFFLINE_PARENT_REFUSED": "The sale or payment linked to this visit was refused. The visit is sent after it, once it is accepted."
   },
   "help": {
     "title": "Help center",
@@ -1172,6 +1173,7 @@
     "kind_VISIT": "Visit",
     "refused_help": "The server refused this operation. It stays on this phone and the office is told. Call your supervisor.",
     "not_saved_help": "This operation was not saved. Enter it again if it took place.",
+    "problem_help": "The server cannot record this operation. It stays on this phone and is sent again by itself. Call the office.",
     "resend": "Send again",
     "seen": "Understood",
     "strip_waiting": "{count} waiting to be sent",

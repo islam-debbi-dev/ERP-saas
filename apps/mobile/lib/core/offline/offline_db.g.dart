@@ -151,6 +151,18 @@ class $OfflineOpsTable extends OfflineOps
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _serverErrorsMeta = const VerificationMeta(
+    'serverErrors',
+  );
+  @override
+  late final GeneratedColumn<int> serverErrors = GeneratedColumn<int>(
+    'server_errors',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _capturedAtMsMeta = const VerificationMeta(
     'capturedAtMs',
   );
@@ -312,6 +324,7 @@ class $OfflineOpsTable extends OfflineOps
     state,
     doubt,
     attempts,
+    serverErrors,
     capturedAtMs,
     createdAtMs,
     clientId,
@@ -425,6 +438,15 @@ class $OfflineOpsTable extends OfflineOps
       context.handle(
         _attemptsMeta,
         attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    if (data.containsKey('server_errors')) {
+      context.handle(
+        _serverErrorsMeta,
+        serverErrors.isAcceptableOrUnknown(
+          data['server_errors']!,
+          _serverErrorsMeta,
+        ),
       );
     }
     if (data.containsKey('captured_at_ms')) {
@@ -584,6 +606,10 @@ class $OfflineOpsTable extends OfflineOps
         DriftSqlType.int,
         data['${effectivePrefix}attempts'],
       )!,
+      serverErrors: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}server_errors'],
+      )!,
       capturedAtMs: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}captured_at_ms'],
@@ -674,6 +700,9 @@ class OfflineOp extends DataClass implements Insertable<OfflineOp> {
   final bool doubt;
   final int attempts;
 
+  /// How many tries the API itself failed on (`INTERNAL_ERROR`).
+  final int serverErrors;
+
   /// By the server's clock, in milliseconds (what the document says).
   final int capturedAtMs;
 
@@ -712,6 +741,7 @@ class OfflineOp extends DataClass implements Insertable<OfflineOp> {
     required this.state,
     required this.doubt,
     required this.attempts,
+    required this.serverErrors,
     required this.capturedAtMs,
     required this.createdAtMs,
     this.clientId,
@@ -748,6 +778,7 @@ class OfflineOp extends DataClass implements Insertable<OfflineOp> {
     }
     map['doubt'] = Variable<bool>(doubt);
     map['attempts'] = Variable<int>(attempts);
+    map['server_errors'] = Variable<int>(serverErrors);
     map['captured_at_ms'] = Variable<int>(capturedAtMs);
     map['created_at_ms'] = Variable<int>(createdAtMs);
     if (!nullToAbsent || clientId != null) {
@@ -799,6 +830,7 @@ class OfflineOp extends DataClass implements Insertable<OfflineOp> {
       state: Value(state),
       doubt: Value(doubt),
       attempts: Value(attempts),
+      serverErrors: Value(serverErrors),
       capturedAtMs: Value(capturedAtMs),
       createdAtMs: Value(createdAtMs),
       clientId: clientId == null && nullToAbsent
@@ -854,6 +886,7 @@ class OfflineOp extends DataClass implements Insertable<OfflineOp> {
       ),
       doubt: serializer.fromJson<bool>(json['doubt']),
       attempts: serializer.fromJson<int>(json['attempts']),
+      serverErrors: serializer.fromJson<int>(json['serverErrors']),
       capturedAtMs: serializer.fromJson<int>(json['capturedAtMs']),
       createdAtMs: serializer.fromJson<int>(json['createdAtMs']),
       clientId: serializer.fromJson<String?>(json['clientId']),
@@ -888,6 +921,7 @@ class OfflineOp extends DataClass implements Insertable<OfflineOp> {
       ),
       'doubt': serializer.toJson<bool>(doubt),
       'attempts': serializer.toJson<int>(attempts),
+      'serverErrors': serializer.toJson<int>(serverErrors),
       'capturedAtMs': serializer.toJson<int>(capturedAtMs),
       'createdAtMs': serializer.toJson<int>(createdAtMs),
       'clientId': serializer.toJson<String?>(clientId),
@@ -918,6 +952,7 @@ class OfflineOp extends DataClass implements Insertable<OfflineOp> {
     OfflineOpState? state,
     bool? doubt,
     int? attempts,
+    int? serverErrors,
     int? capturedAtMs,
     int? createdAtMs,
     Value<String?> clientId = const Value.absent(),
@@ -945,6 +980,7 @@ class OfflineOp extends DataClass implements Insertable<OfflineOp> {
     state: state ?? this.state,
     doubt: doubt ?? this.doubt,
     attempts: attempts ?? this.attempts,
+    serverErrors: serverErrors ?? this.serverErrors,
     capturedAtMs: capturedAtMs ?? this.capturedAtMs,
     createdAtMs: createdAtMs ?? this.createdAtMs,
     clientId: clientId.present ? clientId.value : this.clientId,
@@ -976,6 +1012,9 @@ class OfflineOp extends DataClass implements Insertable<OfflineOp> {
       state: data.state.present ? data.state.value : this.state,
       doubt: data.doubt.present ? data.doubt.value : this.doubt,
       attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      serverErrors: data.serverErrors.present
+          ? data.serverErrors.value
+          : this.serverErrors,
       capturedAtMs: data.capturedAtMs.present
           ? data.capturedAtMs.value
           : this.capturedAtMs,
@@ -1020,6 +1059,7 @@ class OfflineOp extends DataClass implements Insertable<OfflineOp> {
           ..write('state: $state, ')
           ..write('doubt: $doubt, ')
           ..write('attempts: $attempts, ')
+          ..write('serverErrors: $serverErrors, ')
           ..write('capturedAtMs: $capturedAtMs, ')
           ..write('createdAtMs: $createdAtMs, ')
           ..write('clientId: $clientId, ')
@@ -1052,6 +1092,7 @@ class OfflineOp extends DataClass implements Insertable<OfflineOp> {
     state,
     doubt,
     attempts,
+    serverErrors,
     capturedAtMs,
     createdAtMs,
     clientId,
@@ -1083,6 +1124,7 @@ class OfflineOp extends DataClass implements Insertable<OfflineOp> {
           other.state == this.state &&
           other.doubt == this.doubt &&
           other.attempts == this.attempts &&
+          other.serverErrors == this.serverErrors &&
           other.capturedAtMs == this.capturedAtMs &&
           other.createdAtMs == this.createdAtMs &&
           other.clientId == this.clientId &&
@@ -1112,6 +1154,7 @@ class OfflineOpsCompanion extends UpdateCompanion<OfflineOp> {
   final Value<OfflineOpState> state;
   final Value<bool> doubt;
   final Value<int> attempts;
+  final Value<int> serverErrors;
   final Value<int> capturedAtMs;
   final Value<int> createdAtMs;
   final Value<String?> clientId;
@@ -1139,6 +1182,7 @@ class OfflineOpsCompanion extends UpdateCompanion<OfflineOp> {
     this.state = const Value.absent(),
     this.doubt = const Value.absent(),
     this.attempts = const Value.absent(),
+    this.serverErrors = const Value.absent(),
     this.capturedAtMs = const Value.absent(),
     this.createdAtMs = const Value.absent(),
     this.clientId = const Value.absent(),
@@ -1167,6 +1211,7 @@ class OfflineOpsCompanion extends UpdateCompanion<OfflineOp> {
     this.state = const Value.absent(),
     this.doubt = const Value.absent(),
     this.attempts = const Value.absent(),
+    this.serverErrors = const Value.absent(),
     required int capturedAtMs,
     required int createdAtMs,
     this.clientId = const Value.absent(),
@@ -1203,6 +1248,7 @@ class OfflineOpsCompanion extends UpdateCompanion<OfflineOp> {
     Expression<String>? state,
     Expression<bool>? doubt,
     Expression<int>? attempts,
+    Expression<int>? serverErrors,
     Expression<int>? capturedAtMs,
     Expression<int>? createdAtMs,
     Expression<String>? clientId,
@@ -1231,6 +1277,7 @@ class OfflineOpsCompanion extends UpdateCompanion<OfflineOp> {
       if (state != null) 'state': state,
       if (doubt != null) 'doubt': doubt,
       if (attempts != null) 'attempts': attempts,
+      if (serverErrors != null) 'server_errors': serverErrors,
       if (capturedAtMs != null) 'captured_at_ms': capturedAtMs,
       if (createdAtMs != null) 'created_at_ms': createdAtMs,
       if (clientId != null) 'client_id': clientId,
@@ -1261,6 +1308,7 @@ class OfflineOpsCompanion extends UpdateCompanion<OfflineOp> {
     Value<OfflineOpState>? state,
     Value<bool>? doubt,
     Value<int>? attempts,
+    Value<int>? serverErrors,
     Value<int>? capturedAtMs,
     Value<int>? createdAtMs,
     Value<String?>? clientId,
@@ -1289,6 +1337,7 @@ class OfflineOpsCompanion extends UpdateCompanion<OfflineOp> {
       state: state ?? this.state,
       doubt: doubt ?? this.doubt,
       attempts: attempts ?? this.attempts,
+      serverErrors: serverErrors ?? this.serverErrors,
       capturedAtMs: capturedAtMs ?? this.capturedAtMs,
       createdAtMs: createdAtMs ?? this.createdAtMs,
       clientId: clientId ?? this.clientId,
@@ -1349,6 +1398,9 @@ class OfflineOpsCompanion extends UpdateCompanion<OfflineOp> {
     if (attempts.present) {
       map['attempts'] = Variable<int>(attempts.value);
     }
+    if (serverErrors.present) {
+      map['server_errors'] = Variable<int>(serverErrors.value);
+    }
     if (capturedAtMs.present) {
       map['captured_at_ms'] = Variable<int>(capturedAtMs.value);
     }
@@ -1407,6 +1459,7 @@ class OfflineOpsCompanion extends UpdateCompanion<OfflineOp> {
           ..write('state: $state, ')
           ..write('doubt: $doubt, ')
           ..write('attempts: $attempts, ')
+          ..write('serverErrors: $serverErrors, ')
           ..write('capturedAtMs: $capturedAtMs, ')
           ..write('createdAtMs: $createdAtMs, ')
           ..write('clientId: $clientId, ')
@@ -1994,6 +2047,7 @@ typedef $$OfflineOpsTableCreateCompanionBuilder =
       Value<OfflineOpState> state,
       Value<bool> doubt,
       Value<int> attempts,
+      Value<int> serverErrors,
       required int capturedAtMs,
       required int createdAtMs,
       Value<String?> clientId,
@@ -2023,6 +2077,7 @@ typedef $$OfflineOpsTableUpdateCompanionBuilder =
       Value<OfflineOpState> state,
       Value<bool> doubt,
       Value<int> attempts,
+      Value<int> serverErrors,
       Value<int> capturedAtMs,
       Value<int> createdAtMs,
       Value<String?> clientId,
@@ -2110,6 +2165,11 @@ class $$OfflineOpsTableFilterComposer
 
   ColumnFilters<int> get attempts => $composableBuilder(
     column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get serverErrors => $composableBuilder(
+    column: $table.serverErrors,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2253,6 +2313,11 @@ class $$OfflineOpsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get serverErrors => $composableBuilder(
+    column: $table.serverErrors,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get capturedAtMs => $composableBuilder(
     column: $table.capturedAtMs,
     builder: (column) => ColumnOrderings(column),
@@ -2369,6 +2434,11 @@ class $$OfflineOpsTableAnnotationComposer
   GeneratedColumn<int> get attempts =>
       $composableBuilder(column: $table.attempts, builder: (column) => column);
 
+  GeneratedColumn<int> get serverErrors => $composableBuilder(
+    column: $table.serverErrors,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get capturedAtMs => $composableBuilder(
     column: $table.capturedAtMs,
     builder: (column) => column,
@@ -2462,6 +2532,7 @@ class $$OfflineOpsTableTableManager
                 Value<OfflineOpState> state = const Value.absent(),
                 Value<bool> doubt = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
+                Value<int> serverErrors = const Value.absent(),
                 Value<int> capturedAtMs = const Value.absent(),
                 Value<int> createdAtMs = const Value.absent(),
                 Value<String?> clientId = const Value.absent(),
@@ -2489,6 +2560,7 @@ class $$OfflineOpsTableTableManager
                 state: state,
                 doubt: doubt,
                 attempts: attempts,
+                serverErrors: serverErrors,
                 capturedAtMs: capturedAtMs,
                 createdAtMs: createdAtMs,
                 clientId: clientId,
@@ -2518,6 +2590,7 @@ class $$OfflineOpsTableTableManager
                 Value<OfflineOpState> state = const Value.absent(),
                 Value<bool> doubt = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
+                Value<int> serverErrors = const Value.absent(),
                 required int capturedAtMs,
                 required int createdAtMs,
                 Value<String?> clientId = const Value.absent(),
@@ -2545,6 +2618,7 @@ class $$OfflineOpsTableTableManager
                 state: state,
                 doubt: doubt,
                 attempts: attempts,
+                serverErrors: serverErrors,
                 capturedAtMs: capturedAtMs,
                 createdAtMs: createdAtMs,
                 clientId: clientId,

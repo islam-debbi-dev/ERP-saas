@@ -21,7 +21,7 @@ import 'offline_queue.dart';
 import 'offline_rules.dart';
 
 /// Opens the queue of the signed-in user and sends it: when the network returns, when
-/// the app comes back to the front, and every minute.
+/// the app comes back to the front, after a password change, and every minute.
 ///
 /// Nothing is opened while the company never switched the mode on. Switched off
 /// later, what waits is still sent, but forms no longer use the queue.
@@ -99,6 +99,7 @@ class OfflineService with WidgetsBindingObserver {
   }
 
   StreamSubscription<SessionState>? _sub;
+  bool _passwordAsked = false;
   Timer? _timer;
   String? _openFor;
   Future<void> _switching = Future.value();
@@ -127,6 +128,8 @@ class OfflineService with WidgetsBindingObserver {
     _sub = _session.stream.listen((s) {
       _setLocal();
       _follow(s.user);
+      if (_passwordAsked && s.isSignedIn) _now();
+      _passwordAsked = s.status == SessionStatus.mustChangePassword;
     });
     _follow(_session.state.user);
   }
@@ -166,6 +169,10 @@ class OfflineService with WidgetsBindingObserver {
       _api,
       onSent: (op) => ClientChanges.changed(op.clientId),
     );
+    // The user read again says so, and the app shows the password screen.
+    opened.onPasswordChange = () {
+      if (!_passwordAsked) unawaited(_session.refreshUser());
+    };
     await opened.open();
     await SharedPrefHelper.writeData(key, '1');
     final day = DayStore(opened, _api);
@@ -184,7 +191,7 @@ class OfflineService with WidgetsBindingObserver {
       unawaited(opened.drain());
       _refreshDay();
     });
-    unawaited(opened.drain(force: true));
+    unawaited(opened.resume());
     _refreshDay();
   }
 
@@ -206,7 +213,9 @@ class OfflineService with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _now();
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(queue.value?.resume());
+    _refreshDay();
   }
 
   Future<void> dispose() async {

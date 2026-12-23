@@ -255,7 +255,7 @@ void main() {
     expect((body['geo'] as Json)['note'], 'Client au marché');
   });
 
-  test('an update of the app keeps a full queue (schema 1 to 2)', () async {
+  test('an update of the app keeps a full queue (schema 1 to 3)', () async {
     api.net = Net.down;
     for (var i = 0; i < 5; i++) {
       await issued(sale());
@@ -265,9 +265,15 @@ void main() {
       for (final op in await all()) op.copyWith(attempts: 0),
     ];
     final before = await kept();
-    await queue.db.customStatement('DROP TABLE day_datasets');
-    await queue.db.customStatement('PRAGMA user_version = 1');
-    await killAndReopen();
+    await queue.close();
+    final old = OfflineDb(NativeDatabase(File('${dir.path}/q.sqlite')));
+    await old.customStatement('DROP TABLE day_datasets');
+    await old.customStatement(
+      'ALTER TABLE offline_ops DROP COLUMN server_errors',
+    );
+    await old.customStatement('PRAGMA user_version = 1');
+    await old.close();
+    queue = await openQueue();
     expect(await kept(), before);
     expect(await queue.db.select(queue.db.dayDatasets).get(), isEmpty);
     api.net = Net.up;
@@ -284,22 +290,24 @@ void main() {
       ..refuseAll = 'NOT_FOUND';
     await queue.drain(force: true);
     expect((await queue.find(s.opId))!.state, OfflineOpState.refused);
-    // The office knows, with the contents of the operation.
-    expect(api.rejected.single, containsPair('code', 'NOT_FOUND'));
-    expect((api.rejected.single['body'] as Json)['clientId'], 'c1');
+    // The office knows, with the contents of the operation, and of its visit.
+    expect(api.rejected, hasLength(2));
+    expect(api.rejected.first, containsPair('code', 'NOT_FOUND'));
+    expect((api.rejected.first['body'] as Json)['clientId'], 'c1');
+    expect(api.rejected.last, containsPair('code', OfflineCode.parentRefused));
 
     api.refuseAll = null;
     final p = await submit(payment());
     expect(p, isA<OfflineSent>());
     await queue.drain(force: true);
-    expect((await queue.find(v.opId))!.state, OfflineOpState.waiting);
+    expect((await queue.find(v.opId))!.state, OfflineOpState.refused);
 
     // Never deleted; sent again once the office fixed it, and the visit follows.
     await queue.release(s.opId);
     expect(await queue.find(s.opId), isNotNull);
     await queue.retryRefused(s.opId);
     expect((await queue.find(v.opId))!.state, OfflineOpState.sent);
-    expect(api.rejected, hasLength(1));
+    expect(api.rejected, hasLength(2));
   });
 
   test('a session, rate limit or server problem is not a refusal', () async {
@@ -410,4 +418,153 @@ void main() {
       expect((await queue.find(op.opId))!.state, OfflineOpState.sent);
     },
   );
+
+  group('the API answers 500 to one operation', () {
+    test('the others go on, once each; it waits, then goes too', () async {
+      api.net = Net.down;
+      final bad = await issued(sale());
+      final others = [await issued(sale()), await issued(payment())];
+      api
+        ..net = Net.up
+        ..failRef[bad.ref] = (500, 'INTERNAL_ERROR');
+      for (var i = 0; i < 3; i++) {
+        await queue.drain(force: true);
+      }
+      expect((await queue.find(bad.opId))!.state, OfflineOpState.waiting);
+      for (final o in others) {
+        expect((await queue.find(o.opId))!.state, OfflineOpState.sent);
+        expect([
+          for (final r in api.requests)
+            if ((r.body['offline'] as Json)['ref'] == o.ref) r,
+        ], hasLength(1));
+      }
+      expect(api.documents, hasLength(2));
+
+      api.failRef.clear();
+      await queue.drain(force: true);
+      expect((await queue.find(bad.opId))!.state, OfflineOpState.sent);
+      expect(api.documents, hasLength(3));
+    });
+
+    test('after several tries it is shown, and blocks no new sale', () async {
+      api.net = Net.down;
+      final bad = await issued(sale());
+      api
+        ..net = Net.up
+        ..failRef[bad.ref] = (500, 'INTERNAL_ERROR');
+      Future<bool> problem() async =>
+          OfflineQueue.hasProblem((await queue.find(bad.opId))!);
+      while ((await queue.find(bad.opId))!.serverErrors <
+          OfflineQueue.problemTries - 1) {
+        await queue.drain(force: true);
+      }
+      expect(await problem(), isFalse);
+      device = device.add(const Duration(hours: 21));
+      expect(await queue.tooOldUnsent(), isTrue);
+      await queue.drain(force: true);
+      expect(await problem(), isTrue);
+      expect(await submit(sale()), isA<OfflineSent>());
+      // Only this phone has it: never deleted, no logout.
+      expect(await queue.unsentCount(), 1);
+    });
+
+    test('a busy or unreachable server still stops the round', () async {
+      api.net = Net.down;
+      final first = await issued(sale());
+      await issued(sale());
+      api.net = Net.up;
+      for (final (status, code) in [
+        (503, 'SERVER_BUSY'),
+        (503, 'DB_UNAVAILABLE'),
+        (429, 'TOO_MANY_REQUESTS'),
+        (401, 'TOKEN_EXPIRED'),
+      ]) {
+        api.failRef[first.ref] = (status, code);
+        await queue.drain(force: true);
+        expect(api.documents, isEmpty, reason: code);
+      }
+    });
+  });
+
+  group('a 403 about the account', () {
+    test('a password to change: all wait, then go without a tap', () async {
+      api.net = Net.down;
+      await issued(sale());
+      await issued(sale());
+      api
+        ..net = Net.up
+        ..refuseAll = 'PASSWORD_CHANGE_REQUIRED'
+        ..refuseStatus = 403;
+      await queue.drain(force: true);
+      expect(await queue.waiting(), hasLength(2));
+      // The round stops at the first one.
+      expect({for (final r in api.requests) r.key}, hasLength(1));
+      expect(api.rejected, isEmpty);
+      api.refuseAll = null;
+      await queue.drain(force: true);
+      expect(await queue.waiting(), isEmpty);
+      expect(api.documents, hasLength(2));
+    });
+
+    test('a report stopped by the password goes after it', () async {
+      api.net = Net.down;
+      await issued(sale());
+      api
+        ..net = Net.up
+        ..refuseAll = 'NOT_FOUND'
+        ..failReports = (403, 'PASSWORD_CHANGE_REQUIRED');
+      await queue.drain(force: true);
+      expect(await queue.unsentCount(), 1);
+      api.failReports = null;
+      await queue.drain(force: true);
+      expect(api.rejected, hasLength(1));
+      expect(await queue.unsentCount(), 0);
+    });
+  });
+
+  group('a visit after a refused sale', () {
+    test('is reported, frees the logout, and follows a "Renvoyer"', () async {
+      api.net = Net.down;
+      final s = await issued(sale());
+      final v = await issued(visit(OfflineQueue.localId(s.opId)));
+      api
+        ..net = Net.up
+        ..failRef[s.ref] = (422, 'NOT_FOUND');
+      await queue.drain(force: true);
+      expect((await queue.find(v.opId))!.state, OfflineOpState.refused);
+      expect([for (final r in api.rejected) r['ref']], [s.ref, v.ref]);
+      expect(await queue.unsentCount(), 0);
+
+      // Alone it cannot go; the office is not told twice.
+      await queue.retryRefused(v.opId);
+      expect((await queue.find(v.opId))!.state, OfflineOpState.refused);
+      expect(api.of('/visits'), isEmpty);
+      expect(api.rejected, hasLength(2));
+      expect(await queue.unsentCount(), 0);
+
+      api.failRef.clear();
+      await queue.retryRefused(s.opId);
+      final saleId = (await queue.find(s.opId))!.resultId;
+      expect(saleId, isNotNull);
+      expect((await queue.find(v.opId))!.state, OfflineOpState.sent);
+      final body = api.of('/visits').single['body'] as Json;
+      expect(body['saleId'], saleId);
+    });
+
+    test(
+      'made after the refusal: recorded on the phone all the same',
+      () async {
+        api.net = Net.down;
+        final s = await issued(sale());
+        api
+          ..net = Net.up
+          ..failRef[s.ref] = (422, 'NOT_FOUND');
+        await queue.drain(force: true);
+        final v = await issued(visit(OfflineQueue.localId(s.opId)));
+        await queue.drain(force: true);
+        expect((await queue.find(v.opId))!.state, OfflineOpState.refused);
+        expect(await queue.unsentCount(), 0);
+      },
+    );
+  });
 }

@@ -96,7 +96,7 @@ class ErrorMessages {
     'CLIENT_OUT_OF_ZONE',
     'TARGETS_CHANGED',
     'ZONE_OUTSIDE_SCOPE',
-    // Phase 47: the offline mode (the last two are decided by the phone).
+    // Phase 47: the offline mode (the last four are decided by the phone).
     'OFFLINE_NOT_ALLOWED',
     'OFFLINE_REF_REUSED',
     'OFFLINE_TOTAL_MISMATCH',
@@ -104,6 +104,7 @@ class ErrorMessages {
     'OFFLINE_UNSENT_TOO_OLD',
     'OFFLINE_CLOCK_BACK',
     'OFFLINE_DAY_MISSING',
+    'OFFLINE_PARENT_REFUSED',
   };
 
   /// The i18n key for [error], or null when the API's message must be shown.
