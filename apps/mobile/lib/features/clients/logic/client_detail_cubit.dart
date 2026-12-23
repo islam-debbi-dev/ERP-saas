@@ -34,7 +34,7 @@ class ClientDetailCubit extends LoadCubit<ClientDetail> {
     : super(() => _load(repo, clientId)) {
     // A sale, versement or delivery on him: his balance is read again.
     _changes = ClientChanges.stream
-        .where((id) => id == clientId)
+        .where((id) => ClientChanges.concerns(id, clientId))
         .listen((_) => load());
   }
 

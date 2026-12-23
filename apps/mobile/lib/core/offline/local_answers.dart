@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -45,6 +46,9 @@ class LocalAnswers {
   final ValueNotifier<bool> serving = ValueNotifier(false);
   DateTime? _badUntil;
 
+  /// When the API last answered one of these reads or the service's own question.
+  late DateTime goodAt = _queue.clock.device();
+
   bool get _linkBad =>
       noLink() ||
       (_badUntil != null && _queue.clock.device().isBefore(_badUntil!));
@@ -52,7 +56,43 @@ class LocalAnswers {
   /// The API answered something.
   void linkIsGood() {
     _badUntil = null;
+    goodAt = _queue.clock.device();
     serving.value = false;
+  }
+
+  /// Nothing answers: the strip shows without waiting for a screen to read something,
+  /// and the next reads do not wait for the network.
+  void linkIsBad() {
+    if (_store.current == null) return;
+    _badUntil = _queue.clock.device().add(pause);
+    serving.value = true;
+  }
+
+  /// A read the phone cannot answer, on a screen that can do without it: it fails soon
+  /// when the link is bad, instead of holding the screen until the network gives up.
+  Future<ApiResult<T>> optional<T>(Future<ApiResult<T>> Function() online) {
+    final done = Completer<ApiResult<T>>();
+    Timer? timer;
+    void give(ApiResult<T> r) {
+      timer?.cancel();
+      if (!done.isCompleted) done.complete(r);
+    }
+
+    void giveUp() => give(Failure(ApiError.local(ApiErrorKind.timeout)));
+    timer = _linkBad
+        ? Timer(wait ~/ 2, giveUp)
+        // Slow is not lost: only a link found bad meanwhile ends the wait.
+        : Timer.periodic(wait, (_) {
+            if (_linkBad) giveUp();
+          });
+    online().then(
+      give,
+      onError: (Object e, StackTrace s) {
+        timer?.cancel();
+        if (!done.isCompleted) done.completeError(e, s);
+      },
+    );
+    return done.future;
   }
 
   static final _gets = RegExp(

@@ -61,7 +61,7 @@ class ClientsRepository {
       _api.get('/clients/$id', decode: (json) => Client.fromJson(json.asMap));
 
   Future<ApiResult<List<UnpaidDocument>>> unpaidDocuments(String id) =>
-      _api.get(
+      _api.getOptional(
         '/clients/$id/unpaid-documents',
         decode: (json) => [
           for (final d in json.asList) UnpaidDocument.fromJson(d.asMap),
@@ -70,7 +70,7 @@ class ClientsRepository {
 
   /// The client's latest validated sales (the API scopes a seller to his).
   Future<ApiResult<List<SaleSummary>>> lastSales(String id, {int limit = 5}) =>
-      _api.get(
+      _api.getOptional(
         '/sales',
         query: {'clientId': id, 'status': 'VALIDATED', 'limit': limit},
         decode: (json) => [

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orvynt_starter/core/di/dependency_injection.dart';
+import 'package:orvynt_starter/core/helpers/client_changes.dart';
 import 'package:orvynt_starter/core/helpers/connectivity_services.dart';
 import 'package:orvynt_starter/core/models/auth_user.dart';
 import 'package:orvynt_starter/core/network/api_client.dart';
@@ -19,6 +20,7 @@ import 'package:orvynt_starter/core/session/session_state.dart';
 import 'package:orvynt_starter/features/auth/data/repo/auth_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/day_fixture.dart';
 import '../../helpers/fake_offline_api.dart';
 
 class _Auth extends AuthRepository {
@@ -58,9 +60,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory dir;
   late FakeOfflineApi api;
+  late ApiClient client;
   late _Auth auth;
   late _Session session;
   late OfflineService service;
+  late ConnectivityService link;
 
   Future<void> settle() =>
       Future<void>.delayed(const Duration(milliseconds: 150));
@@ -70,13 +74,16 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
     dir = await Directory.systemTemp.createTemp('offline_service_test');
     api = FakeOfflineApi();
+    client = api.client;
     auth = _Auth();
     session = _Session(auth);
     service = OfflineService(
       session,
-      api.client,
-      ConnectivityService(),
+      client,
+      link = ConnectivityService(),
       openDb: (u) => OfflineDb(NativeDatabase(File('${dir.path}/${u.id}.db'))),
+      probeEvery: const Duration(milliseconds: 40),
+      quietFor: const Duration(milliseconds: 100),
     )..start();
     getIt.registerSingleton<OfflineService>(service);
   });
@@ -230,6 +237,150 @@ void main() {
       service.didChangeAppLifecycleState(AppLifecycleState.resumed);
       await settle();
       expect(api.requests, hasLength(tries));
+    });
+  });
+
+  group('the link stayed on, the internet comes back', () {
+    /// The phone answers from its own day: the "offline" strip shows.
+    Future<void> offlineStrip() async {
+      api.sync = dayFixture(DateTime.now().toUtc());
+      session.become(_user('a'));
+      await settle();
+      expect(OfflineService.day()!.usable, isTrue);
+      api.net = Net.down;
+      await client.get<Object?>('/clients');
+      expect(OfflineService.answers()!.serving.value, isTrue);
+    }
+
+    test('the strip goes by itself, without a refresh', () async {
+      await offlineStrip();
+      await settle();
+      expect(OfflineService.answers()!.serving.value, isTrue);
+      final reads = <String>[];
+      final sub = ClientChanges.stream.listen(reads.add);
+      addTearDown(sub.cancel);
+
+      api
+        ..online = {'status': 'ok'}
+        ..net = Net.up;
+      await settle();
+      expect(OfflineService.answers()!.serving.value, isFalse);
+      expect(reads, hasLength(1), reason: 'the open screens read again');
+      expect(ClientChanges.concerns(reads.single, 'any-client'), isTrue);
+    });
+
+    test('the page of a captive portal is not the API', () async {
+      await offlineStrip();
+      api
+        ..online = {'page': 'login'}
+        ..net = Net.up;
+      await settle();
+      expect(api.gets, contains('/health'));
+      expect(OfflineService.answers()!.serving.value, isTrue);
+    });
+
+    test('what waits goes at once, once', () async {
+      session.become(_user('a'));
+      await settle();
+      api.net = Net.down;
+      await pay();
+      await service.queue.value!.drain(force: true);
+      expect(service.queue.value!.unreachable, isTrue);
+
+      api
+        ..online = {'status': 'ok'}
+        ..net = Net.up;
+      await settle();
+      expect(api.documents, hasLength(1));
+      expect(await service.queue.value!.waiting(), isEmpty);
+      expect(service.queue.value!.unreachable, isFalse);
+    });
+  });
+
+  group('nobody touches the phone', () {
+    Future<void> prepared() async {
+      api
+        ..sync = dayFixture(DateTime.now().toUtc())
+        ..online = {'status': 'ok'};
+      session.become(_user('a'));
+      await settle();
+      expect(OfflineService.day()!.usable, isTrue);
+      expect(OfflineService.answers()!.serving.value, isFalse);
+    }
+
+    bool strip() => OfflineService.answers()!.serving.value;
+
+    test(
+      'the internet goes, the link stays: the strip shows, then goes',
+      () async {
+        await prepared();
+        api.net = Net.down;
+        await settle();
+        await settle();
+        expect(strip(), isTrue);
+        expect(api.gets.where((p) => p != '/health'), isEmpty);
+        api.net = Net.up;
+        await settle();
+        expect(strip(), isFalse);
+      },
+    );
+
+    test('airplane mode: the strip shows at once, and goes with it', () async {
+      await prepared();
+      api.net = Net.down;
+      link.isOffline.value = true;
+      expect(strip(), isTrue);
+      api.net = Net.up;
+      link.isOffline.value = false;
+      expect(strip(), isFalse);
+    });
+
+    test('opened without any link: the strip shows', () async {
+      await prepared();
+      session.become(null);
+      await settle();
+      api.net = Net.down;
+      link.isOffline.value = true;
+      session.become(_user('a'));
+      await settle();
+      expect(strip(), isTrue);
+    });
+
+    test('an API that answers never shows the strip, even an error', () async {
+      await prepared();
+      final shown = <bool>[];
+      OfflineService.answers()!.serving.addListener(() => shown.add(strip()));
+      await settle();
+      await settle();
+      api.getStatus = 503;
+      await settle();
+      await settle();
+      expect(api.gets, contains('/health'));
+      expect(shown, isEmpty);
+    });
+
+    test('while screens get their answers, the API is not asked', () async {
+      await prepared();
+      final asked = api.gets.where((p) => p == '/health').length;
+      for (var i = 0; i < 12; i++) {
+        await client.get<Object?>('/clients');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(
+        api.gets.where((p) => p == '/health').length,
+        lessThanOrEqualTo(asked + 1),
+      );
+    });
+
+    test('mode switched off: no strip', () async {
+      await prepared();
+      session.become(_user('a', on: false));
+      await settle();
+      final answers = service.queue.value;
+      expect(answers, isNotNull);
+      link.isOffline.value = true;
+      session.become(_user('a'));
+      expect(strip(), isFalse);
     });
   });
 

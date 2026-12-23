@@ -15,7 +15,6 @@ import '../../../core/helpers/phone_links.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/models/erp_codes.dart';
 import '../../../core/network/api_error.dart';
-import '../../../core/network/api_result.dart';
 import '../../../core/network/error_messages.dart';
 import '../../../core/network/money_action.dart';
 import '../../../core/paging/load_cubit.dart';
@@ -72,11 +71,9 @@ class _DeliveryViewState extends State<_DeliveryView> {
   void initState() {
     super.initState();
     final user = context.read<SessionCubit>().state.user;
-    if (user?.hasFeature(Feature.packaging) ?? false) {
-      getIt<SalesRepository>().packagingTypes().then((r) {
-        if (mounted && r is Success<List<PackagingType>>) {
-          setState(() => _packagingTypes = r.data);
-        }
+    if (user != null && user.hasFeature(Feature.packaging)) {
+      getIt<SalesRepository>().packagingTypes(user.tenantId).then((types) {
+        if (mounted && types != null) setState(() => _packagingTypes = types);
       });
     }
   }

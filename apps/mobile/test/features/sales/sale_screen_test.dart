@@ -14,10 +14,14 @@ import 'package:orvynt_starter/features/sales/ui/sale_result_view.dart';
 import 'package:orvynt_starter/features/sales/ui/sale_screen.dart';
 import 'package:orvynt_starter/features/today/data/repo/today_repository.dart';
 import 'package:orvynt_starter/features/truck/data/current_truck.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_adapter.dart';
 import '../../helpers/fixtures.dart';
 import '../../helpers/pump_app.dart';
+
+/// The packaging list does not answer.
+bool noNetwork = false;
 
 FakeReply api(RequestOptions o) {
   if (o.path == '/me/today') {
@@ -62,6 +66,9 @@ FakeReply api(RequestOptions o) {
     });
   }
   if (o.path == '/packaging-types') {
+    if (noNetwork) {
+      return const FakeReply.fail(DioExceptionType.connectionError);
+    }
     return const FakeReply(200, [
       {'id': 'pk1', 'name': 'Casier', 'depositValue': null, 'productCount': 3},
     ]);
@@ -71,6 +78,8 @@ FakeReply api(RequestOptions o) {
 
 void main() {
   setUp(() {
+    noNetwork = false;
+    SharedPreferences.setMockInitialValues({});
     final client = ApiClient(
       dio: Dio(BaseOptions(baseUrl: 'http://api.test'))
         ..httpClientAdapter = FakeAdapter(api),
@@ -83,6 +92,62 @@ void main() {
   tearDown(() => getIt.reset());
 
   final product = Product.fromJson(productJson());
+
+  for (final locale in ['ar', 'fr', 'en']) {
+    testWidgets('returned packaging without a connection in $locale', (
+      tester,
+    ) async {
+      Future<void> open(String key) async {
+        await pumpScreen(
+          tester,
+          SaleScreen(
+            key: ValueKey(key),
+            client: const BasketClient(
+              id: 'c1',
+              code: 'CL-001',
+              name: 'El Baraka',
+            ),
+          ),
+          locale: locale,
+        );
+        final cubit =
+            tester.element(find.byType(ListView).first).read<SaleBasketCubit>()
+              ..add(product, product.unitById('u-crt')!, Decimal.one);
+        await tester.runAsync(cubit.priceNow);
+        await tester.pumpAndSettle();
+        await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+        await tester.pumpAndSettle();
+        expectNoOverflow(tester);
+      }
+
+      final hint = find.textContaining(switch (locale) {
+        'ar' => 'يحتاج إلى اتصال',
+        'fr' => 'demandent une connexion',
+        _ => 'needs a connection',
+      });
+      // Never read on this phone: the screen says why it is not there.
+      noNetwork = true;
+      await open('first');
+      expect(hint, findsOneWidget);
+      expect(find.text('Casier'), findsNothing);
+      // Read once with the network, it is there without it.
+      noNetwork = false;
+      await open('online');
+      expect(find.text('Casier'), findsOneWidget);
+      noNetwork = true;
+      await open('again');
+      expect(find.text('Casier'), findsOneWidget);
+      expect(hint, findsNothing);
+    });
+  }
+
+  test('the packaging list of a company is not shown to another', () async {
+    final repo = getIt<SalesRepository>();
+    expect(await repo.packagingTypes('a'), hasLength(1));
+    noNetwork = true;
+    expect(await repo.packagingTypes('a'), hasLength(1));
+    expect(await repo.packagingTypes('b'), isNull);
+  });
 
   for (final locale in ['ar', 'fr']) {
     testWidgets(

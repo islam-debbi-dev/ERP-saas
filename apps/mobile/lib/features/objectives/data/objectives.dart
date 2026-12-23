@@ -3,6 +3,8 @@ import 'package:decimal/decimal.dart';
 import '../../../core/helpers/money.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_result.dart';
+import '../../stats/data/stats_models.dart';
+import '../../stats/data/stats_repository.dart';
 
 /// `GET /me/objectives` (`MyObjectivesDto` in
 /// `packages/shared/src/schemas/incentives.ts`), live from the API.
@@ -111,4 +113,42 @@ class ObjectivesRepository {
     '/me/objectives',
     decode: (json) => MyObjectives.fromJson(json.asMap, _clock()),
   );
+}
+
+/// What "Mes objectifs" shows: the bonus targets of `/me/objectives` and the
+/// month's targets in DA, caisses and Nb BL of `/stats/objectives`, the ones
+/// the home reads. `/me/objectives` leaves the second kind out, so a target
+/// set on the truck was on the home and missing here.
+class MyMonthTargets {
+  const MyMonthTargets({
+    required this.bonus,
+    this.month,
+    this.monthFailed = false,
+  });
+
+  final MyObjectives bonus;
+
+  /// Null without the DISTRIBUTION_STATS module, or when it failed.
+  final ObjectivesStats? month;
+  final bool monthFailed;
+
+  static Future<ApiResult<MyMonthTargets>> load(
+    ObjectivesRepository objectives, {
+    StatsRepository? stats,
+  }) async {
+    switch (await objectives.mine()) {
+      case Failure(:final error):
+        return Failure(error);
+      case Success(:final data):
+        // The API's own month, not the phone's.
+        final month = await stats?.objectives(data.period);
+        return Success(
+          MyMonthTargets(
+            bonus: data,
+            month: month is Success<ObjectivesStats> ? month.data : null,
+            monthFailed: month is Failure,
+          ),
+        );
+    }
+  }
 }

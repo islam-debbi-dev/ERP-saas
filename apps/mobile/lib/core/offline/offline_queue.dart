@@ -488,6 +488,10 @@ class OfflineQueue {
 
   // ------------------------------------------------------------- sending
 
+  /// The last sending got no answer at all: something waits for the network.
+  bool get unreachable => _unreachable;
+  bool _unreachable = false;
+
   /// Sends what waits, oldest first. An operation that waits for another, a refused
   /// one, or one the API fails on does not stop the rest; a lost connection does.
   Future<void> drain({bool force = false}) {
@@ -515,17 +519,18 @@ class OfflineQueue {
       final report = await _send(op.opId);
       if (report.end != _End.noAnswer || report.blocked) continue;
       if (report.error?.code == _passwordChange) onPasswordChange?.call();
-      if (!_failedOnThisOne(report.error)) return _slowDown();
+      if (!_failedOnThisOne(report.error)) return _slowDown(report.error);
       failed = true;
     }
     for (final op in await _unreported()) {
       if (_closed) return;
       final error = await _report(op);
       if (error == null) continue;
-      if (!_failedOnThisOne(error)) return _slowDown();
+      if (!_failedOnThisOne(error)) return _slowDown(error);
       failed = true;
     }
     if (failed) return _slowDown();
+    _unreachable = false;
     _failures = 0;
     _pauseUntil = null;
   }
@@ -556,13 +561,16 @@ class OfflineQueue {
     await drain(force: true);
   }
 
-  /// 1, 2, then 4 minutes at most between automatic tries.
-  void _slowDown() {
+  /// 1, 2, then 4 minutes at most between automatic tries when the API answers that
+  /// it cannot. Always 1 when nothing answers: the network may be back any moment, and
+  /// the phone does not say so when its link stayed on.
+  void _slowDown([ApiError? error]) {
+    final unreachable = error != null && !error.fromApi;
+    _unreachable = unreachable;
     final pause = _pauseUntil;
     // Forced tries during a pause do not make it longer.
     if (pause != null && clock.device().isBefore(pause)) return;
-    final minutes = 1 << min(_failures, 2);
-    _failures++;
+    final minutes = unreachable ? 1 : 1 << min(_failures++, 2);
     _pauseUntil = clock.device().add(Duration(seconds: minutes * 60 - 5));
   }
 

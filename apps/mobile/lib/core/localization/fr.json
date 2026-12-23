@@ -341,6 +341,7 @@
     "free_line": "Gratuit : {qty} {name}",
     "free_qty": "Gratuit : {qty}",
     "packaging_returned": "Emballages rendus",
+    "packaging_needs_network": "Les emballages rendus demandent une connexion. Ouvrez une vente avec le réseau, puis vous pourrez les saisir sans connexion.",
     "payment": "Paiement",
     "paid_now": "Montant encaissé",
     "invalid_amount": "Montant invalide",
@@ -505,7 +506,8 @@
     "metric_STRIKE_RATE": "Taux de visites productives",
     "metric_RECOUVREMENT_PCT": "Taux de recouvrement",
     "metric_GEO_FLAGS": "Alertes GPS",
-    "team_title": "Objectifs de l'équipe"
+    "team_title": "Objectifs de l'équipe",
+    "families_title": "Par famille"
   },
   "delivery": {
     "title": "Livraisons",

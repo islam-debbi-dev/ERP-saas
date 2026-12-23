@@ -267,6 +267,18 @@ void main() {
         locale: locale,
       );
       expect(find.text('BL-2026-000042'), findsOneWidget);
+      // No longer called provisional in the title.
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text(switch (locale) {
+            'ar' => 'بيع',
+            'fr' => 'Vente',
+            _ => 'Sale',
+          }),
+        ),
+        findsOneWidget,
+      );
       expect(find.textContaining(sale.ref), findsOneWidget);
       expectNoOverflow(tester);
       await tester.pumpWidget(const SizedBox());

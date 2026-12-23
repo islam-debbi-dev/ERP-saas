@@ -341,6 +341,7 @@
     "free_line": "مجاني: {qty} {name}",
     "free_qty": "مجاني: {qty}",
     "packaging_returned": "التغليف المسترجع",
+    "packaging_needs_network": "التغليف المسترجع يحتاج إلى اتصال. افتح بيعا واحدا مع الشبكة، ثم يمكنك إدخاله بدون اتصال.",
     "payment": "الدفع",
     "paid_now": "المبلغ المقبوض الآن",
     "invalid_amount": "مبلغ غير صالح",
@@ -505,7 +506,8 @@
     "metric_STRIKE_RATE": "نسبة الزيارات المنتجة",
     "metric_RECOUVREMENT_PCT": "نسبة التحصيل",
     "metric_GEO_FLAGS": "تنبيهات الموقع",
-    "team_title": "أهداف الفريق"
+    "team_title": "أهداف الفريق",
+    "families_title": "حسب العائلة"
   },
   "delivery": {
     "title": "التوصيلات",

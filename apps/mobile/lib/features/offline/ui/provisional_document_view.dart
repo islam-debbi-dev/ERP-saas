@@ -58,7 +58,14 @@ class _ProvisionalDocumentViewState extends State<ProvisionalDocumentView> {
       appBar: AppBar(
         automaticallyImplyLeading: widget.onDone == null,
         title: Text(
-          context.tr(sale ? 'offline.doc_sale' : 'offline.doc_payment'),
+          // No longer provisional once the API gave the number.
+          context.tr(
+            op.resultNumber != null
+                ? 'offline.kind_${op.kind}'
+                : sale
+                ? 'offline.doc_sale'
+                : 'offline.doc_payment',
+          ),
         ),
       ),
       bottomNavigationBar: widget.onDone == null && ticket == null
