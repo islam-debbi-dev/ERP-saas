@@ -77,7 +77,8 @@
     "statistics": "Statistics",
     "rankings": "Rankings",
     "zones": "Zones",
-    "objectives": "Targets"
+    "objectives": "Targets",
+    "transfers": "Loadings"
   },
   "roles": {
     "OWNER": "Owner",
@@ -594,6 +595,11 @@
     "TRANSFER_NOT_DRAFT": "This transfer is already validated or cancelled.",
     "TRANSFER_NOT_VALIDATED": "This transfer is not validated.",
     "TRANSFER_EMPTY": "Add at least one product.",
+    "LOAD_REQUEST_NO_TRUCK": "No truck is assigned to you. Contact your manager.",
+    "LOAD_REQUEST_ALREADY_OPEN": "This truck already has a pending request. Edit that one.",
+    "LOAD_REQUEST_NOT_PENDING": "This loading request has already been handled or cancelled.",
+    "LOAD_REQUEST_CHANGED": "The request was changed. Check the new version, then try again.",
+    "LOAD_REQUEST_EMPTY": "Nothing to load. Enter a quantity or refuse the request.",
     "PRODUCT_NOT_IN_WAREHOUSE": "This product is not sold by this dépôt.",
     "ACCESS_ABOVE_GRANTER": "You cannot give more rights than your own.",
     "WAREHOUSE_ACCESS_INVALID": "Invalid dépôt access.",
@@ -1820,6 +1826,10 @@
       "label": "Stock transfers",
       "help": "Loading, unloading and transfers between dépôts."
     },
+    "LOAD_REQUEST": {
+      "label": "Request a loading",
+      "help": "Ask for goods for the truck they drive."
+    },
     "PURCHASES_VIEW": {
       "label": "View purchases",
       "help": "Goods receipts (BR)."
@@ -2047,7 +2057,14 @@
     "noDetails": "No details for this action.",
     "field": "Field",
     "before": "Before",
-    "after": "After"
+    "after": "After",
+    "actions": {
+      "LOAD_REQUEST_CREATED": "Loading request sent",
+      "LOAD_REQUEST_UPDATED": "Loading request changed",
+      "LOAD_REQUEST_CANCELLED": "Loading request cancelled",
+      "LOAD_REQUEST_ACCEPTED": "Loading request accepted",
+      "LOAD_REQUEST_REFUSED": "Loading request refused"
+    }
   },
   "password": {
     "title": "Choose your password",
@@ -2347,6 +2364,7 @@
       "fieldZones": "Field zones",
       "warehouses": "Warehouses",
       "stockTransfers": "Stock transfers",
+      "loadRequests": "Loading requests",
       "routes": "Routes",
       "visits": "Visits",
       "geoChecks": "GPS checks",
@@ -5559,5 +5577,58 @@
     "colPartner": "Partner",
     "noPartner": "None",
     "back2": "Back"
+  },
+  "loadRequests": {
+    "title": "Loading request",
+    "tabsLabel": "Loadings and requests",
+    "tabLoads": "Loadings",
+    "tabRequests": "Requests",
+    "badge": "{count, plural, one {# pending request} other {# pending requests}}",
+    "pendingTitle": "Pending",
+    "handledTitle": "Handled",
+    "emptyPendingTitle": "No pending request",
+    "emptyPendingDescription": "Requests from sellers and delivery drivers show up here.",
+    "emptyHandled": "No handled request.",
+    "loadMore": "Load more",
+    "lineCount": "{count, plural, one {# product} other {# products}}",
+    "statusPENDING": "Pending",
+    "statusACCEPTED": "Loaded",
+    "statusREFUSED": "Refused",
+    "statusCANCELLED": "Cancelled",
+    "back": "Back to requests",
+    "note": "Note:",
+    "asked": "Asked",
+    "available": "Available",
+    "toLoad": "To load",
+    "loaded": "Loaded",
+    "notLoaded": "Not loaded",
+    "overStock": "More than available",
+    "useAvailable": "Use available",
+    "invalidQty": "Invalid quantity.",
+    "accept": "Accept and load",
+    "refuse": "Refuse",
+    "allZero": "Every quantity is 0: refuse the request instead.",
+    "acceptTitle": "Load the truck?",
+    "acceptBody": "{count, plural, one {# product will be loaded} other {# products will be loaded}} on truck {truck}.",
+    "acceptSkipped": "{count, plural, one {# product “Not loaded”.} other {# products “Not loaded”.}}",
+    "refuseTitle": "Refuse the request?",
+    "refuseBody": "The stock does not move.",
+    "refuseReason": "Reason (optional)",
+    "accepted": "Truck loaded",
+    "refused": "Request refused",
+    "notPending": "This request has already been handled. This is its final state.",
+    "changedTitle": "The request was changed",
+    "changedBody": "Check the marked lines before you continue.",
+    "removed": "Product removed: {name}",
+    "wasChanged": "Changed:",
+    "newLine": "New product",
+    "insufficient": "Not enough stock for “{name}”. Nothing was loaded.",
+    "lineChanged": "Quantity changed",
+    "openTransfer": "Open the loading",
+    "transferCancelled": "Loading cancelled",
+    "refusedOn": "Refused on {date}",
+    "reasonWas": "Reason: {reason}",
+    "noReason": "No reason given.",
+    "cancelledOn": "Cancelled on {date}"
   }
 }

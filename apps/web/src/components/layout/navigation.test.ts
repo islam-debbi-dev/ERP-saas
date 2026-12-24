@@ -199,7 +199,7 @@ describe('menu sections', () => {
         .filter((key) => NAV_ITEMS.some((i) => i.key === key))
         .sort(),
     );
-    expect(placed).toHaveLength(29);
+    expect(placed).toHaveLength(30);
   });
 
   it('keeps the sections and their items in order', () => {
@@ -208,7 +208,7 @@ describe('menu sections', () => {
       ['groupSales', ['sales', 'versements', 'clients', 'clientsMap', 'promotions']],
       ['groupField', ['today', 'tournees', 'orders', 'deliveries', 'zones', 'flagged']],
       ['groupStats', ['statistics', 'rankings', 'objectives', 'reports']],
-      ['groupStock', ['products', 'purchases', 'importFiles', 'stock', 'vehicles']],
+      ['groupStock', ['products', 'purchases', 'importFiles', 'stock', 'transfers', 'vehicles']],
       ['groupFinance', ['treasury', 'expenses', 'incentives']],
       ['groupTeam', ['hr', 'myAttendance', 'myPayslips']],
     ]);

@@ -24,6 +24,7 @@ export const MODULE_DATA: Record<Feature, readonly Source[]> = {
   WAREHOUSES: [
     { key: 'warehouses', table: 'warehouses', where: `${LIVE} AND NOT "isDefault"` },
     { key: 'stockTransfers', table: 'stock_transfers' },
+    { key: 'loadRequests', table: 'load_requests' },
   ],
   TOURNEES: [
     { key: 'routes', table: 'routes', where: LIVE },

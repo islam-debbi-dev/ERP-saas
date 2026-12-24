@@ -13,7 +13,7 @@ import {
   type LinkedVehicleRef,
   type SetLinkedVehicleInput,
   WarehouseType,
-  type Permission,
+  Permission,
   type ResetPasswordInput,
   Role,
   type SellerOptionDto,
@@ -757,6 +757,10 @@ function assertBossAllowed(role: Role, bossRole: Role): void {
  * password of his choice, promoted a livreur, or reset a manager's password and logged in
  * as him. The owner is above everyone; anyone may still edit his own account (his role and
  * his own grants have their own rules).
+ *
+ * LOAD_REQUEST alone is left out (phase 48, owner's decision): vendeurs and livreurs hold it
+ * and supervisors do not, but it only asks for goods and never moves stock, so it puts
+ * nobody above a supervisor. Granting it still needs to hold it (setPermissions).
  */
 function assertBelowActor(
   actor: CurrentUserInfo,
@@ -769,7 +773,8 @@ function assertBelowActor(
 ): void {
   if (actor.role === Role.OWNER || target.id === actor.id) return;
   const held = effectivePermissions(target.role, target.permissionGrants, target.permissionRevokes);
-  if (target.role !== actor.role && held.every((p) => actor.permissions.includes(p))) return;
+  const above = held.filter((p) => p !== Permission.LOAD_REQUEST && !actor.permissions.includes(p));
+  if (target.role !== actor.role && above.length === 0) return;
   throw new AppException(
     ErrorCode.ACCESS_ABOVE_GRANTER,
     'This account is not below your own: only an owner can do this',

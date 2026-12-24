@@ -23,6 +23,7 @@ export * from './sales-force';
 export * from './zones';
 export * from './vehicles';
 export * from './warehouses';
+export * from './load-requests';
 export * from './tournees';
 export * from './treasury';
 export * from './geo';

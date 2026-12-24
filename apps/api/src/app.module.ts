@@ -47,6 +47,7 @@ import { TreasuryModule } from './treasury/treasury.module';
 import { DistributionStatsModule } from './distribution-stats/distribution-stats.module';
 import { ReportsModule } from './reports/reports.module';
 import { StockModule } from './stock/stock.module';
+import { LoadRequestsModule } from './load-requests/load-requests.module';
 import { TenantsModule } from './tenants/tenants.module';
 import { pinoHttpOptions } from './common/http-logger';
 import { TourneesModule } from './tournees/tournees.module';
@@ -102,6 +103,7 @@ import { UsersModule } from './users/users.module';
     TenantsModule,
     CatalogModule,
     StockModule,
+    LoadRequestsModule,
     PurchasesModule,
     ImportFilesModule,
     ExpensesModule,

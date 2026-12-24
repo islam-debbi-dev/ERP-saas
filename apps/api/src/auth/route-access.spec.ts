@@ -116,4 +116,27 @@ describe('route access (phase 24: nobody gains or loses a right)', () => {
     expect(allowedNow(route, Role.STOREKEEPER)).toBe(false);
     expect(ROLE_PERMISSIONS[Role.STOREKEEPER]).not.toContain('SALES_CREATE');
   });
+
+  it('separates asking for a load from deciding it (phase 48)', () => {
+    const asks = [
+      'GET /load-requests/mine',
+      'GET /load-requests/products',
+      'POST /load-requests',
+      'PUT /load-requests/:id',
+      'POST /load-requests/:id/cancel',
+    ];
+    const decides = [
+      'GET /load-requests',
+      'GET /load-requests/count',
+      'GET /load-requests/:id',
+      'POST /load-requests/:id/accept',
+      'POST /load-requests/:id/refuse',
+    ];
+    expect(asks.map((r) => table.get(r)?.permission)).toEqual(asks.map(() => 'LOAD_REQUEST'));
+    expect(decides.map((r) => table.get(r)?.permission)).toEqual(
+      decides.map(() => 'STOCK_TRANSFER'),
+    );
+    expect(ROLE_PERMISSIONS[Role.SELLER]).not.toContain('STOCK_TRANSFER');
+    expect(ROLE_PERMISSIONS[Role.LIVREUR]).not.toContain('STOCK_TRANSFER');
+  });
 });

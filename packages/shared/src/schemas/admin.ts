@@ -226,6 +226,7 @@ export const MODULE_DATA_KEYS = [
   'fieldZones',
   'warehouses',
   'stockTransfers',
+  'loadRequests',
   'routes',
   'visits',
   'geoChecks',

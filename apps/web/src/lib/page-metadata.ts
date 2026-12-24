@@ -81,7 +81,8 @@ type TitleKey =
   | 'incentives.runPageTitle'
   | 'promotions.title'
   | 'packaging.title'
-  | 'sellOut.title';
+  | 'sellOut.title'
+  | 'loadRequests.title';
 
 /** `export const generateMetadata = titled('nav.products')` gives the tab a translated title. */
 export function titled(key: TitleKey): () => Promise<Metadata> {

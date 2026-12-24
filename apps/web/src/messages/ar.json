@@ -77,7 +77,8 @@
     "statistics": "الإحصائيات",
     "rankings": "الترتيب",
     "zones": "المناطق",
-    "objectives": "الأهداف"
+    "objectives": "الأهداف",
+    "transfers": "الشحن"
   },
   "roles": {
     "OWNER": "المالك",
@@ -594,6 +595,11 @@
     "TRANSFER_NOT_DRAFT": "هذا التحويل مصادق عليه أو ملغى.",
     "TRANSFER_NOT_VALIDATED": "هذا التحويل غير مصادق عليه.",
     "TRANSFER_EMPTY": "أضف منتجاً واحداً على الأقل.",
+    "LOAD_REQUEST_NO_TRUCK": "لا توجد شاحنة مخصصة لك. اتصل بمسؤولك.",
+    "LOAD_REQUEST_ALREADY_OPEN": "لهذه الشاحنة طلب قيد الانتظار. عدّل هذا الطلب.",
+    "LOAD_REQUEST_NOT_PENDING": "تمت معالجة طلب الشحن هذا أو إلغاؤه.",
+    "LOAD_REQUEST_CHANGED": "تم تعديل الطلب. راجع النسخة الجديدة ثم أعد المحاولة.",
+    "LOAD_REQUEST_EMPTY": "لا يوجد ما يُشحن. أدخل كمية أو ارفض الطلب.",
     "PRODUCT_NOT_IN_WAREHOUSE": "هذا المنتج لا يُباع في هذا المستودع.",
     "ACCESS_ABOVE_GRANTER": "لا يمكنك منح صلاحيات أكثر من صلاحياتك.",
     "WAREHOUSE_ACCESS_INVALID": "وصول غير صالح إلى المستودع.",
@@ -1820,6 +1826,10 @@
       "label": "تحويلات المخزون",
       "help": "الشحن والتفريغ والتحويل بين المستودعات."
     },
+    "LOAD_REQUEST": {
+      "label": "طلب شحن",
+      "help": "طلب بضاعة للشاحنة التي يقودها."
+    },
     "PURCHASES_VIEW": {
       "label": "عرض المشتريات",
       "help": "وصولات الاستلام."
@@ -2047,7 +2057,14 @@
     "noDetails": "لا تفاصيل لهذا الإجراء.",
     "field": "الحقل",
     "before": "قبل",
-    "after": "بعد"
+    "after": "بعد",
+    "actions": {
+      "LOAD_REQUEST_CREATED": "إرسال طلب شحن",
+      "LOAD_REQUEST_UPDATED": "تعديل طلب شحن",
+      "LOAD_REQUEST_CANCELLED": "إلغاء طلب شحن",
+      "LOAD_REQUEST_ACCEPTED": "قبول طلب شحن",
+      "LOAD_REQUEST_REFUSED": "رفض طلب شحن"
+    }
   },
   "password": {
     "title": "اختر كلمة مرورك",
@@ -2347,6 +2364,7 @@
       "fieldZones": "المناطق",
       "warehouses": "المستودعات",
       "stockTransfers": "تحويلات المخزون",
+      "loadRequests": "طلبات الشحن",
       "routes": "الجولات",
       "visits": "الزيارات",
       "geoChecks": "عمليات التحقق من الموقع",
@@ -5559,5 +5577,58 @@
     "colPartner": "الشريك",
     "noPartner": "لا أحد",
     "back2": "رجوع"
+  },
+  "loadRequests": {
+    "title": "طلب شحن",
+    "tabsLabel": "الشحن والطلبات",
+    "tabLoads": "الشحن",
+    "tabRequests": "الطلبات",
+    "badge": "{count, plural, one {طلب واحد قيد الانتظار} two {طلبان قيد الانتظار} few {# طلبات قيد الانتظار} many {# طلبًا قيد الانتظار} other {# طلب قيد الانتظار}}",
+    "pendingTitle": "قيد الانتظار",
+    "handledTitle": "تمت معالجتها",
+    "emptyPendingTitle": "لا توجد طلبات قيد الانتظار",
+    "emptyPendingDescription": "تظهر هنا طلبات الباعة والموزعين.",
+    "emptyHandled": "لا توجد طلبات معالجة.",
+    "loadMore": "تحميل المزيد",
+    "lineCount": "{count, plural, one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
+    "statusPENDING": "قيد الانتظار",
+    "statusACCEPTED": "تم الشحن",
+    "statusREFUSED": "مرفوض",
+    "statusCANCELLED": "ملغى",
+    "back": "العودة إلى الطلبات",
+    "note": "ملاحظة:",
+    "asked": "المطلوب",
+    "available": "المتوفر",
+    "toLoad": "للشحن",
+    "loaded": "المشحون",
+    "notLoaded": "لم يُشحن",
+    "overStock": "أكثر من المتوفر",
+    "useAvailable": "ضع المتوفر",
+    "invalidQty": "كمية غير صالحة.",
+    "accept": "قبول وشحن",
+    "refuse": "رفض",
+    "allZero": "كل الكميات صفر: ارفض الطلب.",
+    "acceptTitle": "شحن الشاحنة؟",
+    "acceptBody": "{count, plural, one {سيُشحن منتج واحد} two {سيُشحن منتجان} few {ستُشحن # منتجات} many {سيُشحن # منتجًا} other {سيُشحن # منتج}} في الشاحنة {truck}.",
+    "acceptSkipped": "{count, plural, one {منتج واحد «لم يُشحن».} two {منتجان «لم يُشحنا».} few {# منتجات «لم تُشحن».} many {# منتجًا «لم يُشحن».} other {# منتج «لم يُشحن».}}",
+    "refuseTitle": "رفض الطلب؟",
+    "refuseBody": "لا يتحرك المخزون.",
+    "refuseReason": "السبب (اختياري)",
+    "accepted": "تم شحن الشاحنة",
+    "refused": "تم رفض الطلب",
+    "notPending": "تمت معالجة هذا الطلب من قبل. هذه حالته النهائية.",
+    "changedTitle": "تم تعديل الطلب",
+    "changedBody": "راجع الأسطر المعلّمة قبل المتابعة.",
+    "removed": "منتج محذوف: {name}",
+    "wasChanged": "تم التعديل:",
+    "newLine": "منتج جديد",
+    "insufficient": "المخزون غير كافٍ لـ «{name}». لم يُشحن أي شيء.",
+    "lineChanged": "تم تعديل الكمية",
+    "openTransfer": "عرض وصل الشحن",
+    "transferCancelled": "تم إلغاء الشحن",
+    "refusedOn": "رُفض في {date}",
+    "reasonWas": "السبب: {reason}",
+    "noReason": "لم يُذكر سبب.",
+    "cancelledOn": "أُلغي في {date}"
   }
 }

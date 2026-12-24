@@ -49,6 +49,9 @@ export function auditReachSql(
   const transfer = Prisma.sql`EXISTS (SELECT 1 FROM stock_transfers x
     WHERE x.id = ${ref} AND x."tenantId" = a."tenantId"
       AND (x."fromWarehouseId" = ANY(${ids}::uuid[]) OR x."toWarehouseId" = ANY(${ids}::uuid[])))`;
+  const loadRequest = Prisma.sql`EXISTS (SELECT 1 FROM load_requests x
+    WHERE x.id = ${ref} AND x."tenantId" = a."tenantId"
+      AND x."fromWarehouseId" = ANY(${ids}::uuid[]))`;
   const saleReturn = own('sale_returns', 'createdBy');
 
   return Prisma.sql`CASE a.entity
@@ -65,6 +68,7 @@ export function auditReachSql(
     WHEN 'BC' THEN ${order}
     WHEN 'StockTransfer' THEN ${transfer}
     WHEN 'TR' THEN ${transfer}
+    WHEN 'LoadRequest' THEN ${loadRequest}
     WHEN 'Inventory' THEN ${own('inventories', 'createdBy')}
     WHEN 'SellerSession' THEN ${own('seller_sessions', 'createdBy')}
     -- Stock openings and adjustments have no row: the dépôt is in the line itself.

@@ -74,30 +74,40 @@ export class StockTransfersService {
   ) {}
 
   async create(input: CreateStockTransferInput, user: CurrentUserInfo): Promise<StockTransferDto> {
-    const id = await this.prisma.db.$transaction(async (tx) => {
-      const header = await this.checkHeader(tx, input);
-      // Phase 24: goods leave a dépôt the user works in.
-      await this.scope.assertWarehouse(tx, user, header.fromWarehouseId);
-      const lines = await this.convert(tx, input);
-      const tenantId = tenantContext.requireTenantId();
-      const transfer = await tx.stockTransfer.create({
-        data: {
-          tenantId,
-          ...header,
-          note: input.note ?? null,
-          createdBy: tenantContext.get()?.userId ?? null,
-        },
-      });
-      await this.writeLines(tx, transfer.id, lines);
-      await this.audit.log(tx, {
-        action: 'STOCK_TRANSFER_CREATED',
-        entity: 'StockTransfer',
-        entityId: transfer.id,
-        after: { ...header, lines: input.lines },
-      });
-      return transfer.id;
-    }, BUSINESS_TX);
+    const id = await this.prisma.db.$transaction(
+      (tx) => this.createInTx(tx, input, user),
+      BUSINESS_TX,
+    );
     return this.get(id);
+  }
+
+  /** `create` inside the caller's transaction; returns the new draft's id. */
+  async createInTx(
+    tx: Tx,
+    input: CreateStockTransferInput,
+    user: CurrentUserInfo,
+  ): Promise<string> {
+    const header = await this.checkHeader(tx, input);
+    // Phase 24: goods leave a dépôt the user works in.
+    await this.scope.assertWarehouse(tx, user, header.fromWarehouseId);
+    const lines = await this.convert(tx, input);
+    const tenantId = tenantContext.requireTenantId();
+    const transfer = await tx.stockTransfer.create({
+      data: {
+        tenantId,
+        ...header,
+        note: input.note ?? null,
+        createdBy: tenantContext.get()?.userId ?? null,
+      },
+    });
+    await this.writeLines(tx, transfer.id, lines);
+    await this.audit.log(tx, {
+      action: 'STOCK_TRANSFER_CREATED',
+      entity: 'StockTransfer',
+      entityId: transfer.id,
+      after: { ...header, lines: input.lines },
+    });
+    return transfer.id;
   }
 
   /** Replaces the whole draft. */
@@ -130,48 +140,54 @@ export class StockTransfersService {
   }
 
   async validate(id: string, user: CurrentUserInfo): Promise<TransferResult> {
-    const warnings = await this.prisma.db.$transaction(async (tx) => {
-      await this.assertInScope(tx, user, id);
-      await this.lock(tx, id, StockTransferStatus.DRAFT);
-      const t = await tx.stockTransfer.findUniqueOrThrow({
-        where: { id },
-        include: { lines: true },
-      });
-      if (t.lines.length === 0) throw new AppException(ErrorCode.TRANSFER_EMPTY, 'No lines');
-      // Both dépôts must still be live (and allowed) at validation.
-      await this.checkHeader(tx, {
-        fromWarehouseId: t.fromWarehouseId,
-        toWarehouseId: t.toWarehouseId,
-        type: t.type,
-      });
-      const number = await this.numbering.next(tx, tenantContext.requireTenantId(), DocType.TR);
-      const moved = await this.move(tx, {
-        lines: t.lines,
-        from: t.fromWarehouseId,
-        to: t.toWarehouseId,
-        refId: id,
-        note: number,
-      });
-      await freezeLineWeights(tx, 'transfer', id);
-      const userId = tenantContext.get()?.userId ?? null;
-      await tx.stockTransfer.update({
-        where: { id },
-        data: {
-          number,
-          status: StockTransferStatus.VALIDATED,
-          validatedAt: new Date(),
-          validatedBy: userId,
-        },
-      });
-      await this.audit.log(tx, {
-        action: 'STOCK_TRANSFER_VALIDATED',
-        entity: 'StockTransfer',
-        entityId: id,
-        after: { number, movementIds: moved.movementIds },
-      });
-      return moved.warnings;
-    }, BUSINESS_TX);
+    const warnings = await this.prisma.db.$transaction(
+      (tx) => this.validateInTx(tx, id, user),
+      BUSINESS_TX,
+    );
     return { transfer: await this.get(id), warnings };
+  }
+
+  /** `validate` inside the caller's transaction; returns the dépôts left negative. */
+  async validateInTx(tx: Tx, id: string, user: CurrentUserInfo): Promise<StockWarning[]> {
+    await this.assertInScope(tx, user, id);
+    await this.lock(tx, id, StockTransferStatus.DRAFT);
+    const t = await tx.stockTransfer.findUniqueOrThrow({
+      where: { id },
+      include: { lines: true },
+    });
+    if (t.lines.length === 0) throw new AppException(ErrorCode.TRANSFER_EMPTY, 'No lines');
+    // Both dépôts must still be live (and allowed) at validation.
+    await this.checkHeader(tx, {
+      fromWarehouseId: t.fromWarehouseId,
+      toWarehouseId: t.toWarehouseId,
+      type: t.type,
+    });
+    const number = await this.numbering.next(tx, tenantContext.requireTenantId(), DocType.TR);
+    const moved = await this.move(tx, {
+      lines: t.lines,
+      from: t.fromWarehouseId,
+      to: t.toWarehouseId,
+      refId: id,
+      note: number,
+    });
+    await freezeLineWeights(tx, 'transfer', id);
+    const userId = tenantContext.get()?.userId ?? null;
+    await tx.stockTransfer.update({
+      where: { id },
+      data: {
+        number,
+        status: StockTransferStatus.VALIDATED,
+        validatedAt: new Date(),
+        validatedBy: userId,
+      },
+    });
+    await this.audit.log(tx, {
+      action: 'STOCK_TRANSFER_VALIDATED',
+      entity: 'StockTransfer',
+      entityId: id,
+      after: { number, movementIds: moved.movementIds },
+    });
+    return moved.warnings;
   }
 
   /**

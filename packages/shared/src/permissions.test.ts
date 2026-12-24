@@ -183,3 +183,27 @@ describe('TARGETS_VIEW (phase 40e)', () => {
     );
   });
 });
+
+describe('LOAD_REQUEST (phase 48)', () => {
+  it('is held by the seller, the livreur, the manager and the owner', () => {
+    for (const role of [Role.SELLER, Role.LIVREUR, Role.MANAGER, Role.OWNER]) {
+      expect(effectivePermissions(role)).toContain(Permission.LOAD_REQUEST);
+    }
+    for (const role of [Role.STOREKEEPER, Role.SUPERVISOR, Role.AREA_MANAGER, Role.PREVENDEUR]) {
+      expect(effectivePermissions(role)).not.toContain(Permission.LOAD_REQUEST);
+    }
+  });
+
+  it("can be revoked, is never a pré-vendeur's, and never brings STOCK_TRANSFER", () => {
+    expect(effectivePermissions(Role.SELLER, [], [Permission.LOAD_REQUEST])).not.toContain(
+      Permission.LOAD_REQUEST,
+    );
+    expect(effectivePermissions(Role.PREVENDEUR, [Permission.LOAD_REQUEST])).not.toContain(
+      Permission.LOAD_REQUEST,
+    );
+    for (const role of [Role.SELLER, Role.LIVREUR]) {
+      expect(effectivePermissions(role)).not.toContain(Permission.STOCK_TRANSFER);
+    }
+    expect(PERMISSION_GROUPS.stock).toContain(Permission.LOAD_REQUEST);
+  });
+});

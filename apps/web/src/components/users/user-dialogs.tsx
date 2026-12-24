@@ -9,7 +9,7 @@ import {
   type InviteMode,
   type InviteResultDto,
   type LinkedVehicleRef,
-  type Permission,
+  Permission,
   PERMISSION_GROUPS,
   type PermissionGroup,
   PERMISSIONS,
@@ -606,6 +606,7 @@ export function PermissionsDialog({ user, open, onOpenChange }: DialogProps & { 
   const errorMessage = useErrorMessage();
   const save = useSetPermissions();
   const multiUnit = useFeature(Feature.MULTI_UNIT);
+  const warehouses = useFeature(Feature.WAREHOUSES);
   const defaults = new Set<Permission>(ROLE_PERMISSIONS[user.role]);
   const never = new Set<Permission>(ROLE_FORBIDDEN_PERMISSIONS[user.role] ?? []);
   const [on, setOn] = useState<Set<Permission>>(new Set(user.permissions));
@@ -616,9 +617,12 @@ export function PermissionsDialog({ user, open, onOpenChange }: DialogProps & { 
           group,
           // The dépenses (phase 25), the DRH (31) and the trésorerie (34) do not need MULTI_UNIT,
           // so their rights show without it.
-          multiUnit || group === 'expenses' || group === 'hr' || group === 'treasury'
+          (multiUnit || group === 'expenses' || group === 'hr' || group === 'treasury'
             ? list
-            : list.filter((p) => SENSITIVE_PERMISSIONS.includes(p)),
+            : list.filter((p) => SENSITIVE_PERMISSIONS.includes(p) || p === Permission.LOAD_REQUEST)
+          )
+            // Phase 48: asking for a chargement only means something with trucks.
+            .filter((p) => warehouses || p !== Permission.LOAD_REQUEST),
         ] as const,
     )
     .filter(([, list]) => list.length > 0);

@@ -715,6 +715,11 @@ function resolve(pattern: string, v: Ids): string {
       .replace('/rh/paie/[id]', `/rh/paie/${v.payrollDraftId}`)
       .replace('/stock/inventaires/[id]', `/stock/inventaires/${v.inventoryId}`)
       .replace('/stock/transferts/[id]', `/stock/transferts/${v.transferId}`)
+      // No request in this tenant: its "not found" state (load-requests.spec has the real ones).
+      .replace(
+        '/stock/transferts/demandes/[id]',
+        '/stock/transferts/demandes/00000000-0000-4000-8000-000000000000',
+      )
       .replace('/stock/[productId]', `/stock/${v.productId}`)
       .replace('/ventes/[id]', `/ventes/${v.saleId}`)
       .replace('/tournees/[id]', `/tournees/${v.routeId}`)

@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowLeftRight, Loader2, Plus, ShieldAlert, Warehouse } from
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
 import {
   Feature,
@@ -56,16 +56,16 @@ export function TransferStatusBadge({ status }: { status: StockTransferStatus })
 }
 
 /** Stock > Transferts (phase 15): chargement / déchargement des camions. */
-export function TransfersList() {
+export function TransfersList({ tabs }: { tabs?: ReactNode }) {
   return (
     <FeatureGate feature={Feature.WAREHOUSES}>
-      <TransfersGuard />
+      <TransfersGuard tabs={tabs} />
     </FeatureGate>
   );
 }
 
 /** The whole transfers API needs STOCK_TRANSFER: without it, no call, no button, no raw error. */
-function TransfersGuard() {
+function TransfersGuard({ tabs }: { tabs?: ReactNode }) {
   const tn = useTranslations('nav');
   const canTransfer = usePermission(Permission.STOCK_TRANSFER);
   if (!canTransfer) {
@@ -77,10 +77,10 @@ function TransfersGuard() {
       />
     );
   }
-  return <Transfers />;
+  return <Transfers tabs={tabs} />;
 }
 
-function Transfers() {
+function Transfers({ tabs }: { tabs?: ReactNode }) {
   const t = useTranslations('transfers');
   const tc = useTranslations('common');
   const format = useFormatter();
@@ -157,6 +157,8 @@ function Transfers() {
           { label: t('back'), icon: ArrowLeft, flipIcon: true, tone: 'ghost', href: '/stock' },
         ]}
       />
+
+      {tabs}
 
       <Card className="p-0">
         {pages.isPending ? (
