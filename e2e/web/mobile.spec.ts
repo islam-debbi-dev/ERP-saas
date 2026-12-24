@@ -1530,6 +1530,22 @@ for (const locale of LOCALES) {
       await expectOnScreen(page, '[role="dialog"] textarea');
       await check(page, '/assistant/clavier', locale, results, { fullPage: false });
       await page.setViewportSize(size);
+
+      // iOS Safari keeps the page tall and slides the visual viewport down over it: the panel
+      // follows, or it is out of the screen above the keyboard.
+      const area = { top: 300, height: 340 };
+      await page.evaluate(({ top, height }) => {
+        const viewport = window.visualViewport!;
+        Object.defineProperty(viewport, 'offsetTop', { value: top, configurable: true });
+        Object.defineProperty(viewport, 'height', { value: height, configurable: true });
+        viewport.dispatchEvent(new Event('scroll'));
+      }, area);
+      await expect
+        .poll(async () => {
+          const box = await page.locator('[role="dialog"]').boundingBox();
+          return box ? [Math.round(box.y), Math.round(box.height)] : null;
+        })
+        .toEqual([area.top, area.height]);
     } finally {
       saveResults(info.project.name, `assistant-${locale}`, results);
       await context.close();
