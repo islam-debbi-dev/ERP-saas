@@ -17,6 +17,7 @@ import type { CurrentUserInfo } from '../auth/auth.types';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { type Prisma } from '../generated/prisma/client';
+import { BUSINESS_TX } from '../prisma/business-tx';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
 
@@ -75,7 +76,7 @@ export class ClientLocationService {
         );
       }
       return this.apply(tx, clientId, current, input, user.id, 'CLIENT_LOCATION_SET');
-    });
+    }, BUSINESS_TX);
   }
 
   async request(
@@ -107,7 +108,7 @@ export class ClientLocationService {
         after: { requestId: r.id, lat: input.lat, lng: input.lng, accuracyM: input.accuracyM },
       });
       return r.id;
-    });
+    }, BUSINESS_TX);
     return this.getRequest(id, user);
   }
 
@@ -132,7 +133,7 @@ export class ClientLocationService {
           decidedAt: new Date(),
         },
       });
-    });
+    }, BUSINESS_TX);
     return this.getRequest(id, user);
   }
 
@@ -154,7 +155,7 @@ export class ClientLocationService {
         entityId: r.clientId,
         after: { requestId: id, reason },
       });
-    });
+    }, BUSINESS_TX);
     return this.getRequest(id, user);
   }
 

@@ -292,14 +292,14 @@ export class ClientsService {
             resolution && resolution !== 'EMPTY' ? { ...c, locationResolution: resolution } : c,
         });
         return toDto(c);
-      }),
+      }, BUSINESS_TX),
     );
   }
 
   /** Compare-and-swap on `version`: two people editing the same client cannot overwrite each other. */
   async update(id: string, input: UpdateClientInput, user: CurrentUserInfo): Promise<ClientDto> {
     return this.withCodeErrors(() =>
-      this.prisma.db.$transaction((tx) => this.updateInTx(tx, id, input, user)),
+      this.prisma.db.$transaction((tx) => this.updateInTx(tx, id, input, user), BUSINESS_TX),
     );
   }
 
@@ -404,7 +404,7 @@ export class ClientsService {
         })),
       );
       return { updated: changed.length };
-    });
+    }, BUSINESS_TX);
   }
 
   /** Clients (archived included) by code, for matching imported rows. */
@@ -471,7 +471,7 @@ export class ClientsService {
         entityId: id,
         before,
       });
-    });
+    }, BUSINESS_TX);
   }
 
   /** Once per client. Negative = the client starts with credit in his favour. */

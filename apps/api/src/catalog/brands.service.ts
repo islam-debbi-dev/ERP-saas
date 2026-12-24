@@ -8,6 +8,7 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
+import { BUSINESS_TX } from '../prisma/business-tx';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 
 /** Marques (phase 14, core). Names are unique per tenant, case-insensitive. */
@@ -51,7 +52,7 @@ export class BrandsService {
         after: b,
       });
       return b.id;
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -69,7 +70,7 @@ export class BrandsService {
         before,
         after,
       });
-    });
+    }, BUSINESS_TX);
     return this.get(id);
   }
 
@@ -80,7 +81,7 @@ export class BrandsService {
       const before = await this.findLive(tx, id);
       await tx.brand.update({ where: { id }, data: { deletedAt: new Date() } });
       await this.audit.log(tx, { action: 'BRAND_DELETED', entity: 'Brand', entityId: id, before });
-    });
+    }, BUSINESS_TX);
   }
 
   /**

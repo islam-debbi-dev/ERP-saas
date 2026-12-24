@@ -82,7 +82,9 @@ export function LoginForm({ expired }: { expired: boolean }) {
         />
         <Button type="submit" className="w-full gap-2" disabled={isSubmitting}>
           {isSubmitting ? <Loader2 className="animate-spin" aria-hidden /> : <LogIn aria-hidden />}
-          {isSubmitting ? t('auth.loggingIn') : t('auth.login')}
+          {/* Text in its own element: a browser extension that wraps text nodes cannot
+              break the icon swap next to it. */}
+          <span>{isSubmitting ? t('auth.loggingIn') : t('auth.login')}</span>
         </Button>
       </form>
     </AuthCard>

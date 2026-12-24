@@ -4,6 +4,7 @@ import { type CreateUnitInput, ErrorCode, type UnitDto } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
+import { BUSINESS_TX } from '../prisma/business-tx';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -45,6 +46,6 @@ export class UnitsService {
         after: unit,
       });
       return { id: unit.id, code: unit.code, name: unit.name, allowsDecimal: unit.allowsDecimal };
-    });
+    }, BUSINESS_TX);
   }
 }
