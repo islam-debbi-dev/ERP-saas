@@ -92,6 +92,15 @@ class OfflineService with WidgetsBindingObserver {
     return error;
   }
 
+  /// The day on the phone must hold what happened at [moment]. One download,
+  /// and one more when an earlier one was already running; never a loop.
+  static Future<void> dayAsOf(DateTime moment) async {
+    bool older() => day()?.current?.downloadedAt.isBefore(moment) ?? false;
+    if (!older()) return;
+    await prepareDay();
+    if (older()) await prepareDay();
+  }
+
   /// Counts the downloads, for the screens that show their time.
   final ValueNotifier<int> dayChanged = ValueNotifier(0);
 
@@ -284,6 +293,7 @@ class OfflineService with WidgetsBindingObserver {
   /// Sends what waits, then the home, the client lists and the client page read their
   /// figures again when what they show came from the phone.
   Future<void> _backOnline() async {
+    unawaited(_session.reconnected());
     final answers = _answers;
     final q = queue.value;
     final old = answers?.serving.value ?? false;
@@ -304,6 +314,7 @@ class OfflineService with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    if (!_connectivity.isOffline.value) unawaited(_session.resumed());
     unawaited(queue.value?.resume());
     _refreshDay();
     unawaited(_probe());

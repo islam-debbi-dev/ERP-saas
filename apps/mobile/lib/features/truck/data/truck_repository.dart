@@ -8,6 +8,10 @@ class TruckRepository {
 
   final ApiClient _api;
 
-  Future<ApiResult<MeDay>> myDay() =>
-      _api.get('/me/day', decode: (json) => MeDay.fromJson(json.asMap));
+  /// [mayDownload] false: this read never makes the phone download its day.
+  Future<ApiResult<MeDay>> myDay({bool mayDownload = true}) => _api.get(
+    '/me/day',
+    decode: (json) => MeDay.fromJson(json.asMap),
+    mayDownload: mayDownload,
+  );
 }

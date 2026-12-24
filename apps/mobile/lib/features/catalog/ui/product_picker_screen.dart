@@ -16,6 +16,7 @@ import '../../sales/logic/sale_basket_cubit.dart';
 import '../../sales/ui/widgets/basket_bar.dart';
 import '../../sales/ui/widgets/qty_stepper.dart';
 import '../data/models/product.dart';
+import '../data/pick_source.dart';
 import '../data/repo/catalog_repository.dart';
 import 'barcode_scan_screen.dart';
 
@@ -82,6 +83,7 @@ class ProductPickerScreen extends StatefulWidget {
     this.target,
     this.stockLabelKey = 'catalog.on_truck',
     this.showStock = true,
+    this.source,
   });
 
   /// The dépôt or truck whose products and stock are shown.
@@ -94,14 +96,20 @@ class ProductPickerScreen extends StatefulWidget {
   /// False for a blind count: the stock is not shown.
   final bool showStock;
 
+  /// Where products and stock are read; null = the catalogue and
+  /// [warehouseId].
+  final PickSource? source;
+
   @override
   State<ProductPickerScreen> createState() => _ProductPickerScreenState();
 }
 
 class _ProductPickerScreenState extends State<ProductPickerScreen> {
-  final _repo = getIt<CatalogRepository>();
+  late final PickSource _source =
+      widget.source ??
+      CatalogPickSource(getIt<CatalogRepository>(), widget.warehouseId);
   late final PagedCubit<Product> _products = PagedCubit<Product>(
-    (cursor) => _repo.products(warehouseId: widget.warehouseId, cursor: cursor),
+    (cursor) => _source.page(cursor: cursor),
   )..refresh();
   Map<String, Decimal>? _stock;
   late final PickTarget _target =
@@ -110,9 +118,8 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
   @override
   void initState() {
     super.initState();
-    final truck = widget.warehouseId;
-    if (truck != null && widget.showStock) {
-      _repo.stockOf(truck).then((r) {
+    if (widget.showStock) {
+      _source.stock()?.then((r) {
         if (mounted && r is Success<Map<String, Decimal>>) {
           setState(() => _stock = r.data);
         }
@@ -126,13 +133,8 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
     super.dispose();
   }
 
-  void _search(String text) => _products.reset(
-    (cursor) => _repo.products(
-      search: text,
-      warehouseId: widget.warehouseId,
-      cursor: cursor,
-    ),
-  );
+  void _search(String text) =>
+      _products.reset((cursor) => _source.page(search: text, cursor: cursor));
 
   Future<void> _scan() async {
     final messenger = ScaffoldMessenger.of(context);
@@ -140,7 +142,7 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
       MaterialPageRoute(builder: (_) => const BarcodeScanScreen()),
     );
     if (code == null || !mounted) return;
-    final result = await _repo.byBarcode(code);
+    final result = await _source.byBarcode(code);
     if (!mounted) return;
     switch (result) {
       case Success(:final data):
@@ -160,6 +162,8 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
 
   /// Base quantity still on the truck once the basket's lines are taken.
   Decimal? _left(Product p) {
+    final own = _source.availableOf(p.id);
+    if (own != null) return own - _target.takenBase(p.id);
     final stock = _stock?[p.id];
     if (stock == null) return _stock == null ? null : Decimal.zero;
     return stock - _target.takenBase(p.id);

@@ -11,6 +11,8 @@ import '../../../core/helpers/algiers_day.dart';
 import '../../../core/localization/tr.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/paging/load_cubit.dart';
+import '../../load_requests/logic/pending_requests_cubit.dart';
+import '../../load_requests/ui/demands_view.dart';
 import '../../team/data/team_models.dart';
 import '../data/stock_transfers_repository.dart';
 import 'transfer_widgets.dart';
@@ -26,6 +28,7 @@ class TransfersScreen extends StatefulWidget {
     this.truckId,
     this.isTabRoot = true,
     this.canCreate = false,
+    this.demands = false,
     this.clock,
   });
 
@@ -40,6 +43,9 @@ class TransfersScreen extends StatefulWidget {
   /// Shows "Nouveau chargement" (`[basePath]/new`): STOCK_TRANSFER only.
   final bool canCreate;
 
+  /// Adds the "Demandes" section (magasinier, superviseur who loads).
+  final bool demands;
+
   /// Tests pin "today".
   final DateTime Function()? clock;
 
@@ -52,6 +58,14 @@ class _TransfersScreenState extends State<TransfersScreen> {
   int _back = 0;
   String? _truck;
   List<TruckOption> _trucks = const [];
+  late final PendingRequestsCubit? _pending =
+      widget.demands && getIt.isRegistered<PendingRequestsCubit>()
+      ? getIt<PendingRequestsCubit>()
+      : null;
+  bool _requests = false;
+
+  /// The user touched the screen: the section no longer moves by itself.
+  bool _touched = false;
 
   DateTime _now() => (widget.clock ?? DateTime.now)();
   String get _date => AlgiersDay.minusDays(_back, _now());
@@ -60,12 +74,27 @@ class _TransfersScreenState extends State<TransfersScreen> {
   @override
   void initState() {
     super.initState();
+    _firstSection();
     if (widget.truckId == null) {
       _repo.trucks().then((r) {
         if (mounted && r is Success<List<TruckOption>>) {
           setState(() => _trucks = r.data);
         }
       });
+    }
+  }
+
+  /// "Demandes" first when something is waiting at the opening.
+  Future<void> _firstSection() async {
+    final pending = _pending;
+    if (pending == null) return;
+    if (pending.state.count > 0) {
+      _requests = true;
+      return;
+    }
+    await pending.refresh();
+    if (mounted && !_touched && pending.state.count > 0) {
+      setState(() => _requests = true);
     }
   }
 
@@ -80,40 +109,73 @@ class _TransfersScreenState extends State<TransfersScreen> {
             ..load(),
       child: Scaffold(
         appBar: AppBar(title: Text(context.tr('transfer.title'))),
-        body: Column(
-          children: [
-            DayBar(
-              label: _back == 0
-                  ? context.tr('team.today')
-                  : AlgiersDay.display(date),
-              onPrevious: () => setState(() => _back++),
-              onNext: _back == 0 ? null : () => setState(() => _back--),
-            ),
-            if (widget.truckId == null && _trucks.isNotEmpty)
-              SizedBox(
-                height: AppSpacing.minTouch,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                  ),
-                  children: [
-                    _chip(context.tr('transfer.all_trucks'), null),
-                    for (final t in _trucks) _chip(t.label, t.id, ltr: true),
-                  ],
+        body: Builder(
+          builder: (context) {
+            final loads = Column(
+              children: [
+                DayBar(
+                  label: _back == 0
+                      ? context.tr('team.today')
+                      : AlgiersDay.display(date),
+                  onPrevious: () => setState(() => _back++),
+                  onNext: _back == 0 ? null : () => setState(() => _back--),
                 ),
+                if (widget.truckId == null && _trucks.isNotEmpty)
+                  SizedBox(
+                    height: AppSpacing.minTouch,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                      ),
+                      children: [
+                        _chip(context.tr('transfer.all_trucks'), null),
+                        for (final t in _trucks)
+                          _chip(t.label, t.id, ltr: true),
+                      ],
+                    ),
+                  ),
+                Expanded(
+                  child: _List(
+                    basePath: widget.basePath,
+                    bottomPadding: (widget.isTabRoot
+                        ? CustomBottomNavigation.listEnd(context)
+                        : AppSpacing.xl + (widget.canCreate ? 56 : 0)),
+                  ),
+                ),
+              ],
+            );
+            final pending = _pending;
+            if (pending == null) return loads;
+            return Listener(
+              onPointerDown: (_) => _touched = true,
+              child: Column(
+                children: [
+                  SectionSwitch(
+                    pending: pending,
+                    requests: _requests,
+                    onChanged: (v) => setState(() => _requests = v),
+                  ),
+                  Expanded(
+                    child: !_requests
+                        ? loads
+                        : DemandsView(
+                            basePath: widget.basePath,
+                            bottomPadding: widget.isTabRoot
+                                ? CustomBottomNavigation.listEnd(context)
+                                : AppSpacing.xl,
+                            // Back from a request: the new TR is in the day.
+                            onReturn: context
+                                .read<LoadCubit<TransfersDay>>()
+                                .load,
+                          ),
+                  ),
+                ],
               ),
-            Expanded(
-              child: _List(
-                basePath: widget.basePath,
-                bottomPadding: (widget.isTabRoot
-                    ? CustomBottomNavigation.listEnd(context)
-                    : AppSpacing.xl + (widget.canCreate ? 56 : 0)),
-              ),
-            ),
-          ],
+            );
+          },
         ),
-        floatingActionButton: !widget.canCreate
+        floatingActionButton: !widget.canCreate || _requests
             ? null
             : Builder(
                 builder: (context) => Padding(

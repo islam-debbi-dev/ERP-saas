@@ -23,7 +23,9 @@ class SessionCubit extends Cubit<SessionState> {
     this._auth, {
     UserCache? cache,
     Future<String> Function()? deviceName,
-  }) : _cache = cache ?? const SecureUserCache(),
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now,
+       _cache = cache ?? const SecureUserCache(),
        _deviceName = deviceName ?? DeviceHelper.deviceName,
        super(const SessionState.unknown()) {
     // The API rejected the refresh token (revoked from the web, expired,
@@ -38,6 +40,12 @@ class SessionCubit extends Cubit<SessionState> {
   final AuthRepository _auth;
   final UserCache _cache;
   final Future<String> Function() _deviceName;
+  final DateTime Function() _now;
+
+  /// Signed in from the cache: rights may have changed since.
+  bool _cached = false;
+  DateTime? _readAt;
+  static const _resumeEvery = Duration(minutes: 5);
 
   AuthUser? get user => state.user;
 
@@ -103,8 +111,25 @@ class SessionCubit extends Cubit<SessionState> {
 
   /// Re-reads `GET /auth/me` (a permission or feature changed on the web).
   Future<void> refreshUser() async {
-    if (state.user == null) return;
-    if (await _auth.me() case Success(:final data)) await _evaluate(data);
+    final id = state.user?.id;
+    if (id == null) return;
+    _readAt = _now();
+    // Signed out meanwhile: the answer is nobody's.
+    if (await _auth.me() case Success(:final data) when state.user?.id == id) {
+      await _evaluate(data);
+    }
+  }
+
+  /// The app is back in front: rights are read again, not too often.
+  Future<void> resumed() async {
+    final last = _readAt;
+    if (last != null && _now().difference(last) < _resumeEvery) return;
+    await refreshUser();
+  }
+
+  /// The connection returned after a start without it.
+  Future<void> reconnected() async {
+    if (_cached) await refreshUser();
   }
 
   /// False, and still signed in, while operations of this phone are not sent.
@@ -131,6 +156,8 @@ class SessionCubit extends Cubit<SessionState> {
       return emit(SessionState.refused(refusal));
     }
     await _cache.write(user);
+    _cached = !online;
+    if (online) _readAt = _now();
     emit(
       user.mustChangePassword
           ? SessionState.mustChangePassword(user)

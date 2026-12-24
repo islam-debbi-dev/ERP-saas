@@ -16,11 +16,16 @@ import '../../../core/paging/load_cubit.dart';
 import '../../../core/session/session_cubit.dart';
 import '../data/models/me_day.dart';
 import '../data/truck_repository.dart';
+import '../logic/truck_day_cubit.dart';
+import '../../load_requests/logic/my_load_requests_cubit.dart';
+import '../../load_requests/ui/load_request_card.dart';
+import '../../load_requests/ui/load_request_widgets.dart';
+import '../../load_requests/ui/on_view.dart';
 import '../../main_screen/ui/widgets/custom_bottom_navigation.dart';
 
-/// "Mon camion" (vendeur, livreur): the truck, the day's session, the cash
-/// to hand over, what is on the truck and today's chargements /
-/// déchargements, read only. Quantities only, never a cost.
+/// "Mon camion" (vendeur, livreur): the loading request, the truck, the day's
+/// session, the cash to hand over, what is on the truck and today's
+/// chargements / déchargements. Quantities only, never a cost.
 class TruckScreen extends StatelessWidget {
   const TruckScreen({super.key});
 
@@ -28,32 +33,98 @@ class TruckScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = context.watch<SessionCubit>().state.user;
     final hasTournees = user?.hasFeature(Feature.tournees) ?? false;
-    return Scaffold(
-      appBar: AppBar(title: Text(context.tr('truck.title'))),
-      body: !hasTournees
-          ? AppEmptyState(
-              icon: Icons.local_shipping_outlined,
-              title: context.tr('today.no_tournees_title'),
-              message: context.tr('truck.no_tournees'),
-            )
-          : BlocProvider(
-              create: (_) =>
-                  LoadCubit<MeDay>(getIt<TruckRepository>().myDay)..load(),
-              child: BlocBuilder<LoadCubit<MeDay>, LoadState<MeDay>>(
-                builder: (context, state) => LoadStateView<MeDay>(
-                  state: state,
-                  onRetry: context.read<LoadCubit<MeDay>>().load,
-                  skeleton: const ListSkeleton(rows: 5, rowHeight: 88),
-                  builder: (context, day) => RefreshIndicator(
-                    onRefresh: context.read<LoadCubit<MeDay>>().load,
-                    child: _TruckBody(day: day),
-                  ),
+    final canRequest =
+        (user?.can(Permission.loadRequest) ?? false) &&
+        (user?.hasFeature(Feature.warehouses) ?? false);
+    final path = truckPathFor(user?.role);
+    final card = canRequest ? LoadRequestCard(basePath: path) : null;
+    final app = canRequest ? getIt<MyLoadRequestsCubit>() : null;
+
+    final Widget body;
+    if (!hasTournees) {
+      final empty = AppEmptyState(
+        icon: Icons.local_shipping_outlined,
+        title: context.tr('today.no_tournees_title'),
+        message: context.tr('truck.no_tournees'),
+      );
+      body = card == null
+          ? empty
+          : RefreshIndicator(
+              onRefresh: app!.refresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: _listPadding(context),
+                children: [card, empty],
+              ),
+            );
+    } else {
+      body = BlocProvider(
+        create: (_) => TruckDayCubit(getIt<TruckRepository>())..load(),
+        child: BlocBuilder<TruckDayCubit, LoadState<MeDay>>(
+          builder: (context, state) {
+            final truck = context.read<TruckDayCubit>();
+            final load = truck.load;
+            if (card == null) {
+              return LoadStateView<MeDay>(
+                state: state,
+                onRetry: load,
+                skeleton: const ListSkeleton(rows: 5, rowHeight: 88),
+                builder: (context, day) => RefreshIndicator(
+                  onRefresh: load,
+                  child: _TruckBody(day: day),
+                ),
+              );
+            }
+            // The card stays first, in the same list, while the day loads.
+            return BlocListener<MyLoadRequestsCubit, MyLoadRequestsState>(
+              bloc: app,
+              listenWhen: (a, b) => b.truckVersion > a.truckVersion,
+              // The cubit of the requests asks for the download itself.
+              listener: (_, _) => truck.reload(),
+              child: RefreshIndicator(
+                onRefresh: () => Future.wait([load(), app!.refresh()]),
+                child: _TruckBody(
+                  day: state.data,
+                  card: card,
+                  placeholder: state.data != null
+                      ? null
+                      : LoadStateView<MeDay>(
+                          state: state,
+                          onRetry: load,
+                          skeleton: const AppSkeleton(height: 240),
+                          builder: (_, _) => const SizedBox.shrink(),
+                        ),
                 ),
               ),
+            );
+          },
+        ),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(title: Text(context.tr('truck.title'))),
+      body: app == null
+          ? body
+          : OnView(
+              shows: (location) => location == path,
+              onChanged: (visible) {
+                app.visible(visible);
+                // Back on view: read at once.
+                if (visible) app.refresh();
+              },
+              child: body,
             ),
     );
   }
 }
+
+EdgeInsetsGeometry _listPadding(BuildContext context) =>
+    EdgeInsetsDirectional.fromSTEB(
+      AppSpacing.lg,
+      AppSpacing.md,
+      AppSpacing.lg,
+      CustomBottomNavigation.listEnd(context),
+    );
 
 /// Where a granted seller / livreur opens the chargement screens.
 String? loadsPathFor(String? role) => switch (role) {
@@ -63,12 +134,26 @@ String? loadsPathFor(String? role) => switch (role) {
 };
 
 class _TruckBody extends StatelessWidget {
-  const _TruckBody({required this.day});
+  const _TruckBody({required this.day, this.card, this.placeholder});
 
-  final MeDay day;
+  final MeDay? day;
+
+  /// The loading request, first.
+  final Widget? card;
+
+  /// Shown under [card] until [day] is there.
+  final Widget? placeholder;
 
   @override
   Widget build(BuildContext context) {
+    final day = this.day;
+    if (day == null) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: _listPadding(context),
+        children: [?card, ?placeholder],
+      );
+    }
     final text = Theme.of(context).textTheme;
     final user = context.watch<SessionCubit>().state.user;
     final canTransfer =
@@ -77,13 +162,9 @@ class _TruckBody extends StatelessWidget {
     final loadsPath = loadsPathFor(user?.role);
     final vehicle = day.vehicle;
     return ListView(
-      padding: EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        CustomBottomNavigation.listEnd(context),
-      ),
+      padding: _listPadding(context),
       children: [
+        ?card,
         AppCard(
           child: Row(
             children: [

@@ -19,7 +19,9 @@ class QtyStepper extends StatelessWidget {
   /// The quantity as shown (`12`, `2,5`), LTR.
   final String label;
   final VoidCallback? onIncrement;
-  final VoidCallback onDecrement;
+
+  /// Null = off, shown like a null [onIncrement].
+  final VoidCallback? onDecrement;
 
   /// Tapping the number types a quantity.
   final VoidCallback? onTapLabel;
