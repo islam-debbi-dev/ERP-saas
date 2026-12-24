@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   BadgePercent,
   Boxes,
   ChartLine,
@@ -57,6 +58,7 @@ export type NavKey =
   | 'purchases'
   | 'importFiles'
   | 'stock'
+  | 'transfers'
   | 'vehicles'
   | 'flagged'
   | 'incentives'
@@ -249,6 +251,15 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         roles: [Role.OWNER, Role.MANAGER],
       },
       { key: 'stock', url: '/stock', icon: Warehouse, roles: NOT_PREVENDEUR },
+      // Phase 48: the chargements and the requests waiting for the magasinier.
+      {
+        key: 'transfers',
+        url: '/stock/transferts',
+        icon: ArrowLeftRight,
+        feature: Feature.WAREHOUSES,
+        permission: Permission.STOCK_TRANSFER,
+        roles: NOT_PREVENDEUR,
+      },
       // Phase 36: trucks, their identity and their driver of the day.
       {
         key: 'vehicles',

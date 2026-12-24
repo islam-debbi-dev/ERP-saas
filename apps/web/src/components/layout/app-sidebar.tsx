@@ -41,6 +41,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { useAuth } from '@/lib/auth';
+import { usePendingLoadRequests } from '@/lib/load-requests';
 import { useVisibleTodo } from '@/lib/todo';
 import { cn } from '@/lib/utils';
 import { tutorials, whatsappLink } from '@/lib/support';
@@ -378,6 +379,7 @@ function NavLink({
         </Link>
       </SidebarMenuButton>
       {item.key === 'dashboard' ? <TodoBadge /> : null}
+      {item.key === 'transfers' ? <LoadRequestsBadge /> : null}
     </SidebarMenuItem>
   );
 }
@@ -393,6 +395,21 @@ function TodoBadge() {
         {count > 9 ? '9+' : count}
       </span>
       <span className="sr-only">{t('todoBadge', { count })}</span>
+    </SidebarMenuBadge>
+  );
+}
+
+/** Loading requests waiting (phase 48), on the Chargements item. */
+function LoadRequestsBadge() {
+  const t = useTranslations('loadRequests');
+  const count = usePendingLoadRequests();
+  if (count === 0) return null;
+  return (
+    <SidebarMenuBadge className="bg-destructive text-destructive-foreground peer-hover/menu-button:text-destructive-foreground peer-data-[active=true]/menu-button:text-destructive-foreground peer-data-[size=default]/menu-button:top-[calc(50%-var(--spacing)*2.5)]">
+      <span aria-hidden className="num">
+        {count > 9 ? '9+' : count}
+      </span>
+      <span className="sr-only">{t('badge', { count })}</span>
     </SidebarMenuBadge>
   );
 }

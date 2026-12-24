@@ -36,6 +36,7 @@ vi.mock('@/lib/auth', () => ({
   }),
 }));
 vi.mock('@/lib/overview', () => ({ useHasOverview: () => false }));
+vi.mock('@/lib/load-requests', () => ({ usePendingLoadRequests: () => 0 }));
 vi.mock('@/lib/todo', () => ({ useVisibleTodo: () => ({ count: 0 }) }));
 
 function renderSidebar(defaultOpen = true) {

@@ -32,11 +32,29 @@ import { cn } from '@/lib/utils';
 
 const EMPTY: AuditFilters = { userId: '', entity: '', action: '', from: '', to: '' };
 
+/** The actions shown with a readable label; every other one keeps its code. */
+const LABELLED = [
+  'LOAD_REQUEST_CREATED',
+  'LOAD_REQUEST_UPDATED',
+  'LOAD_REQUEST_CANCELLED',
+  'LOAD_REQUEST_ACCEPTED',
+  'LOAD_REQUEST_REFUSED',
+] as const;
+
+function useActionLabel(): (action: string) => string | null {
+  const t = useTranslations('audit');
+  return (action) => {
+    const known = LABELLED.find((a) => a === action);
+    return known ? t(`actions.${known}`) : null;
+  };
+}
+
 /** Paramètres > Journal d'audit: read-only, for the owner and managers. */
 export function AuditPage() {
   const t = useTranslations('audit');
   const format = useFormatter();
   const errorMessage = useErrorMessage();
+  const actionLabel = useActionLabel();
   const [filters, setFilters] = useState<AuditFilters>(EMPTY);
   const [openRow, setOpenRow] = useState<AuditLogDto | null>(null);
   const logs = useAuditLogs(filters);
@@ -92,7 +110,7 @@ export function AuditPage() {
             <option value="">{t('all')}</option>
             {facets.data?.actions.map((a) => (
               <option key={a} value={a}>
-                {a}
+                {actionLabel(a) ?? a}
               </option>
             ))}
           </NativeSelect>
@@ -168,9 +186,11 @@ export function AuditPage() {
                       {l.user?.fullName ?? t('system')}
                     </TableCell>
                     <TableCell data-label={t('colAction')}>
-                      <code dir="ltr" className="text-xs">
-                        {l.action}
-                      </code>
+                      {actionLabel(l.action) ?? (
+                        <code dir="ltr" className="text-xs">
+                          {l.action}
+                        </code>
+                      )}
                     </TableCell>
                     <TableCell data-label={t('colEntity')} className="text-sm">
                       {l.entity}
@@ -221,6 +241,7 @@ function show(v: unknown): string {
 function AuditDetail({ row, onClose }: { row: AuditLogDto; onClose: () => void }) {
   const t = useTranslations('audit');
   const format = useFormatter();
+  const actionLabel = useActionLabel();
   const before = (row.before ?? {}) as Record<string, unknown>;
   const after = (row.after ?? {}) as Record<string, unknown>;
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
@@ -229,7 +250,7 @@ function AuditDetail({ row, onClose }: { row: AuditLogDto; onClose: () => void }
       <ResponsiveDialogContent className="md:max-w-2xl">
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>
-            <code dir="ltr">{row.action}</code>
+            {actionLabel(row.action) ?? <code dir="ltr">{row.action}</code>}
           </ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
             {row.user?.fullName ?? t('system')} ·{' '}
