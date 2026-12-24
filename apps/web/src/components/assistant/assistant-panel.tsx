@@ -36,7 +36,7 @@ import {
 import { useAuth, useFeature, usePermission } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 import { AssistantMarkdown } from './assistant-markdown';
-import { useVisibleHeight } from './use-visible-height';
+import { useVisibleArea } from './use-visible-area';
 
 const MAX_LENGTH = 2000;
 
@@ -210,7 +210,7 @@ export function AssistantPanel({
   const t = useTranslations('assistant');
   const chat = useAssistantChat();
   const suggestions = useSuggestions();
-  const height = useVisibleHeight(open);
+  const area = useVisibleArea(open);
   const [draft, setDraft] = useState('');
   const [view, setView] = useState<'chat' | 'history'>('chat');
   const end = useRef<HTMLDivElement>(null);
@@ -235,7 +235,7 @@ export function AssistantPanel({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="end"
-        style={height ? { height } : undefined}
+        style={area ? { top: area.top, height: area.height, bottom: 'auto' } : undefined}
         className="gap-0 sm:max-w-md [&>button:last-child]:end-1.5 [&>button:last-child]:top-1.5 [&>button:last-child]:flex [&>button:last-child]:size-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center"
       >
         <SheetHeader className="flex-row items-center gap-1 border-b p-1.5 pe-14">
