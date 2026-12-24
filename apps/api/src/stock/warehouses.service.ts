@@ -14,6 +14,7 @@ import {
   type WarehouseDto,
   type WarehouseListQuery,
   WarehouseType,
+  toQtyString,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
 import type { CurrentUserInfo } from '../auth/auth.types';
@@ -125,6 +126,24 @@ export class WarehousesService {
       return w.id;
     }
     return (await fallback?.()) ?? this.defaultId(tx);
+  }
+
+  /** The dépôt a truck loads from: its parent, else the default one. */
+  async depotOfTruck(truckId: string, db: Db = this.prisma.db): Promise<string> {
+    const truck = await db.warehouse.findFirst({
+      where: { id: truckId },
+      select: { parentWarehouseId: true },
+    });
+    return truck?.parentWarehouseId ?? this.defaultId(db);
+  }
+
+  /** What one dépôt holds of these products, in base units. A product without a row has 0. */
+  async levelsIn(db: Db, warehouseId: string, productIds: string[]): Promise<Map<string, string>> {
+    const rows = await db.warehouseStock.findMany({
+      where: { warehouseId, productId: { in: productIds } },
+      select: { productId: true, qtyBase: true },
+    });
+    return new Map(rows.map((r) => [r.productId, toQtyString(r.qtyBase.toString())]));
   }
 
   /** The active truck driven by this user, when the module is on. */
