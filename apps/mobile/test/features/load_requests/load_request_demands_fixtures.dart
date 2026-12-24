@@ -251,7 +251,7 @@ Future<GoRouter> pumpShell(
       ),
     ),
   );
-  for (var i = 0; i < 20; i++) {
+  for (var i = 0; i < 250; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );

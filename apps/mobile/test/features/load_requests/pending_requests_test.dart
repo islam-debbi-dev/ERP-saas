@@ -4,6 +4,7 @@ import 'package:orvynt_starter/core/models/erp_codes.dart';
 import 'package:orvynt_starter/core/router/tab_badges.dart';
 import 'package:orvynt_starter/features/load_requests/logic/pending_requests_cubit.dart';
 
+import '../../helpers/eventually.dart';
 import '../../helpers/fake_adapter.dart';
 import 'load_request_fixtures.dart';
 
@@ -19,6 +20,7 @@ Json row(String id) => {
   'decidedAt': null,
 };
 
+/// Only for "nothing happens".
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 
 void main() {
@@ -63,7 +65,7 @@ void main() {
       cubit
         ..barVisible(false)
         ..barVisible(true);
-      await settle();
+      await eventually(() => cubit.state.count == n);
       expect(cubit.state.count, n);
       expect(badge(), n);
     }
@@ -77,7 +79,7 @@ void main() {
     );
     addTearDown(cubit.close);
     cubit.listVisible(true);
-    await settle();
+    await eventually(() => cubit.state.items != null);
     expect([for (final r in cubit.state.items!) r.id], ['r1', 'r2']);
     expect(badge(), 2);
   });
@@ -115,7 +117,7 @@ void main() {
     );
     addTearDown(cubit.close);
     cubit.barVisible(true);
-    await settle();
+    await eventually(() => badge() == 3);
     expect(badge(), 3);
   });
 

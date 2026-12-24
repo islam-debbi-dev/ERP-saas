@@ -3,13 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orvynt_starter/features/load_requests/data/load_request_models.dart';
 import 'package:orvynt_starter/features/load_requests/logic/my_load_requests_cubit.dart';
 
+import '../../helpers/eventually.dart';
 import '../../helpers/fake_adapter.dart';
 import 'load_request_fixtures.dart';
 
 LoadRequestMine mine({Json? pending, List<Json> recent = const []}) =>
     LoadRequestMine.fromJson(mineJson(pending: pending, recent: recent));
-
-Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -100,7 +99,7 @@ void main() {
       'accepted: the day is read again and the truck version goes up',
       () async {
         cubit = build();
-        await settle();
+        await eventually(() => cubit.state.mine != null);
         answer = mineJson(
           recent: [
             itemJson(
@@ -127,10 +126,10 @@ void main() {
 
       // The right arrives without a new login.
       session.become(person());
-      await settle();
+      await eventually(() => cubit.state.mine != null);
       expect(reads(), 1);
       session.become(null);
-      await settle();
+      await eventually(() => cubit.state.mine == null);
       expect(cubit.state.mine, isNull);
       await cubit.refresh();
       expect(reads(), 1);
@@ -140,7 +139,7 @@ void main() {
       var down = false;
       api = FakeApi((_) => down ? lost : FakeReply(200, answer));
       cubit = build();
-      await settle();
+      await eventually(() => cubit.state.mine != null);
       down = true;
       await cubit.refresh();
       expect(cubit.state.mine!.pending!.id, 'r1');
@@ -150,7 +149,7 @@ void main() {
       offline
         ..value = true
         ..value = false;
-      await settle();
+      await eventually(() => !cubit.state.stale);
       expect(cubit.state.stale, isFalse, reason: 'the connection returned');
     });
 

@@ -23,6 +23,7 @@ import 'package:orvynt_starter/features/auth/data/repo/auth_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/day_fixture.dart';
+import '../../helpers/eventually.dart';
 import '../../helpers/fake_offline_api.dart';
 
 /// The offline API, where the POSTs alone can fail and a download can wait.
@@ -233,7 +234,7 @@ void main() {
       auth.answer = granted();
       link.isOffline.value = true;
       link.isOffline.value = false;
-      await settle();
+      await eventually(may);
       expect(may(), isTrue);
       expect((await ops()).single, startsWith(before.single.split(' ').first));
       expect(await service.queue.value!.unsentCount(), 1);
@@ -242,6 +243,7 @@ void main() {
     test('an online start with an old cached user', () async {
       auth.answer = granted();
       await start();
+      await eventually(may);
       expect(may(), isTrue);
     });
 
@@ -253,11 +255,13 @@ void main() {
       await settle();
       service.didChangeAppLifecycleState(AppLifecycleState.resumed);
       await settle();
+      await eventually(may);
       expect(auth.reads, reads + 1);
       expect(may(), isTrue);
       now = now.add(const Duration(minutes: 6));
       service.didChangeAppLifecycleState(AppLifecycleState.resumed);
       await settle();
+      await eventually(() => auth.reads == reads + 2);
       expect(auth.reads, reads + 2);
     });
 
