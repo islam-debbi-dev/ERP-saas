@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// Says when the tab root at [path] is really on view: its tab is the current
-/// one and no page covers it. The router's top location tells both.
+/// Says when a screen is really on view: [shows] the router's top location,
+/// which tells both the current tab and any page above it.
 class OnView extends StatefulWidget {
   const OnView({
     super.key,
-    required this.path,
+    required this.shows,
     required this.onChanged,
     required this.child,
   });
 
-  final String path;
+  final bool Function(String location) shows;
   final ValueChanged<bool> onChanged;
   final Widget child;
 
@@ -41,7 +41,7 @@ class _OnViewState extends State<OnView> {
 
   /// Without a router there is nothing to cover the screen.
   void _check() {
-    final visible = _location == null || _location!() == widget.path;
+    final visible = _location == null || widget.shows(_location!());
     if (visible == _visible) return;
     _visible = visible;
     widget.onChanged(visible);

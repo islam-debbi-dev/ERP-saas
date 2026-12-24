@@ -152,6 +152,9 @@ class LoadRequestDecisionCubit extends Cubit<LoadRequestDecisionState> {
   MoneyRequest _accept = MoneyRequest();
   MoneyRequest _refuse = MoneyRequest();
 
+  /// The refusal is the send waiting for its retry.
+  bool get refusing => _refuse.inDoubt;
+
   /// The first version on screen: changes are shown against it.
   LoadRequestDetail? _first;
 
@@ -207,6 +210,7 @@ class LoadRequestDecisionCubit extends Cubit<LoadRequestDecisionState> {
         emit(
           state.copyWith(
             loading: false,
+            clearLoadError: true,
             request: data,
             quantities: quantities,
             changes: data.version == first.version
@@ -338,7 +342,8 @@ class LoadRequestDecisionCubit extends Cubit<LoadRequestDecisionState> {
   Future<bool> _failed(ApiError error, MoneyDoubt doubt) async {
     final moved = error.code == 'LOAD_REQUEST_CHANGED';
     final handled = error.code == 'LOAD_REQUEST_NOT_PENDING';
-    if (moved || handled) {
+    // Short stock: the available numbers are read again.
+    if (moved || handled || error.code == 'STOCK_INSUFFICIENT') {
       await _reload();
       if (isClosed) return false;
       if (handled) unawaited(_onDecided());

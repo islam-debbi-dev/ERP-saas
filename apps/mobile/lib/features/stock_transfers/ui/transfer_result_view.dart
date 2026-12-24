@@ -65,28 +65,11 @@ class TransferResultView extends StatelessWidget {
               ),
             AppSpacing.gapLg,
             if (result.warnings.isNotEmpty) ...[
-              AppCard(
-                color: AppColors.warning.withValues(alpha: 0.12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.tr('transfer.negative_title'),
-                      style: text.titleSmall,
-                    ),
-                    for (final w in result.warnings)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.xs),
-                        child: Text(
-                          context.tr(
-                            'transfer.negative_line',
-                            args: {'name': _name(w.productId), 'qty': _qty(w)},
-                          ),
-                          style: text.bodyMedium,
-                        ),
-                      ),
-                  ],
-                ),
+              NegativeStockCard(
+                rows: [
+                  for (final w in result.warnings)
+                    (_name(w.productId), _qty(w)),
+                ],
               ),
               AppSpacing.gapMd,
             ],
@@ -129,5 +112,37 @@ class TransferResultView extends StatelessWidget {
       if (l.productId == w.productId) return stockText(l.product, w.after);
     }
     return Qty.format(w.after);
+  }
+}
+
+/// The products a dépôt went below zero on: (name, quantity).
+class NegativeStockCard extends StatelessWidget {
+  const NegativeStockCard({super.key, required this.rows});
+
+  final List<(String, String)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return AppCard(
+      color: AppColors.warning.withValues(alpha: 0.12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(context.tr('transfer.negative_title'), style: text.titleSmall),
+          for (final (name, qty) in rows)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: Text(
+                context.tr(
+                  'transfer.negative_line',
+                  args: {'name': name, 'qty': qty},
+                ),
+                style: text.bodyMedium,
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

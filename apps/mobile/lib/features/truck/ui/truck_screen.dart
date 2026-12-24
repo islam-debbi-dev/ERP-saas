@@ -103,7 +103,7 @@ class TruckScreen extends StatelessWidget {
       body: app == null
           ? body
           : OnView(
-              path: path,
+              shows: (location) => location == path,
               onChanged: (visible) {
                 app.visible(visible);
                 // Back on view: read at once.

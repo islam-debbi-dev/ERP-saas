@@ -13,6 +13,7 @@ Future<String?> askText(
   int maxLength = 255,
   String? confirmLabel,
   String? cancelLabel,
+  TextInputType? keyboardType,
 }) => showDialog<String>(
   context: context,
   builder: (context) => _TextPrompt(
@@ -23,6 +24,7 @@ Future<String?> askText(
     maxLength: maxLength,
     confirmLabel: confirmLabel,
     cancelLabel: cancelLabel,
+    keyboardType: keyboardType,
   ),
 );
 
@@ -35,8 +37,10 @@ class _TextPrompt extends StatefulWidget {
     this.message,
     this.confirmLabel,
     this.cancelLabel,
+    this.keyboardType,
   });
 
+  final TextInputType? keyboardType;
   final String title;
   final String label;
   final String? message;
@@ -77,7 +81,8 @@ class _TextPromptState extends State<_TextPrompt> {
             autofocus: true,
             maxLength: widget.maxLength,
             minLines: 1,
-            maxLines: 3,
+            maxLines: widget.keyboardType == null ? 3 : 1,
+            keyboardType: widget.keyboardType,
             decoration: InputDecoration(labelText: widget.label),
             onChanged: (_) => setState(() {}),
           ),

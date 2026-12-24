@@ -11,7 +11,10 @@ import '../../../core/router/role_screens.dart';
 import '../../../core/router/tab_badges.dart';
 import '../../../core/offline/offline_service.dart';
 import '../../../core/session/session_cubit.dart';
+import '../../../core/models/erp_codes.dart';
 import '../../assistant/logic/assistant_status_cubit.dart';
+import '../../load_requests/logic/pending_requests_cubit.dart';
+import '../../load_requests/ui/on_view.dart';
 import '../../offline/ui/offline_strip.dart';
 import 'widgets/custom_bottom_navigation.dart';
 import 'widgets/no_connection_banner.dart';
@@ -94,7 +97,7 @@ class _MainScreenState extends State<MainScreen> {
     final branches = [for (final t in visible) all.indexOf(t)];
     final current = branches.indexOf(widget.navigationShell.currentIndex);
 
-    return PopScope(
+    final shell = PopScope(
       // Back on a secondary tab returns to the first tab before leaving.
       canPop: current <= 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -159,6 +162,15 @@ class _MainScreenState extends State<MainScreen> {
           ],
         ),
       ),
+    );
+    if (widget.role != Role.storekeeper ||
+        !getIt.isRegistered<PendingRequestsCubit>()) {
+      return shell;
+    }
+    return OnView(
+      shows: (location) => RoleScreens.isTabRoot(widget.role, location),
+      onChanged: getIt<PendingRequestsCubit>().barVisible,
+      child: shell,
     );
   }
 }

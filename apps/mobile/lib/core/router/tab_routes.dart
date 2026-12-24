@@ -23,6 +23,7 @@ import '../../features/leads/ui/member_screen.dart';
 import '../../features/load_requests/ui/load_request_detail_screen.dart';
 import '../../features/load_requests/ui/load_request_form_screen.dart';
 import '../../features/load_requests/ui/load_requests_screen.dart';
+import '../../features/load_requests/ui/request_decision_screen.dart';
 import '../../features/main_screen/ui/placeholder_tab.dart';
 import '../../features/objectives/ui/objectives_screen.dart';
 import '../../features/objectives/ui/team_objectives_screen.dart';
@@ -129,14 +130,19 @@ Widget tabPage(RoleTab tab) {
   if (p == '/storekeeper/inventory') return InventoriesScreen(basePath: p);
   if (p == '/storekeeper/loads') {
     return Builder(
-      builder: (context) => TransfersScreen(
-        basePath: p,
-        canCreate:
-            context.watch<SessionCubit>().state.user?.can(
-              Permission.stockTransfer,
-            ) ??
-            false,
-      ),
+      builder: (context) {
+        final user = context.watch<SessionCubit>().state.user;
+        final canTransfer = user?.can(Permission.stockTransfer) ?? false;
+        final demands =
+            canTransfer && (user?.hasFeature(Feature.warehouses) ?? false);
+        return TransfersScreen(
+          // A right given while the app is open adds the section.
+          key: ValueKey(demands),
+          basePath: p,
+          demands: demands,
+          canCreate: canTransfer,
+        );
+      },
     );
   }
   if (p == '/seller/more') {
@@ -236,7 +242,9 @@ List<RouteBase> tabSubRoutes(RoleTab tab) {
       ),
     ];
   }
-  if (tab.path == '/storekeeper/loads') return transferRoutes();
+  if (tab.path == '/storekeeper/loads') {
+    return [...decisionRoutes(tab.path), ...transferRoutes()];
+  }
   if (tab.path == '/seller/truck' || tab.path == '/livreur/truck') {
     return [
       grantedLoadsRoute('${tab.path}/loads'),
@@ -262,7 +270,7 @@ List<RouteBase> tabSubRoutes(RoleTab tab) {
         builder: (_, _) => const TeamObjectivesScreen(),
       ),
       assistantRoute(),
-      grantedLoadsRoute('/supervisor/more/loads'),
+      grantedLoadsRoute('/supervisor/more/loads', demands: true),
     ];
   }
   if (tab.path == '/storekeeper/more' || tab.path == '/area/more') {
@@ -377,7 +385,7 @@ List<RouteBase> transferRoutes() {
 /// `[path]` lists them (`?truck=` keeps it to one truck), and every screen
 /// under it is the magasinier's. Without the grant (or the module) the
 /// route goes back to the parent.
-GoRoute grantedLoadsRoute(String path) => GoRoute(
+GoRoute grantedLoadsRoute(String path, {bool demands = false}) => GoRoute(
   path: 'loads',
   redirect: (context, state) => _needsRight(
     context,
@@ -389,9 +397,42 @@ GoRoute grantedLoadsRoute(String path) => GoRoute(
     truckId: state.uri.queryParameters['truck'],
     isTabRoot: false,
     canCreate: true,
+    demands: demands,
   ),
-  routes: transferRoutes(),
+  routes: [if (demands) ...decisionRoutes(path), ...transferRoutes()],
 );
+
+/// One request to load (`[path]/requests/:id`), and from it the chargement
+/// it made. Both cover the bottom bar.
+List<RouteBase> decisionRoutes(String path) {
+  String? redirect(BuildContext context, GoRouterState state) => _needsRight(
+    context,
+    state,
+    (u) => u.can(Permission.stockTransfer) && u.hasFeature(Feature.warehouses),
+  );
+  return [
+    GoRoute(
+      path: 'requests/:id',
+      parentNavigatorKey: rootNavigatorKey,
+      redirect: redirect,
+      builder: (_, state) => RequestDecisionScreen(
+        requestId: state.pathParameters['id']!,
+        basePath: path,
+      ),
+      routes: [
+        GoRoute(
+          path: 'transfer/:transferId',
+          parentNavigatorKey: rootNavigatorKey,
+          redirect: redirect,
+          builder: (_, state) => TransferDetailScreen(
+            transferId: state.pathParameters['transferId']!,
+            editPath: '$path/${state.pathParameters['transferId']}/edit',
+          ),
+        ),
+      ],
+    ),
+  ];
+}
 
 /// A truck's stock (`/storekeeper/trucks/:truckId`), and from it a
 /// chargement (`load`) or the evening déchargement of its rest (`unload`):

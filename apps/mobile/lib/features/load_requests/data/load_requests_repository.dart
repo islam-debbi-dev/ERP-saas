@@ -97,6 +97,15 @@ class LoadRequestsRepository {
     return ApiResult.success(out);
   }
 
+  /// Accepted, refused and cancelled, newest first.
+  Future<ApiResult<Paginated<LoadRequestSummary>>> handled({String? cursor}) =>
+      _api.get(
+        _path,
+        query: {'status': 'HANDLED', 'cursor': cursor, 'limit': 20},
+        decode: (json) =>
+            Paginated.fromJson(json.asMap, LoadRequestSummary.fromJson),
+      );
+
   Future<ApiResult<int>> count() =>
       _api.get('$_path/count', decode: (json) => json.asMap['pending'] as int);
 
