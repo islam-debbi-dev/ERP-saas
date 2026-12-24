@@ -1316,7 +1316,7 @@
     "changed_title": "The request was changed",
     "changed_body": "Check the marked lines before you continue.",
     "removed": "Product removed: {name}",
-    "was_changed": "Changed:",
+    "was_changed": "Before:",
     "new_line": "New product",
     "insufficient": "Not enough stock for “{name}”. Nothing was loaded.",
     "open_transfer": "Open the loading",

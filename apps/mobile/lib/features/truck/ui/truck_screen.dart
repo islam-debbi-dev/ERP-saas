@@ -16,6 +16,7 @@ import '../../../core/paging/load_cubit.dart';
 import '../../../core/session/session_cubit.dart';
 import '../data/models/me_day.dart';
 import '../data/truck_repository.dart';
+import '../logic/truck_day_cubit.dart';
 import '../../load_requests/logic/my_load_requests_cubit.dart';
 import '../../load_requests/ui/load_request_card.dart';
 import '../../load_requests/ui/load_request_widgets.dart';
@@ -58,10 +59,11 @@ class TruckScreen extends StatelessWidget {
             );
     } else {
       body = BlocProvider(
-        create: (_) => LoadCubit<MeDay>(getIt<TruckRepository>().myDay)..load(),
-        child: BlocBuilder<LoadCubit<MeDay>, LoadState<MeDay>>(
+        create: (_) => TruckDayCubit(getIt<TruckRepository>())..load(),
+        child: BlocBuilder<TruckDayCubit, LoadState<MeDay>>(
           builder: (context, state) {
-            final load = context.read<LoadCubit<MeDay>>().load;
+            final truck = context.read<TruckDayCubit>();
+            final load = truck.load;
             if (card == null) {
               return LoadStateView<MeDay>(
                 state: state,
@@ -77,7 +79,8 @@ class TruckScreen extends StatelessWidget {
             return BlocListener<MyLoadRequestsCubit, MyLoadRequestsState>(
               bloc: app,
               listenWhen: (a, b) => b.truckVersion > a.truckVersion,
-              listener: (_, _) => load(),
+              // The cubit of the requests asks for the download itself.
+              listener: (_, _) => truck.reload(),
               child: RefreshIndicator(
                 onRefresh: () => Future.wait([load(), app!.refresh()]),
                 child: _TruckBody(

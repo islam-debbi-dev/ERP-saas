@@ -34,8 +34,9 @@ class ApiClient {
     Map<String, dynamic>? query,
     Object? body,
     Future<Response<Object?>> Function() call,
-    Decode<T>? decode,
-  ) async {
+    Decode<T>? decode, {
+    bool mayDownload = true,
+  }) async {
     final local = this.local;
     if (local == null || !local.covers(method, path)) {
       return _send(call, decode);
@@ -45,6 +46,7 @@ class ApiClient {
       _clean(query) ?? const {},
       body,
       () => _send(call, (json) => json),
+      mayDownload: mayDownload,
     );
     return switch (answer) {
       Failure(:final error) => ApiResult.failure(error),
@@ -80,11 +82,13 @@ class ApiClient {
     return local?.optional(online) ?? online();
   }
 
+  /// [mayDownload]: see [LocalAnswers.through].
   Future<ApiResult<T>> get<T>(
     String path, {
     Map<String, dynamic>? query,
     Decode<T>? decode,
     CancelToken? cancelToken,
+    bool mayDownload = true,
   }) => _read(
     'GET',
     path,
@@ -96,6 +100,7 @@ class ApiClient {
       cancelToken: cancelToken,
     ),
     decode,
+    mayDownload: mayDownload,
   );
 
   /// A binary body (a PDF). Errors still come back as JSON `{ code, ... }`.

@@ -423,7 +423,7 @@ class _LineTile extends StatelessWidget {
                 ),
                 QtyStepper(
                   label: Qty.format(l.qty),
-                  onDecrement: editable ? () => onStep(-1) : () {},
+                  onDecrement: editable ? () => onStep(-1) : null,
                   onIncrement: editable ? () => onStep(1) : null,
                   onTapLabel: editable ? onTap : null,
                   decrementTooltip: context.tr('sale.less'),

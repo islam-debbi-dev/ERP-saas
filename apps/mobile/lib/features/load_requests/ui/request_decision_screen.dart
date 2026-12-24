@@ -423,7 +423,7 @@ class _EditLine extends StatelessWidget {
                 label: Qty.format(qty),
                 onDecrement: enabled
                     ? () => cubit.step(line.productId, -1)
-                    : () {},
+                    : null,
                 onIncrement: enabled
                     ? () => cubit.step(line.productId, 1)
                     : null,

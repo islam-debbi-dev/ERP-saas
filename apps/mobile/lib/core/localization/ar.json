@@ -1316,7 +1316,7 @@
     "changed_title": "تم تعديل الطلب",
     "changed_body": "راجع الأسطر المعلّمة قبل المتابعة.",
     "removed": "منتج محذوف: {name}",
-    "was_changed": "تم التعديل:",
+    "was_changed": "كانت:",
     "new_line": "منتج جديد",
     "insufficient": "المخزون غير كافٍ لـ «{name}». لم يُشحن أي شيء.",
     "open_transfer": "عرض وصل الشحن",

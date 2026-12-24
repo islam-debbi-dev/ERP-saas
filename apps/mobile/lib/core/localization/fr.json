@@ -1316,7 +1316,7 @@
     "changed_title": "La demande a été modifiée",
     "changed_body": "Vérifiez les lignes marquées avant de continuer.",
     "removed": "Article retiré : {name}",
-    "was_changed": "Modifié :",
+    "was_changed": "Avant :",
     "new_line": "Nouvel article",
     "insufficient": "Stock insuffisant pour « {name} ». Rien n’a été chargé.",
     "open_transfer": "Voir le chargement",

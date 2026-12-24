@@ -50,7 +50,8 @@ class MyLoadRequestsState {
   /// The last read failed: [mine] is what was read before.
   final bool stale;
 
-  /// Goes up when a chargement was accepted: screens read the truck again.
+  /// Goes up when a chargement was accepted or cancelled: screens read the
+  /// truck again.
   final int truckVersion;
 }
 
@@ -61,7 +62,9 @@ class MyLoadRequestsCubit extends Cubit<MyLoadRequestsState> {
     this._session, {
     required ValueListenable<bool> offline,
     Future<void> Function(DateTime)? dayAsOf,
+    VoidCallback? truckMoved,
   }) : _dayAsOf = dayAsOf ?? OfflineService.dayAsOf,
+       _truckMoved = truckMoved ?? OfflineService.truckMoved,
        super(const MyLoadRequestsState()) {
     _poller = VisiblePoller(
       offline: offline,
@@ -75,6 +78,7 @@ class MyLoadRequestsCubit extends Cubit<MyLoadRequestsState> {
   final LoadRequestsRepository _repo;
   final SessionCubit _session;
   final Future<void> Function(DateTime) _dayAsOf;
+  final VoidCallback _truckMoved;
   late final VisiblePoller _poller;
   late final StreamSubscription<SessionState> _sub;
 
@@ -82,6 +86,7 @@ class MyLoadRequestsCubit extends Cubit<MyLoadRequestsState> {
   int _generation = 0;
   Future<void>? _running;
   final Set<String> _accepted = {};
+  final Set<String> _undone = {};
 
   void _follow(SessionState session) {
     final user = session.user;
@@ -96,6 +101,7 @@ class MyLoadRequestsCubit extends Cubit<MyLoadRequestsState> {
     _generation++;
     _running = null;
     _accepted.clear();
+    _undone.clear();
     _poller.wanted = false;
     emit(const MyLoadRequestsState());
     if (id != null) unawaited(refresh());
@@ -142,13 +148,26 @@ class MyLoadRequestsCubit extends Cubit<MyLoadRequestsState> {
         final accepted = data.recent.where((r) => r.isAccepted).toList();
         final news = accepted.any((r) => !_accepted.contains(r.id));
         _accepted.addAll(accepted.map((r) => r.id));
-        _poller.wanted = data.pending != null;
+        // Its chargement was cancelled since the previous read.
+        final undone = [
+          for (final r in accepted)
+            if (r.transferCancelled) r.id,
+        ];
+        final undoneNow =
+            state.mine != null && undone.any((id) => !_undone.contains(id));
+        _undone.addAll(undone);
+        _poller.wanted =
+            data.pending != null || accepted.any(_mayStillBeCancelled);
         emit(
           MyLoadRequestsState(
             mine: data,
-            truckVersion: state.truckVersion + (news ? 1 : 0),
+            truckVersion: state.truckVersion + (news || undoneNow ? 1 : 0),
           ),
         );
+        if (undoneNow) {
+          _truckMoved();
+          return;
+        }
         DateTime? newest;
         for (final r in accepted) {
           final at = r.decidedAt;
@@ -157,6 +176,12 @@ class MyLoadRequestsCubit extends Cubit<MyLoadRequestsState> {
         if (newest != null) unawaited(_dayAsOf(newest));
     }
   }
+
+  /// The screen left open must see the cancellation too.
+  static bool _mayStillBeCancelled(LoadRequestItem r) =>
+      !r.transferCancelled &&
+      r.decidedAt != null &&
+      DateTime.now().difference(r.decidedAt!) < const Duration(days: 1);
 
   @override
   Future<void> close() async {

@@ -107,12 +107,15 @@ class LocalAnswers {
       _store.current != null &&
       (method == 'GET' ? _gets.hasMatch(path) : _reads.contains(path));
 
+  /// With [mayDownload], a truck that differs from the downloaded day calls
+  /// [onTruckMoved].
   Future<ApiResult<Object?>> through(
     String path,
     Json query,
     Object? body,
-    Future<ApiResult<Object?>> Function() online,
-  ) async {
+    Future<ApiResult<Object?>> Function() online, {
+    bool mayDownload = true,
+  }) async {
     if (_linkBad) {
       final local = await _answer(path, query, body);
       return local ?? await online();
@@ -129,7 +132,9 @@ class LocalAnswers {
     };
     if (answered) {
       linkIsGood();
-      if (path == '/me/day' && first is Success<Object?>) _compare(first.data);
+      if (mayDownload && path == '/me/day' && first is Success<Object?>) {
+        _compare(first.data);
+      }
       return first;
     }
     _badUntil = _queue.clock.device().add(pause);
