@@ -481,7 +481,7 @@ void main() {
       depot.detail = detailJson(lines: [detailLine('a')]);
       await request(tester);
       await accept(tester);
-      expect(find.textContaining('Modifié : '), findsOneWidget);
+      expect(find.textContaining('Avant : '), findsOneWidget);
     });
 
     testWidgets('not pending: final state, no buttons', (tester) async {
