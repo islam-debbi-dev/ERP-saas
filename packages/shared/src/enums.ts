@@ -286,6 +286,15 @@ export const StockTransferStatus = {
 } as const;
 export type StockTransferStatus = (typeof StockTransferStatus)[keyof typeof StockTransferStatus];
 
+/** A loading request from a truck (phase 48). Only PENDING can be edited or decided. */
+export const LoadRequestStatus = {
+  PENDING: 'PENDING',
+  ACCEPTED: 'ACCEPTED',
+  REFUSED: 'REFUSED',
+  CANCELLED: 'CANCELLED',
+} as const;
+export type LoadRequestStatus = (typeof LoadRequestStatus)[keyof typeof LoadRequestStatus];
+
 export const PurchaseStatus = {
   DRAFT: 'DRAFT',
   /** Validated inside an open dossier d'importation: on the supplier account, not in stock yet. */

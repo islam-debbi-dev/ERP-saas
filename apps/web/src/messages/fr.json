@@ -594,6 +594,11 @@
     "TRANSFER_NOT_DRAFT": "Ce transfert est déjà validé ou annulé.",
     "TRANSFER_NOT_VALIDATED": "Ce transfert n’est pas validé.",
     "TRANSFER_EMPTY": "Ajoutez au moins un article.",
+    "LOAD_REQUEST_NO_TRUCK": "Aucun camion ne vous est attribué. Contactez votre responsable.",
+    "LOAD_REQUEST_ALREADY_OPEN": "Ce camion a déjà une demande en attente. Modifiez celle-ci.",
+    "LOAD_REQUEST_NOT_PENDING": "Cette demande de chargement est déjà traitée ou annulée.",
+    "LOAD_REQUEST_CHANGED": "La demande a été modifiée. Vérifiez la nouvelle version, puis réessayez.",
+    "LOAD_REQUEST_EMPTY": "Rien à charger. Saisissez une quantité ou refusez la demande.",
     "PRODUCT_NOT_IN_WAREHOUSE": "Ce produit n’est pas vendu par ce dépôt.",
     "ACCESS_ABOVE_GRANTER": "Vous ne pouvez pas donner plus de droits que les vôtres.",
     "WAREHOUSE_ACCESS_INVALID": "Accès au dépôt invalide.",
@@ -1820,6 +1825,10 @@
       "label": "Transferts de stock",
       "help": "Chargements, déchargements et transferts entre dépôts."
     },
+    "LOAD_REQUEST": {
+      "label": "Demander un chargement",
+      "help": "Demander de la marchandise pour le camion conduit."
+    },
     "PURCHASES_VIEW": {
       "label": "Voir les achats",
       "help": "Bons de réception."
@@ -2347,6 +2356,7 @@
       "fieldZones": "Zones",
       "warehouses": "Dépôts",
       "stockTransfers": "Transferts de stock",
+      "loadRequests": "Demandes de chargement",
       "routes": "Tournées",
       "visits": "Visites",
       "geoChecks": "Contrôles GPS",

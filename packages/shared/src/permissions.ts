@@ -52,6 +52,8 @@ export const Permission = {
   /** Start and fill an inventory (validating it needs STOCK_ADJUST). */
   STOCK_COUNT: 'STOCK_COUNT',
   STOCK_TRANSFER: 'STOCK_TRANSFER',
+  /** Ask for goods for the truck you drive (phase 48). Never moves stock by itself. */
+  LOAD_REQUEST: 'LOAD_REQUEST',
   PURCHASES_VIEW: 'PURCHASES_VIEW',
   /** Create and edit a BR draft. */
   PURCHASES_CREATE: 'PURCHASES_CREATE',
@@ -146,6 +148,7 @@ export const PERMISSION_GROUPS = {
     Permission.STOCK_VIEW,
     Permission.STOCK_COUNT,
     Permission.STOCK_TRANSFER,
+    Permission.LOAD_REQUEST,
     Permission.STOCK_ADJUST,
   ],
   purchases: [
@@ -290,14 +293,14 @@ const OWNER_ONLY: readonly Permission[] = [
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   [Role.OWNER]: PERMISSIONS,
   [Role.MANAGER]: PERMISSIONS.filter((p) => !OWNER_ONLY.includes(p)),
-  // A seller reads his own targets (phase 40e).
-  [Role.SELLER]: [...VIEW_ALL, ...FIELD, Permission.TARGETS_VIEW],
+  // A seller reads his own targets (phase 40e) and asks for goods for their truck (48).
+  [Role.SELLER]: [...VIEW_ALL, ...FIELD, Permission.TARGETS_VIEW, Permission.LOAD_REQUEST],
   // Counts stock but does not adjust it or validate an inventory (AGENTS: MANAGER+).
   [Role.STOREKEEPER]: [...VIEW_ALL, ...STORE],
   // Sees his team's figures; sensitive actions are granted one by one by the owner.
   // He enters his team's targets (phase 40e).
   [Role.SUPERVISOR]: [...VIEW_ALL, ...FIELD, Permission.TARGETS_VIEW, Permission.TARGETS_EDIT],
-  [Role.LIVREUR]: [...VIEW_ALL],
+  [Role.LIVREUR]: [...VIEW_ALL, Permission.LOAD_REQUEST],
   // The supervisor's rights over a whole area, targets included (phase 40e).
   [Role.AREA_MANAGER]: [...VIEW_ALL, ...FIELD, Permission.TARGETS_VIEW, Permission.TARGETS_EDIT],
   // Takes commandes and records visits; keeps his client file up to date.
@@ -325,6 +328,7 @@ export const ROLE_FORBIDDEN_PERMISSIONS: Partial<Record<Role, readonly Permissio
     Permission.STOCK_ADJUST,
     Permission.STOCK_COUNT,
     Permission.STOCK_TRANSFER,
+    Permission.LOAD_REQUEST,
   ],
 };
 

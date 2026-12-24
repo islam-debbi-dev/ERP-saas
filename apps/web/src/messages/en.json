@@ -594,6 +594,11 @@
     "TRANSFER_NOT_DRAFT": "This transfer is already validated or cancelled.",
     "TRANSFER_NOT_VALIDATED": "This transfer is not validated.",
     "TRANSFER_EMPTY": "Add at least one product.",
+    "LOAD_REQUEST_NO_TRUCK": "No truck is assigned to you. Contact your manager.",
+    "LOAD_REQUEST_ALREADY_OPEN": "This truck already has a pending request. Edit that one.",
+    "LOAD_REQUEST_NOT_PENDING": "This loading request has already been handled or cancelled.",
+    "LOAD_REQUEST_CHANGED": "The request was changed. Check the new version, then try again.",
+    "LOAD_REQUEST_EMPTY": "Nothing to load. Enter a quantity or refuse the request.",
     "PRODUCT_NOT_IN_WAREHOUSE": "This product is not sold by this dépôt.",
     "ACCESS_ABOVE_GRANTER": "You cannot give more rights than your own.",
     "WAREHOUSE_ACCESS_INVALID": "Invalid dépôt access.",
@@ -1820,6 +1825,10 @@
       "label": "Stock transfers",
       "help": "Loading, unloading and transfers between dépôts."
     },
+    "LOAD_REQUEST": {
+      "label": "Request a loading",
+      "help": "Ask for goods for the truck they drive."
+    },
     "PURCHASES_VIEW": {
       "label": "View purchases",
       "help": "Goods receipts (BR)."
@@ -2347,6 +2356,7 @@
       "fieldZones": "Field zones",
       "warehouses": "Warehouses",
       "stockTransfers": "Stock transfers",
+      "loadRequests": "Loading requests",
       "routes": "Routes",
       "visits": "Visits",
       "geoChecks": "GPS checks",

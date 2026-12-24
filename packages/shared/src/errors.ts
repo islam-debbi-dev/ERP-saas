@@ -158,6 +158,17 @@ export const ErrorCode = {
   TRANSFER_NOT_DRAFT: 'TRANSFER_NOT_DRAFT',
   TRANSFER_NOT_VALIDATED: 'TRANSFER_NOT_VALIDATED',
   TRANSFER_EMPTY: 'TRANSFER_EMPTY',
+  // Loading requests (phase 48)
+  /** The caller drives no truck, so there is nothing to ask goods for. */
+  LOAD_REQUEST_NO_TRUCK: 'LOAD_REQUEST_NO_TRUCK',
+  /** The truck already has a pending request; details name it. */
+  LOAD_REQUEST_ALREADY_OPEN: 'LOAD_REQUEST_ALREADY_OPEN',
+  /** Already accepted, refused or cancelled. */
+  LOAD_REQUEST_NOT_PENDING: 'LOAD_REQUEST_NOT_PENDING',
+  /** Edited since the version the caller read. */
+  LOAD_REQUEST_CHANGED: 'LOAD_REQUEST_CHANGED',
+  /** Every accepted quantity is 0: refuse instead. */
+  LOAD_REQUEST_EMPTY: 'LOAD_REQUEST_EMPTY',
   // Dépôts as business units (phase 24)
   PRODUCT_NOT_IN_WAREHOUSE: 'PRODUCT_NOT_IN_WAREHOUSE',
   ACCESS_ABOVE_GRANTER: 'ACCESS_ABOVE_GRANTER',

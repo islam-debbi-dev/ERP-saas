@@ -244,6 +244,8 @@ model Tenant {
   warehouseStocks          WarehouseStock[]
   stockTransfers           StockTransfer[]
   stockTransferLines       StockTransferLine[]
+  loadRequests             LoadRequest[]
+  loadRequestLines         LoadRequestLine[]
   routes                   Route[]
   routeStops               RouteStop[]
   visits                   Visit[]
@@ -610,6 +612,7 @@ model Product {
   saleLines           SaleLine[]
   warehouseStocks     WarehouseStock[]
   stockTransferLines  StockTransferLine[]
+  loadRequestLines    LoadRequestLine[]
   orderLines          OrderLine[]
   importAllocations   ImportCostAllocation[]
   promotionProducts   PromotionProduct[]
@@ -2059,42 +2062,44 @@ model Warehouse {
   createdAt         DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime      @updatedAt @db.Timestamptz(3)
 
-  tenant           Tenant                @relation(fields: [tenantId], references: [id])
-  vehicleType      VehicleType?          @relation(fields: [vehicleTypeId], references: [id], onDelete: Restrict)
-  assignments      VehicleAssignment[]   @relation("VehicleAssignments")
-  targets          VehicleTarget[]
-  salesTargets     SalesTarget[]         @relation("SalesTargetVehicle")
-  routes           Route[]               @relation("RouteVehicle")
-  visits           Visit[]               @relation("VisitVehicle")
-  ordersTaken      Order[]               @relation("OrderVehicle")
-  ordersDelivered  Order[]               @relation("OrderDeliveryVehicle")
-  employees        Employee[]
-  linkedSellers    User[]                @relation("UserLinkedVehicle")
-  assignedUser     User?                 @relation("WarehouseDriver", fields: [assignedUserId], references: [id], onDelete: Restrict)
-  manager          User?                 @relation("WarehouseManager", fields: [managerUserId], references: [id], onDelete: Restrict)
-  parent           Warehouse?            @relation("WarehouseTrucks", fields: [parentWarehouseId], references: [id], onDelete: Restrict)
-  trucks           Warehouse[]           @relation("WarehouseTrucks")
-  brands           WarehouseBrand[]
-  categories       WarehouseCategory[]
-  access           UserWarehouseAccess[]
-  payments         Payment[]
-  ledgerEntries    ClientLedgerEntry[]
-  stocks           WarehouseStock[]
-  movements        StockMovement[]
-  purchases        Purchase[]
-  purchaseReturns  PurchaseReturn[]
-  sales            Sale[]
-  saleReturns      SaleReturn[]
-  inventories      Inventory[]
-  transfersOut     StockTransfer[]       @relation("TransferFrom")
-  transfersIn      StockTransfer[]       @relation("TransferTo")
-  orders           Order[]
-  sellerSessions   SellerSession[]
-  expenses         Expense[]
-  payrollRuns      PayrollRun[]
-  rentContracts    RentContract[]
-  supplierPayments SupplierPayment[]
-  cashAccounts     CashAccount[]
+  tenant                Tenant                @relation(fields: [tenantId], references: [id])
+  vehicleType           VehicleType?          @relation(fields: [vehicleTypeId], references: [id], onDelete: Restrict)
+  assignments           VehicleAssignment[]   @relation("VehicleAssignments")
+  targets               VehicleTarget[]
+  salesTargets          SalesTarget[]         @relation("SalesTargetVehicle")
+  routes                Route[]               @relation("RouteVehicle")
+  visits                Visit[]               @relation("VisitVehicle")
+  ordersTaken           Order[]               @relation("OrderVehicle")
+  ordersDelivered       Order[]               @relation("OrderDeliveryVehicle")
+  employees             Employee[]
+  linkedSellers         User[]                @relation("UserLinkedVehicle")
+  assignedUser          User?                 @relation("WarehouseDriver", fields: [assignedUserId], references: [id], onDelete: Restrict)
+  manager               User?                 @relation("WarehouseManager", fields: [managerUserId], references: [id], onDelete: Restrict)
+  parent                Warehouse?            @relation("WarehouseTrucks", fields: [parentWarehouseId], references: [id], onDelete: Restrict)
+  trucks                Warehouse[]           @relation("WarehouseTrucks")
+  brands                WarehouseBrand[]
+  categories            WarehouseCategory[]
+  access                UserWarehouseAccess[]
+  payments              Payment[]
+  ledgerEntries         ClientLedgerEntry[]
+  stocks                WarehouseStock[]
+  movements             StockMovement[]
+  purchases             Purchase[]
+  purchaseReturns       PurchaseReturn[]
+  sales                 Sale[]
+  saleReturns           SaleReturn[]
+  inventories           Inventory[]
+  transfersOut          StockTransfer[]       @relation("TransferFrom")
+  transfersIn           StockTransfer[]       @relation("TransferTo")
+  loadRequestsAsVehicle LoadRequest[]         @relation("LoadRequestVehicle")
+  loadRequestsFrom      LoadRequest[]         @relation("LoadRequestFrom")
+  orders                Order[]
+  sellerSessions        SellerSession[]
+  expenses              Expense[]
+  payrollRuns           PayrollRun[]
+  rentContracts         RentContract[]
+  supplierPayments      SupplierPayment[]
+  cashAccounts          CashAccount[]
 
   @@unique([tenantId, name])
   @@index([tenantId, type])
@@ -2209,6 +2214,7 @@ model StockTransfer {
   fromWarehouse Warehouse           @relation("TransferFrom", fields: [fromWarehouseId], references: [id])
   toWarehouse   Warehouse           @relation("TransferTo", fields: [toWarehouseId], references: [id])
   lines         StockTransferLine[]
+  loadRequest   LoadRequest?
 
   @@unique([tenantId, number])
   @@index([tenantId, createdAt])
@@ -2236,6 +2242,70 @@ model StockTransferLine {
   @@unique([transferId, productId])
   @@index([tenantId, transferId])
   @@map("stock_transfer_lines")
+}
+
+enum LoadRequestStatus {
+  PENDING
+  ACCEPTED
+  REFUSED
+  CANCELLED
+}
+
+/// What a truck asks its dépôt for (phase 48). It never moves stock: accepting it creates and
+/// validates a LOAD transfer. One PENDING per truck (partial unique index in the migration);
+/// never deleted (trigger). CHECK: version >= 1.
+model LoadRequest {
+  id              String            @id @default(uuid()) @db.Uuid
+  tenantId        String            @db.Uuid
+  vehicleId       String            @db.Uuid
+  /// Frozen when the request is sent.
+  fromWarehouseId String            @db.Uuid
+  status          LoadRequestStatus @default(PENDING)
+  /// +1 on each edit: a decision names the version it read.
+  version         Int               @default(1)
+  note            String?           @db.VarChar(255)
+  requestedBy     String            @db.Uuid
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @db.Timestamptz(3)
+  decidedBy       String?           @db.Uuid
+  decidedAt       DateTime?         @db.Timestamptz(3)
+  refuseReason    String?           @db.VarChar(255)
+  cancelledBy     String?           @db.Uuid
+  cancelledAt     DateTime?         @db.Timestamptz(3)
+  /// The chargement created by acceptance.
+  transferId      String?           @unique @db.Uuid
+
+  tenant        Tenant            @relation(fields: [tenantId], references: [id])
+  vehicle       Warehouse         @relation("LoadRequestVehicle", fields: [vehicleId], references: [id])
+  fromWarehouse Warehouse         @relation("LoadRequestFrom", fields: [fromWarehouseId], references: [id])
+  transfer      StockTransfer?    @relation(fields: [transferId], references: [id], onDelete: Restrict)
+  lines         LoadRequestLine[]
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, fromWarehouseId, status])
+  @@index([tenantId, updatedAt])
+  @@index([tenantId, vehicleId, updatedAt])
+  @@map("load_requests")
+}
+
+/// Replaced only while the request is PENDING. CHECK: qty > 0.
+model LoadRequestLine {
+  id        String  @id @default(uuid()) @db.Uuid
+  tenantId  String  @db.Uuid
+  requestId String  @db.Uuid
+  productId String  @db.Uuid
+  /// What was asked, in the unit typed.
+  unitId    String  @db.Uuid
+  qty       Decimal @db.Decimal(14, 3)
+  qtyBase   Decimal @db.Decimal(14, 3)
+
+  tenant  Tenant      @relation(fields: [tenantId], references: [id])
+  request LoadRequest @relation(fields: [requestId], references: [id])
+  product Product     @relation(fields: [productId], references: [id])
+
+  @@unique([requestId, productId])
+  @@index([tenantId, requestId])
+  @@map("load_request_lines")
 }
 
 // ---------------------------------------------------------------- tournées (phase 16, TOURNEES)
