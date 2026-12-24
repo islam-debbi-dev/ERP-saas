@@ -47,6 +47,7 @@ class Role {
       Permission.stockAdjust,
       Permission.stockCount,
       Permission.stockTransfer,
+      Permission.loadRequest,
     },
   };
 
@@ -99,4 +100,5 @@ class Permission {
   static const paymentsBounce = 'PAYMENTS_BOUNCE';
   static const targetsView = 'TARGETS_VIEW';
   static const targetsEdit = 'TARGETS_EDIT';
+  static const loadRequest = 'LOAD_REQUEST';
 }

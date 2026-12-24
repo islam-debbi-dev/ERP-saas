@@ -20,6 +20,9 @@ import '../../features/leads/ui/area_team_screen.dart';
 import '../../features/leads/ui/clients_without_commune_screen.dart';
 import '../../features/leads/ui/lead_home_screen.dart';
 import '../../features/leads/ui/member_screen.dart';
+import '../../features/load_requests/ui/load_request_detail_screen.dart';
+import '../../features/load_requests/ui/load_request_form_screen.dart';
+import '../../features/load_requests/ui/load_requests_screen.dart';
 import '../../features/main_screen/ui/placeholder_tab.dart';
 import '../../features/objectives/ui/objectives_screen.dart';
 import '../../features/objectives/ui/team_objectives_screen.dart';
@@ -235,7 +238,10 @@ List<RouteBase> tabSubRoutes(RoleTab tab) {
   }
   if (tab.path == '/storekeeper/loads') return transferRoutes();
   if (tab.path == '/seller/truck' || tab.path == '/livreur/truck') {
-    return [grantedLoadsRoute('${tab.path}/loads')];
+    return [
+      grantedLoadsRoute('${tab.path}/loads'),
+      ...loadRequestRoutes(tab.path),
+    ];
   }
   if (tab.path == '/storekeeper/trucks') return truckRoutes();
   if (tab.path == '/storekeeper/inventory') {
@@ -288,6 +294,30 @@ List<RouteBase> tabSubRoutes(RoleTab tab) {
     ];
   }
   return const [];
+}
+
+/// The loading request screens under "Mon camion".
+List<RouteBase> loadRequestRoutes(String basePath) {
+  String? redirect(BuildContext context, GoRouterState state) => _needsRight(
+    context,
+    state,
+    (u) => u.can(Permission.loadRequest) && u.hasFeature(Feature.warehouses),
+  );
+  GoRoute route(String path, Widget Function(GoRouterState) screen) => GoRoute(
+    path: path,
+    parentNavigatorKey: rootNavigatorKey,
+    redirect: redirect,
+    builder: (_, state) => screen(state),
+  );
+  return [
+    route('request/new', (_) => const LoadRequestFormScreen()),
+    route('request/edit', (_) => const LoadRequestFormScreen(edit: true)),
+    route('requests', (_) => LoadRequestsScreen(basePath: basePath)),
+    route(
+      'requests/:id',
+      (s) => LoadRequestDetailScreen(requestId: s.pathParameters['id']!),
+    ),
+  ];
 }
 
 /// A member's page under a lead's tab (`?period=` keeps the home's month).

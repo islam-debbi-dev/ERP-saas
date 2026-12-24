@@ -5,6 +5,9 @@ import '../../features/app_update/data/app_update_store.dart';
 import '../../features/app_update/logic/app_update_cubit.dart';
 import '../../features/leads/data/actions_repository.dart';
 import '../../features/leads/data/leads_repository.dart';
+import '../../features/load_requests/data/load_requests_repository.dart';
+import '../../features/load_requests/logic/my_load_requests_cubit.dart';
+import '../../features/load_requests/logic/pending_requests_cubit.dart';
 import '../../features/delivery/data/day_deliveries.dart';
 import '../../features/routes/data/routes_repository.dart';
 import '../../features/stats/data/stats_repository.dart';
@@ -81,6 +84,9 @@ Future<void> setupGetIt() async {
   getIt.registerLazySingleton<StockTransfersRepository>(
     () => StockTransfersRepository(getIt()),
   );
+  getIt.registerLazySingleton<LoadRequestsRepository>(
+    () => LoadRequestsRepository(getIt()),
+  );
   getIt.registerLazySingleton<InventoriesRepository>(
     () => InventoriesRepository(getIt()),
   );
@@ -127,6 +133,20 @@ Future<void> setupGetIt() async {
   getIt.registerLazySingleton<SessionCubit>(() => SessionCubit(getIt()));
   getIt.registerLazySingleton<OfflineService>(
     () => OfflineService(getIt(), getIt(), getIt()),
+  );
+  getIt.registerLazySingleton<MyLoadRequestsCubit>(
+    () => MyLoadRequestsCubit(
+      getIt(),
+      getIt(),
+      offline: getIt<ConnectivityService>().isOffline,
+    ),
+  );
+  getIt.registerLazySingleton<PendingRequestsCubit>(
+    () => PendingRequestsCubit(
+      getIt(),
+      getIt(),
+      offline: getIt<ConnectivityService>().isOffline,
+    ),
   );
   getIt.registerLazySingleton<AppUpdateRepository>(
     () => AppUpdateRepository(getIt()),

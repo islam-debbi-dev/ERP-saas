@@ -10,6 +10,8 @@ import 'core/helpers/bloc_observer.dart';
 import 'core/helpers/connectivity_services.dart';
 import 'core/locations/communes_licence.dart';
 import 'core/offline/offline_service.dart';
+import 'features/load_requests/logic/my_load_requests_cubit.dart';
+import 'features/load_requests/logic/pending_requests_cubit.dart';
 import 'core/localization/locale_cubit.dart';
 import 'core/theme/cubit/theme_cubit.dart';
 import 'debvora.dart';
@@ -54,6 +56,9 @@ Future<void> main() async {
       await setupGetIt();
       await getIt<ConnectivityService>().init();
       getIt<OfflineService>().start();
+      // They follow the session from the start, whatever tab is shown.
+      getIt<MyLoadRequestsCubit>();
+      getIt<PendingRequestsCubit>();
 
       // Initialize the localization service
 
