@@ -127,6 +127,11 @@ class TicketRaster {
         fontWeight: bold ? FontWeight.w800 : FontWeight.w400,
         color: const Color(0xFF000000),
         height: 1.3,
+        // Drawn again one dot to the right: the printer (seen on the XP-P801A)
+        // drops the thinnest strokes of light letters.
+        shadows: bold
+            ? null
+            : const [Shadow(offset: Offset(1, 0), color: Color(0xFF000000))],
       ),
     ),
     // The documents are in French; an Arabic name keeps its own order.

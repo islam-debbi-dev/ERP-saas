@@ -47,6 +47,28 @@ void main() {
     expect(inkedColumns(bands, 540, 576), greaterThan(10));
   });
 
+  test('light letters have no stroke thinner than 2 dots', () async {
+    for (final size in [TicketSize.small, TicketSize.normal]) {
+      // Upright strokes only, apart from each other.
+      final bands = await raster.render(
+        Ticket([TicketText('l l l l l l l l', size: size)]),
+      );
+      final y = height(bands) ~/ 2;
+      final strokes = <int>[];
+      var run = 0;
+      for (var x = 0; x < 576; x++) {
+        if (black(bands, x, y)) {
+          run++;
+        } else if (run > 0) {
+          strokes.add(run);
+          run = 0;
+        }
+      }
+      expect(strokes, hasLength(8));
+      expect(strokes, everyElement(greaterThanOrEqualTo(2)), reason: '$size');
+    }
+  });
+
   test('a long label wraps and never runs into the amount', () async {
     final short = await raster.render(
       const Ticket([TicketPair('Eau', '99 999 999,99')]),
