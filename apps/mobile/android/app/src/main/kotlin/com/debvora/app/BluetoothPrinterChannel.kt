@@ -69,7 +69,12 @@ class BluetoothPrinterChannel(private val activity: Activity, messenger: BinaryM
                     result.error("UNKNOWN", "address and bytes are required", null)
                     return
                 }
-                withPermission(result) { run(result) { print(address, bytes, dots) } }
+                withPermission(result) {
+                    run(result) {
+                        print(address, bytes, dots)
+                        null // Not Kotlin's Unit: Flutter cannot encode it and the app would crash.
+                    }
+                }
             }
             else -> result.notImplemented()
         }
