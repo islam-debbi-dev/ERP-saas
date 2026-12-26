@@ -698,6 +698,8 @@
     "STATS_UNIT_NOT_ON_PRODUCT": "L'unité caisse doit être l'une des unités du produit.",
     "STATS_BUSY": "Les statistiques sont très demandées. Réessayez dans un instant.",
     "FISCAL_VERIFY_FAILED": "La vérification a échoué. Réessayez ; si cela continue, contactez le support.",
+    "FISCAL_EXPORT_PERIOD_INVALID": "Choisissez deux dates réelles, la première avant la seconde, sur 13 mois au plus.",
+    "FISCAL_EXPORT_BUSY": "Un export est déjà en cours pour votre société. Attendez sa fin, puis réessayez.",
     "PARTNER_NOT_FOUND": "Partenaire introuvable.",
     "PARTNER_SUSPENDED": "Ce compte partenaire est suspendu.",
     "PARTNER_SETTLEMENT_BLOCKED": "Reversement requis : remettez d'abord l'argent encaissé à Debvora.",
@@ -2059,6 +2061,7 @@
     "before": "Avant",
     "after": "Après",
     "actions": {
+      "FISCAL_EXPORT": "Export fiscal",
       "LOAD_REQUEST_CREATED": "Demande de chargement envoyée",
       "LOAD_REQUEST_UPDATED": "Demande de chargement modifiée",
       "LOAD_REQUEST_CANCELLED": "Demande de chargement annulée",

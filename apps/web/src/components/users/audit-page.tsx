@@ -39,6 +39,7 @@ const LABELLED = [
   'LOAD_REQUEST_CANCELLED',
   'LOAD_REQUEST_ACCEPTED',
   'LOAD_REQUEST_REFUSED',
+  'FISCAL_EXPORT',
 ] as const;
 
 function useActionLabel(): (action: string) => string | null {

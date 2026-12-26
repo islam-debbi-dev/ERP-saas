@@ -11,6 +11,7 @@ export * from './sync';
 export * from './payments';
 export * from './cancellations';
 export * from './fiscal';
+export * from './fiscal-export';
 export * from './printing';
 export * from './imports';
 export * from './reports';

@@ -698,6 +698,8 @@
     "STATS_UNIT_NOT_ON_PRODUCT": "يجب أن تكون وحدة الصندوق إحدى وحدات المنتج.",
     "STATS_BUSY": "الإحصائيات مشغولة حاليًا. أعد المحاولة بعد لحظات.",
     "FISCAL_VERIFY_FAILED": "فشل التحقق. أعد المحاولة، وإن تكرر ذلك فتواصل مع الدعم.",
+    "FISCAL_EXPORT_PERIOD_INVALID": "اختر تاريخين صحيحين، الأول قبل الثاني، بمدة لا تتجاوز 13 شهرًا.",
+    "FISCAL_EXPORT_BUSY": "هناك تصدير قيد التنفيذ لشركتكم. انتظروا حتى ينتهي ثم أعيدوا المحاولة.",
     "PARTNER_NOT_FOUND": "الشريك غير موجود.",
     "PARTNER_SUSPENDED": "حساب هذا الشريك موقوف.",
     "PARTNER_SETTLEMENT_BLOCKED": "التسوية مطلوبة: سلّم المبالغ المحصّلة إلى ديبفورا أولًا.",
@@ -2059,6 +2061,7 @@
     "before": "قبل",
     "after": "بعد",
     "actions": {
+      "FISCAL_EXPORT": "التصدير الجبائي",
       "LOAD_REQUEST_CREATED": "إرسال طلب شحن",
       "LOAD_REQUEST_UPDATED": "تعديل طلب شحن",
       "LOAD_REQUEST_CANCELLED": "إلغاء طلب شحن",

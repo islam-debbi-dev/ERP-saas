@@ -698,6 +698,8 @@
     "STATS_UNIT_NOT_ON_PRODUCT": "The caisse unit must be one of the product's units.",
     "STATS_BUSY": "Statistics are busy right now. Try again in a moment.",
     "FISCAL_VERIFY_FAILED": "The verification failed. Try again; if it keeps failing, contact support.",
+    "FISCAL_EXPORT_PERIOD_INVALID": "Choose two real dates, the first before the second, at most 13 months apart.",
+    "FISCAL_EXPORT_BUSY": "An export is already running for your company. Wait for it to finish, then try again.",
     "PARTNER_NOT_FOUND": "Partner not found.",
     "PARTNER_SUSPENDED": "This partner account is suspended.",
     "PARTNER_SETTLEMENT_BLOCKED": "A settlement is required: hand the collected money over to Debvora first.",
@@ -2059,6 +2061,7 @@
     "before": "Before",
     "after": "After",
     "actions": {
+      "FISCAL_EXPORT": "Fiscal export",
       "LOAD_REQUEST_CREATED": "Loading request sent",
       "LOAD_REQUEST_UPDATED": "Loading request changed",
       "LOAD_REQUEST_CANCELLED": "Loading request cancelled",

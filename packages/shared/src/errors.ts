@@ -340,6 +340,10 @@ export const ErrorCode = {
   STATS_BUSY: 'STATS_BUSY',
   /** A fiscal verification run ended on an error (stored on the run, never an HTTP answer). */
   FISCAL_VERIFY_FAILED: 'FISCAL_VERIFY_FAILED',
+  /** The period of a fiscal export: real dates, from before to, at most 13 months. */
+  FISCAL_EXPORT_PERIOD_INVALID: 'FISCAL_EXPORT_PERIOD_INVALID',
+  /** Another fiscal export of this company is running. */
+  FISCAL_EXPORT_BUSY: 'FISCAL_EXPORT_BUSY',
   /** Partners (phase 46). */
   PARTNER_NOT_FOUND: 'PARTNER_NOT_FOUND',
   PARTNER_SUSPENDED: 'PARTNER_SUSPENDED',
