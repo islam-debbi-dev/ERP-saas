@@ -431,6 +431,12 @@ Built on the figures above, no figure of its own: `GET /stats/kpi/:measure`, `GE
   - Cancelling a sale posts `REVERSAL` of exactly what that sale left (given − returned). An avoir does not move packaging: empties are entered when they come back.
   - A count can go below zero (openings may be missing at the start): the API answers with a warning, never a refusal. Counts only: the deposit value is shown, no money is posted (money consigne is parked).
   - Same ledger rules as money: `ClientPackagingEntry` is append-only, the cached `ClientPackagingBalance` is updated in the same transaction (locked after the client balance) and checked by the nightly reconcile.
+- Supplier emballages (phase 49, module PACKAGING):
+  - Counts only, per supplier and packaging type, not per dépôt. Positive = we hold the supplier's packaging and owe it back. `depositValue` is only shown, never posted to an account. The packaging types are shared with the client side; the two ledgers are never linked.
+  - The pallets received are typed by hand on the BR (`PurchasePackaging`), free to change while it is a draft. They post `RECEIPT` when the goods enter the stock: at validation, or for a BR in a dossier d'importation when the dossier closes. Cancelling a validated BR posts `REVERSAL` of what it left; a BR cancelled before its dossier closes has nothing to reverse. A retour fournisseur moves no packaging.
+  - Manual movements (`POST /supplier-packaging-movements`, idempotent): `RETURN` needs `PURCHASES_CREATE`; `ADJUST` (signed, with a note) and `OPENING` (once per supplier and type) need `SUPPLIERS_ACCOUNT`. A return may leave the count negative: it is accepted with a warning. Opening counts can also come from the Excel import "Emballages des fournisseurs" (suppliers with a code only).
+  - With the module turned off, pallets already typed are still posted or reversed, new ones are refused, and the counts stay readable.
+  - `SupplierPackagingEntry` is append-only; the cached `SupplierPackagingBalance` is updated in the same transaction and checked by the nightly reconcile.
 - **Sell-out par marque** (`GET /reports/sell-out`, owner, manager, supervisor for his team): month × brand × product × sector × seller × client type, in base units and HT. Same counting rules as the other reports (a sale in the month it is validated, an avoir in the month it is made, factures from BLs excluded). Sold, free (UG) and returned quantities are separate columns; free units brought back lower the free columns. The sector is the client's current one; the client type is the one frozen at validation. The Excel export has fixed French column titles (`SELL_OUT_COLUMNS`): never rename or reorder them, only add at the end.
 
 ## Charges et loyers (phase 25, module EXPENSES)
@@ -611,6 +617,7 @@ Figures per truck, truck type, activity, dépôt, wilaya, client daïra and comm
 - **Objectif / prime / commission**: `SalesTarget` / `IncentiveRule` / `IncentiveRun`.
 - **UG**: unités gratuites, free units of a promotion.
 - **Emballage consigné**: returnable packaging tracked per client (`PackagingType`, `ClientPackagingEntry`).
+- **Emballage fournisseur**: returnable packaging of a supplier that we hold and must give back (`SupplierPackagingEntry`), never netted with the client count.
 - **Sell-out**: what the distributor sold to its clients, per brand, sent to the brand every month.
 - **Règlement fournisseur**: payment to a supplier, prefix `RGF`.
 - **Vue d'ensemble**: the owner's one-screen view of every dépôt (`/vue-ensemble`). **Résultat net**: marge brute − charges of a period. **Encaissements / décaissements**: cash in (versements) / cash out (règlements fournisseur + dépenses).

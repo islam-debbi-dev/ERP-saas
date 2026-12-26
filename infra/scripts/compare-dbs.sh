@@ -93,6 +93,9 @@ WITH f(name, tenant, k, v) AS (
   -- packaging (emballages): ledger and cached balance per client and packaging type
   UNION ALL SELECT 'packaging_ledger', "tenantId", id::text, qty FROM client_packaging_entries
   UNION ALL SELECT 'packaging_balance', "tenantId", "clientId"::text || ':' || "packagingTypeId"::text, balance FROM client_packaging_balances
+  -- supplier packaging (phase 49): ledger and cached count per supplier and packaging type
+  UNION ALL SELECT 'supplier_packaging_ledger', "tenantId", id::text, qty FROM supplier_packaging_entries
+  UNION ALL SELECT 'supplier_packaging_balance', "tenantId", "supplierId"::text || ':' || "packagingTypeId"::text, balance FROM supplier_packaging_balances
   -- treasury (trésorerie): movements and cached balance per cash account
   UNION ALL SELECT 'cash_ledger', "tenantId", id::text, amount FROM cash_movements
   UNION ALL SELECT 'cash_balance', "tenantId", "cashAccountId"::text, balance FROM cash_account_balances

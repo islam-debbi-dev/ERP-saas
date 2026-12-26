@@ -103,6 +103,7 @@ const hidden: PurchaseDto = {
       returnedQtyBase: '4.000',
     },
   ],
+  packagingReceived: [],
   returns: [
     {
       id: 'r1',

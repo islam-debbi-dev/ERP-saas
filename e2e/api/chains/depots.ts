@@ -331,6 +331,32 @@ export async function depotsChain(): Promise<void> {
   await check('a return of empties brings the count to zero', async () => {
     same(await packBalance(), '0', 'casiers at the client');
   });
+  // The supplier side is a separate ledger (phase 49).
+  const supplier = await c.owner.post<{ id: string }>(
+    '/suppliers',
+    { name: 'Fournisseur Casiers' },
+    null,
+  );
+  await c.owner.post('/supplier-packaging-movements', {
+    supplierId: supplier.id,
+    packagingTypeId: casier.id,
+    type: 'OPENING',
+    qty: 12,
+    note: null,
+  });
+  await check("an opening count of the supplier's casiers is held and in its ledger", async () => {
+    const r = await query<{ balance: string; ledger: string }>(
+      `SELECT b.balance::text AS balance,
+              (SELECT COALESCE(SUM(e.qty), 0) FROM supplier_packaging_entries e
+               WHERE e."tenantId" = b."tenantId" AND e."supplierId" = b."supplierId"
+                 AND e."packagingTypeId" = b."packagingTypeId")::text AS ledger
+       FROM supplier_packaging_balances b
+       WHERE b."tenantId" = $1::uuid AND b."supplierId" = $2::uuid AND b."packagingTypeId" = $3::uuid`,
+      [t, supplier.id, casier.id],
+    );
+    same(r[0]?.balance ?? '0', '12', 'casiers of the supplier');
+    same(r[0]?.ledger ?? '0', '12', 'supplier packaging ledger');
+  });
   await c.owner.post(`/sales/${bottles.sale.id}/cancel`, { reason: 'Audit: erreur de saisie' });
   await check(
     'cancelling the sale reverses exactly what it left (2 given - 1 returned)',

@@ -21,6 +21,7 @@ import { todayInAlgiers } from '@/lib/purchases';
 import { useErrorMessage } from '@/lib/use-error-message';
 import { cn } from '@/lib/utils';
 import { SupplierBalance } from './supplier-balance';
+import { SupplierPackagingCard } from './supplier-packaging-card';
 import { CancelSupplierPaymentDialog, SupplierPaymentDialog } from './supplier-payment-dialog';
 
 /** Fiche fournisseur (phase 21): what we owe, règlements, relevé and account history. */
@@ -86,9 +87,6 @@ export function SupplierDetail({ supplierId }: { supplierId: string }) {
               ) : null}
             </CardContent>
           </Card>
-          <Payments supplierId={s.id} />
-          <Statement supplier={s} />
-          <Ledger supplierId={s.id} />
         </>
       ) : (
         <div className="grid gap-4" aria-busy>
@@ -97,6 +95,15 @@ export function SupplierDetail({ supplierId }: { supplierId: string }) {
           <Skeleton className="h-64 w-full" />
         </div>
       )}
+      {/* Counts, not money: outside the account block, so a magasinier sees them. */}
+      {s ? <SupplierPackagingCard supplier={s} /> : null}
+      {s && canSeeAccount ? (
+        <>
+          <Payments supplierId={s.id} />
+          <Statement supplier={s} />
+          <Ledger supplierId={s.id} />
+        </>
+      ) : null}
       {s && paying ? <SupplierPaymentDialog supplier={s} open onOpenChange={setPaying} /> : null}
     </>
   );

@@ -20,6 +20,7 @@ import { algiersRange } from '../common/algiers';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { Prisma, type Supplier, type SupplierBalance } from '../generated/prisma/client';
+import { SupplierPackagingLedgerService } from '../packaging/supplier-packaging-ledger.service';
 import { BUSINESS_TX } from '../prisma/business-tx';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ImportCostsGate } from './import-costs-gate';
@@ -27,7 +28,7 @@ import { ImportCostsGate } from './import-costs-gate';
 type SupplierRow = Supplier & { balance: SupplierBalance | null };
 
 /** Without `showBalance` (SUPPLIERS_ACCOUNT) the two balances are null (audit-02 B-7). */
-function toDto(s: SupplierRow, showBalance: boolean): SupplierDto {
+function toDto(s: SupplierRow, showBalance: boolean, packagingToReturn = 0): SupplierDto {
   return {
     id: s.id,
     code: s.code,
@@ -46,6 +47,7 @@ function toDto(s: SupplierRow, showBalance: boolean): SupplierDto {
       ? toMoneyString(s.balance?.balanceCurrency.toString() ?? '0')
       : null,
     hasOpening: s.balance?.hasOpening ?? false,
+    packagingToReturn,
   };
 }
 
@@ -86,6 +88,7 @@ export class SuppliersService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly importCosts: ImportCostsGate,
+    private readonly packaging: SupplierPackagingLedgerService,
   ) {}
 
   async list(query: SupplierListQuery, showBalance: boolean): Promise<SupplierPage> {
@@ -109,14 +112,20 @@ export class SuppliersService {
       ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
     });
     const page = rows.slice(0, query.limit);
+    const toReturn = await this.packaging.toReturn(
+      this.prisma.db,
+      page.map((s) => s.id),
+    );
     return {
-      items: page.map((s) => toDto(s, showBalance)),
+      items: page.map((s) => toDto(s, showBalance, toReturn.get(s.id))),
       nextCursor: rows.length > query.limit ? (page.at(-1)?.id ?? null) : null,
     };
   }
 
   async get(id: string, showBalance: boolean): Promise<SupplierDto> {
-    return toDto(await this.row(id), showBalance);
+    const row = await this.row(id);
+    const toReturn = await this.packaging.toReturn(this.prisma.db, [id]);
+    return toDto(row, showBalance, toReturn.get(id));
   }
 
   private async row(id: string): Promise<SupplierRow> {
@@ -135,7 +144,7 @@ export class SuppliersService {
       where: { code: { in: codes } },
       include: { balance: true },
     });
-    // Read by the import validator only, never answered to a client.
+    // Read by the import validators only, never answered to a client: no packaging count.
     return new Map(rows.map((s) => [s.code ?? '', toDto(s, true)]));
   }
 
@@ -171,7 +180,8 @@ export class SuppliersService {
           where: { id },
           include: { balance: true },
         });
-        return toDto(after, showBalance);
+        const toReturn = await this.packaging.toReturn(tx, [id]);
+        return toDto(after, showBalance, toReturn.get(id));
       }, BUSINESS_TX),
     );
   }

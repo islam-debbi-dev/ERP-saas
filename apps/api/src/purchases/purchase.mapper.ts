@@ -17,6 +17,10 @@ export const purchaseInclude = {
   paidCashAccount: { select: { id: true, name: true } },
   lines: { orderBy: { position: 'asc' }, include: { returnLines: { select: { qtyBase: true } } } },
   returns: { orderBy: { createdAt: 'asc' }, include: { lines: true } },
+  packaging: {
+    orderBy: [{ packagingType: { name: 'asc' } }, { packagingTypeId: 'asc' }],
+    include: { packagingType: { select: { name: true } } },
+  },
 } satisfies Prisma.PurchaseInclude;
 
 export type PurchaseWithRelations = Prisma.PurchaseGetPayload<{ include: typeof purchaseInclude }>;
@@ -116,6 +120,11 @@ export function toPurchaseDto(p: PurchaseWithRelations, showCost: boolean): Purc
         qtyBase: toQtyString(rl.qtyBase.toString()),
         lineHt: cost(toMoneyString(rl.lineHt.toString())),
       })),
+    })),
+    packagingReceived: p.packaging.map((x) => ({
+      packagingTypeId: x.packagingTypeId,
+      name: x.packagingType.name,
+      qty: x.qty,
     })),
   };
 }

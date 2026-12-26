@@ -25,14 +25,22 @@ import {
   type ProductPackagingDto,
   type ProductPackagingInput,
   productPackagingInputSchema,
+  Permission,
   Role,
+  type SupplierPackagingDto,
+  type SupplierPackagingMovementInput,
+  type SupplierPackagingMovementResultDto,
+  supplierPackagingMovementSchema,
+  type SupplierPackagingQuery,
+  supplierPackagingQuerySchema,
   TEAM_LEAD_ROLES,
 } from '@erp/shared';
 import type { CurrentUserInfo } from '../auth/auth.types';
-import { CurrentUser, RequireFeature, Roles } from '../auth/decorators';
+import { CurrentUser, RequireFeature, RequirePermission, Roles } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { Idempotent } from '../idempotency/idempotent.decorator';
 import { PackagingService } from './packaging.service';
+import { SupplierPackagingService } from './supplier-packaging.service';
 
 const MANAGERS = [Role.OWNER, Role.MANAGER];
 /** Who handles empties on the road. */
@@ -118,6 +126,34 @@ export class ClientPackagingController {
     @Body(new ZodValidationPipe(packagingMovementSchema)) body: PackagingMovementInput,
     @CurrentUser() user: CurrentUserInfo,
   ): Promise<PackagingMovementResultDto> {
+    return this.packaging.move(body, user);
+  }
+}
+
+/** The supplier's packaging we hold (phase 49). */
+@Controller()
+export class SupplierPackagingController {
+  constructor(private readonly packaging: SupplierPackagingService) {}
+
+  /** Counts and relevé (readable when the module is off). */
+  @Get('suppliers/:id/packaging')
+  @RequirePermission(Permission.SUPPLIERS_VIEW)
+  ofSupplier(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query(new ZodValidationPipe(supplierPackagingQuerySchema)) query: SupplierPackagingQuery,
+  ): Promise<SupplierPackagingDto> {
+    return this.packaging.ofSupplier(id, query);
+  }
+
+  /** The permission depends on the movement type: checked by the service. */
+  @Post('supplier-packaging-movements')
+  @Idempotent()
+  @RequireFeature(Feature.PACKAGING)
+  move(
+    @Body(new ZodValidationPipe(supplierPackagingMovementSchema))
+    body: SupplierPackagingMovementInput,
+    @CurrentUser() user: CurrentUserInfo,
+  ): Promise<SupplierPackagingMovementResultDto> {
     return this.packaging.move(body, user);
   }
 }

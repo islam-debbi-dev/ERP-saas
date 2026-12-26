@@ -15,6 +15,8 @@ export const ImportType = {
   PACKAGING_OPENING: 'PACKAGING_OPENING',
   /** Personnel, with opening congé and avance balances (phase 31, HR). */
   EMPLOYEES: 'EMPLOYEES',
+  /** Supplier packaging we already hold, opening counts (phase 49, PACKAGING). */
+  SUPPLIER_PACKAGING_OPENING: 'SUPPLIER_PACKAGING_OPENING',
 } as const;
 export type ImportType = (typeof ImportType)[keyof typeof ImportType];
 export const IMPORT_TYPES = Object.values(ImportType);
@@ -374,6 +376,12 @@ const PACKAGING_OPENING_FIELDS: ImportFieldDef[] = [
   f('quantity', 'qty', true, ['quantite', 'qte', 'qty', 'nombre', 'solde', 'quantity', 'الكمية']),
 ];
 
+/** Supplier packaging we hold (phase 49): one row per supplier and packaging type. */
+const SUPPLIER_PACKAGING_OPENING_FIELDS: ImportFieldDef[] = [
+  f('supplierCode', 'text', true, ['code fournisseur', 'code', 'fournisseur', 'الرمز', 'المورد']),
+  ...PACKAGING_OPENING_FIELDS.slice(1),
+];
+
 /** The fields of an import type. Products need the tenant's active price levels. */
 export function importFields(
   type: ImportType,
@@ -384,6 +392,7 @@ export function importFields(
   if (type === ImportType.SUPPLIERS) return SUPPLIER_FIELDS;
   if (type === ImportType.PACKAGING_OPENING) return PACKAGING_OPENING_FIELDS;
   if (type === ImportType.EMPLOYEES) return EMPLOYEE_FIELDS;
+  if (type === ImportType.SUPPLIER_PACKAGING_OPENING) return SUPPLIER_PACKAGING_OPENING_FIELDS;
   return CLIENT_FIELDS;
 }
 

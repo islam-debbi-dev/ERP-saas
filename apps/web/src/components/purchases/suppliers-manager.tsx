@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Archive, Loader2, Pencil, Plus, Truck } from 'lucide-react';
+import { ArrowLeft, Archive, Loader2, PackageOpen, Pencil, Plus, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -61,6 +61,7 @@ export function SuppliersManager() {
   const t = useTranslations('suppliers');
   const tp = useTranslations('purchases');
   const tc = useTranslations('common');
+  const tk = useTranslations('supplierPackaging');
   const errorMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const canSeeBalance = usePermission(Permission.SUPPLIERS_ACCOUNT);
@@ -146,6 +147,12 @@ export function SuppliersManager() {
                   <p className="truncate text-xs text-muted-foreground">
                     {[s.code, s.phone, s.address].filter(Boolean).join(' · ')}
                   </p>
+                  {s.packagingToReturn > 0 ? (
+                    <p className="flex items-center gap-1 text-xs font-medium">
+                      <PackageOpen className="size-3.5 shrink-0" aria-hidden />
+                      {tk('listToReturn', { count: s.packagingToReturn })}
+                    </p>
+                  ) : null}
                 </Link>
                 <div className="flex shrink-0 items-center gap-1">
                   {canSeeBalance ? (

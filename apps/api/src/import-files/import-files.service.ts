@@ -43,6 +43,7 @@ import { tenantContext } from '../common/tenant-context';
 import { DocumentNumberingService } from '../documents/document-numbering.service';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
+import { SupplierPackagingLedgerService } from '../packaging/supplier-packaging-ledger.service';
 import { convert } from '../purchases/currency';
 import { lockImportFile, lockImportFileOpen } from '../purchases/import-file-lock';
 import { lockPurchase } from '../purchases/purchases.service';
@@ -112,6 +113,7 @@ export class ImportFilesService {
     private readonly warehouses: WarehousesService,
     private readonly accounts: SupplierAccountService,
     private readonly cash: CashLedgerService,
+    private readonly packaging: SupplierPackagingLedgerService,
   ) {}
 
   // ---------------------------------------------------------------- reads
@@ -510,6 +512,18 @@ export class ImportFilesService {
         });
       }
       await this.stock.applyMovements(tx, movements);
+      // The suppliers' packaging typed on the BRs enters with the goods (phase 49).
+      const received = await tx.purchase.findMany({
+        where: { id: { in: states.map((p) => p.id) } },
+        select: {
+          id: true,
+          number: true,
+          supplierId: true,
+          packaging: { select: { packagingTypeId: true, qty: true } },
+        },
+        orderBy: { id: 'asc' },
+      });
+      const packaging = await this.packaging.receive(tx, received);
       await tx.purchase.updateMany({
         where: { id: { in: states.map((p) => p.id) } },
         data: { status: PurchaseStatus.VALIDATED, version: { increment: 1 } },
@@ -539,6 +553,7 @@ export class ImportFilesService {
           costs: costs.length,
           totalGoods: toMoneyString(sum(lines.map((l) => l.value))),
           totalCosts: toMoneyString(sum([...sharesByLine.values()].flat())),
+          ...(packaging.length > 0 ? { packaging } : {}),
         },
       });
     }, BUSINESS_TX);
