@@ -158,7 +158,9 @@ export function ImportWizard() {
           <div role="radiogroup" aria-label={t('type')} className="grid gap-3 sm:grid-cols-3">
             {IMPORT_TYPES.filter(
               (k) =>
-                (k !== 'PACKAGING_OPENING' || packagingOn) && (k !== 'EMPLOYEES' || employeesOn),
+                ((k !== 'PACKAGING_OPENING' && k !== 'SUPPLIER_PACKAGING_OPENING') ||
+                  packagingOn) &&
+                (k !== 'EMPLOYEES' || employeesOn),
             ).map((kind) => (
               <div
                 key={kind}

@@ -97,6 +97,8 @@ function Detail({ id }: { id: string }) {
       onSaved(saved);
       void queryClient.invalidateQueries({ queryKey: purchaseKeys.all });
       void queryClient.invalidateQueries({ queryKey: stockKeys.all });
+      // The dossier's pallets are counted now.
+      void queryClient.invalidateQueries({ queryKey: ['suppliers'] });
       toast.success(t('closed'));
     },
     onError: (err) => toast.error(errorMessage(err)),

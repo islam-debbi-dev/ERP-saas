@@ -54,6 +54,11 @@ import { ProductCodeSearch } from '@/components/products/product-code-search';
 import { Amount } from '@/components/shared/amount';
 import { WarehouseSelect } from '@/components/stock/warehouse-select';
 import { CashAccountPicker } from '@/components/treasury/cash-account-picker';
+import {
+  MAX_PACKAGING,
+  MAX_PACKAGING_ROWS,
+  PurchasePackagingFields,
+} from './purchase-packaging-fields';
 
 /** A scanned barcode keeps its unit; a reference or a name receives by the default purchase unit. */
 export function purchaseUnitFor(product: ProductDto, typed: string): string {
@@ -126,6 +131,13 @@ export function PurchaseEditor({
   const rateValid = !foreign || (rate !== null && rate.gt(0) && rate.decimalPlaces() <= 6);
   const [lines, setLines] = useState<EditorLine[]>(initialLines);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // Phase 49: the supplier's packaging received, typed by hand (empty = 0).
+  const packagingOn = useFeature(Feature.PACKAGING);
+  const [pallets, setPallets] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      (purchase?.packagingReceived ?? []).map((p) => [p.packagingTypeId, String(p.qty)]),
+    ),
+  );
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [keys] = useState(() => ({ create: crypto.randomUUID(), validate: crypto.randomUUID() }));
   const scanRef = useRef<HTMLInputElement>(null);
@@ -170,6 +182,12 @@ export function PurchaseEditor({
   const update = (key: string, patch: Partial<EditorLine>) =>
     setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
+  const palletLines = Object.entries(pallets).flatMap(([packagingTypeId, v]) =>
+    Number(v) > 0 ? [{ packagingTypeId, qty: Number(v) }] : [],
+  );
+  const palletsValid =
+    palletLines.length <= MAX_PACKAGING_ROWS && palletLines.every((l) => l.qty <= MAX_PACKAGING);
+
   function body() {
     return {
       supplierId: header.supplierId,
@@ -182,6 +200,8 @@ export function PurchaseEditor({
       paidAmount: foreign ? '0' : (parseDA(header.paidAmount) ?? qty(0)).toString(),
       paidMode: header.paidMode,
       paidCashAccountId: header.paidCashAccountId || null,
+      // Module off: omitted, so what the draft holds stays. [] clears it.
+      ...(packagingOn ? { packagingReceived: palletLines } : {}),
       lines: lines.map((l) => ({
         productId: l.product.id,
         unitId: l.unitId,
@@ -196,7 +216,8 @@ export function PurchaseEditor({
     const c = parseDA(l.unitCost);
     return q === null || q.lte(0) || c === null || c.isNegative();
   });
-  const canSave = Boolean(header.supplierId) && !invalidLine && rateValid;
+  const canSave =
+    Boolean(header.supplierId) && !invalidLine && rateValid && (!packagingOn || palletsValid);
 
   /** Saves the draft (create or replace) and returns the saved BR. */
   async function saveDraft(): Promise<PurchaseDto> {
@@ -245,6 +266,7 @@ export function PurchaseEditor({
       void queryClient.invalidateQueries({ queryKey: purchaseKeys.all });
       void queryClient.invalidateQueries({ queryKey: stockKeys.all });
       void queryClient.invalidateQueries({ queryKey: ['product'] });
+      void queryClient.invalidateQueries({ queryKey: ['suppliers'] });
       setConfirmOpen(false);
       toast.success(t('validated'));
       if (!purchase) router.replace(`/achats/${validated.id}`);
@@ -524,6 +546,15 @@ export function PurchaseEditor({
           </div>
         </CardContent>
       </Card>
+
+      {packagingOn ? (
+        <PurchasePackagingFields
+          saved={purchase?.packagingReceived ?? []}
+          values={pallets}
+          onChange={(id, v) => setPallets((p) => ({ ...p, [id]: v }))}
+          tooMany={palletLines.length > MAX_PACKAGING_ROWS}
+        />
+      ) : null}
 
       <Card>
         <CardHeader>

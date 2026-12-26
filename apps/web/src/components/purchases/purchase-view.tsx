@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Undo2, XCircle } from 'lucide-react';
+import { Loader2, PackageOpen, Undo2, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -45,6 +45,7 @@ function remainingInUnit(line: PurchaseDto['lines'][number]) {
 
 export function PurchaseView({ purchase }: { purchase: PurchaseDto }) {
   const t = useTranslations('purchases');
+  const tp = useTranslations('supplierPackaging');
   const format = useFormatter();
   const errorMessage = useErrorMessage();
   const unitLabel = useUnitLabel();
@@ -67,6 +68,7 @@ export function PurchaseView({ purchase }: { purchase: PurchaseDto }) {
     queryClient.setQueryData(purchaseKeys.one(next.id), next);
     void queryClient.invalidateQueries({ queryKey: purchaseKeys.all });
     void queryClient.invalidateQueries({ queryKey: stockKeys.all });
+    void queryClient.invalidateQueries({ queryKey: ['suppliers'] });
   };
 
   const cancel = useMutation({
@@ -238,6 +240,32 @@ export function PurchaseView({ purchase }: { purchase: PurchaseDto }) {
           </tbody>
         </table>
       </div>
+
+      {purchase.packagingReceived.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+              <PackageOpen className="size-5" aria-hidden />
+              {tp('received')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <ul className="divide-y text-sm">
+              {purchase.packagingReceived.map((p) => (
+                <li key={p.packagingTypeId} className="flex justify-between gap-3 py-2">
+                  <bdi className="min-w-0 break-words">{p.name}</bdi>
+                  <span className="num font-medium" dir="ltr">
+                    {p.qty}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {inTransit ? (
+              <p className="text-sm text-muted-foreground">{tp('countedAtClose')}</p>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {showCost ? (
         <Card>
