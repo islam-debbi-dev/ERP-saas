@@ -14,6 +14,7 @@ import {
   toBase,
   toQtyString,
   type ValidatePurchaseInput,
+  WarehouseType,
 } from '@erp/shared';
 import { AuditService } from '../audit/audit.service';
 import { CatalogService } from '../catalog/catalog.service';
@@ -315,10 +316,17 @@ export class PurchaseWorkflowService {
         await this.supplierPayments.cancelForPurchaseInTx(tx, id, purchase.number ?? '', user);
         packaging = await this.packaging.reverseForPurchase(tx, { id, number: purchase.number });
       }
+      // A draft may have no dépôt, and a cancelled BR needs one (CHECK
+      // purchases_warehouse_when_not_draft_check).
+      const warehouseId =
+        current.status === PurchaseStatus.DRAFT
+          ? await this.draftWarehouse(tx, user, id)
+          : undefined;
       await tx.purchase.update({
         where: { id },
         data: {
           status: PurchaseStatus.CANCELLED,
+          ...(warehouseId ? { warehouseId } : {}),
           cancelledAt: new Date(),
           cancelledBy: tenantContext.get()?.userId ?? null,
           version: { increment: 1 },
@@ -333,6 +341,28 @@ export class PurchaseWorkflowService {
       });
     }, BUSINESS_TX);
     return this.purchases.get(id, user);
+  }
+
+  /**
+   * The dépôt an abandoned draft is filed under: its own, else the dépôt principal. Someone
+   * who does not work in the dépôt principal gets one of his, or he could no longer open
+   * the BR he just cancelled.
+   */
+  private async draftWarehouse(tx: Tx, user: CurrentUserInfo, id: string): Promise<string> {
+    const draft = await tx.purchase.findUniqueOrThrow({
+      where: { id },
+      select: { warehouseId: true },
+    });
+    if (draft.warehouseId) return draft.warehouseId;
+    const main = await this.warehouses.defaultId(tx);
+    const { warehouseIds } = await this.scope.warehouses(user, tx);
+    if (!warehouseIds || warehouseIds.includes(main)) return main;
+    const own = await tx.warehouse.findFirst({
+      where: { id: { in: warehouseIds }, type: { not: WarehouseType.VEHICLE }, deletedAt: null },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { id: true },
+    });
+    return own?.id ?? main;
   }
 
   /** Retour fournisseur: returns part of a validated BR, never more than what is left. */
