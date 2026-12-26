@@ -12,6 +12,7 @@ const STATUS_BY_CODE: Record<ErrorCode, HttpStatus> = {
   [ErrorCode.CONFLICT]: HttpStatus.CONFLICT,
   [ErrorCode.FISCAL_EXPORT_PERIOD_INVALID]: HttpStatus.BAD_REQUEST,
   [ErrorCode.FISCAL_EXPORT_BUSY]: HttpStatus.CONFLICT,
+  [ErrorCode.FISCAL_ARCHIVE_UNAVAILABLE]: HttpStatus.SERVICE_UNAVAILABLE,
   [ErrorCode.PARTNER_NOT_FOUND]: HttpStatus.NOT_FOUND,
   [ErrorCode.PARTNER_SUSPENDED]: HttpStatus.FORBIDDEN,
   [ErrorCode.PARTNER_SETTLEMENT_BLOCKED]: HttpStatus.CONFLICT,

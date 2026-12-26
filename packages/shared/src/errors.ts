@@ -344,6 +344,8 @@ export const ErrorCode = {
   FISCAL_EXPORT_PERIOD_INVALID: 'FISCAL_EXPORT_PERIOD_INVALID',
   /** Another fiscal export of this company is running. */
   FISCAL_EXPORT_BUSY: 'FISCAL_EXPORT_BUSY',
+  /** The object store of the fiscal archives cannot be read (503, retry later). */
+  FISCAL_ARCHIVE_UNAVAILABLE: 'FISCAL_ARCHIVE_UNAVAILABLE',
   /** Partners (phase 46). */
   PARTNER_NOT_FOUND: 'PARTNER_NOT_FOUND',
   PARTNER_SUSPENDED: 'PARTNER_SUSPENDED',

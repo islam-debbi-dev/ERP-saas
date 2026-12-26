@@ -11,6 +11,7 @@
     "fiscal:close": "node dist/fiscal/fiscal-close.cli.js",
     "fiscal:backfill": "node dist/fiscal/fiscal-backfill.cli.js",
     "fiscal:verify": "node dist/fiscal/fiscal-verify.cli.js",
+    "fiscal:archive": "node dist/fiscal-export/fiscal-archive.cli.js",
     "db:backfill-supplier-ledger": "node dist/purchases/supplier-backfill.cli.js",
     "db:backfill-warehouses": "node dist/stock/warehouse-backfill.cli.js",
     "db:backfill-units": "node dist/stock/unit-backfill.cli.js",
@@ -38,6 +39,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.4.0",
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@erp/shared": "workspace:*",
     "@google/genai": "^2.32.0",
     "@nestjs/common": "^11.2.7",

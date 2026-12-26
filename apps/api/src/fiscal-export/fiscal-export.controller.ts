@@ -1,9 +1,21 @@
-import { Writable } from 'node:stream';
-import { Controller, Get, Logger, type PipeTransform, Query, Res } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { Transform, Writable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import {
+  Controller,
+  Get,
+  Logger,
+  Param,
+  ParseUUIDPipe,
+  type PipeTransform,
+  Query,
+  Res,
+} from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
 import type { Response } from 'express';
 import {
   ErrorCode,
+  type FiscalArchiveListDto,
   type FiscalExportQuery,
   fiscalExportQuerySchema,
   Permission,
@@ -13,6 +25,7 @@ import type { CurrentUserInfo } from '../auth/auth.types';
 import { requirePermission } from '../auth/permissions';
 import { AppException } from '../common/app-exception';
 import { JobLockService } from '../common/run-exclusive';
+import { FiscalArchiveService } from './fiscal-archive.service';
 import { FiscalExportService, type PeriodExport } from './fiscal-export.service';
 
 /** A bad period has its own code, so the page can say what to correct. */
@@ -50,6 +63,15 @@ function responseStream(res: Response, fileName: string): Writable {
   });
 }
 
+/** Exports and archives are company data handed out: never through the support view. */
+function requireExportRights(user: CurrentUserInfo): void {
+  requirePermission(user, Permission.EXPORT_DATA);
+  // The support view is a GET too, but its audit row would name the OWNER.
+  if (user.impersonatedBy) {
+    throw new AppException(ErrorCode.FORBIDDEN, 'The support view cannot export company data');
+  }
+}
+
 /**
  * `GET /fiscal/export?from=&to=` (phase 45, F4): the data of a period for a tax inspection, as a
  * ZIP. A GET, so a suspended company can still export. Needs REPORTS_FINANCE and EXPORT_DATA.
@@ -62,7 +84,50 @@ export class FiscalExportController {
   constructor(
     private readonly exports: FiscalExportService,
     private readonly jobLock: JobLockService,
+    private readonly archives: FiscalArchiveService,
   ) {}
+
+  @Get('archives')
+  async list(@CurrentUser() user: CurrentUserInfo): Promise<FiscalArchiveListDto> {
+    requireExportRights(user);
+    return { configured: this.archives.configured, items: await this.archives.list() };
+  }
+
+  @Get('archives/:id')
+  async download(
+    @CurrentUser() user: CurrentUserInfo,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    requireExportRights(user);
+    const { archive, content } = await this.archives.open(id);
+    const name = archive.objectKey.slice(archive.objectKey.lastIndexOf('/') + 1);
+    res.status(200).set({
+      'Content-Type': 'application/zip',
+      'Content-Disposition': `attachment; filename="${name}"`,
+      'Content-Length': String(archive.bytes),
+      'Cache-Control': 'no-store',
+    });
+    const hash = createHash('sha256');
+    const meter = new Transform({
+      transform: (chunk: Buffer, _encoding, callback) => {
+        hash.update(chunk);
+        callback(null, chunk);
+      },
+    });
+    try {
+      await pipeline(content, meter, res);
+    } catch (err) {
+      // The client leaving ends here too; a store that stops midway leaves a short, cut file.
+      this.logger.warn(`download of ${archive.objectKey} stopped: ${String(err)}`);
+      return;
+    }
+    if (hash.digest('hex') !== archive.sha256) {
+      const message = `fiscal archive ${archive.objectKey} no longer matches its hash`;
+      this.logger.error(message);
+      Sentry.captureMessage(message, { level: 'error', tags: { tenantId: archive.tenantId } });
+    }
+  }
 
   @Get()
   async export(
@@ -70,11 +135,7 @@ export class FiscalExportController {
     @Query(new ExportPeriodPipe()) { from, to }: FiscalExportQuery,
     @Res() res: Response,
   ): Promise<void> {
-    requirePermission(user, Permission.EXPORT_DATA);
-    // The support view is a GET too, but its audit row would name the OWNER.
-    if (user.impersonatedBy) {
-      throw new AppException(ErrorCode.FORBIDDEN, 'The support view cannot export company data');
-    }
+    requireExportRights(user);
     const gone = new AbortController();
     res.once('close', () => {
       if (!res.writableFinished) gone.abort(new Error('The client disconnected'));

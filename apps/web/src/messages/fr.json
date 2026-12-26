@@ -700,6 +700,7 @@
     "FISCAL_VERIFY_FAILED": "La vérification a échoué. Réessayez ; si cela continue, contactez le support.",
     "FISCAL_EXPORT_PERIOD_INVALID": "Choisissez deux dates réelles, la première avant la seconde, sur 13 mois au plus.",
     "FISCAL_EXPORT_BUSY": "Un export est déjà en cours pour votre société. Attendez sa fin, puis réessayez.",
+    "FISCAL_ARCHIVE_UNAVAILABLE": "Impossible de télécharger l'archive pour le moment. Réessayez dans quelques minutes.",
     "PARTNER_NOT_FOUND": "Partenaire introuvable.",
     "PARTNER_SUSPENDED": "Ce compte partenaire est suspendu.",
     "PARTNER_SETTLEMENT_BLOCKED": "Reversement requis : remettez d'abord l'argent encaissé à Debvora.",

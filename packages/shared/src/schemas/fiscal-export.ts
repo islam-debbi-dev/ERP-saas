@@ -20,3 +20,23 @@ export const fiscalExportQuerySchema = z
     else if (q.to >= monthsLater(q.from, FISCAL_EXPORT_MAX_MONTHS)) refuse('period_too_long');
   });
 export type FiscalExportQuery = z.infer<typeof fiscalExportQuerySchema>;
+
+/** One monthly or yearly archive of `GET /fiscal/export/archives`. */
+export const fiscalArchiveSchema = z.object({
+  id: z.string(),
+  period: z.enum(['MONTH', 'YEAR']),
+  periodStart: z.string(),
+  periodEnd: z.string(),
+  fileName: z.string(),
+  bytes: z.number().int(),
+  sha256: z.string(),
+  createdAt: z.string(),
+});
+export type FiscalArchiveDto = z.infer<typeof fiscalArchiveSchema>;
+
+export const fiscalArchiveListSchema = z.object({
+  /** false: this server keeps no archive (dev, or not set up yet). */
+  configured: z.boolean(),
+  items: z.array(fiscalArchiveSchema),
+});
+export type FiscalArchiveListDto = z.infer<typeof fiscalArchiveListSchema>;

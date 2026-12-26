@@ -30,7 +30,7 @@ export const EXPORT_LIMIT_MS = 10 * 60 * 1000;
 export interface PeriodOptions {
   /** Date of the ZIP entries: the caller's, so the same data gives the same bytes. */
   entryDate: Date;
-  /** "Date de l'export" of LISEZMOI.txt (an archive passes its closing's `createdAt`). */
+  /** Reference date of LISEZMOI.txt (an archive passes its closing's `createdAt`). */
   madeAt: Date;
   /** Aborting it stops the queries and fails the write. */
   signal?: AbortSignal;

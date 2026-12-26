@@ -47,7 +47,7 @@ NIF : ${i.company.nif ?? ''}
 RC : ${i.company.rc ?? ''}
 Article d'imposition : ${i.company.ai ?? ''}
 Période : du ${i.from} au ${i.to} (inclus)
-Date de l'export : ${algiersTime(i.madeAt)} (heure d'Alger)
+Date de référence du fichier : ${algiersTime(i.madeAt)} (heure d'Alger) : date de l'export, ou, pour une archive mensuelle ou annuelle, date de la clôture de la période
 Version du logiciel qui a produit l'export : ${i.softwareVersion}
 
 
@@ -57,7 +57,7 @@ Version du logiciel qui a produit l'export : ${i.softwareVersion}
 - Les documents sont choisis par leur ligne du journal fiscal. Les brouillons n'ont pas de numéro et n'apparaissent jamais.
 - clotures.csv contient les clôtures dont le premier et le dernier jour sont dans la période. Une clôture d'année n'apparaît donc que si l'année entière est exportée.
 - journal_audit.csv contient les écritures faites pendant la période, en jours calendaires d'Alger.
-- Les statuts (annulé, impayé) sont ceux du moment de l'export.
+- Les statuts (annulé, impayé) sont ceux du moment où ce fichier a été construit. Une archive peut être construite après sa date de référence.
 
 
 2. FORMAT DES FICHIERS
