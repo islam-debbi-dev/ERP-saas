@@ -91,6 +91,19 @@ const envSchema = z.object({
    * before a rotation still verifies. The current key's own public key is always known.
    */
   FISCAL_PUBLIC_KEYS: z.preprocess(emptyIsUnset, z.string().optional()),
+  /**
+   * Object store (Cloudflare R2) of the monthly and yearly fiscal archives (phase 45, F4).
+   * Bucket unset: nothing is archived. Set: every variable below is required. The token is
+   * its own, limited to this bucket, never the backup one.
+   */
+  FISCAL_ARCHIVE_BUCKET: z.preprocess(emptyIsUnset, z.string().optional()),
+  /** First folder of every key; the bucket lock rule is set on it. */
+  FISCAL_ARCHIVE_PREFIX: z.preprocess(emptyIsUnset, z.enum(['production', 'staging']).optional()),
+  FISCAL_ARCHIVE_ACCESS_KEY_ID: z.preprocess(emptyIsUnset, z.string().optional()),
+  FISCAL_ARCHIVE_SECRET_ACCESS_KEY: z.preprocess(emptyIsUnset, z.string().optional()),
+  /** S3 endpoint and region of the store (the backups use the same account). */
+  AWS_ENDPOINT: z.preprocess(emptyIsUnset, z.string().optional()),
+  AWS_REGION: z.preprocess(emptyIsUnset, z.string().optional()),
   /** Newest Android app published for self-update, `x.y.z` (docs/runbook.md). Unset: none. */
   MOBILE_LATEST_VERSION: z.preprocess(
     emptyIsUnset,
@@ -177,13 +190,37 @@ function mobileUpdateProblems(config: AppConfig): string[] {
   return problems;
 }
 
+/** A bucket with a missing setting would only fail at the first month end. */
+function fiscalArchiveProblems(config: AppConfig): string[] {
+  if (!config.FISCAL_ARCHIVE_BUCKET) return [];
+  const problems = (
+    [
+      'FISCAL_ARCHIVE_PREFIX',
+      'FISCAL_ARCHIVE_ACCESS_KEY_ID',
+      'FISCAL_ARCHIVE_SECRET_ACCESS_KEY',
+      'AWS_ENDPOINT',
+      'AWS_REGION',
+    ] as const
+  )
+    .filter((key) => !config[key])
+    .map((key) => `FISCAL_ARCHIVE_BUCKET needs ${key}`);
+  if (config.AWS_ENDPOINT && !URL.canParse(config.AWS_ENDPOINT)) {
+    problems.push('AWS_ENDPOINT must be a URL');
+  }
+  return problems;
+}
+
 /** Parses process.env once at startup; the app refuses to boot with a bad config. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = envSchema.safeParse(env);
   if (!parsed.success) {
     throw new Error(`Invalid environment:\n${z.prettifyError(parsed.error)}`);
   }
-  const problems = [...productionProblems(parsed.data, env), ...mobileUpdateProblems(parsed.data)];
+  const problems = [
+    ...productionProblems(parsed.data, env),
+    ...mobileUpdateProblems(parsed.data),
+    ...fiscalArchiveProblems(parsed.data),
+  ];
   if (problems.length > 0) throw new Error(`Invalid environment:\n${problems.join('\n')}`);
   return parsed.data;
 }

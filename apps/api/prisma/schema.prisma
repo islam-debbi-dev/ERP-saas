@@ -201,6 +201,7 @@ model Tenant {
   fiscalJournal            FiscalJournal[]
   fiscalClosings           FiscalClosing[]
   fiscalVerifyRuns         FiscalVerifyRun[]
+  fiscalArchives           FiscalArchive[]
   idempotencyKeys          IdempotencyKey[]
   categories               Category[]
   units                    Unit[]
@@ -4414,11 +4415,36 @@ model FiscalClosing {
   signingKeyId       String?      @db.VarChar(32)
   createdAt          DateTime     @db.Timestamptz(3)
 
-  tenant Tenant @relation(fields: [tenantId], references: [id])
+  tenant   Tenant          @relation(fields: [tenantId], references: [id])
+  archives FiscalArchive[]
 
   @@unique([tenantId, period, periodStart])
   @@unique([tenantId, seq])
   @@map("fiscal_closings")
+}
+
+/// A monthly or yearly ZIP kept in the object store for ten years (phase 45, F4). Append-only.
+model FiscalArchive {
+  id              String       @id @default(uuid()) @db.Uuid
+  tenantId        String       @db.Uuid
+  period          FiscalPeriod
+  periodStart     DateTime     @db.Date
+  periodEnd       DateTime     @db.Date
+  closingId       String       @db.Uuid
+  /// The key really used: `-r2`, `-r3`... when another file already sat under the usual one.
+  objectKey       String
+  sha256          String       @db.Char(64)
+  bytes           BigInt
+  /// Rows per CSV file of the ZIP.
+  rowCounts       Json
+  softwareVersion String       @db.VarChar(40)
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+
+  tenant  Tenant        @relation(fields: [tenantId], references: [id])
+  closing FiscalClosing @relation(fields: [closingId], references: [id])
+
+  @@unique([tenantId, period, periodStart])
+  @@map("fiscal_archives")
 }
 
 enum FiscalVerifyStatus {

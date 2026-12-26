@@ -14,6 +14,7 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'FiscalJournal',
   'FiscalClosing',
   'FiscalVerifyRun',
+  'FiscalArchive',
   'IdempotencyKey',
   'Category',
   'Unit',
@@ -152,6 +153,7 @@ const APPEND_ONLY_MODELS = new Set<string>([
   'FiscalJournal',
   'FiscalClosing',
   'FiscalVerifyRun',
+  'FiscalArchive',
   'OfflineOperation',
   'OfflineRejection',
 ]);
