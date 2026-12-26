@@ -5460,7 +5460,22 @@
     "dueAt": "Clôture prévue le {date}",
     "lines": "{count} ligne(s)",
     "netTtc": "Net TTC",
-    "loadError": "Impossible de charger cette partie."
+    "loadError": "Impossible de charger cette partie.",
+    "exportTitle": "Export pour contrôle fiscal",
+    "exportHelp": "Un fichier ZIP avec les ventes, avoirs, annulations, versements, clôtures et le journal de la période. 13 mois au plus.",
+    "exportDownload": "Télécharger le ZIP",
+    "exportRunning": "Préparation du fichier. Gardez cette page ouverte jusqu'au téléchargement.",
+    "exportTooLong": "La période dépasse 13 mois. Pour une période plus longue, téléchargez les archives annuelles plus bas sur cette page.",
+    "exportBadDates": "Choisissez deux dates réelles, la date de début avant la date de fin.",
+    "downloadCut": "Le téléchargement a été coupé et aucun fichier n'a été enregistré. Vérifiez la connexion, puis réessayez.",
+    "archivesTitle": "Archives",
+    "archivesHelp": "Chaque mois et chaque année clôturés sont conservés 10 ans.",
+    "archivesNotConfigured": "L'archivage n'est pas configuré sur ce serveur.",
+    "noArchives": "Aucune archive pour le moment. La première est créée après la clôture du mois.",
+    "archivesAllYears": "Toutes les années",
+    "archiveYear": "Année {year}",
+    "archived": "Archivé",
+    "archiveDownload": "Télécharger"
   },
   "partners": {
     "title": "Partenaires",

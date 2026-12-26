@@ -5460,7 +5460,22 @@
     "dueAt": "Closing due on {date}",
     "lines": "{count} line(s)",
     "netTtc": "Net incl. tax",
-    "loadError": "This part could not be loaded."
+    "loadError": "This part could not be loaded.",
+    "exportTitle": "Export for a tax inspection",
+    "exportHelp": "A ZIP file with the sales, credit notes, cancellations, payments, closings and journal of the period. At most 13 months.",
+    "exportDownload": "Download the ZIP",
+    "exportRunning": "Preparing the file. Keep this page open until it downloads.",
+    "exportTooLong": "The period is longer than 13 months. For a longer period, download the yearly archives lower on this page.",
+    "exportBadDates": "Choose two real dates, the start date before the end date.",
+    "downloadCut": "The download was cut and no file was saved. Check the connection, then try again.",
+    "archivesTitle": "Archives",
+    "archivesHelp": "Every closed month and year is kept for 10 years.",
+    "archivesNotConfigured": "Archiving is not set up on this server.",
+    "noArchives": "No archive yet. The first one is made after the month is closed.",
+    "archivesAllYears": "All years",
+    "archiveYear": "Year {year}",
+    "archived": "Archived",
+    "archiveDownload": "Download"
   },
   "partners": {
     "title": "Partners",
