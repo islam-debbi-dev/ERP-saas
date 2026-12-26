@@ -69,7 +69,12 @@ class BluetoothPrinterChannel(private val activity: Activity, messenger: BinaryM
                     result.error("UNKNOWN", "address and bytes are required", null)
                     return
                 }
-                withPermission(result) { run(result) { print(address, bytes, dots) } }
+                withPermission(result) {
+                    run(result) {
+                        print(address, bytes, dots)
+                        null // Not Kotlin's Unit: Flutter cannot encode it and the app would crash.
+                    }
+                }
             }
             else -> result.notImplemented()
         }
@@ -162,6 +167,7 @@ class BluetoothPrinterChannel(private val activity: Activity, messenger: BinaryM
             // Asked before the first byte: nothing is sent on an empty roll. A printer that
             // does not answer is taken as ready.
             if (paperOutNow(socket)) throw PrinterError("NO_PAPER", "No paper")
+            val started = SystemClock.elapsedRealtime()
             var sent = 0
             while (sent < bytes.size) {
                 val n = minOf(CHUNK, bytes.size - sent)
@@ -169,10 +175,15 @@ class BluetoothPrinterChannel(private val activity: Activity, messenger: BinaryM
                 sent += n
             }
             socket.outputStream.flush()
-            // `GS r 1` waits its turn behind the image, so its answer means the image is
-            // printed. Closing earlier would cut the end of the ticket. Without an answer,
-            // the time the paper needs has passed.
+            val written = SystemClock.elapsedRealtime()
+            // `GS r 1` should wait its turn behind the image. Closing before the end of the
+            // image would cut the end of the ticket, and a printer may answer early: an answer
+            // never shortens the wait below the time the paper needs. Without an answer, that
+            // time has passed already.
             val after = ask(socket, PAPER_IN_TURN, printing) { it and 0x90 == 0 }
+            val earliest = maxOf(started + printing, written + DRAIN_MS)
+            val left = earliest - SystemClock.elapsedRealtime()
+            if (left > 0) Thread.sleep(left)
             val ended = if (after != null) after and 0x0C == 0x0C else paperOutNow(socket)
             if (ended) throw PrinterError("PAPER_ENDED", "The roll ended")
         } catch (e: IOException) {
@@ -254,6 +265,9 @@ class BluetoothPrinterChannel(private val activity: Activity, messenger: BinaryM
         const val STATUS_WAIT_MS = 700L
         const val PRINT_MARGIN_MS = 2_000L
         const val GIVE_UP_MS = 15_000L
+
+        /** After the last byte is written, some still wait in the phone and in the printer. */
+        const val DRAIN_MS = 3_000L
 
         /** Slower than any 80 mm printer (50 mm/s at 8 dots per mm). */
         const val DOTS_PER_SECOND = 400
