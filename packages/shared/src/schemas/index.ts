@@ -3,6 +3,7 @@ export * from './catalog';
 export * from './clients';
 export * from './common';
 export * from './purchases';
+export * from './supplier-packaging';
 export * from './stock';
 export * from './tenant-settings';
 export * from './sales';

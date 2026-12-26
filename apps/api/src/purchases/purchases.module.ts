@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TreasuryModule } from '../treasury/treasury.module';
 import { BillingModule } from '../billing/billing.module';
 import { CatalogModule } from '../catalog/catalog.module';
+import { PackagingModule } from '../packaging/packaging.module';
 import { DocumentsModule } from '../documents/documents.module';
 import { SalesForceModule } from '../sales-force/sales-force.module';
 import { StockModule } from '../stock/stock.module';
@@ -30,6 +31,7 @@ import { SuppliersService } from './suppliers.service';
     BillingModule,
     SalesForceModule,
     TreasuryModule,
+    PackagingModule,
   ],
   controllers: [SuppliersController, PurchasesController, SupplierPaymentsController],
   providers: [

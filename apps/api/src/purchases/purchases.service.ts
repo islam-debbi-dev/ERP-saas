@@ -5,6 +5,7 @@ import {
   money,
   type PurchaseDto,
   type PurchaseListQuery,
+  type PurchasePackagingInput,
   type PurchasePage,
   PurchaseStatus,
   type UpdatePurchaseInput,
@@ -13,6 +14,7 @@ import { AuditService } from '../audit/audit.service';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { type Prisma } from '../generated/prisma/client';
+import { SupplierPackagingLedgerService } from '../packaging/supplier-packaging-ledger.service';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
@@ -37,6 +39,7 @@ export class PurchasesService {
     private readonly warehouses: WarehousesService,
     private readonly importCosts: ImportCostsGate,
     private readonly scope: ScopeService,
+    private readonly packaging: SupplierPackagingLedgerService,
   ) {}
 
   async create(input: CreatePurchaseInput, user: CurrentUserInfo): Promise<PurchaseDto> {
@@ -79,6 +82,7 @@ export class PurchasesService {
           data: lines.map((l) => ({ ...l, tenantId, purchaseId: purchase.id })),
         });
       }
+      await this.savePackaging(tx, purchase.id, input.packagingReceived);
       await this.audit.log(tx, {
         action: 'PURCHASE_DRAFT_CREATED',
         entity: 'Purchase',
@@ -89,6 +93,7 @@ export class PurchasesService {
           ...(fx ? { currency: fx.currency, exchangeRate: fx.rate } : {}),
           ...(importFileId ? { importFileId } : {}),
           lines: input.lines,
+          ...(input.packagingReceived ? { packagingReceived: input.packagingReceived } : {}),
         },
       });
       return purchase.id;
@@ -154,11 +159,17 @@ export class PurchasesService {
           version: { increment: 1 },
         },
       });
+      const packagingBefore = await this.savePackaging(tx, id, input.packagingReceived);
       await this.audit.log(tx, {
         action: 'PURCHASE_DRAFT_UPDATED',
         entity: 'Purchase',
         entityId: id,
-        after: { supplierId: input.supplierId, lines: input.lines },
+        ...(packagingBefore ? { before: { packagingReceived: packagingBefore } } : {}),
+        after: {
+          supplierId: input.supplierId,
+          lines: input.lines,
+          ...(input.packagingReceived ? { packagingReceived: input.packagingReceived } : {}),
+        },
       });
     }, BUSINESS_TX);
     return this.get(id, user);
@@ -243,6 +254,38 @@ export class PurchasesService {
       })),
       nextCursor: rows.length > query.limit ? (page.at(-1)?.id ?? null) : null,
     };
+  }
+
+  /**
+   * The packaging typed on a draft (phase 49). Undefined = unchanged. With the module off
+   * only an empty list over nothing saved is accepted. A type archived since may stay on
+   * the draft that holds it; a new one must be live. Returns what the draft held before.
+   */
+  private async savePackaging(
+    tx: Tx,
+    purchaseId: string,
+    lines: PurchasePackagingInput | undefined,
+  ): Promise<PurchasePackagingInput | undefined> {
+    if (!lines) return undefined;
+    const before = await tx.purchasePackaging.findMany({
+      where: { purchaseId },
+      select: { packagingTypeId: true, qty: true },
+      orderBy: { packagingTypeId: 'asc' },
+    });
+    if (lines.length > 0 || before.length > 0) await this.packaging.requireEnabled();
+    const held = new Set(before.map((b) => b.packagingTypeId));
+    await this.packaging.checkLiveTypes(
+      tx,
+      lines.map((l) => l.packagingTypeId).filter((id) => !held.has(id)),
+    );
+    await tx.purchasePackaging.deleteMany({ where: { purchaseId } });
+    if (lines.length > 0) {
+      const tenantId = tenantContext.requireTenantId();
+      await tx.purchasePackaging.createMany({
+        data: lines.map((l) => ({ ...l, tenantId, purchaseId })),
+      });
+    }
+    return before;
   }
 
   /**

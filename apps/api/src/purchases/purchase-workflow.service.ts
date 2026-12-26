@@ -20,6 +20,10 @@ import { CatalogService } from '../catalog/catalog.service';
 import { AppException } from '../common/app-exception';
 import { tenantContext } from '../common/tenant-context';
 import { DocumentNumberingService } from '../documents/document-numbering.service';
+import {
+  type SupplierPackagingCount,
+  SupplierPackagingLedgerService,
+} from '../packaging/supplier-packaging-ledger.service';
 import type { CurrentUserInfo } from '../auth/auth.types';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { ScopeService } from '../sales-force/scope.service';
@@ -51,6 +55,7 @@ export class PurchaseWorkflowService {
     private readonly warehouses: WarehousesService,
     private readonly scope: ScopeService,
     private readonly supplierPayments: SupplierPaymentsService,
+    private readonly packaging: SupplierPackagingLedgerService,
   ) {}
 
   async validate(
@@ -75,7 +80,7 @@ export class PurchaseWorkflowService {
       const inTransit = current.importFileId !== null;
       const purchase = await tx.purchase.findUniqueOrThrow({
         where: { id },
-        include: { lines: true },
+        include: { lines: true, packaging: true },
       });
       if (purchase.lines.length === 0) throw new AppException(ErrorCode.PURCHASE_EMPTY, 'No lines');
       const tenantId = tenantContext.requireTenantId();
@@ -183,6 +188,17 @@ export class PurchaseWorkflowService {
           user,
         );
       }
+      // The supplier's packaging enters with the goods (phase 49): in a dossier, at its close.
+      const packaging = inTransit
+        ? []
+        : await this.packaging.receive(tx, [
+            {
+              id,
+              number,
+              supplierId: purchase.supplierId,
+              packaging: purchase.packaging,
+            },
+          ]);
       await this.audit.log(tx, {
         action: 'PURCHASE_VALIDATED',
         entity: 'Purchase',
@@ -193,6 +209,7 @@ export class PurchaseWorkflowService {
           ...(fx ? { currency: fx.currency, exchangeRate: fx.rate } : {}),
           ...(inTransit ? { status: PurchaseStatus.IN_TRANSIT } : {}),
           priceUpdates: input.priceUpdates.length,
+          ...(packaging.length > 0 ? { packaging } : {}),
         },
       });
     }, BUSINESS_TX);
@@ -218,6 +235,7 @@ export class PurchaseWorkflowService {
           importFileId: current.importFileId,
         });
       }
+      let packaging: SupplierPackagingCount[] = [];
       if (current.status === PurchaseStatus.IN_TRANSIT) {
         // No stock yet: only the supplier account goes back.
         const purchase = await tx.purchase.findUniqueOrThrow({
@@ -295,6 +313,7 @@ export class PurchaseWorkflowService {
           ]);
         }
         await this.supplierPayments.cancelForPurchaseInTx(tx, id, purchase.number ?? '', user);
+        packaging = await this.packaging.reverseForPurchase(tx, { id, number: purchase.number });
       }
       await tx.purchase.update({
         where: { id },
@@ -310,6 +329,7 @@ export class PurchaseWorkflowService {
         entity: 'Purchase',
         entityId: id,
         before: { status: current.status },
+        ...(packaging.length > 0 ? { after: { packaging } } : {}),
       });
     }, BUSINESS_TX);
     return this.purchases.get(id, user);

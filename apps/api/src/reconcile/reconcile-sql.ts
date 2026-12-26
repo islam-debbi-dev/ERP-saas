@@ -177,6 +177,33 @@ export const RECONCILE_CHECKS: ReconcileCheck[] = [
       GROUP BY pe."tenantId", pe."clientId", pe."packagingTypeId"`,
   },
   {
+    // Phase 49: the supplier packaging we hold equals the sum of its ledger.
+    name: 'supplier_packaging_balance_equals_ledger',
+    entity: 'Supplier',
+    sql: `
+      SELECT pb."tenantId"::text AS "tenantId", pb."supplierId"::text AS "entityId",
+             pb.balance::text AS cached, COALESCE(SUM(pe.qty), 0)::text AS ledger
+      FROM supplier_packaging_balances pb
+      LEFT JOIN supplier_packaging_entries pe
+        ON pe."tenantId" = pb."tenantId" AND pe."supplierId" = pb."supplierId"
+       AND pe."packagingTypeId" = pb."packagingTypeId"
+      GROUP BY pb."tenantId", pb."supplierId", pb."packagingTypeId", pb.balance
+      HAVING pb.balance <> COALESCE(SUM(pe.qty), 0)`,
+  },
+  {
+    name: 'supplier_packaging_missing_balance',
+    entity: 'Supplier',
+    sql: `
+      SELECT pe."tenantId"::text AS "tenantId", pe."supplierId"::text AS "entityId",
+             NULL AS cached, SUM(pe.qty)::text AS ledger
+      FROM supplier_packaging_entries pe
+      LEFT JOIN supplier_packaging_balances pb
+        ON pb."tenantId" = pe."tenantId" AND pb."supplierId" = pe."supplierId"
+       AND pb."packagingTypeId" = pe."packagingTypeId"
+      WHERE pb.id IS NULL
+      GROUP BY pe."tenantId", pe."supplierId", pe."packagingTypeId"`,
+  },
+  {
     // Phase 31: what each worker owes in avances equals his account. The salary types of
     // phase 31b move the other balance (`employeeBalanceDelta`).
     name: 'employee_advance_equals_ledger',

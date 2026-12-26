@@ -237,6 +237,7 @@ export const MODULE_DATA_KEYS = [
   'promotions',
   'packagingTypes',
   'packagingEntries',
+  'supplierPackagingEntries',
   'importFiles',
   'warehouseAccess',
   'warehouseBrands',

@@ -311,6 +311,9 @@ model Tenant {
 
   partnerAssignments        PartnerAssignment[]
   subscriptionQuantityHolds SubscriptionQuantityHold[]
+  supplierPackagingEntries  SupplierPackagingEntry[]
+  supplierPackagingBalances SupplierPackagingBalance[]
+  purchasePackagings        PurchasePackaging[]
 
   @@map("tenants")
 }
@@ -842,14 +845,16 @@ model Supplier {
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
 
-  tenant      Tenant                @relation(fields: [tenantId], references: [id])
-  purchases   Purchase[]
-  importCosts ImportCost[]
-  returns     PurchaseReturn[]
-  ledger      SupplierLedgerEntry[]
-  balance     SupplierBalance?
-  payments    SupplierPayment[]
-  brands      Brand[]
+  tenant            Tenant                     @relation(fields: [tenantId], references: [id])
+  purchases         Purchase[]
+  importCosts       ImportCost[]
+  returns           PurchaseReturn[]
+  ledger            SupplierLedgerEntry[]
+  balance           SupplierBalance?
+  payments          SupplierPayment[]
+  brands            Brand[]
+  packagingEntries  SupplierPackagingEntry[]
+  packagingBalances SupplierPackagingBalance[]
 
   @@unique([tenantId, code])
   @@index([tenantId, name])
@@ -1002,14 +1007,15 @@ model Purchase {
   createdAt         DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime       @updatedAt @db.Timestamptz(3)
 
-  tenant          Tenant           @relation(fields: [tenantId], references: [id])
-  supplier        Supplier         @relation(fields: [supplierId], references: [id])
-  warehouse       Warehouse?       @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
-  importFile      ImportFile?      @relation(fields: [importFileId], references: [id], onDelete: Restrict)
-  paidCashAccount CashAccount?     @relation(fields: [paidCashAccountId], references: [id], onDelete: Restrict)
+  tenant          Tenant              @relation(fields: [tenantId], references: [id])
+  supplier        Supplier            @relation(fields: [supplierId], references: [id])
+  warehouse       Warehouse?          @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  importFile      ImportFile?         @relation(fields: [importFileId], references: [id], onDelete: Restrict)
+  paidCashAccount CashAccount?        @relation(fields: [paidCashAccountId], references: [id], onDelete: Restrict)
   paidPayment     SupplierPayment?
   lines           PurchaseLine[]
   returns         PurchaseReturn[]
+  packaging       PurchasePackaging[]
 
   @@unique([tenantId, number])
   @@index([tenantId, importFileId])
@@ -1585,6 +1591,8 @@ enum ImportType {
   PACKAGING_OPENING
   /// Personnel, with opening congé and avance balances (phase 31).
   EMPLOYEES
+  /// Supplier packaging we already hold, opening counts (phase 49).
+  SUPPLIER_PACKAGING_OPENING
 }
 
 enum ImportStatus {
@@ -3166,10 +3174,13 @@ model PackagingType {
   createdAt    DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
 
-  tenant   Tenant                   @relation(fields: [tenantId], references: [id])
-  products ProductPackaging[]
-  entries  ClientPackagingEntry[]
-  balances ClientPackagingBalance[]
+  tenant           Tenant                     @relation(fields: [tenantId], references: [id])
+  products         ProductPackaging[]
+  entries          ClientPackagingEntry[]
+  balances         ClientPackagingBalance[]
+  supplierEntries  SupplierPackagingEntry[]
+  supplierBalances SupplierPackagingBalance[]
+  purchases        PurchasePackaging[]
 
   @@index([tenantId, name])
   @@map("packaging_types")
@@ -3237,6 +3248,77 @@ model ClientPackagingBalance {
   @@unique([clientId, packagingTypeId])
   @@index([tenantId, clientId])
   @@map("client_packaging_balances")
+}
+
+enum SupplierPackagingEntryType {
+  RECEIPT
+  RETURN
+  OPENING
+  ADJUST
+  REVERSAL
+}
+
+/// Supplier packaging count ledger (phase 49). Append-only (tenant extension + DB trigger).
+/// Positive = we hold more of the supplier's packaging, negative = given back. Written only
+/// through SupplierPackagingLedgerService. Never linked to the client side.
+model SupplierPackagingEntry {
+  id              String                     @id @default(uuid()) @db.Uuid
+  seq             BigInt                     @unique @default(autoincrement())
+  tenantId        String                     @db.Uuid
+  supplierId      String                     @db.Uuid
+  packagingTypeId String                     @db.Uuid
+  type            SupplierPackagingEntryType
+  qty             Int
+  label           String                     @db.VarChar(160)
+  note            String?                    @db.VarChar(255)
+  refType         String?                    @db.VarChar(30)
+  refId           String?                    @db.Uuid
+  createdBy       String?                    @db.Uuid
+  createdAt       DateTime                   @default(dbgenerated("now()")) @db.Timestamptz(3)
+
+  tenant        Tenant        @relation(fields: [tenantId], references: [id])
+  supplier      Supplier      @relation(fields: [supplierId], references: [id])
+  packagingType PackagingType @relation(fields: [packagingTypeId], references: [id])
+
+  @@index([tenantId, supplierId, seq])
+  @@index([tenantId, refType, refId])
+  @@map("supplier_packaging_entries")
+}
+
+/// Cached count per supplier and packaging, updated in the same transaction as the entries.
+model SupplierPackagingBalance {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenantId        String   @db.Uuid
+  supplierId      String   @db.Uuid
+  packagingTypeId String   @db.Uuid
+  balance         Int      @default(0)
+  hasOpening      Boolean  @default(false)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  tenant        Tenant        @relation(fields: [tenantId], references: [id])
+  supplier      Supplier      @relation(fields: [supplierId], references: [id])
+  packagingType PackagingType @relation(fields: [packagingTypeId], references: [id])
+
+  @@unique([supplierId, packagingTypeId])
+  @@index([tenantId, supplierId])
+  @@map("supplier_packaging_balances")
+}
+
+/// The packaging typed on a BR: replaced freely while a draft, frozen once validated.
+model PurchasePackaging {
+  id              String @id @default(uuid()) @db.Uuid
+  tenantId        String @db.Uuid
+  purchaseId      String @db.Uuid
+  packagingTypeId String @db.Uuid
+  qty             Int
+
+  tenant        Tenant        @relation(fields: [tenantId], references: [id])
+  purchase      Purchase      @relation(fields: [purchaseId], references: [id])
+  packagingType PackagingType @relation(fields: [packagingTypeId], references: [id])
+
+  @@unique([purchaseId, packagingTypeId])
+  @@index([tenantId, purchaseId])
+  @@map("purchase_packagings")
 }
 
 // ---------------------------------------------------------------- Dépenses & loyers (phase 25)

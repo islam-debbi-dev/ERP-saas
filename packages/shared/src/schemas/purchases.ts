@@ -10,6 +10,7 @@ import {
   searchText,
   fitsMoney,
 } from './common';
+import { type PurchasePackagingDto, purchasePackagingSchema } from './supplier-packaging';
 
 const id = z.uuid();
 const optionalText = (max: number) =>
@@ -92,6 +93,8 @@ export interface SupplierDto {
   /** The balance in the supplier's currency (foreign suppliers; "0.00" for DZD). Null likewise. */
   balanceCurrency: string | null;
   hasOpening: boolean;
+  /** Supplier packaging we still hold (phase 49): the sum of the positive counts. */
+  packagingToReturn: number;
 }
 
 export const supplierListQuerySchema = z.object({
@@ -144,6 +147,11 @@ const purchaseFields = {
   exchangeRate: exchangeRateString.optional(),
   /** Phase 22: the open dossier d'importation this BR belongs to. Omitted = unchanged. */
   importFileId: id.nullable().optional(),
+  /**
+   * Phase 49 (PACKAGING): the supplier's packaging received with the goods. Omitted =
+   * unchanged (none on create); [] = cleared.
+   */
+  packagingReceived: purchasePackagingSchema.optional(),
 };
 
 export const createPurchaseSchema = z.object(purchaseFields);
@@ -265,6 +273,7 @@ export interface PurchaseDto {
   cancelledAt: string | null;
   lines: PurchaseLineDto[];
   returns: PurchaseReturnDto[];
+  packagingReceived: PurchasePackagingDto[];
 }
 
 export interface PurchaseSummaryDto {

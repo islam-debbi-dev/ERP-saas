@@ -154,6 +154,10 @@ const EXAMPLES: Record<ImportType, Record<string, string | number>[]> = {
     { clientCode: 'C001', packaging: 'Casier', quantity: 12 },
     { clientCode: 'C001', packaging: 'Palette', quantity: 2 },
   ],
+  SUPPLIER_PACKAGING_OPENING: [
+    { supplierCode: 'F001', packaging: 'Palette', quantity: 12 },
+    { supplierCode: 'F001', packaging: 'Casier', quantity: 40 },
+  ],
 };
 
 export async function buildTemplate(
@@ -182,5 +186,6 @@ export const TEMPLATE_FILE_NAMES: Record<ImportType, string> = {
   [ImportType.CLIENTS]: 'modele-import-clients.xlsx',
   [ImportType.SUPPLIERS]: 'modele-import-fournisseurs.xlsx',
   [ImportType.PACKAGING_OPENING]: 'modele-import-emballages.xlsx',
+  [ImportType.SUPPLIER_PACKAGING_OPENING]: 'modele-import-emballages-fournisseurs.xlsx',
   [ImportType.EMPLOYEES]: 'modele-import-personnel.xlsx',
 };

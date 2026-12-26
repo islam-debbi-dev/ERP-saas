@@ -47,6 +47,7 @@ export const MODULE_DATA: Record<Feature, readonly Source[]> = {
   PACKAGING: [
     { key: 'packagingTypes', table: 'packaging_types', where: LIVE },
     { key: 'packagingEntries', table: 'client_packaging_entries' },
+    { key: 'supplierPackagingEntries', table: 'supplier_packaging_entries' },
   ],
   IMPORT_COSTS: [{ key: 'importFiles', table: 'import_files' }],
   MULTI_UNIT: [

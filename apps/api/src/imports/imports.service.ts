@@ -20,6 +20,7 @@ import {
   Feature,
   LeaveEntryType,
   Permission,
+  SupplierPackagingEntryType,
   WarehouseType,
   type ImportConfirmBody,
 } from '@erp/shared';
@@ -37,6 +38,7 @@ import { type ImportJob, Prisma } from '../generated/prisma/client';
 import { EmployeeLedgerService } from '../hr/employee-ledger.service';
 import { EmployeesService } from '../hr/employees.service';
 import { PackagingLedgerService } from '../packaging/packaging-ledger.service';
+import { SupplierPackagingLedgerService } from '../packaging/supplier-packaging-ledger.service';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { SupplierAccountService } from '../purchases/supplier-account.service';
 import { SuppliersService } from '../purchases/suppliers.service';
@@ -51,6 +53,10 @@ import {
   type PackagingOpeningPlan,
   validatePackagingOpening,
 } from './validators/packaging-opening';
+import {
+  type SupplierPackagingOpeningPlan,
+  validateSupplierPackagingOpening,
+} from './validators/supplier-packaging-opening';
 import { cellText } from './validators/row-reader';
 import { type SupplierPlan, validateSuppliers } from './validators/suppliers';
 import {
@@ -74,7 +80,13 @@ export interface UploadedImportFile {
 }
 
 type AnyPlan =
-  ProductPlan | OpeningStockPlan | ClientPlan | SupplierPlan | PackagingOpeningPlan | EmployeePlan;
+  | ProductPlan
+  | OpeningStockPlan
+  | ClientPlan
+  | SupplierPlan
+  | PackagingOpeningPlan
+  | SupplierPackagingOpeningPlan
+  | EmployeePlan;
 
 interface Validation {
   fields: ImportFieldDef[];
@@ -141,6 +153,7 @@ export class ImportsService {
     private readonly suppliers: SuppliersService,
     private readonly supplierAccounts: SupplierAccountService,
     private readonly packaging: PackagingLedgerService,
+    private readonly supplierPackaging: SupplierPackagingLedgerService,
     private readonly features: FeaturesService,
     private readonly employees: EmployeesService,
     private readonly employeeLedger: EmployeeLedgerService,
@@ -390,6 +403,25 @@ export class ImportsService {
         types: new Map(types.map((t) => [t.name.toLowerCase(), t])),
         withOpening: new Set(opened.map((o) => `${o.clientId}:${o.packagingTypeId}`)),
       });
+    } else if (type === ImportType.SUPPLIER_PACKAGING_OPENING) {
+      await this.supplierPackaging.requireEnabled();
+      const suppliers = await this.suppliers.byCodes(
+        tx,
+        columnValues(table, mapping, 'supplierCode'),
+      );
+      const types = await tx.packagingType.findMany({
+        where: { deletedAt: null },
+        select: { id: true, name: true },
+      });
+      const opened = await tx.supplierPackagingBalance.findMany({
+        where: { hasOpening: true, supplierId: { in: [...suppliers.values()].map((s) => s.id) } },
+        select: { supplierId: true, packagingTypeId: true },
+      });
+      rows = validateSupplierPackagingOpening(table, mapping, fields, {
+        suppliers,
+        types: new Map(types.map((t) => [t.name.toLowerCase(), t])),
+        withOpening: new Set(opened.map((o) => `${o.supplierId}:${o.packagingTypeId}`)),
+      });
     } else if (type === ImportType.SUPPLIERS) {
       const codes = columnValues(table, mapping, 'code');
       rows = validateSuppliers(table, mapping, fields, await this.suppliers.byCodes(tx, codes));
@@ -446,6 +478,9 @@ export class ImportsService {
     }
     if (job.type === ImportType.PACKAGING_OPENING) {
       return this.writePackagingOpening(tx, job, plans as PackagingOpeningPlan[]);
+    }
+    if (job.type === ImportType.SUPPLIER_PACKAGING_OPENING) {
+      return this.writeSupplierPackagingOpening(tx, job, plans as SupplierPackagingOpeningPlan[]);
     }
     if (job.type === ImportType.EMPLOYEES) {
       return this.writeEmployees(tx, plans as EmployeePlan[], user);
@@ -585,6 +620,35 @@ export class ImportsService {
           refId: job.id,
         })),
       );
+    }
+    return { created: 0, updated: 0, opening: plans.length };
+  }
+
+  /** Opening counts of supplier packaging, with each count before and after in the audit. */
+  private async writeSupplierPackagingOpening(
+    tx: Tx,
+    job: ImportJob,
+    plans: SupplierPackagingOpeningPlan[],
+  ) {
+    for (const chunk of chunks(plans)) {
+      const counts = await this.supplierPackaging.post(
+        tx,
+        chunk.map((p) => ({
+          supplierId: p.supplierId,
+          packagingTypeId: p.packagingTypeId,
+          type: SupplierPackagingEntryType.OPENING,
+          qty: p.qty,
+          label: 'Emballages initiaux (import)',
+          refType: 'IMPORT',
+          refId: job.id,
+        })),
+      );
+      await this.audit.log(tx, {
+        action: 'SUPPLIER_PACKAGING_OPENING_IMPORTED',
+        entity: 'ImportJob',
+        entityId: job.id,
+        after: { packaging: counts },
+      });
     }
     return { created: 0, updated: 0, opening: plans.length };
   }

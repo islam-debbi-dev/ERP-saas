@@ -14,6 +14,20 @@ export const PackagingEntryType = {
 export type PackagingEntryType = (typeof PackagingEntryType)[keyof typeof PackagingEntryType];
 export const PACKAGING_ENTRY_TYPES = Object.values(PackagingEntryType);
 
+/**
+ * Packaging of a supplier that we hold (phase 49). Positive = we owe it back, negative =
+ * given back. A separate ledger from the client side, never linked or netted.
+ */
+export const SupplierPackagingEntryType = {
+  RECEIPT: 'RECEIPT',
+  RETURN: 'RETURN',
+  OPENING: 'OPENING',
+  ADJUST: 'ADJUST',
+  REVERSAL: 'REVERSAL',
+} as const;
+export type SupplierPackagingEntryType =
+  (typeof SupplierPackagingEntryType)[keyof typeof SupplierPackagingEntryType];
+
 export interface ProductPackagingRule {
   productId: string;
   packagingTypeId: string;
