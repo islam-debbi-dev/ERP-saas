@@ -37,6 +37,7 @@ const LEDGERS = [
   'cash_movements',
   'leave_entries',
   'client_packaging_entries',
+  'supplier_packaging_entries',
   'audit_logs',
   'attendance_events',
 ];

@@ -467,6 +467,26 @@ LEFT JOIN client_packaging_entries pe
 GROUP BY pb."tenantId", pb."clientId", pb."packagingTypeId", pb.balance
 HAVING pb.balance <> COALESCE(SUM(pe.qty), 0);
 
+-- name: supplier_packaging_balance_equals_ledger
+-- Phase 49: the cached supplier packaging count equals the sum of its ledger.
+SELECT pb."tenantId", pb."supplierId", pb."packagingTypeId", pb.balance,
+       COALESCE(SUM(pe.qty), 0) AS ledger
+FROM supplier_packaging_balances pb
+LEFT JOIN supplier_packaging_entries pe
+  ON pe."tenantId" = pb."tenantId" AND pe."supplierId" = pb."supplierId"
+ AND pe."packagingTypeId" = pb."packagingTypeId"
+GROUP BY pb."tenantId", pb."supplierId", pb."packagingTypeId", pb.balance
+HAVING pb.balance <> COALESCE(SUM(pe.qty), 0);
+
+-- name: supplier_packaging_missing_balance
+SELECT pe."tenantId", pe."supplierId", pe."packagingTypeId", SUM(pe.qty) AS ledger
+FROM supplier_packaging_entries pe
+LEFT JOIN supplier_packaging_balances pb
+  ON pb."tenantId" = pe."tenantId" AND pb."supplierId" = pe."supplierId"
+ AND pb."packagingTypeId" = pe."packagingTypeId"
+WHERE pb.id IS NULL
+GROUP BY pe."tenantId", pe."supplierId", pe."packagingTypeId";
+
 -- name: cash_balance_equals_ledger
 -- Phase 34: each account's cached balance equals its ledger, without what is dated before
 -- its opening.
@@ -536,7 +556,8 @@ GROUP BY l."tenantId", l."employeeId";
 WITH ledgers(table_name) AS (
   VALUES ('stock_movements'), ('client_ledger_entries'), ('supplier_ledger_entries'),
          ('employee_ledger_entries'), ('cash_movements'), ('leave_entries'),
-         ('client_packaging_entries'), ('audit_logs'), ('attendance_events'),
+         ('client_packaging_entries'), ('supplier_packaging_entries'), ('audit_logs'),
+         ('attendance_events'),
          ('import_cost_allocations'), ('employee_salaries'), ('document_prints'),
          ('geo_check_reviews'), ('payroll_rate_sets'), ('payroll_rate_confirmations'),
          ('employee_pay_items')
